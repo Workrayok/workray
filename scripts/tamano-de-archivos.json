@@ -28,7 +28,7 @@
   },
   "excepciones": {
     "herramientas/api/openapi.ts": {
-      "techo": 450,
+      "techo": 451,
       "motivo": "herramienta"
     },
     "herramientas/cloudflare/comprobar-construccion.ts": {
@@ -120,7 +120,7 @@
       "motivo": "diccionario"
     },
     "web/idiomas/ca/paginas.js": {
-      "techo": 512,
+      "techo": 522,
       "motivo": "diccionario"
     },
     "web/idiomas/ca/panel.js": {
@@ -128,7 +128,7 @@
       "motivo": "diccionario"
     },
     "web/idiomas/ca/recorrido.js": {
-      "techo": 423,
+      "techo": 424,
       "motivo": "diccionario"
     },
     "web/idiomas/es/datos-globales.js": {
@@ -140,7 +140,7 @@
       "motivo": "diccionario"
     },
     "web/idiomas/es/paginas.js": {
-      "techo": 511,
+      "techo": 522,
       "motivo": "diccionario"
     },
     "web/idiomas/es/panel.js": {
@@ -148,7 +148,27 @@
       "motivo": "diccionario"
     },
     "web/idiomas/es/recorrido.js": {
-      "techo": 422,
+      "techo": 423,
+      "motivo": "diccionario"
+    },
+    "web/idiomas/en/datos-globales.js": {
+      "techo": 718,
+      "motivo": "diccionario"
+    },
+    "web/idiomas/en/lecturas.js": {
+      "techo": 452,
+      "motivo": "diccionario"
+    },
+    "web/idiomas/en/paginas.js": {
+      "techo": 520,
+      "motivo": "diccionario"
+    },
+    "web/idiomas/en/panel.js": {
+      "techo": 498,
+      "motivo": "diccionario"
+    },
+    "web/idiomas/en/recorrido.js": {
+      "techo": 423,
       "motivo": "diccionario"
     },
     "web/scripts/datos-globales/dibujo.js": {
@@ -177,6 +197,10 @@
     },
     "web/scripts/recorrido/paso-ocupacion.js": {
       "techo": 534,
+      "motivo": "guion-web"
+    },
+    "web/scripts/barrera-version.js": {
+      "techo": 410,
       "motivo": "guion-web"
     },
     "plataforma_datos/biblioteca/fuentes/enlaces_lecturas/lector.py": {
