@@ -4,7 +4,13 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { chromium, firefox, webkit } from 'playwright-core';
-import { PORTADA_PUBLICA, TEXTOS_PORTADA } from '../../src/plataforma/cloudflare/portada-publica.ts';
+import {
+  BANDERA_CA,
+  BANDERA_EN,
+  BANDERA_ES,
+  PORTADA_PUBLICA,
+  TEXTOS_PORTADA,
+} from '../../src/plataforma/cloudflare/portada-publica.ts';
 import { cerrarSinSustituir, lanzarConPlazo, recursosDelCaso } from './recursos-del-caso.mjs';
 
 const ANCHO = 1280;
@@ -14,16 +20,29 @@ const ALTO_MOVIL = 568;
 const MITAD = 2;
 const MARGEN_MAXIMO = 0.15;
 
-// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: La prueba recorre dos idiomas y dos temas.
-// biome-ignore lint/complexity/noExcessiveLinesPerFunction: Comprueba la misma interacción visual completa en los cuatro estados.
-test('portada: FARO blanco y botón accesible en ambos idiomas y temas', async (t) => {
+/** El ciclo del botón de idioma desde el catalán, con la bandera que se ve en cada paso. */
+const CICLO_DE_IDIOMAS = [
+  ['ca', BANDERA_CA],
+  ['en', BANDERA_EN],
+  ['es', BANDERA_ES],
+];
+
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: La prueba recorre tres idiomas y dos temas.
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: Comprueba la misma interacción visual completa en los seis estados.
+test('portada: LIGHTKEEPER blanco y botón accesible en los tres idiomas y los dos temas', async (t) => {
   const recursos = recursosDelCaso(t);
   const navegador = await lanzarConPlazo(chromium, { headless: true }, t.name, { recursos });
   try {
-    const pagina = await navegador.newPage({ viewport: { width: ANCHO, height: 900 }, reducedMotion: 'reduce' });
+    // Sin elección guardada manda el idioma del navegador: con «ca» la portada empieza en catalán.
+    const pagina = await navegador.newPage({
+      viewport: { width: ANCHO, height: 900 },
+      reducedMotion: 'reduce',
+      locale: 'ca-ES',
+    });
     await pagina.setContent(PORTADA_PUBLICA);
-    for (const idioma of ['CA', 'ES']) {
+    for (const [idioma, bandera] of CICLO_DE_IDIOMAS) {
       for (const tema of ['oscuro', 'claro']) {
+        assert.equal(await pagina.locator('.nombre').textContent(), 'LIGHTKEEPER');
         assert.equal(
           await pagina.locator('.nombre').evaluate((nodo) => getComputedStyle(nodo).color),
           'rgb(255, 255, 255)',
@@ -42,7 +61,9 @@ test('portada: FARO blanco y botón accesible en ambos idiomas y temas', async (
         );
         assert.equal(await pagina.locator('html').getAttribute('data-tema'), tema);
         assert.equal((await pagina.locator('#idioma-entrada').textContent())?.trim(), '');
-        const textos = TEXTOS_PORTADA[idioma === 'ES' ? 'es' : 'ca'];
+        const textos = TEXTOS_PORTADA[idioma];
+        assert.equal(await pagina.locator('html').getAttribute('lang'), idioma);
+        assert.equal(await pagina.locator('#idioma-entrada img').getAttribute('src'), bandera);
         assert.equal(await pagina.locator('#idioma-entrada').getAttribute('aria-label'), textos.idioma);
         assert.equal(await pagina.locator('#idioma-entrada').getAttribute('title'), textos.idioma);
         assert.equal(await pagina.locator('.imagen img').getAttribute('alt'), textos.foto);
@@ -122,7 +143,7 @@ async function comprobarPie(pagina, viewport, enlace) {
   const caso = `${viewport.width}px`;
   const pie = pagina.getByRole('contentinfo');
   assert.equal(await pie.count(), 1, `${caso}: un solo pie de página`);
-  assert.equal((await pie.textContent())?.trim(), '© 2026 Faro');
+  assert.equal((await pie.textContent())?.trim(), '© 2026 Lightkeeper');
   assert.equal(await pagina.locator('main footer').count(), 0, `${caso}: el pie va fuera de main`);
   const derechos = await pagina.locator('.derechos').boundingBox();
   assert.ok(derechos && !seSolapan(enlace, derechos), caso);

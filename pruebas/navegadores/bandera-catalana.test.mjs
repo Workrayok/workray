@@ -5,7 +5,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { chromium, webkit } from 'playwright-core';
-import { PORTADA_PUBLICA } from '../../src/plataforma/cloudflare/portada-publica.ts';
+import { BANDERA_CA, PORTADA_PUBLICA } from '../../src/plataforma/cloudflare/portada-publica.ts';
 import { PLAZO_DE_ARRANQUE_MS } from './paquete-comun.mjs';
 import { abrirNavegador, conPlazo, recursosDelCaso } from './recursos-del-caso.mjs';
 import { analizarSenyera } from './senyera-pixeles.ts';
@@ -51,12 +51,19 @@ for (const [nombre, motor] of [
         viewport: { width: 390, height: 844 },
         deviceScaleFactor: 1,
         reducedMotion: 'reduce',
+        // La portada pinta la bandera del idioma del navegador: con «ca» muestra la senyera.
+        locale: 'ca-ES',
       }),
       PLAZO_MS,
       'no se pudo abrir una pestaña nueva',
     );
     await pagina.setContent(PORTADA_PUBLICA);
     const bandera = pagina.locator('#idioma-entrada img');
+    assert.equal(
+      await bandera.getAttribute('src'),
+      BANDERA_CA,
+      'con el navegador en catalán, la bandera es la senyera',
+    );
     await conPlazo(
       bandera.evaluate((imagen) => imagen.decode()),
       PLAZO_MS,
