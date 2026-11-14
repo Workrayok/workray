@@ -12,7 +12,8 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 0 12px;
-  margin: 0 2px;
+  /* Un respiro sobre la línea de avisos del compositor: el estado del Keeper es otra cosa, no su continuación. */
+  margin: 10px 2px 0;
   color: var(--rc-tenue);
   font-size: var(--texto-minimo);
   line-height: 1.5;

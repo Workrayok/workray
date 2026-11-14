@@ -1,6 +1,6 @@
 // Compone datos/ingles.json, la parte inglesa del paquete, solo con fuentes oficiales: las tareas y los títulos de los
 // grupos de 4 cifras en inglés de la OIT (datos/oit.json) y las etiquetas inglesas de ESCO de su captura. Lo único
-// traducido son los nombres cortos de las tareas (fuentes/tareas-corto.json, con IA, a partir del castellano); si faltan,
+// traducido son los nombres cortos de las tareas (datos/fuentes/ingles/tareas-corto.json, con IA, a partir del castellano); si faltan,
 // la tarea va sin `corto` y el dominio enseña el castellano, marcado. Registra su entrada en datos/manifiesto.json con
 // las huellas de sus orígenes, como las demás herramientas que escriben en el paquete.
 // --comprobar vuelve a componerlo y lo compara byte a byte. La captura (var/) no se versiona: sin ella, comprueba todo
@@ -24,7 +24,7 @@ const ARCHIVO = ARCHIVO_DE_CADA_PARTE.ingles;
 const ORIGENES = {
   oit: join(DATOS, ARCHIVO_DE_CADA_PARTE.oit),
   esco: join(DATOS, ARCHIVO_DE_CADA_PARTE.esco),
-  cortos: fileURLToPath(new URL('./fuentes/tareas-corto.json', import.meta.url)),
+  cortos: join(DATOS, 'fuentes/ingles/tareas-corto.json'),
   captura: join(RAIZ, 'var/actualizacion/originales/esco/biblioteca-api.zip'),
 };
 const PROCEDENCIA_DE_LA_CAPTURA = join(RAIZ, 'var/actualizacion/originales/esco/procedencia.json');
@@ -54,11 +54,13 @@ export function leerCortos(valor: unknown, tareas: DatosOit['tareas']): Record<s
     return {};
   }
   if (!esObjeto(valor)) {
-    throw new Error('fuentes/tareas-corto.json no es un objeto { "id de tarea": "nombre corto" }');
+    throw new Error('datos/fuentes/ingles/tareas-corto.json no es un objeto { "id de tarea": "nombre corto" }');
   }
   for (const [id, corto] of Object.entries(valor)) {
     if (!Object.hasOwn(tareas, id) || !esTexto(corto) || corto.trim() === '') {
-      throw new Error(`fuentes/tareas-corto.json: «${id}» no es una tarea de la OIT con un nombre corto en texto`);
+      throw new Error(
+        `datos/fuentes/ingles/tareas-corto.json: «${id}» no es una tarea de la OIT con un nombre corto en texto`,
+      );
     }
   }
   return valor as Record<string, string>;

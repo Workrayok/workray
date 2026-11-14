@@ -10,13 +10,13 @@ export const TEXTOS_LECTURAS = {
   // ---------- Guías y Biblioteca: lo escribe herramientas/web/lecturas.ts ----------
   'biblioteca.antetitulo': 'Lecturas e informes',
   'biblioteca.aviso':
-    'Selección del Equipo Faro, revisada el 7/10/2026. Ninguna de estas entidades ha revisado Faro ni lo respalda. Los resúmenes son nuestros: ante cualquier duda, vale el documento original.',
+    'Selección del equipo de Lightkeeper, revisada el 7/10/2026. Ninguna de estas entidades ha revisado Lightkeeper ni lo respalda. Los resúmenes son nuestros: ante cualquier duda, vale el documento original.',
   'biblioteca.comprobado': 'Comprobado el {fecha}',
   'biblioteca.comprobado-con-incidencia':
     'Comprobado el {fecha}. En la última revisión, este enlace no respondió como se esperaba. Si no se abre, busca el documento por su título en la web de la fuente.',
   'biblioteca.cuenta': 'Se muestran {vistas} de {total} lecturas.',
   'biblioteca.descripcion':
-    'Biblioteca de Faro: lecturas cortas e informes sobre la IA y el trabajo, cada uno con su fuente, su fecha y un resumen propio.',
+    'Biblioteca de Lightkeeper: lecturas cortas e informes sobre la IA y el trabajo, cada uno con su fuente, su fecha y un resumen propio.',
   'biblioteca.enlace-incidencia':
     'En la última revisión, este enlace no respondió como se esperaba. Si no se abre, busca el documento por su título en la web de la fuente.',
   'biblioteca.enlace-no-disponible': 'Enlace no disponible',
@@ -32,11 +32,11 @@ export const TEXTOS_LECTURAS = {
   'biblioteca.segmentos': 'Apartados de la biblioteca',
   'biblioteca.tipos.guia': 'Guías',
   'biblioteca.tipos.nota': 'Notas',
-  'biblioteca.titulo': 'Biblioteca · Faro',
+  'biblioteca.titulo': 'Biblioteca · Lightkeeper',
   'biblioteca.todos': 'Todos',
   'guias.aviso':
-    'Selección del Equipo Faro, revisada el 7/10/2026. Ninguna de las entidades citadas ha revisado Faro ni lo respalda. Las guías dan información general: no son asesoramiento jurídico.',
-  'lecturas.abre.pagina-faro': 'Página de Faro',
+    'Selección del equipo de Lightkeeper, revisada el 7/10/2026. Ninguna de las entidades citadas ha revisado Lightkeeper ni lo respalda. Las guías dan información general: no son asesoramiento jurídico.',
+  'lecturas.abre.pagina-faro': 'Página de Lightkeeper',
   'lecturas.adopcion-ia-empresas-espanolas-banco-espana.interes':
     'Da la visión de las empresas, útil para contrastarla con la de las personas trabajadoras. Usa vocabulario económico.',
   'lecturas.adopcion-ia-empresas-espanolas-banco-espana.resumen':
@@ -359,7 +359,7 @@ export const TEXTOS_LECTURAS = {
     'Es el punto de partida si nunca te han explicado cómo funciona la IA, y el desafío te dice qué conviene repasar.',
   'lecturas.que-es-la-ia-generativa.resumen':
     'Qué es la inteligencia artificial, cómo aprende, cómo escribe un asistente, qué precauciones tomar y qué puede cambiar en tu trabajo. Con un glosario de 30 palabras y un desafío de 12 preguntas.',
-  'lecturas.que-es-la-ia-generativa.titulo': 'Qué es la IA: la guía de Faro',
+  'lecturas.que-es-la-ia-generativa.titulo': 'Qué es la IA: la guía de Lightkeeper',
   'lecturas.que-es-un-deepfake.interes':
     'Es una definición clara en un minuto y te lleva a casos reales para aprender a dudar.',
   'lecturas.que-es-un-deepfake.resumen':

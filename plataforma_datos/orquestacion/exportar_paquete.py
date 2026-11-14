@@ -70,6 +70,8 @@ ESCRITOS_POR_HERRAMIENTAS = {
     # orígenes con que se comprueban; si los bytes no han cambiado, se conserva tal cual (ver la función de abajo).
     "vectores-movil.json": "tabla de vectores del recorrido en el dispositivo",
     "clasificador-movil.json": "clasificador del recorrido en el dispositivo",
+    # Herramienta de Node (herramientas/datos-ingles): inglés oficial de la OIT y de ESCO, y nombres cortos traducidos.
+    "ingles.json": "datos oficiales en inglés",
     # La hoja de ruta personal (plataforma_datos/cursos/fuentes/hoja_de_ruta/lector.py):
     # comarca de cada municipio
     # (Idescat) y «Qué aprenderás» de cada especialidad (fichas oficiales del SEPE, el Consorci y FUNDAE).

@@ -1,22 +1,22 @@
 {
-  "descripcion": "Lecturas de la página Biblioteca de Faro, repartidas por su tipo en tres segmentos: Guías, Informes y Notas. Cada lectura lleva su tipo, su nivel, su fuente, su fecha, la fecha de consulta, la licencia y qué abre su enlace; los resúmenes y el «por qué te puede interesar» están escritos por el Equipo Faro, sin copiar texto de los documentos. La web se genera con herramientas/web/lecturas.ts.",
+  "descripcion": "Lecturas de la página Biblioteca de Lightkeeper, repartidas por su tipo en tres segmentos: Guías, Informes y Notas. Cada lectura lleva su tipo, su nivel, su fuente, su fecha, la fecha de consulta, la licencia y qué abre su enlace; los resúmenes y el «por qué te puede interesar» están escritos por el equipo de Lightkeeper, sin copiar texto de los documentos. La web se genera con herramientas/web/lecturas.ts.",
   "revisado": "2026-10-07",
   "textos": {
     "guias.titulo": {
-      "es": "Guías · Faro",
-      "ca": "Guies · Faro"
+      "es": "Guías · Lightkeeper",
+      "ca": "Guies · Lightkeeper"
     },
     "guias.aviso": {
-      "es": "Selección del Equipo Faro, revisada el 7/10/2026. Ninguna de las entidades citadas ha revisado Faro ni lo respalda. Las guías dan información general: no son asesoramiento jurídico.",
-      "ca": "Selecció de l’Equip Faro, revisada el 7/10/2026. Cap de les entitats citades no ha revisat Faro ni l’avala. Les guies donen informació general: no són assessorament jurídic."
+      "es": "Selección del equipo de Lightkeeper, revisada el 7/10/2026. Ninguna de las entidades citadas ha revisado Lightkeeper ni lo respalda. Las guías dan información general: no son asesoramiento jurídico.",
+      "ca": "Selecció de l’equip de Lightkeeper, revisada el 7/10/2026. Cap de les entitats citades no ha revisat Lightkeeper ni l’avala. Les guies donen informació general: no són assessorament jurídic."
     },
     "guias.preparacion": {
       "es": "En preparación",
       "ca": "En preparació"
     },
     "biblioteca.titulo": {
-      "es": "Biblioteca · Faro",
-      "ca": "Biblioteca · Faro"
+      "es": "Biblioteca · Lightkeeper",
+      "ca": "Biblioteca · Lightkeeper"
     },
     "biblioteca.antetitulo": {
       "es": "Lecturas e informes",
@@ -63,8 +63,8 @@
       "ca": "Guia"
     },
     "biblioteca.aviso": {
-      "es": "Selección del Equipo Faro, revisada el 7/10/2026. Ninguna de estas entidades ha revisado Faro ni lo respalda. Los resúmenes son nuestros: ante cualquier duda, vale el documento original.",
-      "ca": "Selecció de l’Equip Faro, revisada el 7/10/2026. Cap d’aquestes entitats no ha revisat Faro ni l’avala. Els resums són nostres: davant de qualsevol dubte, val el document original."
+      "es": "Selección del equipo de Lightkeeper, revisada el 7/10/2026. Ninguna de estas entidades ha revisado Lightkeeper ni lo respalda. Los resúmenes son nuestros: ante cualquier duda, vale el documento original.",
+      "ca": "Selecció de l’equip de Lightkeeper, revisada el 7/10/2026. Cap d’aquestes entitats no ha revisat Lightkeeper ni l’avala. Els resums són nostres: davant de qualsevol dubte, val el document original."
     },
     "lecturas.nivel": {
       "es": "Nivel",
@@ -95,12 +95,12 @@
       "ca": "Biblioteca"
     },
     "guias.descripcion": {
-      "es": "Guías de Faro: notas prácticas y guías oficiales para entender la IA en el trabajo, conocer tus derechos y formarte.",
-      "ca": "Guies de Faro: notes pràctiques i guies oficials per entendre la IA a la feina, conèixer els teus drets i formar-te."
+      "es": "Guías de Lightkeeper: notas prácticas y guías oficiales para entender la IA en el trabajo, conocer tus derechos y formarte.",
+      "ca": "Guies de Lightkeeper: notes pràctiques i guies oficials per entendre la IA a la feina, conèixer els teus drets i formar-te."
     },
     "biblioteca.descripcion": {
-      "es": "Biblioteca de Faro: lecturas cortas e informes sobre la IA y el trabajo, cada uno con su fuente, su fecha y un resumen propio.",
-      "ca": "Biblioteca de Faro: lectures breus i informes sobre la IA i la feina, cadascun amb la seva font, la seva data i un resum propi."
+      "es": "Biblioteca de Lightkeeper: lecturas cortas e informes sobre la IA y el trabajo, cada uno con su fuente, su fecha y un resumen propio.",
+      "ca": "Biblioteca de Lightkeeper: lectures breus i informes sobre la IA i la feina, cadascun amb la seva font, la seva data i un resum propi."
     },
     "lecturas.min": {
       "es": "minutos",
@@ -123,8 +123,8 @@
       "ca": "en aquesta pestanya"
     },
     "lecturas.abre.pagina-faro": {
-      "es": "Página de Faro",
-      "ca": "Pàgina de Faro"
+      "es": "Página de Lightkeeper",
+      "ca": "Pàgina de Lightkeeper"
     },
     "lecturas.vistazo.idioma": {
       "es": "Idioma",
@@ -187,7 +187,7 @@
       "tipo": "guia",
       "nivel": "empezar",
       "tema": "aprender",
-      "fuente": "Equipo Faro",
+      "fuente": "Equipo de Lightkeeper",
       "idiomas": [
         "es",
         "ca"
@@ -200,18 +200,18 @@
         "ca": "Revisada el 18/10/2026"
       },
       "consultado": "2026-10-18",
-      "licencia": "Equipo Faro · Todos los derechos reservados",
+      "licencia": "Equipo de Lightkeeper · Todos los derechos reservados",
       "formato": {
-        "es": "Página de Faro",
-        "ca": "Pàgina de Faro"
+        "es": "Página de Lightkeeper",
+        "ca": "Pàgina de Lightkeeper"
       },
       "es": {
-        "titulo": "Qué es la IA: la guía de Faro",
+        "titulo": "Qué es la IA: la guía de Lightkeeper",
         "resumen": "Qué es la inteligencia artificial, cómo aprende, cómo escribe un asistente, qué precauciones tomar y qué puede cambiar en tu trabajo. Con un glosario de 30 palabras y un desafío de 12 preguntas.",
         "interes": "Es el punto de partida si nunca te han explicado cómo funciona la IA, y el desafío te dice qué conviene repasar."
       },
       "ca": {
-        "titulo": "Què és la IA: la guia de Faro",
+        "titulo": "Què és la IA: la guia de Lightkeeper",
         "resumen": "Què és la intel·ligència artificial, com aprèn, com escriu un assistent, quines precaucions cal prendre i què pot canviar en la teva feina. Amb un glossari de 30 paraules i un desafiament de 12 preguntes.",
         "interes": "És el punt de partida si mai no t’han explicat com funciona la IA, i el desafiament et diu què convé repassar."
       }

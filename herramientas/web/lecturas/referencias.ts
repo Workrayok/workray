@@ -11,14 +11,15 @@ import { type Lectura, type Registro, RegistroInvalido, TIPOS } from './registro
  */
 const IDENTIFICADOR = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 /**
- * La fuente del contenido escrito por Faro: solo él puede enlazar una página de Faro o ir sin enlace (una guía en
- * preparación).
+ * La fuente del contenido escrito por el equipo de Lightkeeper: solo él puede enlazar una página de Lightkeeper o ir sin
+ * enlace (una guía en preparación). Es a la vez la marca que se compara y el texto que la ficha enseña como fuente, así
+ * que debe coincidir letra a letra con el campo `fuente` del catálogo.
  */
-export const FUENTE_PROPIA = 'Equipo Faro';
+export const FUENTE_PROPIA = 'Equipo de Lightkeeper';
 
 /**
- * Si el enlace de una lectura es contenido propio de Faro: una página o una ficha PDF de Faro, o ningún enlace (una guía
- * en preparación). Lo que se publica fuera va siempre por https://.
+ * Si el enlace de una lectura es contenido propio de Lightkeeper: una página o una ficha PDF de Lightkeeper, o ningún
+ * enlace (una guía en preparación). Lo que se publica fuera va siempre por https://.
  *
  * @param lectura - La lectura.
  * @returns Si es propia.
@@ -27,7 +28,10 @@ export function esPropia(lectura: Pick<Lectura, 'enlace'>): boolean {
   return lectura.enlace === null || !lectura.enlace.startsWith('https://');
 }
 
-/** El catálogo enlaza publicaciones HTTPS, fichas PDF locales y, para el contenido del Equipo Faro, páginas de Faro. */
+/**
+ * El catálogo enlaza publicaciones HTTPS, fichas PDF locales y, para el contenido del equipo de Lightkeeper, páginas de
+ * Lightkeeper.
+ */
 function enlaceAdmitido(enlace: string, delEquipo: boolean): boolean {
   if (enlace.startsWith('https://')) {
     try {
@@ -48,8 +52,8 @@ function enlaceNoAdmitido(lectura: Lectura): string | undefined {
 }
 
 /**
- * Lo que una lectura necesita y no tiene, o nombra y no existe: el enlace (solo el Equipo Faro puede dejar una guía en
- * preparación) y su tema.
+ * Lo que una lectura necesita y no tiene, o nombra y no existe: el enlace (solo el equipo de Lightkeeper puede dejar una
+ * guía en preparación) y su tema.
  *
  * @param lectura - La lectura.
  * @param registro - El registro.

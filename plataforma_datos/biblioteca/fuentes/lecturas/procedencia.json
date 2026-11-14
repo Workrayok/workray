@@ -2,11 +2,11 @@
   "schema_version": 1,
   "tipo": "catalogo-editorial-versionado",
   "archivo": "catalogo.json",
-  "sha256": "6c31fe0b73ddf8380b6b14df96245879af70c987318a571cb64a4b4f56745a55",
+  "sha256": "64d023c3dd2de6895cee23c877a478f9e4974ef5f762dad57f8f9b143bfe6511",
   "origen_incorporacion": "datos/lecturas.json",
-  "autoria": "Equipo Faro, según la descripción y los textos del catálogo conservado.",
+  "autoria": "Equipo de Lightkeeper (antes Equipo Faro), según la descripción y los textos del catálogo conservado.",
   "revision_declarada": "2026-10-07",
-  "alcance_revision": "Fecha de la revisión general declarada del registro; no sustituye consultado ni fecha de cada lectura. Corrección editorial parcial de los resúmenes ES/CA de modelos-lenguaje-confunden-creencias-hechos el 2026-10-23. No se han comprobado de nuevo las publicaciones ni los enlaces.",
+  "alcance_revision": "Fecha de la revisión general declarada del registro; no sustituye consultado ni fecha de cada lectura. Corrección editorial parcial de los resúmenes ES/CA de modelos-lenguaje-confunden-creencias-hechos el 2026-10-23. Cambio del nombre del producto (Faro pasa a Lightkeeper) en los textos ES/CA, la fuente, el formato y la licencia de la lectura propia el 2026-11-14, sin otra modificación editorial. No se han comprobado de nuevo las publicaciones ni los enlaces.",
   "plazo_vigencia_dias": null,
   "licencia": "Los resúmenes son editoriales propios. Cada lectura conserva su licencia declarada; los documentos externos solo se enlazan."
 }
