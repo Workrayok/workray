@@ -162,8 +162,9 @@ function conOficiosDelSector(datos: Datos, busqueda: ResultadoDeBusqueda, sector
 }
 
 export function buscar(datos: Datos, texto: string, idioma: Idioma): ResultadoDeBusqueda {
+  // Con la página en inglés, el buscador lee también el inglés (busqueda/ingles.ts): sin el Keeper, llega sin pasar.
   const busqueda = buscarConContexto(datos, textoDeBusqueda(texto), {
-    idioma: idiomaDeEntrada(idioma),
+    idioma,
     limite: LIMITE_CANDIDATAS,
   });
   const sector = sectorSolo(texto);

@@ -79,6 +79,7 @@ export const TEXTOS_GUIA_IA = {
   'entender-ia.ejemplo.0.frase': 'Aquest matí he anat al…',
   'entender-ia.ejemplo.1.frase': 'Per preparar una factura necessito les dades del…',
   'entender-ia.ejemplo.2.frase': 'El termini per presentar la reclamació és de dos…',
+  'entender-ia.ejemplo.frase-medida': 'Mesurat en castellà: {0} («{traduccion}»)',
   'entender-ia.ejemplo.cabecera': 'Paraules que poden venir després, de més a menys probable',
   'entender-ia.ejemplo.mas': 'Veure 15 paraules més',
   'entender-ia.ejemplo.menos': 'Veure només les 5 primeres',

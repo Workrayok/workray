@@ -75,7 +75,8 @@ const IDIOMA_DE_LA_CONSULTA = {
   name: 'idioma',
   in: 'query',
   required: false,
-  description: 'Idioma de los textos. Sin él, castellano; otro que no sea uno de estos, 400.',
+  description:
+    'Idioma de los textos. Sin él, castellano; otro que no sea uno de estos, 400. Con ca o en, cada título y cada tarea conservan su campo oficial en castellano y llevan al lado los dos campos fijos con sufijo de idioma (titulo_ca y titulo_en, tituloIsco_ca y tituloIsco_en, corto_ca y corto_en, texto_ca): el del idioma pedido con su texto, o null si no lo tiene, y el otro en null. El texto inglés oficial de una tarea es su texto_en, con cualquier idioma.',
   schema: { type: 'string', enum: [...IDIOMAS] },
 };
 const AVISOS = { type: 'array', items: { type: 'object' }, description: 'Avisos para la persona (dominio/avisos).' };
@@ -285,7 +286,7 @@ export const OPERACIONES: readonly Operacion[] = [
     respuesta: objeto({
       decision: {},
       grupos: { type: 'array' },
-      candidatas: { type: 'array' },
+      candidatas: { type: 'array', description: 'Con idioma ca o en, con los campos de idioma de /api/grupos.' },
       busqueda: {
         type: 'object',
         description:

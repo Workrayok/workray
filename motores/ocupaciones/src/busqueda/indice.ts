@@ -70,6 +70,11 @@ export interface Indice {
   porGrupo: Map<string, number[]>;
   /** Cada forma de un título doble de ESCO que es otra palabra, sin género → las formas de ese título. */
   formasDeTitulos: Map<string, string[]>;
+  /**
+   * Si los nombres no son castellanos ni catalanes (la reserva inglesa): la consulta no aplica las equivalencias del
+   * diccionario castellano (consulta.ts), que en inglés cambiarían palabras («bus» → «autobús»).
+   */
+  otraLengua?: true;
 }
 
 /** El índice de los títulos catalanes y las palabras que solo tienen ellos, que dicen cuándo usarlo. */
@@ -190,8 +195,24 @@ function formasDeTitulos(datos: Datos): Map<string, string[]> {
 /**
  * El índice de los nombres que da `nombresDe`. Las descripciones y los títulos dobles son los del catálogo en
  * castellano en los dos índices: si se da el índice castellano (`castellano`), se toman de él y no se recalculan.
+ * Con `deOtraLengua` (la reserva inglesa), ni descripción ni títulos dobles: son castellanos y, comparados con un
+ * texto en otra lengua, solo sumarían coincidencias por azar.
+ *
+ * @param datos - El paquete de datos.
+ * @param nombresDe - Los nombres de cada ocupación en la lengua del índice.
+ * @param castellano - El índice castellano, del que se toman las descripciones y los títulos dobles.
+ * @param deOtraLengua - Si los nombres no son castellanos ni catalanes.
+ * @returns El índice.
  */
-function construirIndice(datos: Datos, nombresDe: (esco: string) => string[], castellano?: Indice): Indice {
+export function construirIndice(
+  datos: Datos,
+  nombresDe: (esco: string) => string[],
+  castellano?: Indice,
+  deOtraLengua = false,
+): Indice {
+  if (deOtraLengua) {
+    return sinLoCastellano(construirIndice(datos, nombresDe, castellano));
+  }
   const unaCopia = unaCopiaDeCadaPalabra();
   // Dos pasadas: la rareza de cada palabra depende de todo el catálogo, y el peso de cada nombre, de la rareza.
   const preparadas = Object.entries(datos.esco.ocupaciones).map(([esco, ocupacion], posicion) =>
@@ -236,6 +257,16 @@ function construirIndice(datos: Datos, nombresDe: (esco: string) => string[], ca
   const vocabulario = [...apariciones.keys()].sort();
   const titulosDobles = castellano?.formasDeTitulos ?? formasDeTitulos(datos);
   return { ocupaciones, rareza, apariciones, vocabulario, porGrupo, formasDeTitulos: titulosDobles };
+}
+
+/** El índice sin las descripciones ni los títulos dobles del catálogo castellano (construirIndice, `deOtraLengua`). */
+function sinLoCastellano(indice: Indice): Indice {
+  return {
+    ...indice,
+    ocupaciones: indice.ocupaciones.map((ocupacion) => ({ ...ocupacion, descripcion: [] })),
+    formasDeTitulos: new Map(),
+    otraLengua: true,
+  };
 }
 
 /**

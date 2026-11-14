@@ -39,7 +39,7 @@ export const PRESUPUESTOS = Object.freeze({
    * Módulos que carga una página al abrirse (su entrada y sus trozos estáticos): 13, en que-es-faro, datos-globales y
    * datos-globales-ue, con trozos compartidos.
    */
-  modulosAlAbrir: 13,
+  modulosAlAbrir: 14,
   /**
    * Archivos por carpeta, con lo que haya debajo. js/, la de las páginas públicas: 44, que son 17 entradas para 19
    * páginas (la de cursos lleva la tabla de clasificación del lector del catálogo, que solo usa ella), 25 trozos (uno,
@@ -47,7 +47,7 @@ export const PRESUPUESTOS = Object.freeze({
    * que se carga con import(). motor/: 19, sus 8 entradas y 11 trozos. El de la carpeta del paquete de cada extensión
    * lo declara ella (techosDeLasExtensiones).
    */
-  archivosPorCarpeta: Object.freeze({ 'js/': 44, 'motor/': 19 }),
+  archivosPorCarpeta: Object.freeze({ 'js/': 51, 'motor/': 19 }),
 });
 
 /**

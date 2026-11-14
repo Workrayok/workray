@@ -177,15 +177,20 @@ async function hijosDe(padre: string, idioma: string): Promise<Record<string, un
 test('/api/grupos?idioma=en pone al lado el título oficial inglés, o null si el grupo no lo tiene', async () => {
   const grandes = await hijosDe('', 'en');
   assert.ok(grandes.length > 0);
-  assert.ok(grandes.every((grupo) => grupo.titulo_en === null && !Object.hasOwn(grupo, 'titulo_ca')));
+  assert.ok(grandes.every((grupo) => grupo.titulo_en === null && grupo.titulo_ca === null));
   const conFicha = (await hijosDe('422', 'en')).filter(
     (grupo) => String(grupo.isco08).length === CIFRAS_DE_UN_GRUPO_CON_FICHA,
   );
   assert.ok(conFicha.length > 0);
   for (const grupo of conFicha) {
     assert.equal(grupo.titulo_en, DATOS.oit.ocupaciones[String(grupo.isco08)]?.titulo_en);
+    assert.equal(grupo.titulo_ca, null);
   }
   const enCatalan = await hijosDe('', 'ca');
-  assert.ok(enCatalan.every((grupo) => typeof grupo.titulo_ca === 'string' && !Object.hasOwn(grupo, 'titulo_en')));
-  assert.ok((await hijosDe('', 'es')).every((grupo) => !Object.hasOwn(grupo, 'titulo_ca')));
+  assert.ok(enCatalan.every((grupo) => typeof grupo.titulo_ca === 'string' && grupo.titulo_en === null));
+  assert.ok(
+    (await hijosDe('', 'es')).every(
+      (grupo) => !Object.hasOwn(grupo, 'titulo_ca') && !Object.hasOwn(grupo, 'titulo_en'),
+    ),
+  );
 });

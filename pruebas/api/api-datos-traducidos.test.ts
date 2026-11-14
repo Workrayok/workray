@@ -25,9 +25,19 @@ function definido<T>(valor: T | null | undefined, nombre: string): T {
   return valor;
 }
 
+/** Los campos de acompañamiento: los `_ca` y los `_en`, salvo `texto_en`, que es el texto oficial de la OIT. */
+function esCampoAlLado(clave: string): boolean {
+  return clave.endsWith('_ca') || (clave.endsWith('_en') && clave !== 'texto_en');
+}
+
 /** Quita solo los campos de acompañamiento para comparar el dato original completo. */
 function sinCamposCa(valor: unknown): unknown {
-  return JSON.parse(JSON.stringify(valor, (clave, dato) => (clave.endsWith('_ca') ? undefined : dato)));
+  return JSON.parse(JSON.stringify(valor, (clave, dato) => (esCampoAlLado(clave) ? undefined : dato)));
+}
+
+/** Los campos de acompañamiento de un objeto, con su valor. */
+function camposAlLado(valor: object): Record<string, unknown> {
+  return Object.fromEntries(Object.entries(valor).filter(([clave]) => esCampoAlLado(clave)));
 }
 
 /** Paquete sin la parte opcional de catalán, sin modificar el que comparte la prueba. */
@@ -43,10 +53,45 @@ test('la ficha catalana mantiene originales y añade la denominación oficial y 
   assert.equal(traducida.titulo, 'Recepcionistas (general)');
   assert.equal(traducida.titulo_ca, 'Recepcionistes (general)');
   assert.equal(traducida.tareas.find(({ id }) => id === '4226-2')?.corto_ca, 'Concertar cites');
+  assert.equal(traducida.titulo_en, null);
+  assert.ok(traducida.tareas.every(({ corto_en }) => corto_en === null));
+  assert.ok(traducida.ocupaciones.every(({ titulo_en }) => titulo_en === null));
   assert.deepEqual(sinCamposCa(traducida), ficha);
   assert.deepEqual(ficha, antes);
   assert.notEqual(traducida.tareas, ficha.tareas);
   assert.notEqual(traducida.ocupaciones, ficha.ocupaciones);
+});
+
+test('la ficha inglesa lleva los nombres oficiales de la OIT y de ESCO en los campos _en y deja los _ca en null', () => {
+  const ficha = fichaGrupo(datos, '4226', 'ocupacion');
+  const ingles = definido(datos.ingles, 'inglés del catálogo');
+  const traducida = fichaGrupoTraducida(datos, ficha, 'en');
+  assert.equal(traducida.titulo_en, 'Receptionists (general)');
+  assert.equal(traducida.titulo_ca, null);
+  const tarea = definido(
+    traducida.tareas.find(({ id }) => id === '4226-2'),
+    'tarea inglesa',
+  );
+  assert.equal(tarea.corto_en, 'Make appointments');
+  assert.equal(tarea.corto_ca, null);
+  assert.equal(tarea.texto_ca, null);
+  assert.equal(tarea.texto_en, datos.oit.tareas['4226-2']?.texto_en);
+  const ocupacion = definido(traducida.ocupaciones[0], 'ocupación del grupo');
+  assert.equal(ocupacion.titulo_en, ingles.ocupaciones[ocupacion.esco] ?? null);
+  assert.equal(ocupacion.titulo_ca, null);
+  assert.deepEqual(sinCamposCa(traducida), ficha);
+});
+
+test('con castellano, cada campo de acompañamiento existe y vale null', () => {
+  const ficha = fichaGrupo(datos, '4226', 'ocupacion');
+  const traducida = fichaGrupoTraducida(datos, ficha, 'es');
+  assert.deepEqual(camposAlLado(traducida), { titulo_ca: null, titulo_en: null });
+  for (const tarea of traducida.tareas) {
+    assert.deepEqual(camposAlLado(tarea), { corto_ca: null, corto_en: null, texto_ca: null });
+  }
+  for (const ocupacion of traducida.ocupaciones) {
+    assert.deepEqual(camposAlLado(ocupacion), { titulo_ca: null, titulo_en: null });
+  }
 });
 
 test('una traducción que falta deja null al lado y conserva la tarea oficial', () => {
@@ -97,9 +142,22 @@ test('la ocupación conserva ESCO, grupo, descripción, notas y tareas, con trad
   assert.equal(traducida.titulo_ca, catalan.ocupaciones[ficha.esco]);
   assert.equal(traducida.tituloIsco_ca, catalan.grupos[ficha.isco08]);
   assert.deepEqual(sinCamposCa(traducida), ficha);
+  assert.equal(traducida.titulo_en, null);
+  assert.equal(traducida.tituloIsco_en, null);
+  const ingles = definido(datos.ingles, 'inglés');
+  const inglesa = fichaOcupacionTraducida(datos, ficha, 'en');
+  assert.equal(inglesa.titulo_en, ingles.ocupaciones[ficha.esco]);
+  assert.equal(inglesa.tituloIsco_en, ingles.grupos[ficha.isco08]);
+  assert.equal(inglesa.titulo_ca, null);
+  assert.equal(inglesa.tituloIsco_ca, null);
+  assert.deepEqual(sinCamposCa(inglesa), ficha);
   const castellano = fichaOcupacionTraducida(datos, ficha, 'es');
-  assert.equal(castellano.titulo_ca, null);
-  assert.equal(castellano.tituloIsco_ca, null);
+  assert.deepEqual(camposAlLado(castellano), {
+    titulo_ca: null,
+    titulo_en: null,
+    tituloIsco_ca: null,
+    tituloIsco_en: null,
+  });
   assert.deepEqual(sinCamposCa(castellano), ficha);
 });
 
@@ -115,11 +173,21 @@ test('ocupaciones y candidatas traducidas conservan campos adicionales y orden d
     traducidas.map(({ esco }) => esco),
     candidatas.map(({ esco }) => esco),
   );
+  const ingles = definido(datos.ingles, 'inglés');
   for (const candidata of candidatas) {
     const castellano = candidataTraducida(datos, candidata, 'es');
-    assert.equal(castellano.titulo_ca, null);
-    assert.equal(castellano.tituloIsco_ca, null);
+    assert.deepEqual(camposAlLado(castellano), {
+      titulo_ca: null,
+      titulo_en: null,
+      tituloIsco_ca: null,
+      tituloIsco_en: null,
+    });
     assert.deepEqual(sinCamposCa(castellano), candidata);
+    const inglesa = candidataTraducida(datos, candidata, 'en');
+    assert.equal(inglesa.titulo_en, ingles.ocupaciones[candidata.esco] ?? null);
+    assert.equal(inglesa.tituloIsco_en, ingles.grupos[candidata.isco08] ?? null);
+    assert.equal(inglesa.titulo_ca, null);
+    assert.deepEqual(sinCamposCa(inglesa), candidata);
   }
 });
 

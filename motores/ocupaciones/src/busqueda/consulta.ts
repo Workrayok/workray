@@ -95,7 +95,7 @@ const LETRAS_DE_UN_PLURAL_CORTO = MIN_LETRAS_PREFIJO + 1;
  */
 function formaEnElIndice(catalogo: Indice): (palabra: string) => string {
   return (palabra) => {
-    const forma = formaComunDeConsulta(palabra);
+    const forma = catalogo.otraLengua ? formaComun(palabra) : formaComunDeConsulta(palabra);
     const singular = palabra.slice(0, -1);
     const pluralCorto = palabra.length === LETRAS_DE_UN_PLURAL_CORTO && palabra.endsWith('s');
     return !catalogo.apariciones.has(forma) && pluralCorto && catalogo.apariciones.has(singular) ? singular : forma;

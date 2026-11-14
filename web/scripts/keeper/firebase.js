@@ -11,8 +11,8 @@
 // The SDK modules are the ESM builds of firebase@13.3.0 served from this site (web/terceros/firebase/): the Google
 // addresses they call live there, not in this file.
 
-import { DEFAULT_LIMITS } from './routing.js';
 import { expectedLanguages } from './device.js';
+import { DEFAULT_LIMITS } from './routing.js';
 
 /** @import { KeeperConfig } from './config.js' */
 /** @import { TaskLanguages } from './device.js' */
@@ -66,7 +66,11 @@ const CLOUD_APP = 'keeper-cloud';
  * path to its cloud request (callCloudOrDevice in firebase-ai.js). So the device route works with no Firebase
  * project, no configuration file and no network.
  */
-const DEVICE_ONLY_OPTIONS = Object.freeze({ apiKey: 'on-device-only', projectId: 'on-device-only', appId: 'on-device-only' });
+const DEVICE_ONLY_OPTIONS = Object.freeze({
+  apiKey: 'on-device-only',
+  projectId: 'on-device-only',
+  appId: 'on-device-only',
+});
 
 /** The Remote Config parameters and their in-code defaults: what applies until a fetch succeeds, and without consent. */
 export const REMOTE_CONFIG_DEFAULTS = Object.freeze({
@@ -237,7 +241,10 @@ export function createFirebase({ sdk = SDK, scope = globalThis } = {}) {
      * @param {ModelSpec} spec @returns {Promise<KeeperModel>}
      */
     async deviceModel(spec) {
-      const [ai, { getGenerativeModel, InferenceMode, InferenceSource }] = await Promise.all([deviceOnlyAi(), sdk.ai()]);
+      const [ai, { getGenerativeModel, InferenceMode, InferenceSource }] = await Promise.all([
+        deviceOnlyAi(),
+        sdk.ai(),
+      ]);
       const model = getGenerativeModel(ai, hybridParams(spec, InferenceMode.ONLY_ON_DEVICE));
       return keeperModel(model, InferenceSource.ON_DEVICE, spec.signal);
     },
@@ -249,7 +256,10 @@ export function createFirebase({ sdk = SDK, scope = globalThis } = {}) {
      * @param {string} cloudModel @returns {Promise<KeeperModel>}
      */
     async hybridModel(spec, mode, config, cloudModel) {
-      const [{ ai }, { getGenerativeModel, InferenceMode, InferenceSource }] = await Promise.all([cloudApp(config), sdk.ai()]);
+      const [{ ai }, { getGenerativeModel, InferenceMode, InferenceSource }] = await Promise.all([
+        cloudApp(config),
+        sdk.ai(),
+      ]);
       const model = getGenerativeModel(ai, hybridParams(spec, InferenceMode[mode], cloudModel));
       return keeperModel(model, InferenceSource.ON_DEVICE, spec.signal);
     },

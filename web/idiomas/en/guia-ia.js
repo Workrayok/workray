@@ -80,6 +80,7 @@ export const TEXTOS_GUIA_IA = {
   'entender-ia.ejemplo.0.frase': 'This morning I went to the…',
   'entender-ia.ejemplo.1.frase': 'To prepare an invoice I need the details of the…',
   'entender-ia.ejemplo.2.frase': 'The deadline to file the complaint is two…',
+  'entender-ia.ejemplo.frase-medida': 'Measured in Spanish: {0} (“{traduccion}”)',
   'entender-ia.ejemplo.cabecera': 'Words that may come next, from most to least likely',
   'entender-ia.ejemplo.mas': 'Show 15 more words',
   'entender-ia.ejemplo.menos': 'Show only the top 5',

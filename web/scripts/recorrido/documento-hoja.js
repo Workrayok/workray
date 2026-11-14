@@ -137,15 +137,17 @@ function curso(recurso, idioma, numero, compacta = false) {
   if (ficha.idioma_ficha) {
     nombre.lang = ficha.idioma_ficha;
   }
-  // La justificación de cada criterio llega del motor en los idiomas que escribe; sin la del idioma de la hoja, la
-  // castellana.
-  const justificaciones = recurso.cobertura.map(
-    (c) => /** @type {Partial<Record<Idioma, string>>} */ (c.justificacion)[idioma] ?? c.justificacion.es,
-  );
+  // La justificación de cada criterio se escribe en castellano y en catalán; en otro idioma, la castellana, marcada.
+  const porIdioma = recurso.cobertura.map((c) => /** @type {Partial<Record<Idioma, string>>} */ (c.justificacion));
+  const enSuIdioma = porIdioma.every((textos) => typeof textos[idioma] === 'string');
+  const justificaciones = porIdioma.map((textos) => (enSuIdioma ? textos[idioma] : textos.es) ?? '');
   const aportes = objetivosDelRecurso(recurso).map((a) => a.descripcion ?? '');
   const razones = compacta
     ? con('p', justificaciones.join(' '), 'hd-lista')
     : crear('ul', { className: 'hd-lista' }, ...justificaciones.map((texto) => con('li', texto)));
+  if (!enSuIdioma) {
+    razones.lang = 'es';
+  }
   const citas = compacta
     ? con('p', aportes.join(' · '), 'hd-citas')
     : crear('ul', { className: 'hd-citas' }, ...aportes.map((texto) => con('li', texto)));

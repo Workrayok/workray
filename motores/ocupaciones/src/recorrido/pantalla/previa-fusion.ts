@@ -96,13 +96,24 @@ const MASA_PROPUESTA_DIRECTA = 0.8;
 /** Parte de la previa que se reparte entre las ocupaciones de un área sin puesto (valor de diseño, no ajustado). */
 const PESO_DEL_AREA = 0.3;
 
+/**
+ * Si la búsqueda solo ha leído el texto en inglés (busqueda/ingles.ts). Los vectores y el clasificador se entrenaron
+ * con castellano y catalán: con un texto inglés solo reconocerían alguna palabra suelta («hospital», «manager») y la
+ * tomarían por todo el oficio, o darían grupos por letras parecidas. No se ponderan a la baja: se omiten y se usa el
+ * modelo calibrado sin esas señales, el mismo que cuando aún no se han cargado, en vez de fingir una señal.
+ */
+function leidoEnIngles(busqueda: ResultadoDeBusqueda): boolean {
+  return !busqueda.idiomasBuscados.includes('es');
+}
+
 /** Si, quitado el lugar de trabajo, el texto no da ninguna candidata («TCAE en una residencia»). */
 export function oficioVacio(datos: Datos, texto: string, busqueda: ResultadoDeBusqueda): boolean {
   if (!busqueda.lugar) {
     return false;
   }
   const sinLugar = normalizar(textoDeBusqueda(texto)).replace(busqueda.lugar, ' ').trim();
-  return !sinLugar || buscarConContexto(datos, sinLugar).candidatas.length === 0;
+  const opciones = leidoEnIngles(busqueda) ? { idioma: 'en' as const } : {};
+  return !sinLugar || buscarConContexto(datos, sinLugar, opciones).candidatas.length === 0;
 }
 
 /** Lo escrito es un nombre de oficio y la propuesta con sus alternativas reúne casi toda la probabilidad. */
@@ -443,11 +454,11 @@ function proponerSinPreguntar(
 }
 
 /** El modelo y los vectores de esta consulta: con vectores si ya están y hay texto para ellos; si no, solo léxico. */
-function elegir(opciones: OpcionesDeFusion, texto: string, idioma: Idioma) {
+function elegir(opciones: OpcionesDeFusion, texto: string, idioma: Idioma, conClasificador: boolean) {
   const v = opciones.conVectores;
   const vectores = texto ? v?.vectores(texto, idiomaDeEntrada(idioma)) : null;
   const elegido = v && vectores ? { ...v, vectores } : { ...opciones.sinVectores, vectores: [] };
-  return clasificador ? elegido : { ...elegido, modelo: elegido.modeloSinClasificador ?? elegido.modelo };
+  return conClasificador ? elegido : { ...elegido, modelo: elegido.modeloSinClasificador ?? elegido.modelo };
 }
 
 function decidir(
@@ -484,17 +495,19 @@ type Elegido = ReturnType<typeof elegir> & { readonly atributos: Atributos | und
 function previaDeFusion(opciones: OpcionesDeFusion): Previa {
   return (datos, busqueda, contexto) => {
     const lexica = previaLexica(datos, busqueda, contexto);
+    const ingles = leidoEnIngles(busqueda);
     const elegido = {
       ...elegir(
         opciones,
-        busqueda.soloSector ? '' : textoParaVectores(datos, contexto.texto, busqueda),
+        busqueda.soloSector || ingles ? '' : textoParaVectores(datos, contexto.texto, busqueda),
         contexto.idioma,
+        clasificador !== null && !ingles,
       ),
       atributos: contexto.atributos ?? opciones.atributos,
     };
     // Las 30 del clasificador van a la fusión como rasgo propio; las 5 primeras con p ≥ 0,05 entran además como
     // candidatas y deciden el consenso.
-    const clasificados = clasificacionesDelTexto(contexto.texto);
+    const clasificados = ingles ? [] : clasificacionesDelTexto(contexto.texto);
     // Los 2 primeros del clasificador entran siempre como candidatos, aunque duden: sin esta regla y
     // sin vectores, «tengo licencia de taxi», con su grupo 1.º en el clasificador a 0,04, no llegaría a la combinación.
     const predichos = clasificados
@@ -512,7 +525,7 @@ function previaDeFusion(opciones: OpcionesDeFusion): Previa {
     const directa = proponerSinPreguntar(contexto, busqueda, d, consenso);
     const conAreaYa = conArea(previaParaElMotor(d), busqueda.area);
     const base = consenso ? conGrupoEnCabeza(conAreaYa, consenso) : conAreaYa;
-    const previa = conSueloDelClasificador(base, contexto);
+    const previa = ingles ? base : conSueloDelClasificador(base, contexto);
     return {
       candidatas: conTitulos(datos, lexica.candidatas, previa, contexto.idioma),
       previa: { ...previa, fondo: Math.max(previa.fondo, elegido.ajuste.fondoMinimo) },

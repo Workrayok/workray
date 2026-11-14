@@ -1,7 +1,7 @@
 // Step 1, intake. When the page is in English and the Keeper can work, the person's story goes through the Keeper
 // before it reaches the engine: the Keeper turns it into the Spanish vocabulary of the official classifications, and
-// the conversation shows a "What I understood" card with what the person said, the official terms passed to the
-// engine, where the Keeper worked, and two actions. The engine keeps deciding. If the Keeper is off or fails, the
+// the conversation shows a "What I understood" card with what the person said, in their language, the official terms
+// passed to the engine (folded), where the Keeper worked, and two actions. The engine keeps deciding. If the Keeper is off or fails, the
 // original text follows today's path and the person is not interrupted.
 
 import { crear } from '../../dom.js';
@@ -107,11 +107,12 @@ function understoodCard(story) {
       ...understoodRow('keeper.understood.workplace', story.workplace ?? ''),
       ...understoodRow('keeper.understood.tasks', story.tasks ?? []),
     ),
+    // The card reads in the person's language. The Spanish terms the engine receives stay one click away.
     crear(
-      'p',
+      'details',
       { className: 'kp-understood-engine' },
-      escribir(crear('span', { className: 'kp-understood-engine-name' }), traducible('keeper.understood.engine')),
-      escribir(crear('span', { className: 'kp-understood-engine-text' }), enIdioma(story.engineText, ENGINE_LANGUAGE)),
+      escribir(crear('summary', { className: 'kp-understood-engine-name' }), traducible('keeper.understood.engine')),
+      escribir(crear('p', { className: 'kp-understood-engine-text' }), enIdioma(story.engineText, ENGINE_LANGUAGE)),
     ),
     sourceFoot(story),
     crear('div', { className: 'kp-card-actions' }, confirm, rephrase),

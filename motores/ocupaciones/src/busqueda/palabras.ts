@@ -19,6 +19,17 @@ const PALABRAS_VACIAS = new Set([
   ...['em', 'jo', 'soc', 'treballo', 'faig'],
 ]);
 
+/**
+ * Si una palabra normalizada es de las que no cuentan en castellano o catalán: la reserva inglesa (ingles.ts) las usa
+ * como señal de que un texto no está en inglés.
+ *
+ * @param palabra - Palabra normalizada.
+ * @returns Si está en PALABRAS_VACIAS.
+ */
+export function esPalabraVacia(palabra: string): boolean {
+  return PALABRAS_VACIAS.has(palabra);
+}
+
 /** Las palabras de hasta 4 letras se dejan enteras, sin quitarles la terminación. */
 const MAX_LETRAS_SIN_RAIZ = 4;
 /** Lo que se añade a la raíz de una palabra en plural para no confundirla con el singular al comparar frases. */

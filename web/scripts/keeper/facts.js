@@ -16,7 +16,12 @@ const MAX_SECTORS = 4;
 
 const TIME = Object.freeze({ mucho: 'a lot of time', algo: 'some time', poco: 'little time' });
 const LEVEL = Object.freeze({ alta: 'high', media: 'medium', baja: 'low', alto: 'high', medio: 'medium', bajo: 'low' });
-const TREND = Object.freeze({ sube: 'up', baja: 'down', estable: 'stable', 'sin-dato': 'no earlier figure to compare' });
+const TREND = Object.freeze({
+  sube: 'up',
+  baja: 'down',
+  estable: 'stable',
+  'sin-dato': 'no earlier figure to compare',
+});
 const CONFIDENCE_REASON = Object.freeze({
   modelos: 'the published methods agree',
   'margen-ancho': 'the range is wide',
@@ -66,7 +71,8 @@ function short(name) {
  * @param {TareaBreve} task @returns {string}
  */
 function taskLine({ nombre, tiempo, valor, franja }) {
-  const score = valor === null ? 'no exposure score' : `exposure ${number(valor)} of 100${franja ? ` (${LEVEL[franja]})` : ''}`;
+  const score =
+    valor === null ? 'no exposure score' : `exposure ${number(valor)} of 100${franja ? ` (${LEVEL[franja]})` : ''}`;
   return `- ${short(nombre)} | ${TIME[tiempo]} | ${score}`;
 }
 
@@ -75,7 +81,10 @@ function taskLine({ nombre, tiempo, valor, franja }) {
  * @param {InformeBreve} report @returns {string[]}
  */
 function exposureLines({ ocupacion, exposicion, fecha, datosHasta }) {
-  const codes = [`ISCO-08 ${ocupacion.isco08}`, ...(ocupacion.cno4.length ? [`CNO-11 ${ocupacion.cno4.join(', ')}`] : [])];
+  const codes = [
+    `ISCO-08 ${ocupacion.isco08}`,
+    ...(ocupacion.cno4.length ? [`CNO-11 ${ocupacion.cno4.join(', ')}`] : []),
+  ];
   const lines = [
     `Occupation: ${short(ocupacion.titulo)} (${codes.join('; ')}).`,
     `Report date: ${fecha}.${datosHasta ? ` Most recent data: ${datosHasta}.` : ''}`,
@@ -237,7 +246,9 @@ function contextLines({ empresas, sectores, senales }) {
     );
   }
   if (sectores?.sectores.length) {
-    const sectors = sectores.sectores.slice(0, MAX_SECTORS).map(({ nombre, porcentaje }) => `${short(nombre)} ${number(porcentaje)}%`);
+    const sectors = sectores.sectores
+      .slice(0, MAX_SECTORS)
+      .map(({ nombre, porcentaje }) => `${short(nombre)} ${number(porcentaje)}%`);
     lines.push(`Sectors where the occupation's group works (census, ${sectores.periodo}): ${sectors.join('; ')}.`);
   }
   if (senales.length) {

@@ -70,9 +70,10 @@ export function tituloEnIdioma(o: TitulosDeOcupacion | undefined, idioma: Idioma
 }
 
 /**
- * El idioma en que se lee lo escrito: el buscador, los vectores y el clasificador trabajan en castellano y catalán. En
- * inglés, lo escrito llega al motor ya pasado al castellano (o lo trae así quien no lo pasa), y se lee como castellano;
- * el inglés es solo el idioma de lo que se responde.
+ * El idioma en que leen lo escrito los vectores, el clasificador y la fusión, que trabajan en castellano y catalán. En
+ * inglés, lo escrito suele llegar al motor ya pasado al castellano por el Keeper, y se lee como castellano. El buscador
+ * recibe el idioma de la página y, sin el Keeper, también lee el inglés (busqueda/ingles.ts); con un texto leído solo
+ * en inglés, la pantalla no usa los vectores ni el clasificador (recorrido/pantalla/previa-fusion.ts).
  *
  * @param idioma - El idioma de la interfaz.
  * @returns El idioma con que se lee el texto.

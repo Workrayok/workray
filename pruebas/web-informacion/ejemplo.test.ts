@@ -4,6 +4,7 @@ import { registerHooks } from 'node:module';
 import { after, test } from 'node:test';
 import { aperturas, etiquetasDe } from '../../herramientas/web/etiquetas.ts';
 import ca from '../../web/idiomas/ca.js';
+import en from '../../web/idiomas/en.js';
 import es from '../../web/idiomas/es.js';
 import { fijarIdioma, registrarDiccionario } from '../../web/scripts/textos.js';
 
@@ -75,6 +76,7 @@ const documento = {
     creados.push(elemento);
     return elemento;
   },
+  createTextNode: (texto: string) => Object.assign(new Elemento(), { textContent: texto }),
   querySelector: () => null,
   querySelectorAll: (selector: string) => {
     if (selector === '.ejemplo-opcion') {
@@ -103,6 +105,7 @@ after(() => {
 });
 registrarDiccionario('es', es);
 registrarDiccionario('ca', ca);
+registrarDiccionario('en', en);
 const { cambiarIdioma } = await import('../../web/scripts/idioma.js');
 const { PaginaIncompleta } = await import('../../web/scripts/dom.js');
 let instancia = 0;
@@ -273,6 +276,21 @@ test('al cambiar de idioma, el ejemplo elegido se vuelve a pintar con las palabr
   assert.equal(palabras()[0], 'client');
   await cambiarIdioma('es');
   comprobarEjemplo('es', 1, false);
+});
+
+test('en inglés, sin medidas propias, enseña las castellanas marcadas, con la frase medida y su traducción', async () => {
+  fijarIdioma('en');
+  await abrir(INDICES);
+  botones[0]?.dispatchEvent(new Event('click'));
+  assert.deepEqual([palabras()[0], cifras()[0]], ['centro', '7.0%']);
+  assert.ok(filas().every((fila) => fila.children[0]?.lang === 'es'));
+  assert.equal(frase?.dataset.texto, undefined);
+  const enLaPagina = frase?.children[0];
+  const original = enLaPagina?.children.find((hijo) => hijo.lang === 'es');
+  assert.equal(original?.textContent, 'Esta mañana he ido al…');
+  const leido = (enLaPagina?.children ?? []).map((hijo) => hijo.textContent).join('');
+  assert.equal(leido, `Measured in Spanish: Esta mañana he ido al… (“${en['entender-ia.ejemplo.0.frase']}”)`);
+  fijarIdioma('es');
 });
 
 test("las cifras de la frase de debajo llevan su artículo: en catalán, «l'» delante de 1 y 11", () => {

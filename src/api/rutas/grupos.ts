@@ -1,15 +1,16 @@
 // GET /api/grupos?padre=… y GET /api/grupos/:isco: la jerarquía oficial ISCO-08 y la ficha de un grupo de 4 cifras,
 // para explorar y confirmar la ocupación con sus datos oficiales. En el Worker cuentan en el límite de lecturas por
 // red, como las demás consultas (exigirLecturaDeLaRed, api/contexto-api.ts).
-// En otro idioma (`?idioma=ca`, `?idioma=en`), cada título lleva al lado el suyo en ese idioma, en un campo con su
-// sufijo (`titulo_ca`, `titulo_en`), o null si no lo tiene: entonces se enseña el castellano, marcado.
+// En otro idioma (`?idioma=ca`, `?idioma=en`), cada título lleva al lado los dos campos fijos `titulo_ca` y
+// `titulo_en`: el del idioma pedido con su nombre, o null si no lo tiene (entonces se enseña el castellano, marcado), y
+// el otro en null (api/datos-traducidos.ts). En castellano, el grupo tal cual, sin esos campos.
 
 import { ESTADO_HTTP } from '../../comun/estados-http.ts';
 import { IDIOMA_POR_DEFECTO, type Idioma } from '../../comun/idioma.ts';
 import { esGrupoValido, hijosParaExplorar, tituloIsco } from '../../dominio/grupos.ts';
 import type { Datos } from '../../dominio/tipos-paquete.ts';
 import { type ContextoApi, responder, responderUnProblema } from '../contexto-api.ts';
-import { fichaGrupoTraducida, tituloIscoTraducido } from '../datos-traducidos.ts';
+import { fichaGrupoTraducida, type TituloAlLado, tituloIscoAlLado } from '../datos-traducidos.ts';
 import { fichaGrupo } from '../fichas.ts';
 import { idiomaDeLaConsulta, problema, SolicitudInvalida } from '../http.ts';
 
@@ -25,16 +26,16 @@ const GRUPO_DESCONOCIDO = problema(
   },
 );
 
-/** Un grupo con su código y su título y, en otro idioma, su título en ese idioma al lado (`titulo_ca`, `titulo_en`). */
+/** Un grupo con su código y su título y, en otro idioma, sus títulos al lado (`titulo_ca`, `titulo_en`). */
 function grupoConTitulo<Grupo extends { isco08: string }>(
   datos: Datos,
   grupo: Grupo,
   idioma: Idioma,
-): Grupo & { [campo: `titulo_${string}`]: string | null } {
+): Grupo | (Grupo & TituloAlLado) {
   if (idioma === IDIOMA_POR_DEFECTO) {
     return grupo;
   }
-  return { ...grupo, [`titulo_${idioma}`]: tituloIscoTraducido(datos, grupo.isco08, idioma) };
+  return { ...grupo, ...tituloIscoAlLado(datos, grupo.isco08, idioma) };
 }
 
 /**

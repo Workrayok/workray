@@ -27,7 +27,7 @@ export const TEXTOS_KEEPER = {
   'keeper.understood.occupation': 'Ocupación',
   'keeper.understood.workplace': 'Lugar de trabajo',
   'keeper.understood.tasks': 'Tareas',
-  'keeper.understood.engine': 'Términos oficiales en castellano, que se pasan al motor',
+  'keeper.understood.engine': 'Ver los términos oficiales en castellano que recibe el motor',
   'keeper.understood.confirm': 'Es correcto',
   'keeper.understood.rephrase': 'Lo cuento de otra manera',
   'keeper.understood.rephrase-reply': 'Cuéntamelo otra vez, con tus palabras.',

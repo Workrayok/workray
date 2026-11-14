@@ -16,7 +16,9 @@
  * @typedef {{ system: string, user: string, schema?: Record<string, unknown> }} Prompt
  */
 /**
- * What the Keeper understood from a story. `engineText` is the Spanish text handed to the occupations engine.
+ * What the Keeper understood from a story. `occupation`, `workplace` and `tasks` are in the person's own language,
+ * for the person to check (each task is their own words); `engineText` is the same reading in the Spanish of the
+ * official classifications, which is what the occupations engine receives.
  * @typedef {{ language: string, occupation: string, workplace: string, tasks: string[], engineText: string }} Story
  */
 /** @typedef {{ question: string, answer: string }} Turn */
@@ -37,9 +39,11 @@ const STORY_SYSTEM = [
   "You turn a worker's own description of their job, written in any language, into the Spanish vocabulary used by",
   'official occupational classifications. Answer only with JSON.',
   'language is the two-letter code of the language the person wrote in.',
-  'occupation_es is the occupation name in Spanish, as short as an official title.',
-  'workplace_es is the kind of place where the person works, in Spanish, in lowercase and with its article (for',
-  'example "un hospital"). Leave it empty if the person did not say where they work.',
+  'occupation is the occupation name in the language the person wrote in, as short as a job title, with a capital',
+  'initial. occupation_es is the same occupation in Spanish, as short as an official title.',
+  'workplace is the kind of place where the person works, in the language the person wrote in, in lowercase and',
+  'with its article (for example "a hospital"). workplace_es is the same in Spanish (for example "un hospital").',
+  'Leave both empty if the person did not say where they work.',
   `tasks holds only the tasks the person explicitly mentions, at most ${MAX_STORY_TASKS}. For each one, task_es is a`,
   'short Spanish phrase starting with an infinitive, and quote is the exact words the person used for that task,',
   'copied from their text without translating or changing them.',
@@ -54,7 +58,9 @@ const STORY_SCHEMA = Object.freeze({
   type: 'object',
   properties: {
     language: { type: 'string' },
+    occupation: { type: 'string' },
     occupation_es: { type: 'string' },
+    workplace: { type: 'string' },
     workplace_es: { type: 'string' },
     tasks: {
       type: 'array',
@@ -66,7 +72,7 @@ const STORY_SCHEMA = Object.freeze({
       },
     },
   },
-  required: ['language', 'occupation_es', 'workplace_es', 'tasks'],
+  required: ['language', 'occupation', 'occupation_es', 'workplace', 'workplace_es', 'tasks'],
 });
 
 const MATCH_SYSTEM = [
@@ -237,22 +243,24 @@ function saidByThePerson(quote, story) {
 }
 
 /**
- * The tasks of a model's answer that the person's own words support, in order and without repeats.
- * @param {unknown} tasks @param {string} story @returns {string[]}
+ * The tasks of a model's answer that the person's own words support, in order and without repeats: each one in
+ * Spanish (`task`) and as the person said it (`said`).
+ * @param {unknown} tasks @param {string} story @returns {{ task: string, said: string }[]}
  */
 function supportedTasks(tasks, story) {
   const told = comparable(story);
   /** @type {Set<string>} */
   const usedQuotes = new Set();
-  /** @type {string[]} */
+  /** @type {{ task: string, said: string }[]} */
   const kept = [];
   for (const item of Array.isArray(tasks) ? tasks.slice(0, MAX_STORY_TASKS) : []) {
     const task = oneLine(item?.task_es);
-    const quote = comparable(typeof item?.quote === 'string' ? item.quote : '');
+    const said = oneLine(item?.quote);
+    const quote = comparable(said);
     // A quote can back one task only: a model padding the list tends to reuse the words of a real task.
-    if (task && !kept.includes(task) && !usedQuotes.has(quote) && saidByThePerson(quote, told)) {
+    if (task && !kept.some((one) => one.task === task) && !usedQuotes.has(quote) && saidByThePerson(quote, told)) {
       usedQuotes.add(quote);
-      kept.push(task);
+      kept.push({ task, said });
     }
   }
   return kept;
@@ -276,11 +284,12 @@ export function readStory(answer, story, uiLanguage) {
   const language = typeof parsed.language === 'string' && /^[a-z]{2,3}$/i.test(parsed.language.trim());
   return {
     language: language ? String(parsed.language).trim().toLowerCase() : uiLanguage,
-    occupation,
-    workplace,
-    tasks,
+    // What the person reads back is in their language. If the model left it out, the Spanish term is better than a gap.
+    occupation: oneLine(parsed.occupation) || occupation,
+    workplace: oneLine(parsed.workplace) || workplace,
+    tasks: tasks.map(({ said }) => said),
     // The engine reads Spanish sentences: the occupation with its workplace, then one sentence per task.
-    engineText: `${[workplace ? `${occupation} en ${workplace}` : occupation, ...tasks].join('. ')}.`,
+    engineText: `${[workplace ? `${occupation} en ${workplace}` : occupation, ...tasks.map(({ task }) => task)].join('. ')}.`,
   };
 }
 

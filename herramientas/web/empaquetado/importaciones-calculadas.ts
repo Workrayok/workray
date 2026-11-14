@@ -42,6 +42,7 @@ const DEL_REAL: readonly ImportacionCalculada[] = [
       ['scripts/recorrido/minimizar.js', 'PRIVACIDAD', 'seguridad/privacidad'],
       ['scripts/recorrido/minimizar.js', 'AVISOS', 'seguridad/avisos'],
       ['scripts/recorrido/minimizar.js', 'LIMITES', 'seguridad/limites'],
+      ['scripts/keeper/privacy.js', 'PRIVACY_MODULE', 'seguridad/privacidad'],
       ['scripts/recorrido/formacion/cliente.js', 'CALENDARIOS', 'catalogo-cursos/calendarios'],
       ['scripts/recorrido/formacion/cliente.js', 'FORMA', 'catalogo-cursos/forma'],
       ['scripts/motor-local/worker.js', 'MOTOR', 'plataforma/navegador/motor'],

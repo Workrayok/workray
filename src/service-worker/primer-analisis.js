@@ -20,6 +20,7 @@ export const ARCHIVOS_DEL_PRIMER_ANALISIS = [
   'correspondencia-eures.json',
   'ocupados.json',
   'catalan.json',
+  'ingles.json',
   'vectores-movil.json',
   'clasificador-movil.json',
 ];

@@ -43,7 +43,9 @@ let downloading = false;
  * @param {TaskLanguages} languages @returns {ExpectedLanguages}
  */
 export function expectedLanguages({ inputs, output }) {
-  const supported = [...new Set(inputs.map(deviceLanguageFor))].filter((language) => DEVICE_LANGUAGES.includes(language));
+  const supported = [...new Set(inputs.map(deviceLanguageFor))].filter((language) =>
+    DEVICE_LANGUAGES.includes(language),
+  );
   return {
     expectedInputs: [{ type: 'text', languages: supported.length ? supported : ['en'] }],
     expectedOutputs: [{ type: 'text', languages: [deviceLanguageFor(output)] }],

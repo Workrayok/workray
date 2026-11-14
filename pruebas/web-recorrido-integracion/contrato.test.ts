@@ -12,7 +12,7 @@ import { leerFichaDeGrupo, rutaEnIdioma, traduccionesDeFicha } from '../../web/s
 
 const ORIGEN = 'https://recorrido.test';
 const DATOS = cargarDatos(fileURLToPath(new URL('../../datos/', import.meta.url)));
-const IDIOMAS = ['es', 'ca'] as const;
+const IDIOMAS = ['es', 'ca', 'en'] as const;
 let api: ResponderApi;
 
 before(async () => {
@@ -26,6 +26,35 @@ before(async () => {
 });
 afterEach(() => olvidarTraducciones());
 after(() => mock.restoreAll());
+
+/** Exige un valor presente. */
+function definida<T>(valor: T | undefined): T {
+  assert.ok(valor !== undefined);
+  return valor;
+}
+
+/**
+ * En catalán o inglés, el lector de la web encuentra el título en el campo de su idioma y el otro llega en null; en
+ * inglés, el nombre corto y el texto de una tarea de recepción llegan en inglés.
+ */
+function comprobarOtroIdioma(
+  datos: Record<string, unknown>,
+  ficha: ReturnType<typeof leerFichaDeGrupo>,
+  idioma: (typeof IDIOMAS)[number],
+  codigo: string,
+): void {
+  if (idioma === 'es') {
+    return;
+  }
+  assert.equal(datoEn(ficha.titulo, idioma), datos[`titulo_${idioma}`] ?? ficha.titulo);
+  assert.equal(datos[idioma === 'ca' ? 'titulo_en' : 'titulo_ca'], null, 'el otro idioma va en null');
+  if (idioma === 'en' && codigo === '4226') {
+    assert.equal(datos.titulo_en, 'Receptionists (general)');
+    const tarea = definida(ficha.tareas.find(({ id }) => id === '4226-2'));
+    assert.equal(datoEn(tarea.corto ?? '', 'en'), 'Make appointments');
+    assert.equal(datoEn(tarea.texto_es ?? '', 'en'), tarea.texto_en);
+  }
+}
 
 /** Una respuesta del servidor pasa por HTTP y JSON antes de llegar a los lectores de la web. */
 async function consultar(ruta: string): Promise<Record<string, unknown>> {
@@ -41,7 +70,7 @@ async function consultar(ruta: string): Promise<Record<string, unknown>> {
   return datos;
 }
 
-test('las fichas HTTP conservan tareas, notas y traducciones al incorporarse al recorrido ES/CA', async () => {
+test('las fichas HTTP conservan tareas, notas y traducciones al incorporarse al recorrido ES/CA/EN', async () => {
   // Recepción, panadería y un grupo sin tareas OIT: las tres formas llegan al mismo lector.
   for (const codigo of ['4226', '7512', '0110']) {
     for (const idioma of IDIOMAS) {
@@ -58,9 +87,7 @@ test('las fichas HTTP conservan tareas, notas y traducciones al incorporarse al 
       );
       apuntarTraducciones(traduccionesDeFicha(datos, idioma), idioma);
       assert.equal(datoEn(ficha.titulo, 'es'), ficha.titulo);
-      if (idioma === 'ca') {
-        assert.equal(datoEn(ficha.titulo, idioma), datos.titulo_ca ?? ficha.titulo);
-      }
+      comprobarOtroIdioma(datos, ficha, idioma, codigo);
       assert.deepEqual(datos, original, 'el lector no cambia la respuesta del motor');
       olvidarTraducciones();
     }

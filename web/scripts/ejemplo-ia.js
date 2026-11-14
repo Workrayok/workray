@@ -20,6 +20,16 @@ import { idiomaActual, traducible } from './textos.js';
  */
 
 /**
+ * Los principios de frase que se midieron en castellano, en el orden de los botones: en un idioma sin medidas propias
+ * (el inglés) se enseñan tal como los leyó el modelo, junto a su traducción (entender-ia.ejemplo.<ejemplo>.frase).
+ */
+const FRASES_MEDIDAS_EN_CASTELLANO = Object.freeze([
+  'Esta mañana he ido al…',
+  'Para preparar una factura necesito los datos del…',
+  'El plazo para presentar la reclamación es de dos…',
+]);
+
+/**
  * Los datos medidos de cada idioma, en el orden de los botones: muchas opciones repartidas, una clara y varias
  * posibles, y el modelo casi seguro. No son parámetros: salen de palabra-siguiente.json (Kaggle, 19/10/2026).
  * @type {Readonly<Record<'es' | 'ca', readonly Ejemplo[]>>}
@@ -218,7 +228,8 @@ function redondear(porcentaje) {
  * @param {number} porcentaje @returns {string}
  */
 function cifra(porcentaje) {
-  return `${porcentaje.toFixed(1).replace('.', ',')} %`;
+  // En inglés, punto decimal y el signo pegado (7.0%); en castellano y en catalán, coma y el espacio que no se parte.
+  return idiomaActual() === 'en' ? `${porcentaje.toFixed(1)}%` : `${porcentaje.toFixed(1).replace('.', ',')} %`;
 }
 
 /**
@@ -254,14 +265,43 @@ function indiceDelBoton(boton) {
 }
 
 /**
+ * La lengua cuyas medidas se enseñan: la de la página si las tiene; si no (el inglés), el castellano, con su idioma
+ * marcado. @returns {'es' | 'ca'}
+ */
+function idiomaMedido() {
+  const idioma = idiomaActual();
+  return idioma === 'ca' ? 'ca' : 'es';
+}
+
+/**
+ * El principio de frase del ejemplo. En una lengua sin medidas propias, la frase medida, en su idioma y marcada con él
+ * (WCAG 3.1.2), dentro del texto de la página y con su traducción. Va en un elemento nuevo: el párrafo deja de llevar
+ * su clave para que el cambio de idioma no lo reescriba encima.
+ * @param {HTMLElement} frase @param {number} indice @param {'es' | 'ca'} medido
+ */
+function escribirFrase(frase, indice, medido) {
+  const traducida = traducible(`entender-ia.ejemplo.${indice}.frase`);
+  if (medido === idiomaActual()) {
+    escribir(frase, traducida);
+    return;
+  }
+  frase.removeAttribute('data-texto');
+  const original = crear('span', { lang: medido, textContent: FRASES_MEDIDAS_EN_CASTELLANO[indice] ?? '' });
+  const enLaPagina = crear('span', {}, original);
+  escribir(enLaPagina, traducible('entender-ia.ejemplo.frase-medida', { traduccion: traducida }));
+  frase.replaceChildren(enLaPagina);
+}
+
+/**
  * Una fila: la palabra, su barra y su porcentaje. La barra no se lee: la cifra ya lo dice.
- * @param {string} palabra Tal como la escribió el modelo.
- * @param {number} porcentaje Su probabilidad, en puntos porcentuales (0–100).
+ * @param {Readonly<Palabra>} medida La palabra, tal como la escribió el modelo, y su probabilidad, en puntos
+ *   porcentuales (0–100).
  * @param {number} mayor El porcentaje de la palabra más probable del ejemplo: su barra ocupa todo el ancho.
  * @param {boolean} oculta Si la fila queda plegada en el desplegable.
+ * @param {string} idioma La lengua en que se midió la palabra, que la marca (WCAG 3.1.2).
  * @returns {HTMLLIElement} El elemento de la lista.
  */
-function crearFila(palabra, porcentaje, mayor, oculta) {
+function crearFila({ palabra, porcentaje }, mayor, oculta, idioma) {
   const barra = crear('i');
   // El ancho va por CSSOM, que la política de contenidos permite; un atributo style en línea no se aplicaría.
   barra.style.setProperty('--ancho', `${redondear((porcentaje / mayor) * TOTAL)}%`);
@@ -270,7 +310,7 @@ function crearFila(palabra, porcentaje, mayor, oculta) {
   return crear(
     'li',
     { hidden: oculta },
-    crear('span', { className: 'palabra', textContent: palabra }),
+    crear('span', { className: 'palabra', lang: idioma, textContent: palabra }),
     pista,
     crear('span', { className: 'porcentaje', textContent: cifraDeFila(porcentaje) }),
   );
@@ -315,21 +355,16 @@ function iniciarEjemplo() {
   let abierto = false;
   /** @param {number} indice */
   const mostrar = (indice) => {
-    // Solo hay medidas en castellano y en catalán: en inglés se enseñan las del castellano, con su idioma marcado.
-    const idioma = idiomaActual();
-    const medido = idioma === 'ca' || idioma === 'es' ? idioma : 'es';
+    const medido = idiomaMedido();
     const ejemplo = EJEMPLOS[medido][indice];
-    lista.lang = medido;
     if (!ejemplo) {
       throw new PaginaIncompleta('No existe el ejemplo de IA solicitado');
     }
     elegido = indice;
-    escribir(frase, traducible(`entender-ia.ejemplo.${indice}.frase`));
+    escribirFrase(frase, indice, medido);
     const mayor = ejemplo.palabras[0]?.porcentaje ?? TOTAL;
     lista.replaceChildren(
-      ...ejemplo.palabras.map(({ palabra, porcentaje }, i) =>
-        crearFila(palabra, porcentaje, mayor, !abierto && i >= VISIBLES),
-      ),
+      ...ejemplo.palabras.map((medida, i) => crearFila(medida, mayor, !abierto && i >= VISIBLES, medido)),
     );
     mas.setAttribute('aria-expanded', String(abierto));
     escribir(mas, abierto ? traducible('entender-ia.ejemplo.menos') : traducible('entender-ia.ejemplo.mas'));

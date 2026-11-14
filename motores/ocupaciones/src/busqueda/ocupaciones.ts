@@ -17,6 +17,7 @@ import { conFrasesDeDiccionario } from './frases-de-diccionario.ts';
 import { frecuenciaDeLosGrupos } from './frecuencia.ts';
 import { precisionQueFalta } from './genericas.ts';
 import { escritoEnCatalan, type Indice, indiceDe, type OcupacionIndexada, reservaCatalana } from './indice.ts';
+import { esElTituloIngles, lecturaInglesa, partirEnIngles, reservaInglesa } from './ingles.ts';
 import { type MarcaEncontrada, marcasDelTexto, pistaDeLaMarca } from './marcas.ts';
 import { formaComun, palabrasDe, sinPresentacion } from './palabras.ts';
 import { PUNTOS_FRASE_EXACTA, puntuarFormas } from './puntuacion.ts';
@@ -60,6 +61,11 @@ const PUNTOS_DE_LA_MARCA = PUNTOS_MINIMOS + 5;
  * («recursos humanos. Hago las nóminas» → administrativo de nóminas).
  */
 const BONO_AREA = 15;
+/**
+ * Puntos que suma, con la página en inglés, la ocupación cuya etiqueta preferida de ESCO es lo escrito, frente a las
+ * que solo la tienen de alternativa (esElTituloIngles, ingles.ts): desempata, como BONO_SECTOR, y no decide.
+ */
+const BONO_TITULO_INGLES = 5;
 
 /**
  * Ocupación propuesta a la persona, con sus puntos (redondeados a un decimal). Los puntos llegan a PUNTOS_FRASE_EXACTA
@@ -283,6 +289,10 @@ export function buscarConTodo(
 ): BusquedaCompleta {
   const texto = textoComoEnEsco(textoEscrito);
   const entera = buscarSinArea(datos, texto, opciones);
+  // Las áreas («recursos humanos») se reconocen con los nombres castellanos: un texto leído solo en inglés no las tiene.
+  if (!entera.idiomasBuscados.includes('es')) {
+    return terminar(entera, limite);
+  }
   const area = areaDeLaBusqueda(
     datos,
     indiceDe(datos),
@@ -351,23 +361,43 @@ function areaYResto(
   return undefined;
 }
 
+/**
+ * Con la página en inglés, cómo se lee lo escrito (ingles.ts): solo con la reserva inglesa, con ella y los índices de
+ * siempre, o (null) solo con los de siempre, como en castellano.
+ */
+function conLaReservaInglesa(datos: Datos, texto: string, idioma: Idioma) {
+  const reserva = idioma === 'en' ? reservaInglesa(datos) : null;
+  const lectura = reserva ? lecturaInglesa(reserva, texto) : null;
+  return reserva && lectura ? { reserva, lectura, partido: partirEnIngles(texto) } : null;
+}
+
 /** La búsqueda sin mirar si es un área: todas las candidatas, sin recortar. */
 function buscarSinArea(datos: Datos, texto: string, { idioma = 'es' }: OpcionesDeBusqueda): BusquedaSinRecortar {
   const marcas = marcasDelTexto(texto);
+  const ingles = conLaReservaInglesa(datos, texto, idioma);
+  const soloIngles = ingles?.lectura === 'en';
   // Los nombres de las empresas no son palabras del oficio: «Mercadona» no busca mercados.
-  const partido = sinLasMarcas(partirOficioYLugar(texto), marcas);
+  const partido = sinLasMarcas(soloIngles ? ingles.partido.natural : partirOficioYLugar(texto), marcas);
   const pistas = [
     ...pistasDeSector(partido),
     ...marcas.map((marca) => pistaDeLaMarca(marca, (esco) => datos.esco.ocupaciones[esco]?.isco08)),
   ];
-  const necesitaPrecision = precisionQueFalta(partido.oficio);
-  const enCastellano = puntuarEn(indiceDe(datos), texto, partido);
-  const resultados = [enCastellano];
-  const idiomasBuscados: Idioma[] = ['es'];
-  const reserva = reservaCatalana(datos);
-  if (reserva && (idioma === 'ca' || escritoEnCatalan(reserva, texto))) {
-    resultados.push(puntuarEn(reserva.indice, texto, partido));
-    idiomasBuscados.push('ca');
+  // Las palabras genéricas que piden precisión (genericas.ts) son castellanas y catalanas.
+  const necesitaPrecision = soloIngles ? undefined : precisionQueFalta(partido.oficio);
+  const resultados: PuntosDeUnIndice[] = [];
+  const idiomasBuscados: Idioma[] = [];
+  if (!soloIngles) {
+    resultados.push(puntuarEn(indiceDe(datos), texto, partido));
+    idiomasBuscados.push('es');
+    const reserva = reservaCatalana(datos);
+    if (reserva && (idioma === 'ca' || escritoEnCatalan(reserva, texto))) {
+      resultados.push(puntuarEn(reserva.indice, texto, partido));
+      idiomasBuscados.push('ca');
+    }
+  }
+  if (ingles) {
+    resultados.push(puntuarEn(ingles.reserva.indice, texto, sinLasMarcas(ingles.partido.limpio, marcas)));
+    idiomasBuscados.push('en');
   }
   const candidatas: Candidata[] = [];
   const frecuencia = frecuenciaDeLosGrupos(datos);
@@ -378,7 +408,10 @@ function buscarSinArea(datos: Datos, texto: string, { idioma = 'es' }: OpcionesD
     }
     // esco procede de una ocupación de los índices del mismo paquete.
     const { isco08 } = datos.esco.ocupaciones[esco] as Datos['esco']['ocupaciones'][string];
-    const bonos = (delSector(isco08, pistas) ? BONO_SECTOR : 0) + BONO_FRECUENCIA * (frecuencia.get(isco08) ?? 0);
+    const bonos =
+      (delSector(isco08, pistas) ? BONO_SECTOR : 0) +
+      BONO_FRECUENCIA * (frecuencia.get(isco08) ?? 0) +
+      (ingles && esElTituloIngles(ingles.reserva, esco, ingles.partido.limpio) ? BONO_TITULO_INGLES : 0);
     candidatas.push(candidata(datos, esco, puntos + bonos));
   }
   const encontradas = new Set(candidatas.map(({ esco }) => esco));
@@ -489,6 +522,7 @@ function conAlgunOficio(datos: Datos, oficios: string[]): Set<string> {
 export function prepararBuscador(datos: Datos): void {
   indiceDe(datos);
   reservaCatalana(datos);
+  reservaInglesa(datos);
 }
 
 /**

@@ -3,6 +3,7 @@
 // búsqueda es una sola palabra genérica, la palabra con que hay que pedir precisión. ResultadoDeBusqueda y
 // OpcionesDeContexto definen aquí la salida y las opciones de buscarConContexto.
 
+import type { Idioma } from '../../../../src/comun/idioma.ts';
 import type { Datos } from '../../../../src/dominio/tipos-paquete.ts';
 import type { Area } from './area.ts';
 import type { Correccion } from './consulta.ts';
@@ -41,8 +42,8 @@ export interface ResultadoDeBusqueda {
   lugar?: string;
   /** Las palabras que se han buscado como otra por una falta. */
   correcciones?: Correccion[];
-  /** Los índices consultados y fusionados. */
-  idiomasBuscados: ('es' | 'ca')[];
+  /** Los índices consultados y fusionados; el inglés (ingles.ts), solo con la página en inglés. */
+  idiomasBuscados: Idioma[];
   /** Si la búsqueda nombra un área y no un puesto («recursos humanos»): el área y sus ocupaciones. */
   area?: Area;
   /** Si el texto solo nombra un sector («hostelería»): la forma escrita; las candidatas son sus oficios comunes. */

@@ -26,7 +26,7 @@ export const TEXTOS_KEEPER = {
   'keeper.understood.occupation': 'Occupation',
   'keeper.understood.workplace': 'Workplace',
   'keeper.understood.tasks': 'Tasks',
-  'keeper.understood.engine': 'Official terms in Spanish, passed to the engine',
+  'keeper.understood.engine': 'See the official Spanish terms passed to the engine',
   'keeper.understood.confirm': 'That’s right',
   'keeper.understood.rephrase': 'Let me rephrase',
   'keeper.understood.rephrase-reply': 'Tell me again, in your own words.',

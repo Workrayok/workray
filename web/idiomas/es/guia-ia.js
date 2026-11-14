@@ -80,6 +80,7 @@ export const TEXTOS_GUIA_IA = {
   'entender-ia.ejemplo.0.frase': 'Esta mañana he ido al…',
   'entender-ia.ejemplo.1.frase': 'Para preparar una factura necesito los datos del…',
   'entender-ia.ejemplo.2.frase': 'El plazo para presentar la reclamación es de dos…',
+  'entender-ia.ejemplo.frase-medida': 'Medido en castellano: {0} («{traduccion}»)',
   'entender-ia.ejemplo.cabecera': 'Palabras que pueden venir después, de más a menos probable',
   'entender-ia.ejemplo.mas': 'Ver 15 palabras más',
   'entender-ia.ejemplo.menos': 'Ver solo las 5 primeras',
