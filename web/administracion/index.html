@@ -1,0 +1,623 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title data-texto="panel.titulo">Administración · Faro</title>
+    <link rel="icon" type="image/svg+xml" href="/imagenes/identidad/faro-editorial-icon.svg" />
+    <meta name="theme-color" content="#f4f3f0" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#111317" media="(prefers-color-scheme: dark)" />
+    <link rel="manifest" href="/manifest.webmanifest" crossorigin="use-credentials" />
+    <script src="/scripts/tema-inicial.js"></script>
+    <script src="/scripts/idioma-inicial.js"></script>
+    <link rel="stylesheet" href="/estilos/tipografias.css" />
+    <link rel="stylesheet" href="/estilos/tokens.css" />
+    <link rel="stylesheet" href="/estilos/base.css" />
+    <link rel="stylesheet" href="/estilos/etapas.css" />
+    <link rel="stylesheet" href="/administracion/panel.css" />
+    <script type="module" src="/administracion/panel.js"></script>
+  </head>
+  <body>
+    <a class="salto" href="#contenido" data-texto="comun.saltar">Saltar al contenido</a>
+    <header class="cabecera">
+      <a class="panel-volver" href="/inicio.html" aria-label="Ver la web" data-texto-aria-label="panel.ver-web"
+        ><span class="solo-lectores" data-texto="panel.ver-web">Ver la web</span><span aria-hidden="true">←</span></a
+      >
+      <a class="marca" href="/inicio.html">
+        <span class="solo-lectores" data-texto="comun.marca.inicio">Faro, inicio</span>
+        <span class="marca-nombre" aria-hidden="true"
+          ><span class="marca-inicial"
+            >F<svg class="marca-luz" viewBox="0 0 18 8" focusable="false" aria-hidden="true"
+              ><path d="M1 4h16" /></svg
+            ></span
+          >ARO</span
+        >
+      </a>
+      <div class="cabecera-herramientas">
+        <div class="idioma" data-selector-idioma>
+          <button
+            class="idioma-boton"
+            type="button"
+            id="idioma-boton"
+            aria-label="Idioma: Castellano"
+            data-texto-aria-label="comun.idioma.boton"
+            aria-haspopup="menu"
+            aria-expanded="false"
+            aria-controls="idioma-opciones"
+          >
+            <img
+              class="idioma-bandera idioma-bandera-es"
+              src="/imagenes/identidad/bandera-espana.svg"
+              alt=""
+              width="24"
+              height="16"
+            />
+            <img
+              class="idioma-bandera idioma-bandera-ca"
+              src="/imagenes/identidad/bandera-catalunya.svg"
+              alt=""
+              width="24"
+              height="16"
+            />
+          </button>
+          <div class="idioma-opciones" id="idioma-opciones" role="menu" aria-labelledby="idioma-boton" hidden>
+            <button type="button" role="menuitemradio" aria-checked="true" data-cambiar-idioma="es" lang="es"
+              ><img class="idioma-bandera" src="/imagenes/identidad/bandera-espana.svg" alt="" width="24" height="16" />
+              <span>Castellano</span></button
+            >
+            <button type="button" role="menuitemradio" aria-checked="false" data-cambiar-idioma="ca" lang="ca"
+              ><img
+                class="idioma-bandera"
+                src="/imagenes/identidad/bandera-catalunya.svg"
+                alt=""
+                width="24"
+                height="16"
+              /><span>Català</span></button
+            >
+          </div>
+        </div>
+        <button
+          class="tema-boton"
+          type="button"
+          aria-label="Cambiar a modo día"
+          title="Modo día / noche"
+          data-texto-title="comun.tema.titulo"
+        >
+          <svg class="icono-sol" viewBox="0 0 24 24" aria-hidden="true" focusable="false"
+            ><circle cx="12" cy="12" r="4.5" />
+            <path
+              d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"
+            /></svg
+          >
+          <svg class="icono-luna" viewBox="0 0 24 24" aria-hidden="true" focusable="false"
+            ><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z" /></svg
+          >
+        </button>
+      </div>
+    </header>
+    <main id="contenido" class="panel-administracion">
+      <p class="antetitulo" data-texto="panel.antetitulo">Control del servicio</p>
+      <h1 data-texto="panel.encabezado">Administración de Faro</h1>
+      <p class="introduccion" data-texto="panel.introduccion"
+        >Gestiona las secciones públicas, los servicios de consulta y el estado de los datos.</p
+      >
+      <section class="sesion" aria-labelledby="titulo-sesion">
+        <h2 id="titulo-sesion" data-texto="panel.sesion.titulo">Sesión administrativa</h2>
+        <p id="estado" role="status" aria-live="polite" tabindex="-1" data-texto="panel.sesion.inicial"
+          >Abre el panel para consultar sus controles.</p
+        >
+        <p id="aviso-apertura" data-texto="panel.sesion.apertura"
+          >Al abrirlo aquí se cerrará cualquier otra sesión del panel.</p
+        >
+        <div class="acciones">
+          <button id="abrir" type="button" disabled data-texto="panel.abrir">Abrir panel aquí</button>
+          <button id="reconectar" type="button" hidden data-texto="panel.reconectar">Comprobar conexión</button>
+          <button id="cerrar" type="button" class="secundario" hidden data-texto="panel.cerrar">Cerrar panel</button>
+        </div>
+        <noscript data-texto="panel.sin-script"
+          >El panel necesita JavaScript para comprobar la sesión y aplicar los cambios.</noscript
+        >
+      </section>
+      <div class="etapas panel-segmentos" data-etapas="segmentos">
+        <nav
+          class="etapas-barra"
+          aria-label="Apartados del panel"
+          data-texto-aria-label="panel.segmentos.nombre"
+          data-etapas-barra
+          hidden
+        >
+          <ol>
+            <li
+              ><a href="#panel-servicio"
+                ><span class="etapas-nombre" data-texto="panel.segmentos.servicio">Servicio</span></a
+              ></li
+            >
+            <li
+              ><a href="#panel-conectividad"
+                ><span class="etapas-nombre" data-texto="panel.segmentos.conectividad">Conectividad</span></a
+              ></li
+            >
+            <li
+              ><a href="#panel-secciones"
+                ><span class="etapas-nombre" data-texto="panel.segmentos.secciones">Secciones</span></a
+              ></li
+            >
+            <li
+              ><a href="#panel-instituciones"
+                ><span class="etapas-nombre" data-texto="panel.segmentos.instituciones">Instituciones</span></a
+              ></li
+            >
+            <li
+              ><a href="#panel-accesos"
+                ><span class="etapas-nombre" data-texto="panel.segmentos.accesos">Accesos</span></a
+              ></li
+            >
+            <li
+              ><a href="#panel-fuentes"
+                ><span class="etapas-nombre" data-texto="panel.segmentos.fuentes">Fuentes</span></a
+              ></li
+            >
+            <li
+              ><a href="#panel-actualizaciones"
+                ><span class="etapas-nombre" data-texto="panel.segmentos.actualizaciones">Actualizaciones</span></a
+              ></li
+            >
+            <li
+              ><a href="#panel-historial"
+                ><span class="etapas-nombre" data-texto="panel.segmentos.historial">Historial</span></a
+              ></li
+            >
+          </ol>
+        </nav>
+        <div id="panel-servicio" class="etapa" data-etapa>
+          <h2 data-texto="panel.segmentos.servicio">Servicio</h2>
+          <div id="tablero-salud" class="panel-tablero" aria-live="polite"></div>
+        </div>
+        <div id="panel-conectividad" class="etapa" data-etapa>
+          <h2 id="titulo-panel-conectividad" data-texto="panel.segmentos.conectividad">Conectividad</h2>
+          <section id="controles" hidden aria-labelledby="titulo-controles">
+            <div class="cabecera-controles">
+              <h2 id="titulo-controles" data-texto="panel.controles.titulo">Controles</h2>
+              <p id="revision"></p>
+            </div>
+            <button
+              id="consultar-controles"
+              type="button"
+              class="secundario"
+              disabled
+              data-texto="panel.controles.consultar"
+              >Consultar controles</button
+            >
+            <p id="estado-revision-controles" class="ayuda" role="status" aria-live="polite"></p>
+            <fieldset id="campos" disabled>
+              <legend data-texto="panel.controles.leyenda">Configuración de los servicios</legend>
+              <h3 id="titulo-conectividad" data-texto="panel.conectividad.titulo">Conectividad</h3>
+              <div class="conexiones-rejilla">
+                <section class="tarjeta" aria-labelledby="titulo-api">
+                  <h3 id="titulo-api">API</h3>
+                  <label class="interruptor" for="api"
+                    ><span data-texto="panel.api">API para aplicaciones</span>
+                    <input id="api" type="checkbox" aria-describedby="ayuda-api" /></label
+                  >
+                  <p id="ayuda-api" class="ayuda" data-texto="panel.api.ayuda"
+                    >Apagar la API conserva las claves de las instituciones. Para retirar una clave o un acceso, usa
+                    Instituciones.</p
+                  >
+                </section>
+                <section class="tarjeta" aria-labelledby="titulo-mcp">
+                  <h3 id="titulo-mcp">MCP</h3>
+                  <label class="interruptor" for="mcp"
+                    ><span data-texto="panel.tablero.mcp-nombre">Asistentes de IA</span>
+                    <input id="mcp" type="checkbox" aria-describedby="ayuda-mcp" /></label
+                  >
+                  <p id="ayuda-mcp" class="ayuda" data-texto="panel.tablero.mcp-ayuda"
+                    >Permite consultar Faro desde asistentes compatibles.</p
+                  >
+                </section>
+                <section class="tarjeta" aria-labelledby="titulo-a2a">
+                  <h3 id="titulo-a2a">A2A</h3>
+                  <label class="interruptor" for="a2a"
+                    ><span data-texto="panel.tablero.a2a-nombre">Agentes de IA</span>
+                    <input id="a2a" type="checkbox" aria-describedby="ayuda-a2a" /></label
+                  >
+                  <p id="ayuda-a2a" class="ayuda" data-texto="panel.tablero.a2a-ayuda"
+                    >Permite consultar Faro desde agentes compatibles.</p
+                  >
+                </section>
+              </div>
+              <p class="ayuda" data-texto="panel.conectividad.ayuda"
+                >Cada conexión se gestiona de forma independiente. La web puede seguir funcionando con estas conexiones
+                apagadas.</p
+              >
+              <div class="guardar"
+                ><button id="guardar" type="button" data-texto="panel.guardar">Guardar cambios</button
+                ><span data-texto="panel.guardar.confirmacion"
+                  >Los cambios se aplican al confirmarlos el servidor.</span
+                ></div
+              >
+            </fieldset>
+          </section>
+        </div>
+        <div id="panel-secciones" class="etapa" data-etapa>
+          <h2 id="titulo-panel-secciones" data-texto="panel.segmentos.secciones">Secciones</h2>
+          <section id="recorrido-publicado" class="tarjeta" hidden aria-labelledby="titulo-recorrido-publicado">
+            <h2 id="titulo-recorrido-publicado" data-texto="panel.recorrido.titulo">Recorrido publicado</h2>
+            <p data-texto="panel.recorrido.ayuda"
+              >Elige el recorrido que verán las personas al pulsar Empezar. Original es el recorrido de Faro; si hay
+              otros instalados, aparecen aquí. La disponibilidad del recorrido y del informe de ejemplo se controla en
+              Secciones públicas.</p
+            >
+            <button id="consultar-recorrido" type="button" data-texto="panel.recorrido.consultar"
+              >Consultar recorrido</button
+            >
+            <p id="estado-recorrido" role="status" aria-live="polite"></p>
+            <fieldset id="campos-recorrido" disabled>
+              <legend data-texto="panel.recorrido.leyenda">Recorrido visible</legend>
+              <label class="interruptor" for="modo-real"
+                ><span data-texto="panel.recorrido.real">Empezar Original</span>
+                <input id="modo-real" name="modo-recorrido" type="radio" value="real" /></label
+              >
+              <p class="ayuda" data-texto="panel.recorrido.borrador"
+                >Solo puede haber un recorrido visible. Guarda para confirmar el cambio.</p
+              >
+              <button id="guardar-recorrido" type="button" disabled data-texto="panel.recorrido.guardar"
+                >Guardar recorrido</button
+              >
+            </fieldset>
+          </section>
+          <section id="secciones" class="tarjeta" hidden aria-labelledby="titulo-secciones">
+            <h2 id="titulo-secciones" data-texto="panel.secciones.titulo">Secciones públicas</h2>
+            <p data-texto="panel.secciones.intro"
+              >Activa o desactiva estas páginas y sus enlaces. La API, MCP y A2A se gestionan por separado.</p
+            >
+            <p class="ayuda" data-texto="panel.secciones.copias"
+              >Las copias sin conexión utilizan la última disponibilidad conocida. Inicio y las páginas legales, de
+              accesibilidad y verificación siguen disponibles.</p
+            >
+            <button
+              id="consultar-secciones"
+              type="button"
+              class="secundario"
+              disabled
+              data-texto="panel.secciones.consultar"
+              >Consultar secciones</button
+            >
+            <p id="estado-secciones" role="status" aria-live="polite"></p>
+            <fieldset id="campos-secciones" disabled hidden>
+              <legend data-texto="panel.secciones.leyenda">Páginas disponibles</legend>
+              <label class="interruptor" for="seccion-entender-ia"
+                ><span data-texto="panel.seccion.ia">Qué es IA</span>
+                <input id="seccion-entender-ia" type="checkbox" /></label
+              >
+              <label class="interruptor" for="seccion-que-es-faro"
+                ><span data-texto="panel.seccion.faro">Qué es Faro</span>
+                <input id="seccion-que-es-faro" type="checkbox" /></label
+              >
+              <label class="interruptor" for="seccion-recorrido"
+                ><span data-texto="panel.seccion.recorrido">Empezar: recorrido e informe de ejemplo</span>
+                <input id="seccion-recorrido" type="checkbox" aria-describedby="ayuda-seccion-recorrido" /></label
+              >
+              <p id="ayuda-seccion-recorrido" class="ayuda" data-texto="panel.seccion.recorrido-ayuda"
+                >Este permiso incluye todos los recorridos instalados y el informe de ejemplo. El recorrido que se
+                muestra se elige arriba, en Recorrido publicado.</p
+              >
+              <label class="interruptor" for="seccion-cursos"
+                ><span data-texto="panel.seccion.cursos">Cursos</span>
+                <input id="seccion-cursos" type="checkbox" /></label
+              >
+              <label class="interruptor" for="seccion-biblioteca"
+                ><span data-texto="panel.seccion.biblioteca">Biblioteca</span>
+                <input id="seccion-biblioteca" type="checkbox" /></label
+              >
+
+              <label class="interruptor" for="seccion-datos-globales"
+                ><span data-texto="panel.seccion.globales">Datos globales: Cataluña, UE y mundo</span>
+                <input id="seccion-datos-globales" type="checkbox" /></label
+              >
+              <label class="interruptor" for="seccion-doctor"
+                ><span data-texto="panel.seccion.doctor">Comprobar</span>
+                <input id="seccion-doctor" type="checkbox" /></label
+              >
+              <button id="guardar-secciones" type="button" disabled data-texto="panel.secciones.guardar"
+                >Guardar secciones</button
+              >
+            </fieldset>
+          </section>
+        </div>
+        <div id="panel-instituciones" class="etapa" data-etapa>
+          <h2 id="titulo-panel-instituciones" data-texto="panel.segmentos.instituciones">Instituciones</h2>
+          <section id="instituciones" class="tarjeta" hidden aria-labelledby="titulo-instituciones">
+            <h2 id="titulo-instituciones" data-texto="panel.instituciones.titulo">Instituciones</h2>
+            <p data-texto="panel.instituciones.intro"
+              >Invita a una institución, entrega el enlace y gestiona sus claves. Faro no envía correos. El estado de la
+              institución describe sus credenciales; la API se enciende o apaga en Conectividad.</p
+            >
+            <button
+              id="consultar-instituciones"
+              type="button"
+              class="secundario"
+              disabled
+              data-texto="panel.instituciones.consultar"
+              >Consultar instituciones</button
+            >
+            <p id="instituciones-estado" role="status" aria-live="polite"></p>
+            <form id="instituciones-formulario" autocomplete="off">
+              <fieldset id="instituciones-campos" disabled>
+                <legend data-texto="panel.instituciones.nueva">Nueva institución</legend>
+                <label for="institucion-nombre" data-texto="panel.instituciones.nombre"
+                  >Nombre de la institución o del sistema</label
+                >
+                <input
+                  id="institucion-nombre"
+                  class="institucion-entrada"
+                  type="text"
+                  required
+                  maxlength="120"
+                  autocomplete="off"
+                />
+                <label for="institucion-correo" data-texto="panel.instituciones.correo-opcional"
+                  >Correo de la institución (opcional)</label
+                >
+                <input
+                  id="institucion-correo"
+                  class="institucion-entrada"
+                  type="email"
+                  maxlength="254"
+                  autocomplete="off"
+                  aria-describedby="institucion-correo-ayuda"
+                />
+                <p id="institucion-correo-ayuda" class="ayuda" data-texto="panel.instituciones.correo-ayuda"
+                  >Solo se anota en esta ficha. El envío del enlace es manual.</p
+                >
+                <button type="submit" data-texto="panel.instituciones.invitar">Invitar</button>
+              </fieldset>
+            </form>
+            <section id="institucion-entrega" aria-labelledby="institucion-entrega-titulo" hidden>
+              <h3 id="institucion-entrega-titulo" data-texto="panel.instituciones.entrega">Entrega este enlace</h3>
+              <p data-texto="panel.instituciones.enlace-ayuda"
+                >El enlace es de un solo uso y caduca a los siete días. No se puede recuperar al volver a consultar la
+                lista.</p
+              >
+              <label for="institucion-enlace" data-texto="panel.instituciones.enlace">Enlace de invitación</label>
+              <input
+                id="institucion-enlace"
+                class="institucion-entrada"
+                type="text"
+                readonly
+                autocomplete="off"
+                spellcheck="false"
+              />
+              <p id="institucion-caduca" role="status" aria-live="polite"></p>
+              <div class="acciones">
+                <button
+                  id="institucion-copiar"
+                  type="button"
+                  class="secundario"
+                  disabled
+                  data-texto="panel.instituciones.copiar"
+                  >Copiar enlace</button
+                >
+                <button
+                  id="institucion-enviar"
+                  type="button"
+                  class="secundario"
+                  disabled
+                  data-texto="panel.instituciones.enviar"
+                  >Abrir correo para entregar</button
+                >
+                <button
+                  id="institucion-descartar"
+                  type="button"
+                  class="secundario"
+                  disabled
+                  data-texto="panel.instituciones.descartar"
+                  >Ocultar y olvidar el enlace</button
+                >
+              </div>
+            </section>
+            <div id="instituciones-lista"></div>
+          </section>
+        </div>
+        <div id="panel-accesos" class="etapa" data-etapa>
+          <h2 id="titulo-panel-accesos" data-texto="panel.segmentos.accesos">Accesos</h2>
+          <section id="accesos" class="tarjeta" hidden aria-labelledby="titulo-accesos">
+            <h2 id="titulo-accesos" data-texto="panel.accesos.titulo">Accesos</h2>
+            <p data-texto="panel.accesos.intro"
+              >Consulta los registros conservados de los tres servicios. La paginación reúne hasta 50 filas entre todos
+              los canales. Los recuentos diarios pueden incluir varias consultas en una sola fila.</p
+            >
+            <p class="ayuda" data-texto="panel.accesos.privacidad"
+              >El registro no contiene el contenido ni los argumentos de las consultas. El nombre de cliente MCP es una
+              declaración del cliente, sin verificar su identidad.</p
+            >
+            <button
+              id="consultar-accesos"
+              type="button"
+              class="secundario"
+              disabled
+              data-texto="panel.accesos.consultar"
+              >Consultar accesos desde la primera página</button
+            >
+            <p id="accesos-estado" role="status" aria-live="polite"></p>
+            <p id="accesos-resumen"></p>
+            <div id="accesos-lista"></div>
+            <div class="acciones">
+              <button
+                id="accesos-anterior"
+                type="button"
+                class="secundario"
+                disabled
+                data-texto="panel.accesos.anterior"
+                >Más recientes</button
+              >
+              <button
+                id="accesos-siguiente"
+                type="button"
+                class="secundario"
+                disabled
+                data-texto="panel.accesos.siguiente"
+                >Más antiguos</button
+              >
+            </div>
+          </section>
+        </div>
+        <div id="panel-fuentes" class="etapa" data-etapa>
+          <h2 id="titulo-panel-fuentes" data-texto="panel.segmentos.fuentes">Fuentes</h2>
+          <section id="ofertas-ocultas" class="tarjeta" hidden aria-labelledby="titulo-ocultas">
+            <h2 id="titulo-ocultas" data-texto="panel.ocultas.titulo">Ofertas retenidas del catálogo</h2>
+            <p data-texto="panel.ocultas.intro"
+              >Decisiones conservadas del registro admitido. No confirma que una retirada se haya publicado. Esta
+              consulta no vuelve a evaluar cursos ni consulta a sus proveedores.</p
+            >
+            <label for="ocultas-tipo" data-texto="panel.ocultas.filtro">Tipo de unidad</label>
+            <select id="ocultas-tipo"
+              ><option value="todos" data-texto="panel.ocultas.todos">Todos</option
+              ><option value="recurso" data-texto="panel.ocultas.recurso">Recurso</option
+              ><option value="edicion" data-texto="panel.ocultas.edicion">Edición</option></select
+            >
+            <button
+              id="consultar-ocultas"
+              type="button"
+              class="secundario"
+              disabled
+              data-texto="panel.ocultas.consultar"
+              >Consultar desde la primera página</button
+            >
+            <p id="ocultas-estado" role="status" aria-live="polite"></p><p id="ocultas-resumen"></p>
+            <div id="ocultas-lista"></div>
+            <div class="acciones"
+              ><button id="ocultas-anterior" type="button" disabled data-texto="panel.ocultas.anterior"
+                >Página anterior</button
+              ><button id="ocultas-siguiente" type="button" disabled data-texto="panel.ocultas.siguiente"
+                >Página siguiente</button
+              ></div
+            >
+          </section>
+          <section id="datos" class="tarjeta" hidden aria-labelledby="titulo-datos">
+            <h2 id="titulo-datos" data-texto="panel.datos.titulo">Estado de las fuentes</h2>
+            <p data-texto="panel.datos.intro"
+              >Consulta qué se ha podido comprobar, las incidencias y qué hacer a continuación. Esta observación no
+              confirma la entrega activa.</p
+            >
+            <button id="consultar-datos" type="button" class="secundario" data-texto="panel.datos.consultar"
+              >Consultar estado de los datos</button
+            >
+            <div id="estado-datos" aria-live="polite"></div>
+          </section>
+        </div>
+        <div id="panel-actualizaciones" class="etapa" data-etapa>
+          <h2 id="titulo-panel-actualizaciones" data-texto="panel.segmentos.actualizaciones">Actualizaciones</h2>
+          <section id="vigilante" class="tarjeta" hidden aria-labelledby="titulo-vigilante">
+            <h2 id="titulo-vigilante" data-texto="panel.vigilante.titulo">Comprobar estado</h2>
+            <p data-texto="panel.vigilante.intro"
+              >Evalúa la evidencia disponible sin iniciar una actualización de datos.</p
+            >
+            <div class="acciones">
+              <button id="comprobar-vigilante" type="button" data-texto="panel.vigilante.comprobar"
+                >Comprobar estado</button
+              >
+              <button id="historial-vigilante" type="button" class="secundario" data-texto="panel.vigilante.historial"
+                >Consultar historial</button
+              >
+              <button
+                id="siguiente-vigilante"
+                type="button"
+                class="secundario"
+                hidden
+                data-texto="panel.vigilante.siguiente"
+                >Página siguiente</button
+              >
+            </div>
+            <div id="estado-vigilante" role="status" aria-live="polite"></div>
+          </section>
+          <section id="trabajos" class="tarjeta" hidden aria-labelledby="titulo-trabajos">
+            <h2 id="titulo-trabajos" data-texto="panel.trabajos.titulo">Comprobar actualizaciones</h2>
+            <p data-texto="panel.trabajos.intro"
+              >Busca cambios en las fuentes y prepara un candidato validado. Su activación en la web se confirma por
+              separado.</p
+            >
+            <div class="acciones">
+              <button
+                id="consultar-trabajo"
+                type="button"
+                class="secundario"
+                disabled
+                data-texto="panel.trabajos.consultar"
+                >Consultar o seguir trabajo</button
+              >
+              <button id="actualizar-datos" type="button" disabled data-texto="panel.trabajos.buscar"
+                >Actualizar datos</button
+              >
+              <button
+                id="reintentar-pendientes"
+                type="button"
+                class="secundario"
+                disabled
+                data-texto="panel.trabajos.reintentar"
+                >Reintentar módulos pendientes</button
+              >
+            </div>
+            <p class="ayuda" data-texto="panel.trabajos.ayuda"
+              >El reintento comprueba los módulos pendientes; puede terminar sin pendientes que procesar.</p
+            >
+            <div id="estado-trabajos" role="status" aria-live="polite"></div>
+            <p id="seguimiento-trabajo" class="ayuda"></p>
+            <div class="acciones">
+              <button id="retirar-trabajo" type="button" class="secundario" disabled data-texto="panel.trabajos.retirar"
+                >Retirar solicitud</button
+              >
+              <button
+                id="reconciliar-trabajo"
+                type="button"
+                class="secundario"
+                disabled
+                data-texto="panel.trabajos.reconciliar"
+                >Reconciliar estado consultado</button
+              >
+            </div>
+            <p class="ayuda" data-texto="panel.trabajos.limites"
+              >Retirar una solicitud no cancela una ejecución de GitHub. Reconciliar consulta la ejecución y actualiza
+              su registro si corresponde; no publica una versión.</p
+            >
+          </section>
+        </div>
+        <div id="panel-historial" class="etapa" data-etapa>
+          <h2 id="titulo-panel-historial" data-texto="panel.segmentos.historial">Historial</h2>
+          <section id="activacion" class="tarjeta" hidden aria-labelledby="titulo-activacion">
+            <h2 id="titulo-activacion" data-texto="panel.activacion.titulo">Registro de activación</h2>
+            <p data-texto="panel.activacion.intro"
+              >Consulta la última activación registrada por el servidor. Esta lectura no comprueba qué versión se sirve
+              ahora.</p
+            >
+            <button
+              id="consultar-activacion"
+              type="button"
+              class="secundario"
+              disabled
+              data-texto="panel.activacion.consultar"
+              >Consultar activación registrada</button
+            >
+            <div id="estado-activacion" role="status" aria-live="polite"></div>
+          </section>
+        </div>
+      </div>
+      <p class="panel-reserva" data-texto="panel.reserva"
+        >Acceso reservado a las personas administradoras autorizadas.</p
+      >
+    </main>
+    <footer class="pie">
+      <div class="pie-fila"
+        ><nav aria-label="Información y ayuda" data-texto-aria-label="comun.pie.nombre"
+          ><a href="/creditos.html" data-texto="comun.pie.creditos">Créditos</a
+          ><a href="/informacion-y-creditos.html#t-datos" data-texto="comun.pie.datos">Tus datos</a
+          ><a href="/accesibilidad.html" data-texto="comun.pie.accesibilidad">Accesibilidad</a
+          ><a href="/verificable.html" data-texto="comun.pie.verificable">Faro verificable</a
+          ><a class="pie-doctor" href="/doctor.html" data-texto="comun.pie.doctor">Comprobar Faro</a
+          ><a class="pie-instalar" href="/instalar.html" data-texto="comun.pie.instalar">Instalar Faro</a></nav
+        ><p class="pie-derechos" data-texto="comun.pie.derechos">© 2026 Equipo Faro</p></div
+      >
+    </footer>
+  </body>
+</html>

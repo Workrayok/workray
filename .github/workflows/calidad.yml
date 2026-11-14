@@ -1,0 +1,112 @@
+name: Calidad y navegadores
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  calidad:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    permissions:
+      contents: read
+    env:
+      npm_config_user_agent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36'
+      npm_config_update_notifier: 'false'
+      npm_config_audit: 'false'
+      npm_config_fund: 'false'
+    defaults:
+      run:
+        shell: bash --noprofile --norc -euo pipefail {0}
+    steps:
+      # Git recibe el token solo por entorno y emplea el perfil público comprobado contra config/identidad-web.json.
+      - name: Recuperar el commit del evento
+        env:
+          TOKEN_LECTURA: ${{ github.token }}
+          ACTIONS_ID_TOKEN_REQUEST_URL: ''
+          ACTIONS_ID_TOKEN_REQUEST_TOKEN: ''
+          GIT_HTTP_USER_AGENT: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36'
+          GIT_CONFIG_NOSYSTEM: '1'
+          GIT_CONFIG_GLOBAL: /dev/null
+          GIT_TERMINAL_PROMPT: '0'
+        run: |
+          umask 077
+          [[ "$GITHUB_SERVER_URL" == https://github.com ]]
+          [[ "$GITHUB_SHA" =~ ^[0-9a-f]{40}$ ]]
+          [[ "$GITHUB_REPOSITORY" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]]
+          [[ -z "$(find "$GITHUB_WORKSPACE" -mindepth 1 -maxdepth 1 -print -quit)" ]]
+          git init --template= "$GITHUB_WORKSPACE"
+          git -C "$GITHUB_WORKSPACE" config core.hooksPath /dev/null
+          git -C "$GITHUB_WORKSPACE" config http.followRedirects false
+          export GIT_CONFIG_COUNT=4
+          export GIT_CONFIG_KEY_0=http.https://github.com/.extraheader
+          export GIT_CONFIG_VALUE_0="Authorization: Basic $(printf 'x-access-token:%s' "$TOKEN_LECTURA" | base64 -w 0)"
+          export GIT_CONFIG_KEY_1=http.https://github.com/.extraheader
+          export GIT_CONFIG_VALUE_1='sec-ch-ua: "Not:A-Brand";v="8", "Chromium";v="156", "Google Chrome";v="156"'
+          export GIT_CONFIG_KEY_2=http.https://github.com/.extraheader
+          export GIT_CONFIG_VALUE_2='sec-ch-ua-mobile: ?0'
+          export GIT_CONFIG_KEY_3=http.https://github.com/.extraheader
+          export GIT_CONFIG_VALUE_3='sec-ch-ua-platform: "Windows"'
+          # La guarda de juntas necesita todos los padres del commit; no se descargan otras ramas.
+          git -C "$GITHUB_WORKSPACE" fetch --no-tags --no-recurse-submodules \
+            "https://github.com/$GITHUB_REPOSITORY.git" "$GITHUB_SHA"
+          unset TOKEN_LECTURA GIT_CONFIG_COUNT GIT_CONFIG_KEY_0 GIT_CONFIG_VALUE_0 GIT_CONFIG_KEY_1 GIT_CONFIG_VALUE_1 GIT_CONFIG_KEY_2 GIT_CONFIG_VALUE_2 GIT_CONFIG_KEY_3 GIT_CONFIG_VALUE_3
+          git -C "$GITHUB_WORKSPACE" checkout --detach "$GITHUB_SHA"
+          [[ "$(git -C "$GITHUB_WORKSPACE" rev-parse HEAD)" == "$GITHUB_SHA" ]]
+
+      - name: Preparar dependencias fijadas
+        timeout-minutes: 20
+        env:
+          ACTIONS_ID_TOKEN_REQUEST_URL: ''
+          ACTIONS_ID_TOKEN_REQUEST_TOKEN: ''
+        run: bash herramientas/mantenimiento/preparar-runner.sh
+
+      - name: Preparar los tres motores
+        timeout-minutes: 15
+        run: |
+          umask 077
+          privado="$(mktemp -d "$RUNNER_TEMP/navegadores-entorno.XXXXXX")"
+          mkdir "$privado/home" "$privado/tmp"
+          node herramientas/red/configurar-apt.ts > "$privado/apt.conf"
+          # sudo recibe un entorno vacío: aprovisiona solo el runner efímero.
+          sudo env -i PATH="$PATH" HOME="$privado/home" TMPDIR="$privado/tmp" LANG=C.UTF-8 \
+            APT_CONFIG="$privado/apt.conf" \
+            "$(command -v node)" "$PWD/node_modules/playwright-core/cli.js" install-deps chromium firefox webkit
+          # fork hereda --require; no recibe NODE_OPTIONS ni credenciales del runner.
+          env -i PATH="$PATH" HOME="$privado/home" TMPDIR="$privado/tmp" LANG=C.UTF-8 \
+            PLAYWRIGHT_BROWSERS_PATH="$RUNNER_TEMP/navegadores-cache" \
+            node --require "$PWD/herramientas/red/identidad-http.cjs" \
+            "$PWD/node_modules/playwright-core/cli.js" install chromium firefox webkit
+          printf 'PLAYWRIGHT_BROWSERS_PATH=%s\n' "$RUNNER_TEMP/navegadores-cache" >> "$GITHUB_ENV"
+
+      - name: Comprobar código y construir
+        timeout-minutes: 35
+        env:
+          NODE_OPTIONS: ''
+          ACTIONS_ID_TOKEN_REQUEST_URL: ''
+          ACTIONS_ID_TOKEN_REQUEST_TOKEN: ''
+        run: |
+          npm run juntas:comprobar
+          npm run verificar
+          npm run construir
+
+      - name: Recorridos limpios en Chromium, Firefox y WebKit
+        timeout-minutes: 16
+        env:
+          NODE_OPTIONS: ''
+          ACTIONS_ID_TOKEN_REQUEST_URL: ''
+          ACTIONS_ID_TOKEN_REQUEST_TOKEN: ''
+        run: npm run probar:navegadores -- --salida "$RUNNER_TEMP/resultados-navegadores"
+
+      - name: Conservar el resumen en el registro del job
+        if: ${{ always() }}
+        run: |
+          if [[ -f "$RUNNER_TEMP/resultados-navegadores/resumen.json" ]]; then
+            cat "$RUNNER_TEMP/resultados-navegadores/resumen.json"
+            printf 'Resultado de los tres motores:\n\n```json\n' >> "$GITHUB_STEP_SUMMARY"
+            cat "$RUNNER_TEMP/resultados-navegadores/resumen.json" >> "$GITHUB_STEP_SUMMARY"
+            printf '\n```\n' >> "$GITHUB_STEP_SUMMARY"
+          fi

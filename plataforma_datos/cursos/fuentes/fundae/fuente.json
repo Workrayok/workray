@@ -1,0 +1,81 @@
+{
+  "schema_version": 1,
+  "id": "fundae",
+  "tema": "cursos",
+  "lector": "plataforma_datos.cursos.fuentes.fundae.lector",
+  "casa_datos": "fundae",
+  "nombre": "FUNDAE: índices públicos y ediciones conservadas",
+  "institucion": "FUNDAE · Fundación Estatal para la Formación en el Empleo",
+  "significado": "Los índices públicos de Digitalízate y formación subvencionada registran presencia de programas; las ediciones previamente comprobadas conservan sus hechos y fechas en un canal separado. La presencia no acredita acceso individual.",
+  "alcance": [
+    "Difusión por especialidad/centro/colectivos, procedencia SHA/fecha; contactos nunca exportados",
+    "Preinscripción publicada no garantiza plaza; inicio de clases no publicado en este conjunto"
+  ],
+  "recursos": [
+    {
+      "id": "respuestas",
+      "tipo": "familia",
+      "ubicacion": "var/actualizacion/originales/fundae/",
+      "licencia": null,
+      "descripcion": "Tres respuestas API de cada una de las 24 ediciones fijadas el 21/10/2026; nunca se exportan contactos."
+    },
+    {
+      "id": "buscador",
+      "tipo": "url",
+      "ubicacion": "https://experienciafundae.es/formacion-subvencionada",
+      "licencia": null,
+      "descripcion": "Referencia pública de oferta; no es un permiso para activar la descarga de la API."
+    },
+    {
+      "id": "catalogos",
+      "tipo": "familia",
+      "ubicacion": "https://agora.fundae.es/Buscador/",
+      "licencia": null,
+      "descripcion": "Tres índices públicos: espacio, Digitalízate y formación subvencionada. Se conservan hechos de presencia, sin reproducir contactos ni acreditar convocatorias."
+    }
+  ],
+  "canales": [
+    {
+      "id": "fundae",
+      "tipo": "local",
+      "recursos": ["respuestas", "buscador"],
+      "autenticacion": "Buscador sin registro según lector; productor local no autentica; requisitos/cuotas API no acreditados",
+      "limites": [
+        "Tres respuestas conservadas por edición; no se deduce disponibilidad actual de sus fechas históricas."
+      ],
+      "observaciones": "Las 24 ediciones conservadas no se actualizan ni rejuvenecen con la lectura de índices."
+    },
+    {
+      "id": "catalogos-publicos",
+      "tipo": "remoto",
+      "recursos": ["catalogos"],
+      "autenticacion": "Sin cuenta, cookies ni claves.",
+      "limites": [
+        "Consultas secuenciales mediante transporte central, al menos dos segundos por dominio.",
+        "Ausencia sin censo acreditado no implica baja; una presencia no acredita acceso, matrícula ni gratuidad individual."
+      ],
+      "observaciones": "Originales, preparados y admisión bajo catalogos/ dentro de la misma casa FUNDAE; un fallo conserva la versión admitida y sus fechas."
+    }
+  ],
+  "actualizacion": {
+    "politica": "diaria",
+    "red": true,
+    "frecuencia": "Consulta diaria de índices públicos; las ediciones conservadas mantienen su fecha original y requieren comprobación individual.",
+    "renovar_dias": 1,
+    "originales": "fundae"
+  },
+  "conjuntos": [
+    {
+      "id": "fundae",
+      "fuente": "fundae",
+      "clase": "cambiante",
+      "alcance": "contenido-actual-acotado",
+      "operacion": "descargar",
+      "intervalo_dias": 1
+    }
+  ],
+  "dependencias": [],
+  "contratos": ["lector.py:validar", "adquisicion.py:calcular", "contrato-catalogos.md"],
+  "retirada": "Se mantienen los controles de admisión y reconstrucción del lector actual; no se declara una conciliación genérica de entidades ni se interpreta un fallo como baja.",
+  "conservacion": "Se conservan las rutas, originales, procedencias y revisiones actuales en var/actualizacion; este descriptor no habilita limpieza automática ni fija nuevos plazos de retención."
+}

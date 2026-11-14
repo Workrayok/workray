@@ -1,0 +1,308 @@
+{
+  "esco.json": {
+    "origenes": {
+      "var/actualizacion/validados/esco/biblioteca-esco.sqlite": "61815e32c056176a29922c81865c95540751ddaba5c26798a3bce9a26a992546"
+    },
+    "sha256": "1847fb2f7bca798d0d8c78a82c3300e9db9863cf6358fd9c740fb8d16176d6d4"
+  },
+  "oit.json": {
+    "origenes": {
+      "var/actualizacion/validados/oit/oit.json": "5441d245f1d919bb35427db62157f8d2cbafd436c6ce88889cd6c1617a9b4451"
+    },
+    "sha256": "5441d245f1d919bb35427db62157f8d2cbafd436c6ce88889cd6c1617a9b4451"
+  },
+  "clasificaciones.json": {
+    "origenes": {
+      "var/actualizacion/validados/clasificaciones/clasificaciones.json": "d8634f843601de509d12a9166473b4ddd8b3682ba0125255312a4d5096a58e31"
+    },
+    "sha256": "d8634f843601de509d12a9166473b4ddd8b3682ba0125255312a4d5096a58e31"
+  },
+  "cambra.json": {
+    "origenes": {
+      "var/actualizacion/validados/cambra/cambra.json": "fdea87b973f3d1f651191ee2eba01a524d082ad40910b61f2bbd428505f2d50e"
+    },
+    "sha256": "fdea87b973f3d1f651191ee2eba01a524d082ad40910b61f2bbd428505f2d50e"
+  },
+  "textos.json": {
+    "origenes": {
+      "var/actualizacion/preparados/textos/tareas-piloto.json": "871d3d77f8f8aba2c7b8147ad70c2b8ec12451126000cbff2fb5acb4008bf43a",
+      "var/actualizacion/preparados/textos/tareas-generadas.jsonl": "10e5040e74e310efb551ed63d72dcd2e86efb8b313e921d3366dde92f7ce0ceb",
+      "var/actualizacion/preparados/textos/tareas-traducidas.jsonl": "0a53acea33dd8e2a35ea0f1b4ac37a66b6e0b9749b381346c2e8d5738f2ffc75"
+    },
+    "sha256": "c45556e3a8316778f262aec7433daf0d704c6b9093f969a1796ec278cfa42407"
+  },
+  "formacion.json": {
+    "origenes": {
+      "var/actualizacion/preparados/formacion/esco-cosispe.jsonl": "33fd2d049cd0d955c26093f473336aaf58f26797b8d4e408ea17af8a57594c0b",
+      "var/actualizacion/preparados/formacion/sepe-especialidades.jsonl": "49303224f950f4195c743f8d32af9df61cb21a04eb1908c98b92d7115780e790",
+      "var/actualizacion/preparados/formacion/soc-cursos.jsonl": "ba5fcb743f7473fc80cd89885b5bc10991c752833843da626623a786af5c355c"
+    },
+    "sha256": "c202c3e123da6a6f41ce6cbe41373c6be3b97de12aa177e3ec69f5e84c21803b"
+  },
+  "correspondencia-eures.json": {
+    "origenes": {
+      "var/actualizacion/preparados/formacion/esco-cosispe.jsonl": "33fd2d049cd0d955c26093f473336aaf58f26797b8d4e408ea17af8a57594c0b"
+    },
+    "sha256": "e06dba1d0b6f1b479705cad85aa30a423a86387f8eff7723ec7a6f0762bb1f9d"
+  },
+  "consorci.json": {
+    "origenes": {
+      "var/actualizacion/validados/consorci/consorci.json": "91ff07ce3a1244f3369196062be1fef44e583e73f6dfd0b5838968ab5c6f684a"
+    },
+    "sha256": "91ff07ce3a1244f3369196062be1fef44e583e73f6dfd0b5838968ab5c6f684a"
+  },
+  "acreditacion.json": {
+    "origenes": {
+      "var/actualizacion/validados/acreditacion/acreditacion.json": "8d27d1fb8f270ee1734056792788430c9cd9990f3f136ba0dda682ab362eb487",
+      "var/actualizacion/validados/memoria-fpcat/memoria-fpcat.json": "b81f114098b4e4887aefd3d76b5da68f038fc9303d7bfc5052cfbab1766aa435"
+    },
+    "sha256": "1b39d86875ca10ce2aa235b11d523661e3ed2a933b065f5324337fd1cf4aa762"
+  },
+  "citilab.json": {
+    "origenes": {
+      "var/actualizacion/validados/citilab/citilab.json": "9f6d3d8ea5991325f04051a67da87f8ca2f6e9b1be89bb3deee2968c6bb0135a"
+    },
+    "sha256": "9f6d3d8ea5991325f04051a67da87f8ca2f6e9b1be89bb3deee2968c6bb0135a"
+  },
+  "derechos.json": {
+    "origenes": {
+      "var/actualizacion/validados/derechos/derechos.json": "64e3d3a5d2616ee24d1293832078921f60743476cd3c4497a7caaf7f0858e525"
+    },
+    "sha256": "f6634dbb444879a7ef3a5d42a6c20075e0b4124c4845110c52c3b29ebc01825a"
+  },
+  "formacion-abierta.json": {
+    "origenes": {
+      "var/actualizacion/validados/abierta/abierta.json": "8b0677c3d277eaf0c89eab8ccb4e1d3c5ec42cc952919256089855f8dd2a593c"
+    },
+    "sha256": "8b0677c3d277eaf0c89eab8ccb4e1d3c5ec42cc952919256089855f8dd2a593c"
+  },
+  "cataluna.json": {
+    "origenes": {
+      "var/actualizacion/validados/cataluna/cataluna.json": "ab69e8541467030a660599dca1ad41e04cac440c9095cadac2eae608e580b8d6"
+    },
+    "sha256": "ab69e8541467030a660599dca1ad41e04cac440c9095cadac2eae608e580b8d6"
+  },
+  "nombres.json": {
+    "origenes": {
+      "var/actualizacion/validados/nombres/nombres.json": "f79c3c7de97dda33d3826489d918ecc9d11e677a769714460581c430c80bfae7"
+    },
+    "sha256": "f79c3c7de97dda33d3826489d918ecc9d11e677a769714460581c430c80bfae7"
+  },
+  "ocupados.json": {
+    "origenes": {
+      "var/actualizacion/validados/ocupados/ocupados.json": "434f736dac8fcfc8af6434e6f2744350025535171cac5eaf71cebc019556a718"
+    },
+    "sha256": "434f736dac8fcfc8af6434e6f2744350025535171cac5eaf71cebc019556a718"
+  },
+  "censo.json": {
+    "origenes": {
+      "var/actualizacion/validados/censo/censo.json": "a48818f021fea1289a9b69bc5f98e387caf61965faedc4ded32ce750c8298053"
+    },
+    "sha256": "a48818f021fea1289a9b69bc5f98e387caf61965faedc4ded32ce750c8298053"
+  },
+  "tich.json": {
+    "origenes": {
+      "var/actualizacion/validados/tich/tich.json": "1430bfdb3b0cc620bc4f9947f7218943aee83b57cfe0def1611b450480b573bc",
+      "var/actualizacion/validados/tic-llars/tic-llars.json": "446e24d889044b40e8a7e5f68878b8a0827af1816f41ccf84f7af3da14b28751"
+    },
+    "sha256": "2e4fe4253adbd334bf2bd644e4a9d4c07da8cd2f30fd990d7e4c973a6e3a9b5b"
+  },
+  "salarios.json": {
+    "origenes": {
+      "var/actualizacion/validados/salarios/salarios.json": "66fc4a184b27b7c917c85c05630458938987a41a53a394d013cf0ddfab8b4eb6"
+    },
+    "sha256": "66fc4a184b27b7c917c85c05630458938987a41a53a394d013cf0ddfab8b4eb6"
+  },
+  "observatori.json": {
+    "origenes": {
+      "var/actualizacion/validados/observatori/observatori.json": "d2fd483d4b27cda7a0f98e3aa7d2b793169d9a8d91925919ee26fda95a53ac5c"
+    },
+    "sha256": "d2fd483d4b27cda7a0f98e3aa7d2b793169d9a8d91925919ee26fda95a53ac5c"
+  },
+  "sepe-necesidades.json": {
+    "origenes": {
+      "var/actualizacion/validados/sepe-necesidades/sepe-necesidades.json": "9ec68433fdf2b1e758e3b92a3d70ec3140cbae55261c62290b1fdd05fb95f6e9"
+    },
+    "sha256": "9ec68433fdf2b1e758e3b92a3d70ec3140cbae55261c62290b1fdd05fb95f6e9"
+  },
+  "perfiles-sepe.json": {
+    "origenes": {
+      "var/actualizacion/validados/perfiles/perfiles.json": "262832e986859a1bfad2ebad5de449e64988c6d3a900f881db1ad9bbe1056b5a"
+    },
+    "sha256": "262832e986859a1bfad2ebad5de449e64988c6d3a900f881db1ad9bbe1056b5a"
+  },
+  "certificados-sepe-2016.json": {
+    "origenes": {
+      "var/actualizacion/validados/certificados2016/certificados2016.json": "216f171d3b4225f5b047a3b85b6fa503e9b17411924e2952d1b97041124c64a1"
+    },
+    "sha256": "216f171d3b4225f5b047a3b85b6fa503e9b17411924e2952d1b97041124c64a1"
+  },
+  "actic.json": {
+    "origenes": {
+      "var/actualizacion/validados/actic/actic.json": "7c338f140754248e2314d6540e61c98c54966c9a002d78935bb2e045f484730e"
+    },
+    "sha256": "7c338f140754248e2314d6540e61c98c54966c9a002d78935bb2e045f484730e"
+  },
+  "barcelonactiva.json": {
+    "origenes": {
+      "var/actualizacion/validados/barcelonactiva/barcelonactiva.json": "d60cddf5da1af4c53dd0c454ad4e0744269589c9a75e4be2aa89374efbc77bad"
+    },
+    "sha256": "d60cddf5da1af4c53dd0c454ad4e0744269589c9a75e4be2aa89374efbc77bad"
+  },
+  "fundae.json": {
+    "origenes": {
+      "var/actualizacion/validados/fundae/fundae.json": "b4d8edcb4ca60ac353e7d075d3b816ea60d80d7a06472033a183a7b46bd5b9a3"
+    },
+    "sha256": "b4d8edcb4ca60ac353e7d075d3b816ea60d80d7a06472033a183a7b46bd5b9a3"
+  },
+  "mercado.json": {
+    "origenes": {
+      "var/actualizacion/originales/epa/ine-epa-65314.json": "d4c3216702c00b52ee29c715a68e333cc28c70c5b29d097d52e3b31ff654ffb5",
+      "var/actualizacion/originales/epa/ine-epa-65314-ocupaciones.json": "eaf07b59df417163ea75d03fbe7490d9ad4b29647133aedb41bc073c6e08c557",
+      "var/actualizacion/originales/eaes/ine-eaes-28186.json": "1e336af0eb80f02be6cce245daf0895b8309835041db7456d04925f1f00b89e9",
+      "var/actualizacion/originales/eaes/ine-eaes-28186-grupos.json": "c9bffcb5fe91e0b600c8a26ee69d657b17ef9cf6a13cfb1106cec55f1c336516",
+      "var/actualizacion/originales/eaes/ine-eaes-cno11-A.json": "460ad2919fc11d88d10626e952a723b1af4f4252906ffd9145c3791617db4417",
+      "var/actualizacion/originales/eaes/ine-eaes-cno11-B.json": "a22658966bca0d4dbb42635fae5f6d09f57986e572c8395a2fe44dc7c7d694fb",
+      "var/actualizacion/originales/eaes/ine-eaes-cno11-C.json": "6097c167df1a09796815ba640d3fe6b2b6e5db1be4ad706ae43e4edde70c9939",
+      "var/actualizacion/originales/eaes/ine-eaes-cno11-D.json": "88b5bd6fc53dcc157fb7fa2346d23737f5e599ac28590cf5cbe6d50427e35686",
+      "var/actualizacion/originales/eaes/ine-eaes-cno11-E.json": "576268bff46b646375025126432ca3316bbcb317dba3e1cb9a79d3adf4b4cc89",
+      "var/actualizacion/originales/eaes/ine-eaes-cno11-F.json": "7bbd56fcf99064bee4aeddc58a564bf791c5904f6489d9fdd1885b2427b833ec",
+      "var/actualizacion/originales/eaes/ine-eaes-cno11-G.json": "b2f6a5ea64146e8b48727e7874b42312d1a0cf20b4d36005ef949277cc565c9a",
+      "var/actualizacion/originales/eaes/ine-eaes-cno11-H.json": "3d5656d4364e938b65a2833339ee4231f5abf5d948a79478b5b2a5bbd69ea7c6",
+      "var/actualizacion/originales/eaes/ine-eaes-cno11-I.json": "465e83da92c3e582c2b17a452491bb47f23b28c1cfcde148e19918750ad3b375",
+      "var/actualizacion/originales/eaes/ine-eaes-cno11-J.json": "38b241bc595b67599d23baa69f73a108bd81294695df86cb7d5b6a33713b9abb",
+      "var/actualizacion/originales/eaes/ine-eaes-cno11-K.json": "8e8bb48471d3da0b9c6dcf7809ec325166a005c81077cd6eccd4592ae9a1fdb4",
+      "var/actualizacion/originales/eaes/ine-eaes-cno11-L.json": "9d6b295ff129b5a9b7099edaa2ebac3497ea5a95a2bcaa9dde41a5be1f569f99",
+      "var/actualizacion/originales/eaes/ine-eaes-cno11-M.json": "5c63e06fb65a0945985e898f1786f777b64918aeead33a18eddb13e63c6c5cd0",
+      "var/actualizacion/originales/eaes/ine-eaes-cno11-N.json": "61c7a1ed54f164a339fff633ccb757e47bde4f2d88e3c0121e69501359fcd671",
+      "var/actualizacion/originales/eaes/ine-eaes-cno11-O.json": "74e2df56e0638a08f6f7f4788ba13d1267d42cc2db886863874f6ba5c643d62f",
+      "var/actualizacion/originales/eaes/ine-eaes-cno11-P.json": "85cf910d34b457071259d71eb62e963b567750ab74e56ff695a757c70472558d",
+      "var/actualizacion/originales/eaes/ine-eaes-cno11-Q.json": "081d01e484801a0d0a6480f11a8595e28f7d12d7673620d9ec1046dcef6b5d06",
+      "var/actualizacion/validados/observatori/observatori.json": "d2fd483d4b27cda7a0f98e3aa7d2b793169d9a8d91925919ee26fda95a53ac5c",
+      "var/actualizacion/originales/cataluna/observatori-C_P2_MES_IND-2026-06.json": "acd7e23437a6d2170c281229b12ebc7362669ccb5cad82d3f7c13a2c0056fd21",
+      "var/actualizacion/originales/observatori/observatori-C_P5_EVOL_2-2026-06.json": "3c16c015dfc5d573441e155f1b75554e301142bf57db7df155109175ba9411ac",
+      "var/actualizacion/originales/observatori/observatori-C_P8_IND_COMARQUES-2026-06.json": "a3a2b68db8e88f82bb0622ea728d58b282383ddfb6f295857e1652698d0f3d73",
+      "var/actualizacion/originales/ofertas/Ofertes_202609.xlsx": "75b861f4b14c9e207e5f9af3c6e515351eda033834f35eae2ae531868fa5e97a",
+      "var/actualizacion/originales/ofertas/Ofertes_202509.xlsx": "a97a9a51a4f83c6dbb0fc7cedb97769acc3b4afed12cacbdf9a1ac2a871ed26e"
+    },
+    "sha256": "36eec46524039cde7281bf4e1349252c5842e1ae99057159c88601a9dde089a4"
+  },
+  "empresas.json": {
+    "origenes": {
+      "var/actualizacion/validados/empresas/empresas.json": "9013c06517042798f36cea7c2e62a68184e525a0b5535649d74cfc54e135ecb8",
+      "var/actualizacion/validados/empresas/validacion.json": "9c172b7a688f12d3bde188f6c0f3a153e7b743a3edf9343b070f944a6bd36413",
+      "var/actualizacion/originales/empresas/procedencia.json": "6729947b61d032aabff5ada4736260cda171181ddd6ff0969318e9a71fcba59e",
+      "var/actualizacion/originales/empresas/ine-eticce-2026-comunidades.json": "07fbf14e612c25c5aa69cb461c41e4a4853e70ab4645e7dcf1ecc46276d6996c",
+      "var/actualizacion/originales/empresas/ine-eticce-2026-comunidades-notas.html": "284028cd6b4d01dcfa50a2984a57e2b18f23ae086a7e631dcd967566095a949b"
+    },
+    "sha256": "de3f7ec768915e1e0c5f4983be4dab21dafe96eb7123847d2a42b95fe4b055fe"
+  },
+  "sectores.json": {
+    "origenes": {
+      "var/actualizacion/validados/sectores/sectores.json": "7dd1df7d4f60542f652d6281a448243a098fb518a9a6efadc239329de4895936",
+      "var/actualizacion/validados/sectores/validacion.json": "379c9db6c7d892a63b1595e6c638dbeea68452e31c31278baa91b1efd7afef1b"
+    },
+    "sha256": "c697279ef26f28019e487fa9a5a773e59975f0f9ab43e2c6e081e9d9ec86cb76"
+  },
+  "metodos.json": {
+    "origenes": {
+      "var/actualizacion/originales/metodos/consenso-isco4.json": "97c80f93dd433d4e1f1ba2c05e785e2b3457f0b8f400b968354b6622493d7b31",
+      "plataforma_datos/ia_y_trabajo/condiciones-metodos.json": "28503d56dd1e2271ef4746f5a18b6dc1f901163182901fe92f5280505d4b555e"
+    },
+    "sha256": "71677d5a715de0d766034a4314f1f277ff18bfbcca2ffd29c58d01ad17752685"
+  },
+  "catalan.json": {
+    "origenes": {
+      "var/actualizacion/preparados/catalan/origen/grupos-01.json": "f9c4a1e388882b3ee87d938d5cc032738f0f24877e700e7d2ac6a39819a4ef6d",
+      "var/actualizacion/preparados/catalan/origen/grupos-muestra.json": "fd6a55cf3485e04699dd0536612df7fa0ece2280c15a8d46bdd11012f316f802",
+      "var/actualizacion/preparados/catalan/origen/ocupaciones-01.json": "c8603d57fd5246132be9a0849c3d9b2473bfd0d43da36b3e48bea0da03458106",
+      "var/actualizacion/preparados/catalan/origen/ocupaciones-02.json": "a48c1cbc8640b4fbbc16754fc8cc1aacf5a3b2bde0b5db2adac61e76d01b2694",
+      "var/actualizacion/preparados/catalan/origen/ocupaciones-03.json": "679b7d5225732782882f6bf263badb5ace1a0d129ce6a414064108ccc5968d34",
+      "var/actualizacion/preparados/catalan/origen/ocupaciones-04.json": "702e34669a9a97683d051a828acb2dcee53be0c709138e845af86b46c47f89d9",
+      "var/actualizacion/preparados/catalan/origen/ocupaciones-muestra.json": "ca622784b56879d47f1048396a0f3e98cf84e823c4ea3fadad5eb26a4bc95557",
+      "var/actualizacion/preparados/catalan/origen/tareas-01.json": "9a7cb438f30e83b116667a21db661cccfb51adfbe3012cd1a403f6ac41c58b5d",
+      "var/actualizacion/preparados/catalan/origen/tareas-02.json": "6e2d9bf33cebace8244138afe7f124acac6edd8f706cd065e2403fdff498fd7c",
+      "var/actualizacion/preparados/catalan/origen/tareas-03.json": "cf98e7962e043b8dd00d57c8dafe03e237780145ff1f1f9d4d6e3e2d793d9ccc",
+      "var/actualizacion/preparados/catalan/origen/tareas-04.json": "c9d887c975430b2b7aa733db5789abf3d2e188eff4dfeddfea7816f01a219138",
+      "var/actualizacion/preparados/catalan/origen/tareas-05.json": "ce6a8ec49dd06fc64c391608499bb46a54f85f426e8729c33dc985bdc9276087",
+      "var/actualizacion/preparados/catalan/origen/tareas-06.json": "41f5e8ba995073febe216962258b4584843525908fb496908e3890c0b8b2496f",
+      "var/actualizacion/preparados/catalan/origen/tareas-07.json": "35021a90a9ea5037149c96f1b043b1d58207cb8ae421888f39697514345b7937",
+      "var/actualizacion/preparados/catalan/origen/tareas-muestra.json": "51e30defcecbba1213aba066789765cc47608a74456de51001ceb7c069fb4e8c",
+      "var/actualizacion/preparados/catalan/traducciones/grupos-01.json": "828483f27738f240843440e652fe3e0385a1c4361921d14575af317472b32b57",
+      "var/actualizacion/preparados/catalan/traducciones/grupos-muestra.json": "6cb05e1b2fde3a2dd1e7741fd5b93405cfac32a9174a8c02230a65a0cecbd92b",
+      "var/actualizacion/preparados/catalan/traducciones/ocupaciones-01.json": "812be7d66824a74eadbe778dd0f29725411a39d40727a942c8de0dec0b5a2a42",
+      "var/actualizacion/preparados/catalan/traducciones/ocupaciones-02.json": "76740d0eb00663a53b132771b3af620ec6f18073ea2142934f7f276f4b8f1fe5",
+      "var/actualizacion/preparados/catalan/traducciones/ocupaciones-03.json": "2c70e2331ae9b74681fb55d455dac4c3473c0dbfa989c93b73a5a047e5d22f63",
+      "var/actualizacion/preparados/catalan/traducciones/ocupaciones-04.json": "b314d146f76e88adc5398a12c9e551771dd496f2fe61217a24988368700cf407",
+      "var/actualizacion/preparados/catalan/traducciones/ocupaciones-muestra.json": "51245284cefa03a27f9d527acd6ba1a32b2f2554c3875081458b2b9d3be3b1e5",
+      "var/actualizacion/preparados/catalan/traducciones/tareas-01.json": "164ad92d3c52353bbf571e3db4c30e51eddff645fac4e6b174b398b083b6d89d",
+      "var/actualizacion/preparados/catalan/traducciones/tareas-02.json": "684dd6e31f7de9a63a207b2549b68cdb53f2c52237f282f7fea466135eb994d8",
+      "var/actualizacion/preparados/catalan/traducciones/tareas-03.json": "0e404931a0e14eb6e2e9eecd4a239100198415d68d6846ecbe8f981b591d7830",
+      "var/actualizacion/preparados/catalan/traducciones/tareas-04.json": "c3220e68a57f2825b4b10727bd883d7c59edfe574f59a854f8d964017315ba55",
+      "var/actualizacion/preparados/catalan/traducciones/tareas-05.json": "7dd07a5f10eec1ab3a4e79e9110b6d244f573033d75d3bf3c0f63d194195744c",
+      "var/actualizacion/preparados/catalan/traducciones/tareas-06.json": "e99c6199ce90bbb6e65b40e473b028093185cd17cdc0701425af5ccc91050b3e",
+      "var/actualizacion/preparados/catalan/traducciones/tareas-07.json": "bee0b09ef10c16c5459f4efd661c04fa6137a435656bc4b33121cf4778e44904",
+      "var/actualizacion/preparados/catalan/traducciones/tareas-muestra.json": "ce033ed53ccd9b82d0fed254df75695664a96cdfbad68eb1860b1a60d1dff759",
+      "var/actualizacion/validados/idescat/idescat.json": "d1a7869a3c5b455f8e5b0f7bda30b52979ea87b04458bf49b8ba4556787da594"
+    },
+    "sha256": "f943ee30786b8b156a7ec63a9111f734f8595ee3226fcf6a09a88d53b4766d21"
+  },
+  "vectores-formacion.json": {
+    "origenes": {
+      "datos/fuentes/recursos-fijados/captura.zip": "f2eb6b78c64d58e6ae7a925b045523571e2c5d7242d13b6396110de1d8ea8bf2",
+      "datos/fuentes/recursos-fijados/registro.json": "7b16483e7a992362fbe96f3e05ff6330c7fed8d13e11d77787e125eaa6ff555f"
+    },
+    "sha256": "0a207eee38b8c7eaca36a8e88492ab3de081bf5fcd4a2d2ebb5ca2e52677371d"
+  },
+  "vectores-oit.json": {
+    "origenes": {
+      "datos/fuentes/recursos-fijados/captura.zip": "f2eb6b78c64d58e6ae7a925b045523571e2c5d7242d13b6396110de1d8ea8bf2",
+      "datos/fuentes/recursos-fijados/registro.json": "7b16483e7a992362fbe96f3e05ff6330c7fed8d13e11d77787e125eaa6ff555f"
+    },
+    "sha256": "061cb7b476616638ff7a3533cb8f07e630784e355107b1df93e0bc07317ddd23"
+  },
+  "enlaces-comprobados.json": {
+    "origenes": {
+      "datos/fuentes/recursos-fijados/captura.zip": "f2eb6b78c64d58e6ae7a925b045523571e2c5d7242d13b6396110de1d8ea8bf2",
+      "datos/fuentes/recursos-fijados/registro.json": "7b16483e7a992362fbe96f3e05ff6330c7fed8d13e11d77787e125eaa6ff555f"
+    },
+    "sha256": "d7f2728b36f589ae6717eb512035a02f97c77a3d4bdd80a350834ba66a291b46"
+  },
+  "vectores-movil.json": {
+    "origenes": {
+      "datos/vectores-movil/vocabulario.json": "a2640ed5345e5271040f6154a8cac8961181adb39469ecface0539bb6152ccdf",
+      "datos/vectores-movil/indices.json": "69f0a441961712e5e62b12270dc6813425ce475dad5eac9ff0d488aa52975da4",
+      "datos/vectores-movil/palabras.i8": "5ae5e19bd8fabd6fbee398324607434334e605036985dda3709a23cc3410ecfa",
+      "datos/vectores-movil/palabras.escala.f32": "cea1c30002343d716be0f8c31bdde41077d8803c144ab3ba09162e49f42cee94",
+      "datos/vectores-movil/palabras.peso.f32": "fed9d8f8fd3eb6783b06734533ab794ff584a25341fdbc4e334cab72bb4fecd0",
+      "datos/vectores-movil/ocup_es.i8": "d517f6a0e6ff5091060eacfad712564ed12d919ee589b162872cd7dc9ac3a4d3",
+      "datos/vectores-movil/ocup_es.escala.f32": "668c7da05c133ac311db9a0f6b9ef65e70c20ec3c419bdf977899531f8c85299",
+      "datos/vectores-movil/ocup_ca.i8": "a97858c2682986082892ad34e619c641f4513c13281186ea04cbce0213610e23",
+      "datos/vectores-movil/ocup_ca.escala.f32": "2bb5cc701f72a3499b56566f6ca7c6a45c81f75944d628eb9f913a61ade2a16a",
+      "datos/vectores-movil/alt_es.i8": "1facc8e0202c369b3517c85a2421185b10da62bd02e401f36b0c0ce55665554e",
+      "datos/vectores-movil/alt_es.escala.f32": "7fcdbfe0faded8bd0bdb3e5aaadb80e1a901f0ff56cfbcaf2f13623d764be655"
+    },
+    "sha256": "2e63546a290bcc2ae265b59e761557af6afe14ed2c5caa2abee577f0c1c878fb"
+  },
+  "clasificador-movil.json": {
+    "origenes": {
+      "datos/fuentes/clasificador/control.json": "edccb63459f1c722f657ac5afa8fd41f5b5947e1f374ae21b927c1957febda3c",
+      "datos/fuentes/clasificador/huellas.json": "fad616b1372be80283a8a81dc137e7ed4687c3bdb4de933436c268d0461db664"
+    },
+    "sha256": "eeb218a68425b797fd943ba2656abb4ee8e3b48d15420fa74546996b005d2e55"
+  },
+  "comarcas.json": {
+    "origenes": {
+      "datos/fuentes/hoja-de-ruta/municipis-idescat-2026-10-21.ssv": "25c1277a50d8d66a726c7707d9d65585c7d6d562149bc1a4eda24919dfb5f84e"
+    },
+    "sha256": "659e4d65d3795edac33323a24a192c774b00f1a4eccc29b052c2918a57f74ee9"
+  },
+  "temarios.json": {
+    "origenes": {
+      "datos/fuentes/hoja-de-ruta/extractos.json": "6d0c30dd87a8cfcdeeae78e0d92848807cd1d9c3ac443db3821a328cad08fdc6",
+      "datos/fuentes/hoja-de-ruta/textos.jsonl": "2357d636c6d278d0d9c9291db5ef08112df9bd16e8db98474aa42fbea73f34ab",
+      "datos/fuentes/hoja-de-ruta/procedencia.json": "13075929798143e3dc3234a209fc33559812760136471f5c1f2dbfa4ef2471f5"
+    },
+    "sha256": "5f4ed24a58c4b0697d64e3cb5ba723b5eaf2c8ded1f330ae380314e1893e1507"
+  }
+}

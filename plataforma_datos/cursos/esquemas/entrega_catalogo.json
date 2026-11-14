@@ -1,0 +1,1913 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Catálogo factual público de Cursos V10: recursos y ediciones, contrato 4",
+  "description": "Ofertas acreditadas exclusivamente en el corte de proyección. No contiene ediciones ocultas o diagnósticos internos. El consumidor retira la oferta cuando su reloj alcanza el límite publicado (cierra_el); los hechos conservan la fecha de su comprobación y no caducan con el reloj. La revisión lógica no sustituye el SHA externo de los bytes del recurso.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "revision", "derechos", "proveedores", "corte_proyeccion_utc", "ofertas", "cobertura"],
+  "properties": {
+    "schema_version": {
+      "const": 4
+    },
+    "revision": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "derechos": {
+      "const": {
+        "alcance": "indices_y_hechos_estructurados",
+        "licencia_contenidos": null,
+        "redistribuye_contenidos": false
+      }
+    },
+    "proveedores": {
+      "type": "array",
+      "maxItems": 100000,
+      "items": {
+        "$ref": "#/$defs/proveedores"
+      }
+    },
+    "corte_proyeccion_utc": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "ofertas": {
+      "type": "array",
+      "maxItems": 100000,
+      "items": {
+        "$ref": "#/$defs/oferta"
+      }
+    },
+    "cobertura": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["recurso", "edicion"],
+      "properties": {
+        "recurso": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100000
+        },
+        "edicion": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100000
+        }
+      }
+    }
+  },
+  "$defs": {
+    "hechos": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "idiomas_declarados",
+        "idiomas_material_observado",
+        "modalidad",
+        "sincronia",
+        "horas_publicadas",
+        "coste_formacion_tipo",
+        "coste_formacion",
+        "certificado_gratuito",
+        "coste_certificado",
+        "coste_practicas",
+        "requiere_registro_previo",
+        "requisitos_publicados",
+        "acceso_fundae",
+        "marca_comercial",
+        "nivel_entrada",
+        "nivel_salida",
+        "calendario_matricula",
+        "calendario_formacion",
+        "calendario_aula"
+      ],
+      "properties": {
+        "idiomas_declarados": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["valor", "motivo", "unidad", "moneda", "alcance"],
+          "properties": {
+            "valor": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "minItems": 1,
+                  "maxItems": 50,
+                  "items": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 2048,
+                    "pattern": "^[^\\x00-\\x1f]+$"
+                  },
+                  "uniqueItems": true
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "motivo": {
+              "enum": [
+                "conocido",
+                "no_consta_en_evidencia",
+                "no_interpretable",
+                "sin_soporte_de_campo",
+                "texto_no_redistribuido",
+                "declaraciones_contradictorias"
+              ]
+            },
+            "unidad": {
+              "const": null
+            },
+            "moneda": {
+              "type": "null"
+            },
+            "alcance": {
+              "enum": ["unidad", "edicion", "declaracion_general", "material_observado"]
+            },
+            "vigencia": {
+              "$ref": "#/$defs/vigencia_hecho"
+            }
+          },
+          "allOf": [
+            {
+              "if": {
+                "properties": {
+                  "valor": {
+                    "type": "null"
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "motivo": {
+                    "enum": [
+                      "no_consta_en_evidencia",
+                      "no_interpretable",
+                      "sin_soporte_de_campo",
+                      "texto_no_redistribuido",
+                      "declaraciones_contradictorias"
+                    ]
+                  }
+                }
+              },
+              "else": {
+                "properties": {
+                  "motivo": {
+                    "const": "conocido"
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "required": ["vigencia"]
+              },
+              "then": {
+                "properties": {
+                  "valor": {
+                    "not": {
+                      "type": "null"
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "idiomas_material_observado": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["valor", "motivo", "unidad", "moneda", "alcance"],
+          "properties": {
+            "valor": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "minItems": 1,
+                  "maxItems": 50,
+                  "items": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 2048,
+                    "pattern": "^[^\\x00-\\x1f]+$"
+                  },
+                  "uniqueItems": true
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "motivo": {
+              "enum": [
+                "conocido",
+                "no_consta_en_evidencia",
+                "no_interpretable",
+                "sin_soporte_de_campo",
+                "texto_no_redistribuido",
+                "declaraciones_contradictorias"
+              ]
+            },
+            "unidad": {
+              "const": null
+            },
+            "moneda": {
+              "type": "null"
+            },
+            "alcance": {
+              "enum": ["unidad", "edicion", "declaracion_general", "material_observado"]
+            },
+            "vigencia": {
+              "$ref": "#/$defs/vigencia_hecho"
+            }
+          },
+          "allOf": [
+            {
+              "if": {
+                "properties": {
+                  "valor": {
+                    "type": "null"
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "motivo": {
+                    "enum": [
+                      "no_consta_en_evidencia",
+                      "no_interpretable",
+                      "sin_soporte_de_campo",
+                      "texto_no_redistribuido",
+                      "declaraciones_contradictorias"
+                    ]
+                  }
+                }
+              },
+              "else": {
+                "properties": {
+                  "motivo": {
+                    "const": "conocido"
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "required": ["vigencia"]
+              },
+              "then": {
+                "properties": {
+                  "valor": {
+                    "not": {
+                      "type": "null"
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "modalidad": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["valor", "motivo", "unidad", "moneda", "alcance"],
+          "properties": {
+            "valor": {
+              "anyOf": [
+                {
+                  "enum": ["en-linea", "mixta", "presencial"]
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "motivo": {
+              "enum": [
+                "conocido",
+                "no_consta_en_evidencia",
+                "no_interpretable",
+                "sin_soporte_de_campo",
+                "texto_no_redistribuido",
+                "declaraciones_contradictorias"
+              ]
+            },
+            "unidad": {
+              "const": null
+            },
+            "moneda": {
+              "type": "null"
+            },
+            "alcance": {
+              "enum": ["unidad", "edicion", "declaracion_general", "material_observado"]
+            },
+            "vigencia": {
+              "$ref": "#/$defs/vigencia_hecho"
+            }
+          },
+          "allOf": [
+            {
+              "if": {
+                "properties": {
+                  "valor": {
+                    "type": "null"
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "motivo": {
+                    "enum": [
+                      "no_consta_en_evidencia",
+                      "no_interpretable",
+                      "sin_soporte_de_campo",
+                      "texto_no_redistribuido",
+                      "declaraciones_contradictorias"
+                    ]
+                  }
+                }
+              },
+              "else": {
+                "properties": {
+                  "motivo": {
+                    "const": "conocido"
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "required": ["vigencia"]
+              },
+              "then": {
+                "properties": {
+                  "valor": {
+                    "not": {
+                      "type": "null"
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "sincronia": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["valor", "motivo", "unidad", "moneda", "alcance"],
+          "properties": {
+            "valor": {
+              "anyOf": [
+                {
+                  "enum": ["asincrona", "mixta", "sincrona"]
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "motivo": {
+              "enum": [
+                "conocido",
+                "no_consta_en_evidencia",
+                "no_interpretable",
+                "sin_soporte_de_campo",
+                "texto_no_redistribuido",
+                "declaraciones_contradictorias"
+              ]
+            },
+            "unidad": {
+              "const": null
+            },
+            "moneda": {
+              "type": "null"
+            },
+            "alcance": {
+              "enum": ["unidad", "edicion", "declaracion_general", "material_observado"]
+            },
+            "vigencia": {
+              "$ref": "#/$defs/vigencia_hecho"
+            }
+          },
+          "allOf": [
+            {
+              "if": {
+                "properties": {
+                  "valor": {
+                    "type": "null"
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "motivo": {
+                    "enum": [
+                      "no_consta_en_evidencia",
+                      "no_interpretable",
+                      "sin_soporte_de_campo",
+                      "texto_no_redistribuido",
+                      "declaraciones_contradictorias"
+                    ]
+                  }
+                }
+              },
+              "else": {
+                "properties": {
+                  "motivo": {
+                    "const": "conocido"
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "required": ["vigencia"]
+              },
+              "then": {
+                "properties": {
+                  "valor": {
+                    "not": {
+                      "type": "null"
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "horas_publicadas": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["valor", "motivo", "unidad", "moneda", "alcance"],
+          "properties": {
+            "valor": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "motivo": {
+              "enum": [
+                "conocido",
+                "no_consta_en_evidencia",
+                "no_interpretable",
+                "sin_soporte_de_campo",
+                "texto_no_redistribuido",
+                "declaraciones_contradictorias"
+              ]
+            },
+            "unidad": {
+              "const": "h"
+            },
+            "moneda": {
+              "type": "null"
+            },
+            "alcance": {
+              "enum": ["unidad", "edicion", "declaracion_general", "material_observado"]
+            },
+            "vigencia": {
+              "$ref": "#/$defs/vigencia_hecho"
+            }
+          },
+          "allOf": [
+            {
+              "if": {
+                "properties": {
+                  "valor": {
+                    "type": "null"
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "motivo": {
+                    "enum": [
+                      "no_consta_en_evidencia",
+                      "no_interpretable",
+                      "sin_soporte_de_campo",
+                      "texto_no_redistribuido",
+                      "declaraciones_contradictorias"
+                    ]
+                  }
+                }
+              },
+              "else": {
+                "properties": {
+                  "motivo": {
+                    "const": "conocido"
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "required": ["vigencia"]
+              },
+              "then": {
+                "properties": {
+                  "valor": {
+                    "not": {
+                      "type": "null"
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "coste_formacion_tipo": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["valor", "motivo", "unidad", "moneda", "alcance"],
+          "properties": {
+            "valor": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "contenido_gratuito_practicas_por_confirmar",
+                    "de_pago",
+                    "gratis_formacion",
+                    "gratis_parcial",
+                    "gratis_parcial_temporal"
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "motivo": {
+              "enum": [
+                "conocido",
+                "no_consta_en_evidencia",
+                "no_interpretable",
+                "sin_soporte_de_campo",
+                "texto_no_redistribuido",
+                "declaraciones_contradictorias"
+              ]
+            },
+            "unidad": {
+              "const": null
+            },
+            "moneda": {
+              "type": "null"
+            },
+            "alcance": {
+              "enum": ["unidad", "edicion", "declaracion_general", "material_observado"]
+            },
+            "vigencia": {
+              "$ref": "#/$defs/vigencia_hecho"
+            }
+          },
+          "allOf": [
+            {
+              "if": {
+                "properties": {
+                  "valor": {
+                    "type": "null"
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "motivo": {
+                    "enum": [
+                      "no_consta_en_evidencia",
+                      "no_interpretable",
+                      "sin_soporte_de_campo",
+                      "texto_no_redistribuido",
+                      "declaraciones_contradictorias"
+                    ]
+                  }
+                }
+              },
+              "else": {
+                "properties": {
+                  "motivo": {
+                    "const": "conocido"
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "required": ["vigencia"]
+              },
+              "then": {
+                "properties": {
+                  "valor": {
+                    "not": {
+                      "type": "null"
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "coste_formacion": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["valor", "motivo", "unidad", "moneda", "alcance"],
+          "properties": {
+            "valor": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "motivo": {
+              "enum": [
+                "conocido",
+                "no_consta_en_evidencia",
+                "no_interpretable",
+                "sin_soporte_de_campo",
+                "texto_no_redistribuido",
+                "declaraciones_contradictorias"
+              ]
+            },
+            "unidad": {
+              "const": null
+            },
+            "moneda": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[A-Z]{3}$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "alcance": {
+              "enum": ["unidad", "edicion", "declaracion_general", "material_observado"]
+            },
+            "vigencia": {
+              "$ref": "#/$defs/vigencia_hecho"
+            }
+          },
+          "allOf": [
+            {
+              "if": {
+                "properties": {
+                  "valor": {
+                    "type": "null"
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "motivo": {
+                    "enum": [
+                      "no_consta_en_evidencia",
+                      "no_interpretable",
+                      "sin_soporte_de_campo",
+                      "texto_no_redistribuido",
+                      "declaraciones_contradictorias"
+                    ]
+                  }
+                }
+              },
+              "else": {
+                "properties": {
+                  "motivo": {
+                    "const": "conocido"
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "required": ["vigencia"]
+              },
+              "then": {
+                "properties": {
+                  "valor": {
+                    "not": {
+                      "type": "null"
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "certificado_gratuito": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["valor", "motivo", "unidad", "moneda", "alcance"],
+          "properties": {
+            "valor": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "motivo": {
+              "enum": [
+                "conocido",
+                "no_consta_en_evidencia",
+                "no_interpretable",
+                "sin_soporte_de_campo",
+                "texto_no_redistribuido",
+                "declaraciones_contradictorias"
+              ]
+            },
+            "unidad": {
+              "const": null
+            },
+            "moneda": {
+              "type": "null"
+            },
+            "alcance": {
+              "enum": ["unidad", "edicion", "declaracion_general", "material_observado"]
+            },
+            "vigencia": {
+              "$ref": "#/$defs/vigencia_hecho"
+            }
+          },
+          "allOf": [
+            {
+              "if": {
+                "properties": {
+                  "valor": {
+                    "type": "null"
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "motivo": {
+                    "enum": [
+                      "no_consta_en_evidencia",
+                      "no_interpretable",
+                      "sin_soporte_de_campo",
+                      "texto_no_redistribuido",
+                      "declaraciones_contradictorias"
+                    ]
+                  }
+                }
+              },
+              "else": {
+                "properties": {
+                  "motivo": {
+                    "const": "conocido"
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "required": ["vigencia"]
+              },
+              "then": {
+                "properties": {
+                  "valor": {
+                    "not": {
+                      "type": "null"
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "coste_certificado": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["valor", "motivo", "unidad", "moneda", "alcance"],
+          "properties": {
+            "valor": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "motivo": {
+              "enum": [
+                "conocido",
+                "no_consta_en_evidencia",
+                "no_interpretable",
+                "sin_soporte_de_campo",
+                "texto_no_redistribuido",
+                "declaraciones_contradictorias"
+              ]
+            },
+            "unidad": {
+              "const": null
+            },
+            "moneda": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[A-Z]{3}$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "alcance": {
+              "enum": ["unidad", "edicion", "declaracion_general", "material_observado"]
+            },
+            "vigencia": {
+              "$ref": "#/$defs/vigencia_hecho"
+            }
+          },
+          "allOf": [
+            {
+              "if": {
+                "properties": {
+                  "valor": {
+                    "type": "null"
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "motivo": {
+                    "enum": [
+                      "no_consta_en_evidencia",
+                      "no_interpretable",
+                      "sin_soporte_de_campo",
+                      "texto_no_redistribuido",
+                      "declaraciones_contradictorias"
+                    ]
+                  }
+                }
+              },
+              "else": {
+                "properties": {
+                  "motivo": {
+                    "const": "conocido"
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "required": ["vigencia"]
+              },
+              "then": {
+                "properties": {
+                  "valor": {
+                    "not": {
+                      "type": "null"
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "coste_practicas": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["valor", "motivo", "unidad", "moneda", "alcance"],
+          "properties": {
+            "valor": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "motivo": {
+              "enum": [
+                "conocido",
+                "no_consta_en_evidencia",
+                "no_interpretable",
+                "sin_soporte_de_campo",
+                "texto_no_redistribuido",
+                "declaraciones_contradictorias"
+              ]
+            },
+            "unidad": {
+              "const": null
+            },
+            "moneda": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[A-Z]{3}$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "alcance": {
+              "enum": ["unidad", "edicion", "declaracion_general", "material_observado"]
+            },
+            "vigencia": {
+              "$ref": "#/$defs/vigencia_hecho"
+            }
+          },
+          "allOf": [
+            {
+              "if": {
+                "properties": {
+                  "valor": {
+                    "type": "null"
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "motivo": {
+                    "enum": [
+                      "no_consta_en_evidencia",
+                      "no_interpretable",
+                      "sin_soporte_de_campo",
+                      "texto_no_redistribuido",
+                      "declaraciones_contradictorias"
+                    ]
+                  }
+                }
+              },
+              "else": {
+                "properties": {
+                  "motivo": {
+                    "const": "conocido"
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "required": ["vigencia"]
+              },
+              "then": {
+                "properties": {
+                  "valor": {
+                    "not": {
+                      "type": "null"
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "requiere_registro_previo": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["valor", "motivo", "unidad", "moneda", "alcance"],
+          "properties": {
+            "valor": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "motivo": {
+              "enum": [
+                "conocido",
+                "no_consta_en_evidencia",
+                "no_interpretable",
+                "sin_soporte_de_campo",
+                "texto_no_redistribuido",
+                "declaraciones_contradictorias"
+              ]
+            },
+            "unidad": {
+              "const": null
+            },
+            "moneda": {
+              "type": "null"
+            },
+            "alcance": {
+              "enum": ["unidad", "edicion", "declaracion_general", "material_observado"]
+            },
+            "vigencia": {
+              "$ref": "#/$defs/vigencia_hecho"
+            }
+          },
+          "allOf": [
+            {
+              "if": {
+                "properties": {
+                  "valor": {
+                    "type": "null"
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "motivo": {
+                    "enum": [
+                      "no_consta_en_evidencia",
+                      "no_interpretable",
+                      "sin_soporte_de_campo",
+                      "texto_no_redistribuido",
+                      "declaraciones_contradictorias"
+                    ]
+                  }
+                }
+              },
+              "else": {
+                "properties": {
+                  "motivo": {
+                    "const": "conocido"
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "required": ["vigencia"]
+              },
+              "then": {
+                "properties": {
+                  "valor": {
+                    "not": {
+                      "type": "null"
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "requisitos_publicados": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["valor", "motivo", "unidad", "moneda", "alcance"],
+          "properties": {
+            "valor": {
+              "anyOf": [
+                {
+                  "type": "null"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "motivo": {
+              "enum": [
+                "conocido",
+                "no_consta_en_evidencia",
+                "no_interpretable",
+                "sin_soporte_de_campo",
+                "texto_no_redistribuido",
+                "declaraciones_contradictorias"
+              ]
+            },
+            "unidad": {
+              "const": null
+            },
+            "moneda": {
+              "type": "null"
+            },
+            "alcance": {
+              "enum": ["unidad", "edicion", "declaracion_general", "material_observado"]
+            },
+            "vigencia": {
+              "$ref": "#/$defs/vigencia_hecho"
+            }
+          },
+          "allOf": [
+            {
+              "if": {
+                "properties": {
+                  "valor": {
+                    "type": "null"
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "motivo": {
+                    "enum": [
+                      "no_consta_en_evidencia",
+                      "no_interpretable",
+                      "sin_soporte_de_campo",
+                      "texto_no_redistribuido",
+                      "declaraciones_contradictorias"
+                    ]
+                  }
+                }
+              },
+              "else": {
+                "properties": {
+                  "motivo": {
+                    "const": "conocido"
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "required": ["vigencia"]
+              },
+              "then": {
+                "properties": {
+                  "valor": {
+                    "not": {
+                      "type": "null"
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "acceso_fundae": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["valor", "motivo", "unidad", "moneda", "alcance"],
+          "properties": {
+            "valor": {
+              "type": "null"
+            },
+            "motivo": {
+              "const": "sin_soporte_de_campo"
+            },
+            "unidad": {
+              "type": "null"
+            },
+            "moneda": {
+              "type": "null"
+            },
+            "alcance": {
+              "enum": ["unidad", "edicion"]
+            },
+            "vigencia": {
+              "$ref": "#/$defs/vigencia_hecho"
+            }
+          },
+          "allOf": [
+            {
+              "if": {
+                "required": ["vigencia"]
+              },
+              "then": {
+                "properties": {
+                  "valor": {
+                    "not": {
+                      "type": "null"
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "marca_comercial": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["valor", "motivo", "unidad", "moneda", "alcance"],
+          "properties": {
+            "valor": {
+              "type": "null"
+            },
+            "motivo": {
+              "const": "sin_soporte_de_campo"
+            },
+            "unidad": {
+              "type": "null"
+            },
+            "moneda": {
+              "type": "null"
+            },
+            "alcance": {
+              "enum": ["unidad", "edicion"]
+            },
+            "vigencia": {
+              "$ref": "#/$defs/vigencia_hecho"
+            }
+          },
+          "allOf": [
+            {
+              "if": {
+                "required": ["vigencia"]
+              },
+              "then": {
+                "properties": {
+                  "valor": {
+                    "not": {
+                      "type": "null"
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "nivel_entrada": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["valor", "motivo", "unidad", "moneda", "alcance"],
+          "properties": {
+            "valor": {
+              "type": "null"
+            },
+            "motivo": {
+              "const": "sin_soporte_de_campo"
+            },
+            "unidad": {
+              "type": "null"
+            },
+            "moneda": {
+              "type": "null"
+            },
+            "alcance": {
+              "enum": ["unidad", "edicion"]
+            },
+            "vigencia": {
+              "$ref": "#/$defs/vigencia_hecho"
+            }
+          },
+          "allOf": [
+            {
+              "if": {
+                "required": ["vigencia"]
+              },
+              "then": {
+                "properties": {
+                  "valor": {
+                    "not": {
+                      "type": "null"
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "nivel_salida": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["valor", "motivo", "unidad", "moneda", "alcance"],
+          "properties": {
+            "valor": {
+              "type": "null"
+            },
+            "motivo": {
+              "const": "sin_soporte_de_campo"
+            },
+            "unidad": {
+              "type": "null"
+            },
+            "moneda": {
+              "type": "null"
+            },
+            "alcance": {
+              "enum": ["unidad", "edicion"]
+            },
+            "vigencia": {
+              "$ref": "#/$defs/vigencia_hecho"
+            }
+          },
+          "allOf": [
+            {
+              "if": {
+                "required": ["vigencia"]
+              },
+              "then": {
+                "properties": {
+                  "valor": {
+                    "not": {
+                      "type": "null"
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "calendario_matricula": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["valor", "motivo", "unidad", "moneda", "alcance"],
+          "properties": {
+            "valor": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["inicio", "fin", "tipo"],
+                  "properties": {
+                    "inicio": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}(T[0-9]{2}:[0-9]{2}(:[0-9]{2}(\\.[0-9]{1,6})?)?(Z|[+-][0-9]{2}:[0-9]{2})?)?$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "fin": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}(T[0-9]{2}:[0-9]{2}(:[0-9]{2}(\\.[0-9]{1,6})?)?(Z|[+-][0-9]{2}:[0-9]{2})?)?$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "tipo": {
+                      "const": "matricula"
+                    }
+                  },
+                  "not": {
+                    "properties": {
+                      "inicio": {
+                        "type": "null"
+                      },
+                      "fin": {
+                        "type": "null"
+                      }
+                    }
+                  }
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "motivo": {
+              "enum": [
+                "conocido",
+                "no_consta_en_evidencia",
+                "no_interpretable",
+                "sin_soporte_de_campo",
+                "texto_no_redistribuido",
+                "declaraciones_contradictorias"
+              ]
+            },
+            "unidad": {
+              "const": null
+            },
+            "moneda": {
+              "type": "null"
+            },
+            "alcance": {
+              "enum": ["unidad", "edicion"]
+            },
+            "vigencia": {
+              "$ref": "#/$defs/vigencia_hecho"
+            }
+          },
+          "allOf": [
+            {
+              "if": {
+                "properties": {
+                  "valor": {
+                    "type": "null"
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "motivo": {
+                    "enum": [
+                      "no_consta_en_evidencia",
+                      "no_interpretable",
+                      "sin_soporte_de_campo",
+                      "texto_no_redistribuido",
+                      "declaraciones_contradictorias"
+                    ]
+                  }
+                }
+              },
+              "else": {
+                "properties": {
+                  "motivo": {
+                    "const": "conocido"
+                  },
+                  "alcance": {
+                    "const": "edicion"
+                  }
+                },
+                "required": ["vigencia"]
+              }
+            },
+            {
+              "if": {
+                "required": ["vigencia"]
+              },
+              "then": {
+                "properties": {
+                  "valor": {
+                    "not": {
+                      "type": "null"
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "calendario_formacion": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["valor", "motivo", "unidad", "moneda", "alcance"],
+          "properties": {
+            "valor": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["inicio", "fin", "tipo"],
+                  "properties": {
+                    "inicio": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}(T[0-9]{2}:[0-9]{2}(:[0-9]{2}(\\.[0-9]{1,6})?)?(Z|[+-][0-9]{2}:[0-9]{2})?)?$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "fin": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}(T[0-9]{2}:[0-9]{2}(:[0-9]{2}(\\.[0-9]{1,6})?)?(Z|[+-][0-9]{2}:[0-9]{2})?)?$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "tipo": {
+                      "const": "periodo-formativo"
+                    }
+                  },
+                  "not": {
+                    "properties": {
+                      "inicio": {
+                        "type": "null"
+                      },
+                      "fin": {
+                        "type": "null"
+                      }
+                    }
+                  }
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["tipo", "sesiones"],
+                  "properties": {
+                    "tipo": {
+                      "const": "sesiones"
+                    },
+                    "sesiones": {
+                      "type": "array",
+                      "minItems": 1,
+                      "maxItems": 1000,
+                      "items": {
+                        "$ref": "#/$defs/periodo_calendario"
+                      }
+                    }
+                  }
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "motivo": {
+              "enum": [
+                "conocido",
+                "no_consta_en_evidencia",
+                "no_interpretable",
+                "sin_soporte_de_campo",
+                "texto_no_redistribuido",
+                "declaraciones_contradictorias"
+              ]
+            },
+            "unidad": {
+              "const": null
+            },
+            "moneda": {
+              "type": "null"
+            },
+            "alcance": {
+              "enum": ["unidad", "edicion"]
+            },
+            "vigencia": {
+              "$ref": "#/$defs/vigencia_hecho"
+            }
+          },
+          "allOf": [
+            {
+              "if": {
+                "properties": {
+                  "valor": {
+                    "type": "null"
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "motivo": {
+                    "enum": [
+                      "no_consta_en_evidencia",
+                      "no_interpretable",
+                      "sin_soporte_de_campo",
+                      "texto_no_redistribuido",
+                      "declaraciones_contradictorias"
+                    ]
+                  }
+                }
+              },
+              "else": {
+                "properties": {
+                  "motivo": {
+                    "const": "conocido"
+                  },
+                  "alcance": {
+                    "const": "edicion"
+                  }
+                },
+                "required": ["vigencia"]
+              }
+            },
+            {
+              "if": {
+                "required": ["vigencia"]
+              },
+              "then": {
+                "properties": {
+                  "valor": {
+                    "not": {
+                      "type": "null"
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "calendario_aula": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["valor", "motivo", "unidad", "moneda", "alcance"],
+          "properties": {
+            "valor": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["inicio", "fin", "tipo"],
+                  "properties": {
+                    "inicio": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}(T[0-9]{2}:[0-9]{2}(:[0-9]{2}(\\.[0-9]{1,6})?)?(Z|[+-][0-9]{2}:[0-9]{2})?)?$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "fin": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}(T[0-9]{2}:[0-9]{2}(:[0-9]{2}(\\.[0-9]{1,6})?)?(Z|[+-][0-9]{2}:[0-9]{2})?)?$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "tipo": {
+                      "const": "ventana-acceso"
+                    }
+                  },
+                  "not": {
+                    "properties": {
+                      "inicio": {
+                        "type": "null"
+                      },
+                      "fin": {
+                        "type": "null"
+                      }
+                    }
+                  }
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "motivo": {
+              "enum": [
+                "conocido",
+                "no_consta_en_evidencia",
+                "no_interpretable",
+                "sin_soporte_de_campo",
+                "texto_no_redistribuido",
+                "declaraciones_contradictorias"
+              ]
+            },
+            "unidad": {
+              "const": null
+            },
+            "moneda": {
+              "type": "null"
+            },
+            "alcance": {
+              "enum": ["unidad", "edicion"]
+            },
+            "vigencia": {
+              "$ref": "#/$defs/vigencia_hecho"
+            }
+          },
+          "allOf": [
+            {
+              "if": {
+                "properties": {
+                  "valor": {
+                    "type": "null"
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "motivo": {
+                    "enum": [
+                      "no_consta_en_evidencia",
+                      "no_interpretable",
+                      "sin_soporte_de_campo",
+                      "texto_no_redistribuido",
+                      "declaraciones_contradictorias"
+                    ]
+                  }
+                }
+              },
+              "else": {
+                "properties": {
+                  "motivo": {
+                    "const": "conocido"
+                  },
+                  "alcance": {
+                    "const": "edicion"
+                  }
+                },
+                "required": ["vigencia"]
+              }
+            },
+            {
+              "if": {
+                "required": ["vigencia"]
+              },
+              "then": {
+                "properties": {
+                  "valor": {
+                    "not": {
+                      "type": "null"
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "referencias": {
+      "type": "array",
+      "maxItems": 100000,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["url", "fecha_referencia", "sha256", "alcance", "naturaleza_fecha", "naturaleza_documento"],
+        "properties": {
+          "url": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2048,
+            "pattern": "^[^\\x00-\\x1f]+$",
+            "format": "uri"
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "alcance": {
+            "const": "entidad"
+          },
+          "fecha_referencia": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "naturaleza_fecha": {
+            "enum": ["no_acreditada", "declarada_historica", "recepcion_conservada"]
+          },
+          "naturaleza_documento": {
+            "enum": ["no_acreditada", "derivado_negocio"]
+          }
+        }
+      }
+    },
+    "proveedores": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "nombre"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2048,
+          "pattern": "^[^\\x00-\\x1f]+$"
+        },
+        "nombre": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2048,
+          "pattern": "^[^\\x00-\\x1f]+$"
+        }
+      }
+    },
+    "oferta": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "unidad",
+        "proveedor_id",
+        "titulo_programa",
+        "tipo_unidad",
+        "url",
+        "hechos",
+        "referencias",
+        "comprobado_el",
+        "cierra_el",
+        "incidencia_enlace_el",
+        "corte_evaluacion_utc"
+      ],
+      "properties": {
+        "unidad": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["tipo", "id", "programa_id"],
+          "properties": {
+            "tipo": {
+              "enum": ["recurso", "edicion"]
+            },
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2048
+            },
+            "programa_id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2048
+            }
+          }
+        },
+        "proveedor_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2048
+        },
+        "titulo_programa": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2048
+        },
+        "tipo_unidad": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2048
+        },
+        "url": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2048,
+          "format": "uri"
+        },
+        "hechos": {
+          "$ref": "#/$defs/hechos"
+        },
+        "referencias": {
+          "$ref": "#/$defs/referencias"
+        },
+        "comprobado_el": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "cierra_el": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "incidencia_enlace_el": {
+          "description": "Fin del intento más reciente en que falló el enlace de la ficha o del catálogo después de la última respuesta válida de ese canal. Es independiente de la comprobación de la ficha (puede ser anterior a comprobado_el) y nunca posterior a corte_evaluacion_utc. Solo avisa: la oferta conserva sus datos y su fecha.",
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "corte_evaluacion_utc": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    },
+    "vigencia_hecho": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["comprobado_el"],
+      "properties": {
+        "comprobado_el": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    },
+    "periodo_calendario": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["inicio", "fin"],
+      "properties": {
+        "inicio": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}(T[0-9]{2}:[0-9]{2}(:[0-9]{2}(\\.[0-9]{1,6})?)?(Z|[+-][0-9]{2}:[0-9]{2})?)?$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "fin": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}(T[0-9]{2}:[0-9]{2}(:[0-9]{2}(\\.[0-9]{1,6})?)?(Z|[+-][0-9]{2}:[0-9]{2})?)?$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "not": {
+        "properties": {
+          "inicio": {
+            "type": "null"
+          },
+          "fin": {
+            "type": "null"
+          }
+        }
+      }
+    }
+  },
+  "$comment": "Ningún texto completo de las fuentes forma parte de este DTO."
+}

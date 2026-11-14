@@ -1,0 +1,135 @@
+name: Actualizar datos
+
+on:
+  workflow_dispatch:
+    inputs:
+      solicitud_id:
+        description: Identificador de la reserva administrativa
+        required: true
+        type: string
+      revision_reserva:
+        description: Revisión de la reserva administrativa
+        required: true
+        type: string
+      accion:
+        description: Operación reservada por el servidor
+        required: true
+        type: choice
+        options:
+          - actualizar-datos
+          - reintentar-pendientes
+          - comprobar-programada
+
+permissions: {}
+
+jobs:
+  candidato:
+    if: ${{ github.run_attempt == '1' || vars.FARO_ACTIVACION_AUTOMATICA == 'si' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 380
+    permissions:
+      contents: read
+      id-token: write
+    defaults:
+      run:
+        shell: bash --noprofile --norc -euo pipefail {0}
+    steps:
+      # Git recibe la credencial solo por entorno; no se conserva en el checkout.
+      - name: Recuperar el commit del evento
+        env:
+          TOKEN_LECTURA: ${{ github.token }}
+          ACTIONS_ID_TOKEN_REQUEST_URL: ''
+          ACTIONS_ID_TOKEN_REQUEST_TOKEN: ''
+          GIT_HTTP_USER_AGENT: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36'
+          GIT_CONFIG_NOSYSTEM: '1'
+          GIT_CONFIG_GLOBAL: /dev/null
+          GIT_TERMINAL_PROMPT: '0'
+        run: |
+          umask 077
+          [[ "$GITHUB_SERVER_URL" == https://github.com ]]
+          [[ "$GITHUB_SHA" =~ ^[0-9a-f]{40}$ ]]
+          [[ "$GITHUB_REPOSITORY" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]]
+          [[ -z "$(find "$GITHUB_WORKSPACE" -mindepth 1 -maxdepth 1 -print -quit)" ]]
+          git init --template= "$GITHUB_WORKSPACE"
+          git -C "$GITHUB_WORKSPACE" config core.hooksPath /dev/null
+          git -C "$GITHUB_WORKSPACE" config http.followRedirects false
+          export GIT_CONFIG_COUNT=4
+          export GIT_CONFIG_KEY_0=http.https://github.com/.extraheader
+          export GIT_CONFIG_VALUE_0="Authorization: Basic $(printf 'x-access-token:%s' "$TOKEN_LECTURA" | base64 -w 0)"
+          export GIT_CONFIG_KEY_1=http.https://github.com/.extraheader
+          export GIT_CONFIG_VALUE_1='sec-ch-ua: "Not:A-Brand";v="8", "Chromium";v="156", "Google Chrome";v="156"'
+          export GIT_CONFIG_KEY_2=http.https://github.com/.extraheader
+          export GIT_CONFIG_VALUE_2='sec-ch-ua-mobile: ?0'
+          export GIT_CONFIG_KEY_3=http.https://github.com/.extraheader
+          export GIT_CONFIG_VALUE_3='sec-ch-ua-platform: "Windows"'
+          git -C "$GITHUB_WORKSPACE" fetch --depth=1 --no-tags --no-recurse-submodules \
+            "https://github.com/$GITHUB_REPOSITORY.git" "$GITHUB_SHA"
+          unset TOKEN_LECTURA GIT_CONFIG_COUNT GIT_CONFIG_KEY_0 GIT_CONFIG_VALUE_0 GIT_CONFIG_KEY_1 GIT_CONFIG_VALUE_1 GIT_CONFIG_KEY_2 GIT_CONFIG_VALUE_2 GIT_CONFIG_KEY_3 GIT_CONFIG_VALUE_3
+          git -C "$GITHUB_WORKSPACE" checkout --detach "$GITHUB_SHA"
+          [[ "$(git -C "$GITHUB_WORKSPACE" rev-parse HEAD)" == "$GITHUB_SHA" ]]
+
+      - name: Preparar herramientas y dependencias
+        timeout-minutes: 20
+        env:
+          ACTIONS_ID_TOKEN_REQUEST_URL: ''
+          ACTIONS_ID_TOKEN_REQUEST_TOKEN: ''
+        run: bash herramientas/mantenimiento/preparar-runner.sh
+
+      # Los inputs son datos del entorno, nunca parte de la orden interpretada.
+      - name: Construir y conservar el candidato
+        if: ${{ github.run_attempt == '1' }}
+        timeout-minutes: 330
+        env:
+          FARO_SOLICITUD_ID: ${{ inputs.solicitud_id }}
+          FARO_REVISION_RESERVA: ${{ inputs.revision_reserva }}
+          FARO_ACCION: ${{ inputs.accion }}
+          FARO_ACTUALIZACION_ORIGEN: ${{ vars.FARO_ACTUALIZACION_ORIGEN }}
+          FARO_ALMACEN_S3: ${{ vars.FARO_ALMACEN_S3 }}
+          FARO_ALMACEN_ACCESS_KEY_ID: ${{ secrets.FARO_ALMACEN_ACCESS_KEY_ID }}
+          FARO_ALMACEN_SECRET_ACCESS_KEY: ${{ secrets.FARO_ALMACEN_SECRET_ACCESS_KEY }}
+        run: |
+          umask 077
+          mkdir "$RUNNER_TEMP/trabajos"
+          .venv/bin/python -m plataforma_datos.orquestacion.ejecutar_mantenimiento ejecutar \
+            "$GITHUB_WORKSPACE" "$RUNNER_TEMP/trabajos"
+
+      # Las credenciales de despliegue solo existen en esta fase; nunca en el candidato.
+      - name: Activar o recuperar el candidato conservado
+        if: ${{ vars.FARO_ACTIVACION_AUTOMATICA == 'si' }}
+        timeout-minutes: 20
+        env:
+          FARO_SOLICITUD_ID: ${{ inputs.solicitud_id }}
+          FARO_REVISION_RESERVA: ${{ inputs.revision_reserva }}
+          FARO_ACCION: ${{ inputs.accion }}
+          FARO_ACTUALIZACION_ORIGEN: ${{ vars.FARO_ACTUALIZACION_ORIGEN }}
+          FARO_ORIGEN_PUBLICO: ${{ vars.FARO_ORIGEN_PUBLICO }}
+          FARO_ALMACEN_S3: ${{ vars.FARO_ALMACEN_S3 }}
+          FARO_ALMACEN_ACCESS_KEY_ID: ${{ secrets.FARO_ALMACEN_ACCESS_KEY_ID }}
+          FARO_ALMACEN_SECRET_ACCESS_KEY: ${{ secrets.FARO_ALMACEN_SECRET_ACCESS_KEY }}
+          FARO_CLOUDFLARE_CONFIGURACION_JSON: ${{ secrets.FARO_CLOUDFLARE_CONFIGURACION_JSON }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          umask 077
+          .venv/bin/python - <<'PY'
+          import os
+          import subprocess
+          import sys
+          import tempfile
+          from pathlib import Path
+
+          trabajos = Path(os.environ["RUNNER_TEMP"]) / "trabajos"
+          trabajos.mkdir(exist_ok=True)
+          comando = "activar" if os.environ["GITHUB_RUN_ATTEMPT"] == "1" else "recuperar"
+          with tempfile.TemporaryDirectory(prefix="activacion-", dir=os.environ["RUNNER_TEMP"]) as temporal:
+              configuracion = Path(temporal) / "cloudflare.json"
+              with configuracion.open("x", encoding="utf-8") as archivo:
+                  archivo.write(os.environ.pop("FARO_CLOUDFLARE_CONFIGURACION_JSON"))
+              resultado = subprocess.run([
+                  sys.executable, "-m", "plataforma_datos.orquestacion.ejecutar_mantenimiento", comando,
+                  os.environ["GITHUB_WORKSPACE"], str(trabajos),
+                  "--configuracion-cloudflare", str(configuracion),
+                  "--origen-publico", os.environ["FARO_ORIGEN_PUBLICO"],
+              ], check=False)
+          sys.exit(resultado.returncode)
+          PY

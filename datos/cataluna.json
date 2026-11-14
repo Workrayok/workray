@@ -1,0 +1,4719 @@
+{
+  "fuentes": {
+    "censo": "Elaboración propia con datos extraídos del sitio web del INE: www.ine.es (Censo de Población 2021, ocupados de 16 y más años; consulta del 27/09/2026). CC BY 4.0.",
+    "observatori": "Font: Observatori del Treball i Model Productiu, Generalitat de Catalunya. Treball per ocupacions: dades a juny de 2026 (actualització del 22/07/2026)."
+  },
+  "periodo_contratacion": "12 meses a junio de 2026",
+  "min_variacion": 100,
+  "variacion_conjunto_ocupaciones": 4.7,
+  "ocupados_cno3": {
+    "111": {
+      "ocupados": 2562,
+      "pct_mujeres": 45.8,
+      "pct_menores_30": 4.3,
+      "pct_55_o_mas": 49.6
+    },
+    "112": {
+      "ocupados": 7365,
+      "pct_mujeres": 19.9,
+      "pct_menores_30": 0.5,
+      "pct_55_o_mas": 54.1
+    },
+    "121": {
+      "ocupados": 30228,
+      "pct_mujeres": 35.6,
+      "pct_menores_30": 3.9,
+      "pct_55_o_mas": 35.5
+    },
+    "122": {
+      "ocupados": 22473,
+      "pct_mujeres": 35.8,
+      "pct_menores_30": 11.9,
+      "pct_55_o_mas": 18.5
+    },
+    "131": {
+      "ocupados": 23634,
+      "pct_mujeres": 19.9,
+      "pct_menores_30": 2.4,
+      "pct_55_o_mas": 41.7
+    },
+    "132": {
+      "ocupados": 9135,
+      "pct_mujeres": 40.6,
+      "pct_menores_30": 3.5,
+      "pct_55_o_mas": 37.9
+    },
+    "141": {
+      "ocupados": 351,
+      "pct_mujeres": 45.3,
+      "pct_menores_30": 6.0,
+      "pct_55_o_mas": 26.7
+    },
+    "142": {
+      "ocupados": 375,
+      "pct_mujeres": 48.0,
+      "pct_menores_30": 11.0,
+      "pct_55_o_mas": 20.5
+    },
+    "143": {
+      "ocupados": 22737,
+      "pct_mujeres": 35.2,
+      "pct_menores_30": 6.8,
+      "pct_55_o_mas": 40.7
+    },
+    "150": {
+      "ocupados": 20760,
+      "pct_mujeres": 39.2,
+      "pct_menores_30": 3.6,
+      "pct_55_o_mas": 39.6
+    },
+    "211": {
+      "ocupados": 32370,
+      "pct_mujeres": 62.8,
+      "pct_menores_30": 13.2,
+      "pct_55_o_mas": 22.7
+    },
+    "212": {
+      "ocupados": 47790,
+      "pct_mujeres": 86.0,
+      "pct_menores_30": 18.6,
+      "pct_55_o_mas": 17.7
+    },
+    "213": {
+      "ocupados": 4200,
+      "pct_mujeres": 63.1,
+      "pct_menores_30": 16.5,
+      "pct_55_o_mas": 18.8
+    },
+    "214": {
+      "ocupados": 10515,
+      "pct_mujeres": 75.4,
+      "pct_menores_30": 12.8,
+      "pct_55_o_mas": 22.4
+    },
+    "215": {
+      "ocupados": 25509,
+      "pct_mujeres": 69.0,
+      "pct_menores_30": 17.3,
+      "pct_55_o_mas": 15.6
+    },
+    "221": {
+      "ocupados": 25674,
+      "pct_mujeres": 46.0,
+      "pct_menores_30": 8.7,
+      "pct_55_o_mas": 29.4
+    },
+    "222": {
+      "ocupados": 7863,
+      "pct_mujeres": 54.1,
+      "pct_menores_30": 9.5,
+      "pct_55_o_mas": 22.7
+    },
+    "223": {
+      "ocupados": 35724,
+      "pct_mujeres": 63.6,
+      "pct_menores_30": 6.0,
+      "pct_55_o_mas": 28.8
+    },
+    "224": {
+      "ocupados": 46668,
+      "pct_mujeres": 83.3,
+      "pct_menores_30": 8.7,
+      "pct_55_o_mas": 22.5
+    },
+    "225": {
+      "ocupados": 20661,
+      "pct_mujeres": 90.4,
+      "pct_menores_30": 18.0,
+      "pct_55_o_mas": 16.1
+    },
+    "231": {
+      "ocupados": 6384,
+      "pct_mujeres": 80.1,
+      "pct_menores_30": 14.9,
+      "pct_55_o_mas": 18.4
+    },
+    "232": {
+      "ocupados": 36273,
+      "pct_mujeres": 64.4,
+      "pct_menores_30": 20.1,
+      "pct_55_o_mas": 15.0
+    },
+    "241": {
+      "ocupados": 4860,
+      "pct_mujeres": 49.9,
+      "pct_menores_30": 17.7,
+      "pct_55_o_mas": 10.1
+    },
+    "242": {
+      "ocupados": 5307,
+      "pct_mujeres": 55.9,
+      "pct_menores_30": 17.0,
+      "pct_55_o_mas": 8.9
+    },
+    "243": {
+      "ocupados": 24885,
+      "pct_mujeres": 26.2,
+      "pct_menores_30": 17.6,
+      "pct_55_o_mas": 6.6
+    },
+    "244": {
+      "ocupados": 5538,
+      "pct_mujeres": 15.0,
+      "pct_menores_30": 13.7,
+      "pct_55_o_mas": 10.9
+    },
+    "245": {
+      "ocupados": 8811,
+      "pct_mujeres": 35.0,
+      "pct_menores_30": 7.7,
+      "pct_55_o_mas": 22.7
+    },
+    "246": {
+      "ocupados": 10581,
+      "pct_mujeres": 21.8,
+      "pct_menores_30": 11.3,
+      "pct_55_o_mas": 9.3
+    },
+    "247": {
+      "ocupados": 3468,
+      "pct_mujeres": 13.7,
+      "pct_menores_30": 7.4,
+      "pct_55_o_mas": 15.1
+    },
+    "248": {
+      "ocupados": 15543,
+      "pct_mujeres": 43.6,
+      "pct_menores_30": 15.1,
+      "pct_55_o_mas": 13.3
+    },
+    "251": {
+      "ocupados": 19452,
+      "pct_mujeres": 56.2,
+      "pct_menores_30": 12.6,
+      "pct_55_o_mas": 21.9
+    },
+    "259": {
+      "ocupados": 8250,
+      "pct_mujeres": 55.4,
+      "pct_menores_30": 11.9,
+      "pct_55_o_mas": 29.0
+    },
+    "261": {
+      "ocupados": 19800,
+      "pct_mujeres": 55.3,
+      "pct_menores_30": 21.5,
+      "pct_55_o_mas": 5.9
+    },
+    "262": {
+      "ocupados": 26277,
+      "pct_mujeres": 55.4,
+      "pct_menores_30": 14.0,
+      "pct_55_o_mas": 23.6
+    },
+    "263": {
+      "ocupados": 3366,
+      "pct_mujeres": 63.7,
+      "pct_menores_30": 7.9,
+      "pct_55_o_mas": 13.4
+    },
+    "264": {
+      "ocupados": 4290,
+      "pct_mujeres": 36.7,
+      "pct_menores_30": 12.6,
+      "pct_55_o_mas": 12.4
+    },
+    "265": {
+      "ocupados": 13035,
+      "pct_mujeres": 55.3,
+      "pct_menores_30": 23.7,
+      "pct_55_o_mas": 6.6
+    },
+    "271": {
+      "ocupados": 30963,
+      "pct_mujeres": 22.7,
+      "pct_menores_30": 17.9,
+      "pct_55_o_mas": 6.7
+    },
+    "272": {
+      "ocupados": 9582,
+      "pct_mujeres": 26.6,
+      "pct_menores_30": 17.0,
+      "pct_55_o_mas": 10.8
+    },
+    "281": {
+      "ocupados": 3255,
+      "pct_mujeres": 48.9,
+      "pct_menores_30": 10.8,
+      "pct_55_o_mas": 18.0
+    },
+    "282": {
+      "ocupados": 33693,
+      "pct_mujeres": 79.1,
+      "pct_menores_30": 17.8,
+      "pct_55_o_mas": 13.3
+    },
+    "283": {
+      "ocupados": 213,
+      "pct_mujeres": 5.6,
+      "pct_menores_30": 2.7,
+      "pct_55_o_mas": 52.1
+    },
+    "291": {
+      "ocupados": 2961,
+      "pct_mujeres": 73.2,
+      "pct_menores_30": 17.5,
+      "pct_55_o_mas": 21.1
+    },
+    "292": {
+      "ocupados": 12183,
+      "pct_mujeres": 58.7,
+      "pct_menores_30": 18.3,
+      "pct_55_o_mas": 13.3
+    },
+    "293": {
+      "ocupados": 21534,
+      "pct_mujeres": 40.6,
+      "pct_menores_30": 14.2,
+      "pct_55_o_mas": 16.9
+    },
+    "311": {
+      "ocupados": 12216,
+      "pct_mujeres": 37.0,
+      "pct_menores_30": 14.1,
+      "pct_55_o_mas": 12.1
+    },
+    "312": {
+      "ocupados": 30333,
+      "pct_mujeres": 23.8,
+      "pct_menores_30": 15.3,
+      "pct_55_o_mas": 11.0
+    },
+    "313": {
+      "ocupados": 11511,
+      "pct_mujeres": 20.3,
+      "pct_menores_30": 7.4,
+      "pct_55_o_mas": 18.7
+    },
+    "314": {
+      "ocupados": 1338,
+      "pct_mujeres": 43.9,
+      "pct_menores_30": 12.6,
+      "pct_55_o_mas": 20.7
+    },
+    "315": {
+      "ocupados": 3177,
+      "pct_mujeres": 13.0,
+      "pct_menores_30": 9.1,
+      "pct_55_o_mas": 14.5
+    },
+    "316": {
+      "ocupados": 5019,
+      "pct_mujeres": 42.1,
+      "pct_menores_30": 14.3,
+      "pct_55_o_mas": 12.8
+    },
+    "320": {
+      "ocupados": 14175,
+      "pct_mujeres": 11.6,
+      "pct_menores_30": 5.0,
+      "pct_55_o_mas": 24.5
+    },
+    "331": {
+      "ocupados": 7782,
+      "pct_mujeres": 67.6,
+      "pct_menores_30": 24.2,
+      "pct_55_o_mas": 9.8
+    },
+    "332": {
+      "ocupados": 13992,
+      "pct_mujeres": 68.7,
+      "pct_menores_30": 16.7,
+      "pct_55_o_mas": 13.6
+    },
+    "333": {
+      "ocupados": 603,
+      "pct_mujeres": 71.6,
+      "pct_menores_30": 6.0,
+      "pct_55_o_mas": 22.9
+    },
+    "340": {
+      "ocupados": 4170,
+      "pct_mujeres": 55.0,
+      "pct_menores_30": 4.8,
+      "pct_55_o_mas": 27.6
+    },
+    "351": {
+      "ocupados": 75111,
+      "pct_mujeres": 33.8,
+      "pct_menores_30": 9.4,
+      "pct_55_o_mas": 20.6
+    },
+    "352": {
+      "ocupados": 15714,
+      "pct_mujeres": 50.7,
+      "pct_menores_30": 10.7,
+      "pct_55_o_mas": 22.0
+    },
+    "353": {
+      "ocupados": 14274,
+      "pct_mujeres": 50.1,
+      "pct_menores_30": 11.3,
+      "pct_55_o_mas": 24.7
+    },
+    "361": {
+      "ocupados": 64776,
+      "pct_mujeres": 69.8,
+      "pct_menores_30": 8.1,
+      "pct_55_o_mas": 23.5
+    },
+    "362": {
+      "ocupados": 1785,
+      "pct_mujeres": 70.4,
+      "pct_menores_30": 5.9,
+      "pct_55_o_mas": 24.5
+    },
+    "363": {
+      "ocupados": 795,
+      "pct_mujeres": 9.4,
+      "pct_menores_30": 0.4,
+      "pct_55_o_mas": 55.8
+    },
+    "371": {
+      "ocupados": 20625,
+      "pct_mujeres": 54.1,
+      "pct_menores_30": 15.8,
+      "pct_55_o_mas": 19.3
+    },
+    "372": {
+      "ocupados": 49278,
+      "pct_mujeres": 57.2,
+      "pct_menores_30": 37.4,
+      "pct_55_o_mas": 9.2
+    },
+    "373": {
+      "ocupados": 8379,
+      "pct_mujeres": 45.0,
+      "pct_menores_30": 13.6,
+      "pct_55_o_mas": 14.9
+    },
+    "381": {
+      "ocupados": 18966,
+      "pct_mujeres": 20.9,
+      "pct_menores_30": 24.6,
+      "pct_55_o_mas": 6.0
+    },
+    "382": {
+      "ocupados": 17880,
+      "pct_mujeres": 17.4,
+      "pct_menores_30": 24.1,
+      "pct_55_o_mas": 5.8
+    },
+    "383": {
+      "ocupados": 6153,
+      "pct_mujeres": 25.5,
+      "pct_menores_30": 20.2,
+      "pct_55_o_mas": 8.7
+    },
+    "411": {
+      "ocupados": 41271,
+      "pct_mujeres": 60.8,
+      "pct_menores_30": 10.0,
+      "pct_55_o_mas": 15.6
+    },
+    "412": {
+      "ocupados": 34290,
+      "pct_mujeres": 38.3,
+      "pct_menores_30": 16.2,
+      "pct_55_o_mas": 13.6
+    },
+    "421": {
+      "ocupados": 1350,
+      "pct_mujeres": 69.8,
+      "pct_menores_30": 4.2,
+      "pct_55_o_mas": 22.7
+    },
+    "422": {
+      "ocupados": 11436,
+      "pct_mujeres": 46.7,
+      "pct_menores_30": 15.8,
+      "pct_55_o_mas": 26.9
+    },
+    "430": {
+      "ocupados": 122052,
+      "pct_mujeres": 72.3,
+      "pct_menores_30": 9.1,
+      "pct_55_o_mas": 15.4
+    },
+    "441": {
+      "ocupados": 16791,
+      "pct_mujeres": 70.7,
+      "pct_menores_30": 18.9,
+      "pct_55_o_mas": 13.8
+    },
+    "442": {
+      "ocupados": 32373,
+      "pct_mujeres": 66.3,
+      "pct_menores_30": 26.3,
+      "pct_55_o_mas": 8.6
+    },
+    "443": {
+      "ocupados": 1239,
+      "pct_mujeres": 65.4,
+      "pct_menores_30": 14.8,
+      "pct_55_o_mas": 20.6
+    },
+    "444": {
+      "ocupados": 4245,
+      "pct_mujeres": 59.3,
+      "pct_menores_30": 14.5,
+      "pct_55_o_mas": 16.4
+    },
+    "450": {
+      "ocupados": 101262,
+      "pct_mujeres": 75.0,
+      "pct_menores_30": 17.8,
+      "pct_55_o_mas": 15.6
+    },
+    "500": {
+      "ocupados": 45519,
+      "pct_mujeres": 44.4,
+      "pct_menores_30": 9.2,
+      "pct_55_o_mas": 23.8
+    },
+    "511": {
+      "ocupados": 24792,
+      "pct_mujeres": 43.1,
+      "pct_menores_30": 14.8,
+      "pct_55_o_mas": 21.1
+    },
+    "512": {
+      "ocupados": 79380,
+      "pct_mujeres": 51.6,
+      "pct_menores_30": 32.1,
+      "pct_55_o_mas": 8.8
+    },
+    "521": {
+      "ocupados": 7296,
+      "pct_mujeres": 42.4,
+      "pct_menores_30": 8.9,
+      "pct_55_o_mas": 16.1
+    },
+    "522": {
+      "ocupados": 167268,
+      "pct_mujeres": 69.0,
+      "pct_menores_30": 26.5,
+      "pct_55_o_mas": 12.1
+    },
+    "530": {
+      "ocupados": 52692,
+      "pct_mujeres": 52.6,
+      "pct_menores_30": 6.5,
+      "pct_55_o_mas": 31.0
+    },
+    "541": {
+      "ocupados": 6096,
+      "pct_mujeres": 46.1,
+      "pct_menores_30": 11.1,
+      "pct_55_o_mas": 26.6
+    },
+    "542": {
+      "ocupados": 3864,
+      "pct_mujeres": 61.7,
+      "pct_menores_30": 26.9,
+      "pct_55_o_mas": 8.0
+    },
+    "543": {
+      "ocupados": 4215,
+      "pct_mujeres": 57.7,
+      "pct_menores_30": 16.9,
+      "pct_55_o_mas": 18.1
+    },
+    "549": {
+      "ocupados": 15792,
+      "pct_mujeres": 53.4,
+      "pct_menores_30": 25.9,
+      "pct_55_o_mas": 11.6
+    },
+    "550": {
+      "ocupados": 21030,
+      "pct_mujeres": 77.6,
+      "pct_menores_30": 34.2,
+      "pct_55_o_mas": 8.2
+    },
+    "561": {
+      "ocupados": 44094,
+      "pct_mujeres": 86.4,
+      "pct_menores_30": 24.7,
+      "pct_55_o_mas": 20.0
+    },
+    "562": {
+      "ocupados": 28290,
+      "pct_mujeres": 76.9,
+      "pct_menores_30": 26.4,
+      "pct_55_o_mas": 17.8
+    },
+    "571": {
+      "ocupados": 12393,
+      "pct_mujeres": 77.2,
+      "pct_menores_30": 8.7,
+      "pct_55_o_mas": 30.2
+    },
+    "572": {
+      "ocupados": 9123,
+      "pct_mujeres": 83.0,
+      "pct_menores_30": 30.4,
+      "pct_55_o_mas": 17.2
+    },
+    "581": {
+      "ocupados": 39639,
+      "pct_mujeres": 79.0,
+      "pct_menores_30": 15.5,
+      "pct_55_o_mas": 15.1
+    },
+    "582": {
+      "ocupados": 5544,
+      "pct_mujeres": 62.0,
+      "pct_menores_30": 25.7,
+      "pct_55_o_mas": 11.0
+    },
+    "583": {
+      "ocupados": 18771,
+      "pct_mujeres": 30.8,
+      "pct_menores_30": 7.8,
+      "pct_55_o_mas": 37.2
+    },
+    "584": {
+      "ocupados": 216,
+      "pct_mujeres": 54.2,
+      "pct_menores_30": 7.1,
+      "pct_55_o_mas": 37.1
+    },
+    "589": {
+      "ocupados": 9273,
+      "pct_mujeres": 51.4,
+      "pct_menores_30": 18.2,
+      "pct_55_o_mas": 16.1
+    },
+    "611": {
+      "ocupados": 9018,
+      "pct_mujeres": 25.9,
+      "pct_menores_30": 8.5,
+      "pct_55_o_mas": 37.0
+    },
+    "612": {
+      "ocupados": 9894,
+      "pct_mujeres": 16.3,
+      "pct_menores_30": 7.9,
+      "pct_55_o_mas": 26.6
+    },
+    "620": {
+      "ocupados": 6315,
+      "pct_mujeres": 23.3,
+      "pct_menores_30": 9.1,
+      "pct_55_o_mas": 33.8
+    },
+    "630": {
+      "ocupados": 2145,
+      "pct_mujeres": 26.0,
+      "pct_menores_30": 9.0,
+      "pct_55_o_mas": 36.2
+    },
+    "641": {
+      "ocupados": 1281,
+      "pct_mujeres": 8.2,
+      "pct_menores_30": 8.6,
+      "pct_55_o_mas": 13.6
+    },
+    "642": {
+      "ocupados": 1647,
+      "pct_mujeres": 6.6,
+      "pct_menores_30": 5.3,
+      "pct_55_o_mas": 24.7
+    },
+    "643": {
+      "ocupados": 12,
+      "pct_mujeres": 25.0,
+      "pct_menores_30": 0.0,
+      "pct_55_o_mas": 100.0
+    },
+    "711": {
+      "ocupados": 3024,
+      "pct_mujeres": 4.3,
+      "pct_menores_30": 4.4,
+      "pct_55_o_mas": 20.8
+    },
+    "712": {
+      "ocupados": 49056,
+      "pct_mujeres": 6.1,
+      "pct_menores_30": 6.4,
+      "pct_55_o_mas": 20.5
+    },
+    "713": {
+      "ocupados": 17493,
+      "pct_mujeres": 7.7,
+      "pct_menores_30": 7.9,
+      "pct_55_o_mas": 21.3
+    },
+    "719": {
+      "ocupados": 10896,
+      "pct_mujeres": 4.5,
+      "pct_menores_30": 7.9,
+      "pct_55_o_mas": 17.8
+    },
+    "721": {
+      "ocupados": 1770,
+      "pct_mujeres": 5.3,
+      "pct_menores_30": 3.4,
+      "pct_55_o_mas": 23.5
+    },
+    "722": {
+      "ocupados": 9033,
+      "pct_mujeres": 9.2,
+      "pct_menores_30": 8.5,
+      "pct_55_o_mas": 18.4
+    },
+    "723": {
+      "ocupados": 10224,
+      "pct_mujeres": 5.0,
+      "pct_menores_30": 5.8,
+      "pct_55_o_mas": 24.2
+    },
+    "724": {
+      "ocupados": 1812,
+      "pct_mujeres": 7.3,
+      "pct_menores_30": 5.5,
+      "pct_55_o_mas": 23.1
+    },
+    "725": {
+      "ocupados": 3957,
+      "pct_mujeres": 2.6,
+      "pct_menores_30": 10.1,
+      "pct_55_o_mas": 18.7
+    },
+    "729": {
+      "ocupados": 3774,
+      "pct_mujeres": 12.8,
+      "pct_menores_30": 9.3,
+      "pct_55_o_mas": 17.7
+    },
+    "731": {
+      "ocupados": 21819,
+      "pct_mujeres": 8.0,
+      "pct_menores_30": 12.8,
+      "pct_55_o_mas": 15.1
+    },
+    "732": {
+      "ocupados": 17394,
+      "pct_mujeres": 10.7,
+      "pct_menores_30": 11.4,
+      "pct_55_o_mas": 15.7
+    },
+    "740": {
+      "ocupados": 47913,
+      "pct_mujeres": 7.4,
+      "pct_menores_30": 13.6,
+      "pct_55_o_mas": 19.7
+    },
+    "751": {
+      "ocupados": 29568,
+      "pct_mujeres": 8.1,
+      "pct_menores_30": 9.2,
+      "pct_55_o_mas": 19.3
+    },
+    "752": {
+      "ocupados": 12390,
+      "pct_mujeres": 5.4,
+      "pct_menores_30": 9.6,
+      "pct_55_o_mas": 19.0
+    },
+    "753": {
+      "ocupados": 10416,
+      "pct_mujeres": 11.1,
+      "pct_menores_30": 8.6,
+      "pct_55_o_mas": 30.4
+    },
+    "761": {
+      "ocupados": 4467,
+      "pct_mujeres": 33.6,
+      "pct_menores_30": 5.4,
+      "pct_55_o_mas": 31.1
+    },
+    "762": {
+      "ocupados": 10956,
+      "pct_mujeres": 28.1,
+      "pct_menores_30": 10.1,
+      "pct_55_o_mas": 19.9
+    },
+    "770": {
+      "ocupados": 32382,
+      "pct_mujeres": 35.3,
+      "pct_menores_30": 19.3,
+      "pct_55_o_mas": 14.4
+    },
+    "781": {
+      "ocupados": 1671,
+      "pct_mujeres": 8.8,
+      "pct_menores_30": 9.0,
+      "pct_55_o_mas": 24.5
+    },
+    "782": {
+      "ocupados": 1848,
+      "pct_mujeres": 11.5,
+      "pct_menores_30": 8.4,
+      "pct_55_o_mas": 25.9
+    },
+    "783": {
+      "ocupados": 8034,
+      "pct_mujeres": 63.1,
+      "pct_menores_30": 6.6,
+      "pct_55_o_mas": 32.1
+    },
+    "789": {
+      "ocupados": 12549,
+      "pct_mujeres": 13.3,
+      "pct_menores_30": 13.7,
+      "pct_55_o_mas": 14.7
+    },
+    "811": {
+      "ocupados": 5475,
+      "pct_mujeres": 20.3,
+      "pct_menores_30": 3.5,
+      "pct_55_o_mas": 24.5
+    },
+    "812": {
+      "ocupados": 5829,
+      "pct_mujeres": 18.1,
+      "pct_menores_30": 10.3,
+      "pct_55_o_mas": 17.2
+    },
+    "813": {
+      "ocupados": 13167,
+      "pct_mujeres": 26.2,
+      "pct_menores_30": 12.6,
+      "pct_55_o_mas": 9.9
+    },
+    "814": {
+      "ocupados": 13701,
+      "pct_mujeres": 27.3,
+      "pct_menores_30": 11.6,
+      "pct_55_o_mas": 15.5
+    },
+    "815": {
+      "ocupados": 8622,
+      "pct_mujeres": 56.3,
+      "pct_menores_30": 9.2,
+      "pct_55_o_mas": 23.3
+    },
+    "816": {
+      "ocupados": 5502,
+      "pct_mujeres": 36.8,
+      "pct_menores_30": 16.9,
+      "pct_55_o_mas": 13.2
+    },
+    "817": {
+      "ocupados": 2115,
+      "pct_mujeres": 56.3,
+      "pct_menores_30": 9.1,
+      "pct_55_o_mas": 26.8
+    },
+    "819": {
+      "ocupados": 7629,
+      "pct_mujeres": 19.6,
+      "pct_menores_30": 12.1,
+      "pct_55_o_mas": 14.6
+    },
+    "820": {
+      "ocupados": 12453,
+      "pct_mujeres": 22.6,
+      "pct_menores_30": 12.2,
+      "pct_55_o_mas": 16.2
+    },
+    "831": {
+      "ocupados": 825,
+      "pct_mujeres": 11.3,
+      "pct_menores_30": 9.9,
+      "pct_55_o_mas": 38.7
+    },
+    "832": {
+      "ocupados": 1599,
+      "pct_mujeres": 5.1,
+      "pct_menores_30": 13.6,
+      "pct_55_o_mas": 20.7
+    },
+    "833": {
+      "ocupados": 13734,
+      "pct_mujeres": 6.7,
+      "pct_menores_30": 8.4,
+      "pct_55_o_mas": 23.5
+    },
+    "834": {
+      "ocupados": 519,
+      "pct_mujeres": 6.4,
+      "pct_menores_30": 14.4,
+      "pct_55_o_mas": 14.4
+    },
+    "841": {
+      "ocupados": 38535,
+      "pct_mujeres": 7.9,
+      "pct_menores_30": 10.8,
+      "pct_55_o_mas": 23.9
+    },
+    "842": {
+      "ocupados": 10005,
+      "pct_mujeres": 10.4,
+      "pct_menores_30": 2.2,
+      "pct_55_o_mas": 24.6
+    },
+    "843": {
+      "ocupados": 58599,
+      "pct_mujeres": 6.2,
+      "pct_menores_30": 5.3,
+      "pct_55_o_mas": 25.3
+    },
+    "844": {
+      "ocupados": 3534,
+      "pct_mujeres": 10.0,
+      "pct_menores_30": 46.0,
+      "pct_55_o_mas": 9.2
+    },
+    "910": {
+      "ocupados": 51894,
+      "pct_mujeres": 94.0,
+      "pct_menores_30": 4.7,
+      "pct_55_o_mas": 34.4
+    },
+    "921": {
+      "ocupados": 106950,
+      "pct_mujeres": 78.8,
+      "pct_menores_30": 7.4,
+      "pct_55_o_mas": 28.5
+    },
+    "922": {
+      "ocupados": 14421,
+      "pct_mujeres": 63.2,
+      "pct_menores_30": 10.9,
+      "pct_55_o_mas": 25.5
+    },
+    "931": {
+      "ocupados": 15261,
+      "pct_mujeres": 46.2,
+      "pct_menores_30": 25.1,
+      "pct_55_o_mas": 11.9
+    },
+    "932": {
+      "ocupados": 3021,
+      "pct_mujeres": 54.5,
+      "pct_menores_30": 66.2,
+      "pct_55_o_mas": 5.4
+    },
+    "941": {
+      "ocupados": 90,
+      "pct_mujeres": 33.3,
+      "pct_menores_30": 7.1,
+      "pct_55_o_mas": 32.1
+    },
+    "942": {
+      "ocupados": 924,
+      "pct_mujeres": 21.8,
+      "pct_menores_30": 29.7,
+      "pct_55_o_mas": 10.5
+    },
+    "943": {
+      "ocupados": 10848,
+      "pct_mujeres": 20.4,
+      "pct_menores_30": 28.0,
+      "pct_55_o_mas": 14.6
+    },
+    "944": {
+      "ocupados": 9306,
+      "pct_mujeres": 22.0,
+      "pct_menores_30": 8.3,
+      "pct_55_o_mas": 23.3
+    },
+    "949": {
+      "ocupados": 10128,
+      "pct_mujeres": 32.9,
+      "pct_menores_30": 32.5,
+      "pct_55_o_mas": 11.1
+    },
+    "951": {
+      "ocupados": 17577,
+      "pct_mujeres": 12.3,
+      "pct_menores_30": 17.7,
+      "pct_55_o_mas": 12.2
+    },
+    "952": {
+      "ocupados": 2667,
+      "pct_mujeres": 14.5,
+      "pct_menores_30": 21.7,
+      "pct_55_o_mas": 12.4
+    },
+    "953": {
+      "ocupados": 3372,
+      "pct_mujeres": 13.7,
+      "pct_menores_30": 17.6,
+      "pct_55_o_mas": 10.5
+    },
+    "954": {
+      "ocupados": 1950,
+      "pct_mujeres": 6.5,
+      "pct_menores_30": 13.4,
+      "pct_55_o_mas": 10.6
+    },
+    "960": {
+      "ocupados": 17820,
+      "pct_mujeres": 2.1,
+      "pct_menores_30": 10.4,
+      "pct_55_o_mas": 15.5
+    },
+    "970": {
+      "ocupados": 83280,
+      "pct_mujeres": 33.9,
+      "pct_menores_30": 14.4,
+      "pct_55_o_mas": 12.0
+    },
+    "981": {
+      "ocupados": 51843,
+      "pct_mujeres": 18.9,
+      "pct_menores_30": 23.4,
+      "pct_55_o_mas": 8.5
+    },
+    "982": {
+      "ocupados": 9009,
+      "pct_mujeres": 31.8,
+      "pct_menores_30": 38.5,
+      "pct_55_o_mas": 5.1
+    }
+  },
+  "ocupados_cno2": {
+    "11": {
+      "ocupados": 9930,
+      "pct_mujeres": 26.6,
+      "pct_menores_30": 1.5,
+      "pct_55_o_mas": 53.0
+    },
+    "12": {
+      "ocupados": 52701,
+      "pct_mujeres": 35.7,
+      "pct_menores_30": 7.3,
+      "pct_55_o_mas": 28.3
+    },
+    "13": {
+      "ocupados": 32766,
+      "pct_mujeres": 25.7,
+      "pct_menores_30": 2.7,
+      "pct_55_o_mas": 40.7
+    },
+    "14": {
+      "ocupados": 23463,
+      "pct_mujeres": 35.5,
+      "pct_menores_30": 6.8,
+      "pct_55_o_mas": 40.1
+    },
+    "15": {
+      "ocupados": 20763,
+      "pct_mujeres": 39.2,
+      "pct_menores_30": 3.6,
+      "pct_55_o_mas": 39.6
+    },
+    "21": {
+      "ocupados": 120381,
+      "pct_mujeres": 74.4,
+      "pct_menores_30": 16.3,
+      "pct_55_o_mas": 19.0
+    },
+    "22": {
+      "ocupados": 136593,
+      "pct_mujeres": 70.6,
+      "pct_menores_30": 9.4,
+      "pct_55_o_mas": 24.5
+    },
+    "23": {
+      "ocupados": 42663,
+      "pct_mujeres": 66.8,
+      "pct_menores_30": 19.4,
+      "pct_55_o_mas": 15.5
+    },
+    "24": {
+      "ocupados": 78993,
+      "pct_mujeres": 32.2,
+      "pct_menores_30": 14.4,
+      "pct_55_o_mas": 11.1
+    },
+    "25": {
+      "ocupados": 27702,
+      "pct_mujeres": 55.9,
+      "pct_menores_30": 12.4,
+      "pct_55_o_mas": 24.0
+    },
+    "26": {
+      "ocupados": 66765,
+      "pct_mujeres": 54.6,
+      "pct_menores_30": 17.7,
+      "pct_55_o_mas": 13.8
+    },
+    "27": {
+      "ocupados": 40548,
+      "pct_mujeres": 23.6,
+      "pct_menores_30": 17.7,
+      "pct_55_o_mas": 7.7
+    },
+    "28": {
+      "ocupados": 37164,
+      "pct_mujeres": 76.0,
+      "pct_menores_30": 17.1,
+      "pct_55_o_mas": 13.9
+    },
+    "29": {
+      "ocupados": 36678,
+      "pct_mujeres": 49.2,
+      "pct_menores_30": 15.8,
+      "pct_55_o_mas": 16.1
+    },
+    "31": {
+      "ocupados": 63588,
+      "pct_mujeres": 27.0,
+      "pct_menores_30": 13.2,
+      "pct_55_o_mas": 13.1
+    },
+    "32": {
+      "ocupados": 14175,
+      "pct_mujeres": 11.6,
+      "pct_menores_30": 5.0,
+      "pct_55_o_mas": 24.4
+    },
+    "33": {
+      "ocupados": 22374,
+      "pct_mujeres": 68.4,
+      "pct_menores_30": 19.0,
+      "pct_55_o_mas": 12.6
+    },
+    "34": {
+      "ocupados": 4173,
+      "pct_mujeres": 55.1,
+      "pct_menores_30": 4.9,
+      "pct_55_o_mas": 27.7
+    },
+    "35": {
+      "ocupados": 105099,
+      "pct_mujeres": 38.5,
+      "pct_menores_30": 9.9,
+      "pct_55_o_mas": 21.4
+    },
+    "36": {
+      "ocupados": 67353,
+      "pct_mujeres": 69.1,
+      "pct_menores_30": 7.9,
+      "pct_55_o_mas": 23.9
+    },
+    "37": {
+      "ocupados": 78279,
+      "pct_mujeres": 55.1,
+      "pct_menores_30": 29.2,
+      "pct_55_o_mas": 12.4
+    },
+    "38": {
+      "ocupados": 42999,
+      "pct_mujeres": 20.1,
+      "pct_menores_30": 23.8,
+      "pct_55_o_mas": 6.3
+    },
+    "41": {
+      "ocupados": 75558,
+      "pct_mujeres": 50.6,
+      "pct_menores_30": 12.8,
+      "pct_55_o_mas": 14.7
+    },
+    "42": {
+      "ocupados": 12786,
+      "pct_mujeres": 49.1,
+      "pct_menores_30": 14.6,
+      "pct_55_o_mas": 26.5
+    },
+    "43": {
+      "ocupados": 122055,
+      "pct_mujeres": 72.3,
+      "pct_menores_30": 9.1,
+      "pct_55_o_mas": 15.4
+    },
+    "44": {
+      "ocupados": 54648,
+      "pct_mujeres": 67.1,
+      "pct_menores_30": 22.8,
+      "pct_55_o_mas": 11.1
+    },
+    "45": {
+      "ocupados": 101262,
+      "pct_mujeres": 75.0,
+      "pct_menores_30": 17.8,
+      "pct_55_o_mas": 15.5
+    },
+    "50": {
+      "ocupados": 45519,
+      "pct_mujeres": 44.4,
+      "pct_menores_30": 9.2,
+      "pct_55_o_mas": 23.8
+    },
+    "51": {
+      "ocupados": 104175,
+      "pct_mujeres": 49.6,
+      "pct_menores_30": 28.0,
+      "pct_55_o_mas": 11.7
+    },
+    "52": {
+      "ocupados": 174561,
+      "pct_mujeres": 67.9,
+      "pct_menores_30": 25.7,
+      "pct_55_o_mas": 12.2
+    },
+    "53": {
+      "ocupados": 52686,
+      "pct_mujeres": 52.6,
+      "pct_menores_30": 6.5,
+      "pct_55_o_mas": 31.0
+    },
+    "54": {
+      "ocupados": 29961,
+      "pct_mujeres": 53.6,
+      "pct_menores_30": 21.7,
+      "pct_55_o_mas": 15.2
+    },
+    "55": {
+      "ocupados": 21033,
+      "pct_mujeres": 77.6,
+      "pct_menores_30": 34.2,
+      "pct_55_o_mas": 8.2
+    },
+    "56": {
+      "ocupados": 72381,
+      "pct_mujeres": 82.7,
+      "pct_menores_30": 25.4,
+      "pct_55_o_mas": 19.1
+    },
+    "57": {
+      "ocupados": 21516,
+      "pct_mujeres": 79.7,
+      "pct_menores_30": 17.9,
+      "pct_55_o_mas": 24.7
+    },
+    "58": {
+      "ocupados": 73434,
+      "pct_mujeres": 61.9,
+      "pct_menores_30": 14.6,
+      "pct_55_o_mas": 20.6
+    },
+    "59": {
+      "ocupados": 37923,
+      "pct_mujeres": 16.2,
+      "pct_menores_30": 11.0,
+      "pct_55_o_mas": 22.3
+    },
+    "61": {
+      "ocupados": 18915,
+      "pct_mujeres": 20.9,
+      "pct_menores_30": 8.2,
+      "pct_55_o_mas": 31.5
+    },
+    "62": {
+      "ocupados": 6315,
+      "pct_mujeres": 23.3,
+      "pct_menores_30": 9.1,
+      "pct_55_o_mas": 33.8
+    },
+    "63": {
+      "ocupados": 2145,
+      "pct_mujeres": 26.0,
+      "pct_menores_30": 8.8,
+      "pct_55_o_mas": 36.4
+    },
+    "64": {
+      "ocupados": 2940,
+      "pct_mujeres": 7.3,
+      "pct_menores_30": 6.7,
+      "pct_55_o_mas": 20.1
+    },
+    "71": {
+      "ocupados": 80472,
+      "pct_mujeres": 6.1,
+      "pct_menores_30": 6.9,
+      "pct_55_o_mas": 20.3
+    },
+    "72": {
+      "ocupados": 30567,
+      "pct_mujeres": 7.0,
+      "pct_menores_30": 7.4,
+      "pct_55_o_mas": 20.9
+    },
+    "73": {
+      "ocupados": 39213,
+      "pct_mujeres": 9.2,
+      "pct_menores_30": 12.2,
+      "pct_55_o_mas": 15.4
+    },
+    "74": {
+      "ocupados": 47913,
+      "pct_mujeres": 7.4,
+      "pct_menores_30": 13.6,
+      "pct_55_o_mas": 19.7
+    },
+    "75": {
+      "ocupados": 52374,
+      "pct_mujeres": 8.1,
+      "pct_menores_30": 9.2,
+      "pct_55_o_mas": 21.5
+    },
+    "76": {
+      "ocupados": 15420,
+      "pct_mujeres": 29.7,
+      "pct_menores_30": 8.7,
+      "pct_55_o_mas": 23.1
+    },
+    "77": {
+      "ocupados": 32388,
+      "pct_mujeres": 35.3,
+      "pct_menores_30": 19.3,
+      "pct_55_o_mas": 14.5
+    },
+    "78": {
+      "ocupados": 24102,
+      "pct_mujeres": 29.5,
+      "pct_menores_30": 10.6,
+      "pct_55_o_mas": 22.0
+    },
+    "81": {
+      "ocupados": 62043,
+      "pct_mujeres": 30.5,
+      "pct_menores_30": 11.1,
+      "pct_55_o_mas": 16.4
+    },
+    "82": {
+      "ocupados": 12453,
+      "pct_mujeres": 22.6,
+      "pct_menores_30": 12.2,
+      "pct_55_o_mas": 16.2
+    },
+    "83": {
+      "ocupados": 16674,
+      "pct_mujeres": 6.8,
+      "pct_menores_30": 9.2,
+      "pct_55_o_mas": 23.7
+    },
+    "84": {
+      "ocupados": 110673,
+      "pct_mujeres": 7.3,
+      "pct_menores_30": 8.2,
+      "pct_55_o_mas": 24.2
+    },
+    "91": {
+      "ocupados": 51894,
+      "pct_mujeres": 94.0,
+      "pct_menores_30": 4.7,
+      "pct_55_o_mas": 34.4
+    },
+    "92": {
+      "ocupados": 121371,
+      "pct_mujeres": 77.0,
+      "pct_menores_30": 7.8,
+      "pct_55_o_mas": 28.1
+    },
+    "93": {
+      "ocupados": 18282,
+      "pct_mujeres": 47.6,
+      "pct_menores_30": 31.9,
+      "pct_55_o_mas": 10.8
+    },
+    "94": {
+      "ocupados": 31293,
+      "pct_mujeres": 25.0,
+      "pct_menores_30": 23.6,
+      "pct_55_o_mas": 16.0
+    },
+    "95": {
+      "ocupados": 25569,
+      "pct_mujeres": 12.2,
+      "pct_menores_30": 17.8,
+      "pct_55_o_mas": 11.9
+    },
+    "96": {
+      "ocupados": 17820,
+      "pct_mujeres": 2.1,
+      "pct_menores_30": 10.4,
+      "pct_55_o_mas": 15.5
+    },
+    "97": {
+      "ocupados": 83277,
+      "pct_mujeres": 33.9,
+      "pct_menores_30": 14.4,
+      "pct_55_o_mas": 12.0
+    },
+    "98": {
+      "ocupados": 60855,
+      "pct_mujeres": 20.8,
+      "pct_menores_30": 25.6,
+      "pct_55_o_mas": 8.0
+    }
+  },
+  "contratacion_cno4": {
+    "1113": {
+      "personas_contratadas": 83,
+      "personas_contratadas_anterior": 70,
+      "variacion_pct": null,
+      "pct_indefinidos": 77.3,
+      "pct_mujeres_contratos": 64.8
+    },
+    "1120": {
+      "personas_contratadas": 558,
+      "personas_contratadas_anterior": 489,
+      "variacion_pct": 14.1,
+      "pct_indefinidos": 81.3,
+      "pct_mujeres_contratos": 27.5
+    },
+    "1211": {
+      "personas_contratadas": 912,
+      "personas_contratadas_anterior": 825,
+      "variacion_pct": 10.5,
+      "pct_indefinidos": 93.5,
+      "pct_mujeres_contratos": 37.5
+    },
+    "1212": {
+      "personas_contratadas": 527,
+      "personas_contratadas_anterior": 498,
+      "variacion_pct": 5.8,
+      "pct_indefinidos": 90.6,
+      "pct_mujeres_contratos": 70.6
+    },
+    "1219": {
+      "personas_contratadas": 1251,
+      "personas_contratadas_anterior": 1093,
+      "variacion_pct": 14.5,
+      "pct_indefinidos": 90.0,
+      "pct_mujeres_contratos": 44.8
+    },
+    "1221": {
+      "personas_contratadas": 2622,
+      "personas_contratadas_anterior": 2362,
+      "variacion_pct": 11.0,
+      "pct_indefinidos": 94.3,
+      "pct_mujeres_contratos": 36.2
+    },
+    "1222": {
+      "personas_contratadas": 391,
+      "personas_contratadas_anterior": 380,
+      "variacion_pct": 2.9,
+      "pct_indefinidos": 89.2,
+      "pct_mujeres_contratos": 63.3
+    },
+    "1223": {
+      "personas_contratadas": 468,
+      "personas_contratadas_anterior": 446,
+      "variacion_pct": 4.9,
+      "pct_indefinidos": 91.2,
+      "pct_mujeres_contratos": 37.9
+    },
+    "1311": {
+      "personas_contratadas": 25,
+      "personas_contratadas_anterior": 33,
+      "variacion_pct": null,
+      "pct_indefinidos": 88.0,
+      "pct_mujeres_contratos": 20.0
+    },
+    "1312": {
+      "personas_contratadas": 9,
+      "personas_contratadas_anterior": 5,
+      "variacion_pct": null,
+      "pct_indefinidos": 100.0,
+      "pct_mujeres_contratos": 33.3
+    },
+    "1313": {
+      "personas_contratadas": 340,
+      "personas_contratadas_anterior": 287,
+      "variacion_pct": 18.5,
+      "pct_indefinidos": 95.2,
+      "pct_mujeres_contratos": 15.1
+    },
+    "1314": {
+      "personas_contratadas": 3,
+      "personas_contratadas_anterior": 1,
+      "variacion_pct": null,
+      "pct_indefinidos": 100.0,
+      "pct_mujeres_contratos": 0.0
+    },
+    "1315": {
+      "personas_contratadas": 304,
+      "personas_contratadas_anterior": 235,
+      "variacion_pct": 29.4,
+      "pct_indefinidos": 90.3,
+      "pct_mujeres_contratos": 26.6
+    },
+    "1316": {
+      "personas_contratadas": 80,
+      "personas_contratadas_anterior": 65,
+      "variacion_pct": null,
+      "pct_indefinidos": 93.9,
+      "pct_mujeres_contratos": 12.2
+    },
+    "1321": {
+      "personas_contratadas": 540,
+      "personas_contratadas_anterior": 542,
+      "variacion_pct": -0.4,
+      "pct_indefinidos": 95.7,
+      "pct_mujeres_contratos": 25.1
+    },
+    "1322": {
+      "personas_contratadas": 14,
+      "personas_contratadas_anterior": 25,
+      "variacion_pct": null,
+      "pct_indefinidos": 85.7,
+      "pct_mujeres_contratos": 71.4
+    },
+    "1323": {
+      "personas_contratadas": 179,
+      "personas_contratadas_anterior": 129,
+      "variacion_pct": 38.8,
+      "pct_indefinidos": 80.9,
+      "pct_mujeres_contratos": 67.3
+    },
+    "1324": {
+      "personas_contratadas": 92,
+      "personas_contratadas_anterior": 92,
+      "variacion_pct": null,
+      "pct_indefinidos": 63.2,
+      "pct_mujeres_contratos": 75.4
+    },
+    "1325": {
+      "personas_contratadas": 65,
+      "personas_contratadas_anterior": 70,
+      "variacion_pct": null,
+      "pct_indefinidos": 68.1,
+      "pct_mujeres_contratos": 66.7
+    },
+    "1326": {
+      "personas_contratadas": 113,
+      "personas_contratadas_anterior": 103,
+      "variacion_pct": 9.7,
+      "pct_indefinidos": 66.1,
+      "pct_mujeres_contratos": 74.6
+    },
+    "1327": {
+      "personas_contratadas": 31,
+      "personas_contratadas_anterior": 84,
+      "variacion_pct": null,
+      "pct_indefinidos": 96.8,
+      "pct_mujeres_contratos": 29.0
+    },
+    "1329": {
+      "personas_contratadas": 524,
+      "personas_contratadas_anterior": 533,
+      "variacion_pct": -1.7,
+      "pct_indefinidos": 90.3,
+      "pct_mujeres_contratos": 38.8
+    },
+    "1411": {
+      "personas_contratadas": 215,
+      "personas_contratadas_anterior": 272,
+      "variacion_pct": -21.0,
+      "pct_indefinidos": 93.3,
+      "pct_mujeres_contratos": 44.5
+    },
+    "1419": {
+      "personas_contratadas": 90,
+      "personas_contratadas_anterior": 86,
+      "variacion_pct": null,
+      "pct_indefinidos": 93.6,
+      "pct_mujeres_contratos": 45.7
+    },
+    "1421": {
+      "personas_contratadas": 498,
+      "personas_contratadas_anterior": 459,
+      "variacion_pct": 8.5,
+      "pct_indefinidos": 90.0,
+      "pct_mujeres_contratos": 30.6
+    },
+    "1422": {
+      "personas_contratadas": 144,
+      "personas_contratadas_anterior": 123,
+      "variacion_pct": 17.1,
+      "pct_indefinidos": 93.5,
+      "pct_mujeres_contratos": 31.0
+    },
+    "1429": {
+      "personas_contratadas": 79,
+      "personas_contratadas_anterior": 84,
+      "variacion_pct": null,
+      "pct_indefinidos": 86.1,
+      "pct_mujeres_contratos": 48.1
+    },
+    "1431": {
+      "personas_contratadas": 104,
+      "personas_contratadas_anterior": 113,
+      "variacion_pct": -8.0,
+      "pct_indefinidos": 94.4,
+      "pct_mujeres_contratos": 28.7
+    },
+    "1432": {
+      "personas_contratadas": 186,
+      "personas_contratadas_anterior": 180,
+      "variacion_pct": 3.3,
+      "pct_indefinidos": 94.7,
+      "pct_mujeres_contratos": 45.3
+    },
+    "1501": {
+      "personas_contratadas": 337,
+      "personas_contratadas_anterior": 291,
+      "variacion_pct": 15.8,
+      "pct_indefinidos": 80.1,
+      "pct_mujeres_contratos": 41.5
+    },
+    "1509": {
+      "personas_contratadas": 275,
+      "personas_contratadas_anterior": 298,
+      "variacion_pct": -7.7,
+      "pct_indefinidos": 86.9,
+      "pct_mujeres_contratos": 40.1
+    },
+    "2111": {
+      "personas_contratadas": 2086,
+      "personas_contratadas_anterior": 2065,
+      "variacion_pct": 1.0,
+      "pct_indefinidos": 20.0,
+      "pct_mujeres_contratos": 57.2
+    },
+    "2112": {
+      "personas_contratadas": 6441,
+      "personas_contratadas_anterior": 5165,
+      "variacion_pct": 24.7,
+      "pct_indefinidos": 16.6,
+      "pct_mujeres_contratos": 58.0
+    },
+    "2121": {
+      "personas_contratadas": 9254,
+      "personas_contratadas_anterior": 8738,
+      "variacion_pct": 5.9,
+      "pct_indefinidos": 9.3,
+      "pct_mujeres_contratos": 77.1
+    },
+    "2122": {
+      "personas_contratadas": 2534,
+      "personas_contratadas_anterior": 2603,
+      "variacion_pct": -2.7,
+      "pct_indefinidos": 11.0,
+      "pct_mujeres_contratos": 79.4
+    },
+    "2123": {
+      "personas_contratadas": 482,
+      "personas_contratadas_anterior": 399,
+      "variacion_pct": 20.8,
+      "pct_indefinidos": 3.7,
+      "pct_mujeres_contratos": 85.9
+    },
+    "2130": {
+      "personas_contratadas": 745,
+      "personas_contratadas_anterior": 683,
+      "variacion_pct": 9.1,
+      "pct_indefinidos": 73.0,
+      "pct_mujeres_contratos": 75.7
+    },
+    "2140": {
+      "personas_contratadas": 1306,
+      "personas_contratadas_anterior": 1348,
+      "variacion_pct": -3.1,
+      "pct_indefinidos": 66.9,
+      "pct_mujeres_contratos": 77.1
+    },
+    "2151": {
+      "personas_contratadas": 462,
+      "personas_contratadas_anterior": 502,
+      "variacion_pct": -8.0,
+      "pct_indefinidos": 58.6,
+      "pct_mujeres_contratos": 80.2
+    },
+    "2152": {
+      "personas_contratadas": 2217,
+      "personas_contratadas_anterior": 2165,
+      "variacion_pct": 2.4,
+      "pct_indefinidos": 19.9,
+      "pct_mujeres_contratos": 57.6
+    },
+    "2153": {
+      "personas_contratadas": 396,
+      "personas_contratadas_anterior": 401,
+      "variacion_pct": -1.2,
+      "pct_indefinidos": 20.4,
+      "pct_mujeres_contratos": 80.2
+    },
+    "2154": {
+      "personas_contratadas": 290,
+      "personas_contratadas_anterior": 292,
+      "variacion_pct": -0.7,
+      "pct_indefinidos": 33.9,
+      "pct_mujeres_contratos": 94.0
+    },
+    "2155": {
+      "personas_contratadas": 352,
+      "personas_contratadas_anterior": 341,
+      "variacion_pct": 3.2,
+      "pct_indefinidos": 61.8,
+      "pct_mujeres_contratos": 74.4
+    },
+    "2156": {
+      "personas_contratadas": 541,
+      "personas_contratadas_anterior": 509,
+      "variacion_pct": 6.3,
+      "pct_indefinidos": 31.4,
+      "pct_mujeres_contratos": 88.0
+    },
+    "2157": {
+      "personas_contratadas": 36,
+      "personas_contratadas_anterior": 35,
+      "variacion_pct": null,
+      "pct_indefinidos": 53.6,
+      "pct_mujeres_contratos": 82.1
+    },
+    "2158": {
+      "personas_contratadas": 419,
+      "personas_contratadas_anterior": 359,
+      "variacion_pct": 16.7,
+      "pct_indefinidos": 56.9,
+      "pct_mujeres_contratos": 53.7
+    },
+    "2159": {
+      "personas_contratadas": 1319,
+      "personas_contratadas_anterior": 1412,
+      "variacion_pct": -6.6,
+      "pct_indefinidos": 56.7,
+      "pct_mujeres_contratos": 77.7
+    },
+    "2210": {
+      "personas_contratadas": 11186,
+      "personas_contratadas_anterior": 13553,
+      "variacion_pct": -17.5,
+      "pct_indefinidos": 30.4,
+      "pct_mujeres_contratos": 50.3
+    },
+    "2220": {
+      "personas_contratadas": 1516,
+      "personas_contratadas_anterior": 1466,
+      "variacion_pct": 3.4,
+      "pct_indefinidos": 44.6,
+      "pct_mujeres_contratos": 47.9
+    },
+    "2230": {
+      "personas_contratadas": 2812,
+      "personas_contratadas_anterior": 2999,
+      "variacion_pct": -6.2,
+      "pct_indefinidos": 31.5,
+      "pct_mujeres_contratos": 54.3
+    },
+    "2240": {
+      "personas_contratadas": 2907,
+      "personas_contratadas_anterior": 3045,
+      "variacion_pct": -4.5,
+      "pct_indefinidos": 21.9,
+      "pct_mujeres_contratos": 77.7
+    },
+    "2251": {
+      "personas_contratadas": 1469,
+      "personas_contratadas_anterior": 1522,
+      "variacion_pct": -3.5,
+      "pct_indefinidos": 21.3,
+      "pct_mujeres_contratos": 93.9
+    },
+    "2252": {
+      "personas_contratadas": 3756,
+      "personas_contratadas_anterior": 3995,
+      "variacion_pct": -6.0,
+      "pct_indefinidos": 14.4,
+      "pct_mujeres_contratos": 91.7
+    },
+    "2311": {
+      "personas_contratadas": 519,
+      "personas_contratadas_anterior": 750,
+      "variacion_pct": -30.8,
+      "pct_indefinidos": 27.5,
+      "pct_mujeres_contratos": 83.1
+    },
+    "2312": {
+      "personas_contratadas": 2473,
+      "personas_contratadas_anterior": 2185,
+      "variacion_pct": 13.2,
+      "pct_indefinidos": 12.8,
+      "pct_mujeres_contratos": 81.0
+    },
+    "2321": {
+      "personas_contratadas": 781,
+      "personas_contratadas_anterior": 1034,
+      "variacion_pct": -24.5,
+      "pct_indefinidos": 72.7,
+      "pct_mujeres_contratos": 73.7
+    },
+    "2322": {
+      "personas_contratadas": 3792,
+      "personas_contratadas_anterior": 4200,
+      "variacion_pct": -9.7,
+      "pct_indefinidos": 77.2,
+      "pct_mujeres_contratos": 76.6
+    },
+    "2323": {
+      "personas_contratadas": 2272,
+      "personas_contratadas_anterior": 2519,
+      "variacion_pct": -9.8,
+      "pct_indefinidos": 45.9,
+      "pct_mujeres_contratos": 52.3
+    },
+    "2324": {
+      "personas_contratadas": 398,
+      "personas_contratadas_anterior": 545,
+      "variacion_pct": -27.0,
+      "pct_indefinidos": 60.2,
+      "pct_mujeres_contratos": 67.9
+    },
+    "2325": {
+      "personas_contratadas": 185,
+      "personas_contratadas_anterior": 206,
+      "variacion_pct": -10.2,
+      "pct_indefinidos": 80.0,
+      "pct_mujeres_contratos": 47.2
+    },
+    "2326": {
+      "personas_contratadas": 577,
+      "personas_contratadas_anterior": 560,
+      "variacion_pct": 3.0,
+      "pct_indefinidos": 41.9,
+      "pct_mujeres_contratos": 60.0
+    },
+    "2329": {
+      "personas_contratadas": 5469,
+      "personas_contratadas_anterior": 5600,
+      "variacion_pct": -2.3,
+      "pct_indefinidos": 46.0,
+      "pct_mujeres_contratos": 56.3
+    },
+    "2411": {
+      "personas_contratadas": 450,
+      "personas_contratadas_anterior": 422,
+      "variacion_pct": 6.6,
+      "pct_indefinidos": 50.4,
+      "pct_mujeres_contratos": 37.7
+    },
+    "2412": {
+      "personas_contratadas": 24,
+      "personas_contratadas_anterior": 26,
+      "variacion_pct": null,
+      "pct_indefinidos": 33.3,
+      "pct_mujeres_contratos": 22.2
+    },
+    "2413": {
+      "personas_contratadas": 627,
+      "personas_contratadas_anterior": 691,
+      "variacion_pct": -9.3,
+      "pct_indefinidos": 65.9,
+      "pct_mujeres_contratos": 59.1
+    },
+    "2414": {
+      "personas_contratadas": 128,
+      "personas_contratadas_anterior": 156,
+      "variacion_pct": -17.9,
+      "pct_indefinidos": 60.4,
+      "pct_mujeres_contratos": 43.8
+    },
+    "2415": {
+      "personas_contratadas": 62,
+      "personas_contratadas_anterior": 82,
+      "variacion_pct": null,
+      "pct_indefinidos": 76.9,
+      "pct_mujeres_contratos": 32.3
+    },
+    "2416": {
+      "personas_contratadas": 50,
+      "personas_contratadas_anterior": 74,
+      "variacion_pct": null,
+      "pct_indefinidos": 78.9,
+      "pct_mujeres_contratos": 31.6
+    },
+    "2421": {
+      "personas_contratadas": 1726,
+      "personas_contratadas_anterior": 1938,
+      "variacion_pct": -10.9,
+      "pct_indefinidos": 61.3,
+      "pct_mujeres_contratos": 64.7
+    },
+    "2422": {
+      "personas_contratadas": 66,
+      "personas_contratadas_anterior": 76,
+      "variacion_pct": null,
+      "pct_indefinidos": 83.6,
+      "pct_mujeres_contratos": 32.8
+    },
+    "2423": {
+      "personas_contratadas": 8,
+      "personas_contratadas_anterior": 13,
+      "variacion_pct": null,
+      "pct_indefinidos": 40.0,
+      "pct_mujeres_contratos": 50.0
+    },
+    "2424": {
+      "personas_contratadas": 127,
+      "personas_contratadas_anterior": 143,
+      "variacion_pct": -11.2,
+      "pct_indefinidos": 79.4,
+      "pct_mujeres_contratos": 34.8
+    },
+    "2425": {
+      "personas_contratadas": 45,
+      "personas_contratadas_anterior": 45,
+      "variacion_pct": null,
+      "pct_indefinidos": 58.0,
+      "pct_mujeres_contratos": 48.0
+    },
+    "2426": {
+      "personas_contratadas": 370,
+      "personas_contratadas_anterior": 288,
+      "variacion_pct": 28.5,
+      "pct_indefinidos": 75.1,
+      "pct_mujeres_contratos": 54.5
+    },
+    "2427": {
+      "personas_contratadas": 20,
+      "personas_contratadas_anterior": 19,
+      "variacion_pct": null,
+      "pct_indefinidos": 87.0,
+      "pct_mujeres_contratos": 52.2
+    },
+    "2431": {
+      "personas_contratadas": 1792,
+      "personas_contratadas_anterior": 1818,
+      "variacion_pct": -1.4,
+      "pct_indefinidos": 86.7,
+      "pct_mujeres_contratos": 24.0
+    },
+    "2432": {
+      "personas_contratadas": 510,
+      "personas_contratadas_anterior": 526,
+      "variacion_pct": -3.0,
+      "pct_indefinidos": 86.5,
+      "pct_mujeres_contratos": 27.1
+    },
+    "2433": {
+      "personas_contratadas": 603,
+      "personas_contratadas_anterior": 628,
+      "variacion_pct": -4.0,
+      "pct_indefinidos": 86.4,
+      "pct_mujeres_contratos": 13.6
+    },
+    "2434": {
+      "personas_contratadas": 82,
+      "personas_contratadas_anterior": 122,
+      "variacion_pct": null,
+      "pct_indefinidos": 81.6,
+      "pct_mujeres_contratos": 20.7
+    },
+    "2435": {
+      "personas_contratadas": 257,
+      "personas_contratadas_anterior": 290,
+      "variacion_pct": -11.4,
+      "pct_indefinidos": 76.4,
+      "pct_mujeres_contratos": 33.8
+    },
+    "2436": {
+      "personas_contratadas": 38,
+      "personas_contratadas_anterior": 36,
+      "variacion_pct": null,
+      "pct_indefinidos": 89.5,
+      "pct_mujeres_contratos": 15.8
+    },
+    "2437": {
+      "personas_contratadas": 94,
+      "personas_contratadas_anterior": 118,
+      "variacion_pct": null,
+      "pct_indefinidos": 76.8,
+      "pct_mujeres_contratos": 46.5
+    },
+    "2439": {
+      "personas_contratadas": 3113,
+      "personas_contratadas_anterior": 3078,
+      "variacion_pct": 1.1,
+      "pct_indefinidos": 87.6,
+      "pct_mujeres_contratos": 29.2
+    },
+    "2441": {
+      "personas_contratadas": 227,
+      "personas_contratadas_anterior": 263,
+      "variacion_pct": -13.7,
+      "pct_indefinidos": 88.0,
+      "pct_mujeres_contratos": 21.4
+    },
+    "2442": {
+      "personas_contratadas": 485,
+      "personas_contratadas_anterior": 518,
+      "variacion_pct": -6.4,
+      "pct_indefinidos": 85.2,
+      "pct_mujeres_contratos": 15.6
+    },
+    "2443": {
+      "personas_contratadas": 428,
+      "personas_contratadas_anterior": 445,
+      "variacion_pct": -3.8,
+      "pct_indefinidos": 88.3,
+      "pct_mujeres_contratos": 21.1
+    },
+    "2451": {
+      "personas_contratadas": 947,
+      "personas_contratadas_anterior": 850,
+      "variacion_pct": 11.4,
+      "pct_indefinidos": 82.1,
+      "pct_mujeres_contratos": 50.9
+    },
+    "2452": {
+      "personas_contratadas": 25,
+      "personas_contratadas_anterior": 33,
+      "variacion_pct": null,
+      "pct_indefinidos": 56.0,
+      "pct_mujeres_contratos": 68.0
+    },
+    "2453": {
+      "personas_contratadas": 11,
+      "personas_contratadas_anterior": 8,
+      "variacion_pct": null,
+      "pct_indefinidos": 83.3,
+      "pct_mujeres_contratos": 33.3
+    },
+    "2454": {
+      "personas_contratadas": 12,
+      "personas_contratadas_anterior": 20,
+      "variacion_pct": null,
+      "pct_indefinidos": 83.3,
+      "pct_mujeres_contratos": 25.0
+    },
+    "2461": {
+      "personas_contratadas": 764,
+      "personas_contratadas_anterior": 728,
+      "variacion_pct": 4.9,
+      "pct_indefinidos": 84.8,
+      "pct_mujeres_contratos": 24.7
+    },
+    "2462": {
+      "personas_contratadas": 127,
+      "personas_contratadas_anterior": 134,
+      "variacion_pct": -5.2,
+      "pct_indefinidos": 75.0,
+      "pct_mujeres_contratos": 41.7
+    },
+    "2463": {
+      "personas_contratadas": 239,
+      "personas_contratadas_anterior": 214,
+      "variacion_pct": 11.7,
+      "pct_indefinidos": 90.6,
+      "pct_mujeres_contratos": 12.7
+    },
+    "2464": {
+      "personas_contratadas": 33,
+      "personas_contratadas_anterior": 40,
+      "variacion_pct": null,
+      "pct_indefinidos": 67.6,
+      "pct_mujeres_contratos": 26.5
+    },
+    "2465": {
+      "personas_contratadas": 63,
+      "personas_contratadas_anterior": 85,
+      "variacion_pct": null,
+      "pct_indefinidos": 80.3,
+      "pct_mujeres_contratos": 51.5
+    },
+    "2466": {
+      "personas_contratadas": 16,
+      "personas_contratadas_anterior": 25,
+      "variacion_pct": null,
+      "pct_indefinidos": 81.2,
+      "pct_mujeres_contratos": 0.0
+    },
+    "2469": {
+      "personas_contratadas": 935,
+      "personas_contratadas_anterior": 1048,
+      "variacion_pct": -10.8,
+      "pct_indefinidos": 85.1,
+      "pct_mujeres_contratos": 27.2
+    },
+    "2471": {
+      "personas_contratadas": 146,
+      "personas_contratadas_anterior": 141,
+      "variacion_pct": 3.5,
+      "pct_indefinidos": 82.2,
+      "pct_mujeres_contratos": 19.7
+    },
+    "2472": {
+      "personas_contratadas": 131,
+      "personas_contratadas_anterior": 105,
+      "variacion_pct": 24.8,
+      "pct_indefinidos": 82.1,
+      "pct_mujeres_contratos": 19.4
+    },
+    "2473": {
+      "personas_contratadas": 185,
+      "personas_contratadas_anterior": 182,
+      "variacion_pct": 1.6,
+      "pct_indefinidos": 84.1,
+      "pct_mujeres_contratos": 21.2
+    },
+    "2481": {
+      "personas_contratadas": 807,
+      "personas_contratadas_anterior": 773,
+      "variacion_pct": 4.4,
+      "pct_indefinidos": 84.4,
+      "pct_mujeres_contratos": 42.9
+    },
+    "2482": {
+      "personas_contratadas": 619,
+      "personas_contratadas_anterior": 509,
+      "variacion_pct": 21.6,
+      "pct_indefinidos": 78.9,
+      "pct_mujeres_contratos": 71.0
+    },
+    "2483": {
+      "personas_contratadas": 46,
+      "personas_contratadas_anterior": 52,
+      "variacion_pct": null,
+      "pct_indefinidos": 87.2,
+      "pct_mujeres_contratos": 19.1
+    },
+    "2484": {
+      "personas_contratadas": 1427,
+      "personas_contratadas_anterior": 1372,
+      "variacion_pct": 4.0,
+      "pct_indefinidos": 70.2,
+      "pct_mujeres_contratos": 54.8
+    },
+    "2511": {
+      "personas_contratadas": 1479,
+      "personas_contratadas_anterior": 1467,
+      "variacion_pct": 0.8,
+      "pct_indefinidos": 82.7,
+      "pct_mujeres_contratos": 63.5
+    },
+    "2599": {
+      "personas_contratadas": 392,
+      "personas_contratadas_anterior": 411,
+      "variacion_pct": -4.6,
+      "pct_indefinidos": 26.2,
+      "pct_mujeres_contratos": 45.5
+    },
+    "2611": {
+      "personas_contratadas": 1539,
+      "personas_contratadas_anterior": 1486,
+      "variacion_pct": 3.6,
+      "pct_indefinidos": 87.9,
+      "pct_mujeres_contratos": 51.8
+    },
+    "2612": {
+      "personas_contratadas": 228,
+      "personas_contratadas_anterior": 206,
+      "variacion_pct": 10.7,
+      "pct_indefinidos": 93.6,
+      "pct_mujeres_contratos": 32.9
+    },
+    "2613": {
+      "personas_contratadas": 764,
+      "personas_contratadas_anterior": 687,
+      "variacion_pct": 11.2,
+      "pct_indefinidos": 86.2,
+      "pct_mujeres_contratos": 44.4
+    },
+    "2621": {
+      "personas_contratadas": 3363,
+      "personas_contratadas_anterior": 3339,
+      "variacion_pct": 0.7,
+      "pct_indefinidos": 89.8,
+      "pct_mujeres_contratos": 45.9
+    },
+    "2622": {
+      "personas_contratadas": 653,
+      "personas_contratadas_anterior": 651,
+      "variacion_pct": 0.3,
+      "pct_indefinidos": 76.4,
+      "pct_mujeres_contratos": 48.0
+    },
+    "2623": {
+      "personas_contratadas": 728,
+      "personas_contratadas_anterior": 860,
+      "variacion_pct": -15.3,
+      "pct_indefinidos": 46.7,
+      "pct_mujeres_contratos": 61.4
+    },
+    "2624": {
+      "personas_contratadas": 1274,
+      "personas_contratadas_anterior": 1283,
+      "variacion_pct": -0.7,
+      "pct_indefinidos": 71.0,
+      "pct_mujeres_contratos": 73.3
+    },
+    "2625": {
+      "personas_contratadas": 303,
+      "personas_contratadas_anterior": 372,
+      "variacion_pct": -18.5,
+      "pct_indefinidos": 58.7,
+      "pct_mujeres_contratos": 59.8
+    },
+    "2630": {
+      "personas_contratadas": 415,
+      "personas_contratadas_anterior": 500,
+      "variacion_pct": -17.0,
+      "pct_indefinidos": 51.7,
+      "pct_mujeres_contratos": 67.7
+    },
+    "2640": {
+      "personas_contratadas": 1393,
+      "personas_contratadas_anterior": 1161,
+      "variacion_pct": 20.0,
+      "pct_indefinidos": 68.7,
+      "pct_mujeres_contratos": 51.5
+    },
+    "2651": {
+      "personas_contratadas": 5191,
+      "personas_contratadas_anterior": 4960,
+      "variacion_pct": 4.7,
+      "pct_indefinidos": 79.1,
+      "pct_mujeres_contratos": 62.9
+    },
+    "2652": {
+      "personas_contratadas": 516,
+      "personas_contratadas_anterior": 449,
+      "variacion_pct": 14.9,
+      "pct_indefinidos": 78.0,
+      "pct_mujeres_contratos": 60.6
+    },
+    "2653": {
+      "personas_contratadas": 1003,
+      "personas_contratadas_anterior": 783,
+      "variacion_pct": 28.1,
+      "pct_indefinidos": 88.3,
+      "pct_mujeres_contratos": 43.7
+    },
+    "2711": {
+      "personas_contratadas": 2747,
+      "personas_contratadas_anterior": 2758,
+      "variacion_pct": -0.4,
+      "pct_indefinidos": 88.4,
+      "pct_mujeres_contratos": 28.0
+    },
+    "2712": {
+      "personas_contratadas": 1980,
+      "personas_contratadas_anterior": 1650,
+      "variacion_pct": 20.0,
+      "pct_indefinidos": 94.5,
+      "pct_mujeres_contratos": 22.3
+    },
+    "2713": {
+      "personas_contratadas": 3942,
+      "personas_contratadas_anterior": 3854,
+      "variacion_pct": 2.3,
+      "pct_indefinidos": 94.1,
+      "pct_mujeres_contratos": 28.3
+    },
+    "2719": {
+      "personas_contratadas": 840,
+      "personas_contratadas_anterior": 897,
+      "variacion_pct": -6.4,
+      "pct_indefinidos": 95.2,
+      "pct_mujeres_contratos": 31.5
+    },
+    "2721": {
+      "personas_contratadas": 361,
+      "personas_contratadas_anterior": 340,
+      "variacion_pct": 6.2,
+      "pct_indefinidos": 86.1,
+      "pct_mujeres_contratos": 32.4
+    },
+    "2722": {
+      "personas_contratadas": 707,
+      "personas_contratadas_anterior": 640,
+      "variacion_pct": 10.5,
+      "pct_indefinidos": 82.5,
+      "pct_mujeres_contratos": 27.8
+    },
+    "2723": {
+      "personas_contratadas": 410,
+      "personas_contratadas_anterior": 395,
+      "variacion_pct": 3.8,
+      "pct_indefinidos": 90.3,
+      "pct_mujeres_contratos": 25.4
+    },
+    "2729": {
+      "personas_contratadas": 1945,
+      "personas_contratadas_anterior": 1736,
+      "variacion_pct": 12.0,
+      "pct_indefinidos": 85.6,
+      "pct_mujeres_contratos": 30.7
+    },
+    "2810": {
+      "personas_contratadas": 199,
+      "personas_contratadas_anterior": 237,
+      "variacion_pct": -16.0,
+      "pct_indefinidos": 75.5,
+      "pct_mujeres_contratos": 52.9
+    },
+    "2821": {
+      "personas_contratadas": 277,
+      "personas_contratadas_anterior": 358,
+      "variacion_pct": -22.6,
+      "pct_indefinidos": 52.6,
+      "pct_mujeres_contratos": 47.1
+    },
+    "2822": {
+      "personas_contratadas": 60,
+      "personas_contratadas_anterior": 60,
+      "variacion_pct": null,
+      "pct_indefinidos": 57.4,
+      "pct_mujeres_contratos": 47.5
+    },
+    "2823": {
+      "personas_contratadas": 2099,
+      "personas_contratadas_anterior": 1964,
+      "variacion_pct": 6.9,
+      "pct_indefinidos": 47.2,
+      "pct_mujeres_contratos": 84.1
+    },
+    "2824": {
+      "personas_contratadas": 8119,
+      "personas_contratadas_anterior": 8491,
+      "variacion_pct": -4.4,
+      "pct_indefinidos": 20.3,
+      "pct_mujeres_contratos": 78.6
+    },
+    "2825": {
+      "personas_contratadas": 74,
+      "personas_contratadas_anterior": 105,
+      "variacion_pct": null,
+      "pct_indefinidos": 22.2,
+      "pct_mujeres_contratos": 87.3
+    },
+    "2830": {
+      "personas_contratadas": 30,
+      "personas_contratadas_anterior": 24,
+      "variacion_pct": null,
+      "pct_indefinidos": 96.8,
+      "pct_mujeres_contratos": 3.2
+    },
+    "2911": {
+      "personas_contratadas": 547,
+      "personas_contratadas_anterior": 598,
+      "variacion_pct": -8.5,
+      "pct_indefinidos": 49.2,
+      "pct_mujeres_contratos": 69.1
+    },
+    "2912": {
+      "personas_contratadas": 234,
+      "personas_contratadas_anterior": 231,
+      "variacion_pct": 1.3,
+      "pct_indefinidos": 30.6,
+      "pct_mujeres_contratos": 70.8
+    },
+    "2921": {
+      "personas_contratadas": 127,
+      "personas_contratadas_anterior": 142,
+      "variacion_pct": -10.6,
+      "pct_indefinidos": 19.0,
+      "pct_mujeres_contratos": 51.6
+    },
+    "2922": {
+      "personas_contratadas": 1307,
+      "personas_contratadas_anterior": 1574,
+      "variacion_pct": -17.0,
+      "pct_indefinidos": 13.9,
+      "pct_mujeres_contratos": 38.2
+    },
+    "2923": {
+      "personas_contratadas": 816,
+      "personas_contratadas_anterior": 809,
+      "variacion_pct": 0.9,
+      "pct_indefinidos": 62.7,
+      "pct_mujeres_contratos": 68.6
+    },
+    "2931": {
+      "personas_contratadas": 1934,
+      "personas_contratadas_anterior": 1095,
+      "variacion_pct": 76.6,
+      "pct_indefinidos": 1.6,
+      "pct_mujeres_contratos": 46.3
+    },
+    "2932": {
+      "personas_contratadas": 2642,
+      "personas_contratadas_anterior": 2735,
+      "variacion_pct": -3.4,
+      "pct_indefinidos": 3.3,
+      "pct_mujeres_contratos": 37.1
+    },
+    "2933": {
+      "personas_contratadas": 1118,
+      "personas_contratadas_anterior": 1152,
+      "variacion_pct": -3.0,
+      "pct_indefinidos": 5.6,
+      "pct_mujeres_contratos": 57.5
+    },
+    "2934": {
+      "personas_contratadas": 1250,
+      "personas_contratadas_anterior": 1558,
+      "variacion_pct": -19.8,
+      "pct_indefinidos": 2.6,
+      "pct_mujeres_contratos": 46.9
+    },
+    "2935": {
+      "personas_contratadas": 9637,
+      "personas_contratadas_anterior": 8875,
+      "variacion_pct": 8.6,
+      "pct_indefinidos": 0.2,
+      "pct_mujeres_contratos": 48.7
+    },
+    "2936": {
+      "personas_contratadas": 677,
+      "personas_contratadas_anterior": 624,
+      "variacion_pct": 8.5,
+      "pct_indefinidos": 0.8,
+      "pct_mujeres_contratos": 42.7
+    },
+    "2937": {
+      "personas_contratadas": 5,
+      "personas_contratadas_anterior": 3,
+      "variacion_pct": null,
+      "pct_indefinidos": null,
+      "pct_mujeres_contratos": 14.3
+    },
+    "2939": {
+      "personas_contratadas": 10019,
+      "personas_contratadas_anterior": 10478,
+      "variacion_pct": -4.4,
+      "pct_indefinidos": 0.5,
+      "pct_mujeres_contratos": 31.7
+    },
+    "3110": {
+      "personas_contratadas": 1975,
+      "personas_contratadas_anterior": 2025,
+      "variacion_pct": -2.5,
+      "pct_indefinidos": 77.9,
+      "pct_mujeres_contratos": 39.0
+    },
+    "3121": {
+      "personas_contratadas": 516,
+      "personas_contratadas_anterior": 519,
+      "variacion_pct": -0.6,
+      "pct_indefinidos": 71.5,
+      "pct_mujeres_contratos": 50.4
+    },
+    "3122": {
+      "personas_contratadas": 1293,
+      "personas_contratadas_anterior": 1503,
+      "variacion_pct": -14.0,
+      "pct_indefinidos": 67.8,
+      "pct_mujeres_contratos": 25.7
+    },
+    "3123": {
+      "personas_contratadas": 2309,
+      "personas_contratadas_anterior": 2205,
+      "variacion_pct": 4.7,
+      "pct_indefinidos": 50.9,
+      "pct_mujeres_contratos": 7.6
+    },
+    "3124": {
+      "personas_contratadas": 906,
+      "personas_contratadas_anterior": 801,
+      "variacion_pct": 13.1,
+      "pct_indefinidos": 44.7,
+      "pct_mujeres_contratos": 12.4
+    },
+    "3125": {
+      "personas_contratadas": 178,
+      "personas_contratadas_anterior": 145,
+      "variacion_pct": 22.8,
+      "pct_indefinidos": 77.7,
+      "pct_mujeres_contratos": 15.7
+    },
+    "3126": {
+      "personas_contratadas": 1832,
+      "personas_contratadas_anterior": 1607,
+      "variacion_pct": 14.0,
+      "pct_indefinidos": 65.7,
+      "pct_mujeres_contratos": 5.8
+    },
+    "3127": {
+      "personas_contratadas": 2390,
+      "personas_contratadas_anterior": 2388,
+      "variacion_pct": 0.1,
+      "pct_indefinidos": 46.6,
+      "pct_mujeres_contratos": 59.5
+    },
+    "3128": {
+      "personas_contratadas": 605,
+      "personas_contratadas_anterior": 469,
+      "variacion_pct": 29.0,
+      "pct_indefinidos": 27.7,
+      "pct_mujeres_contratos": 11.0
+    },
+    "3129": {
+      "personas_contratadas": 1730,
+      "personas_contratadas_anterior": 1589,
+      "variacion_pct": 8.9,
+      "pct_indefinidos": 74.8,
+      "pct_mujeres_contratos": 41.1
+    },
+    "3131": {
+      "personas_contratadas": 368,
+      "personas_contratadas_anterior": 344,
+      "variacion_pct": 7.0,
+      "pct_indefinidos": 25.6,
+      "pct_mujeres_contratos": 25.7
+    },
+    "3132": {
+      "personas_contratadas": 763,
+      "personas_contratadas_anterior": 791,
+      "variacion_pct": -3.5,
+      "pct_indefinidos": 52.6,
+      "pct_mujeres_contratos": 19.2
+    },
+    "3133": {
+      "personas_contratadas": 114,
+      "personas_contratadas_anterior": 102,
+      "variacion_pct": 11.8,
+      "pct_indefinidos": 60.8,
+      "pct_mujeres_contratos": 35.0
+    },
+    "3134": {
+      "personas_contratadas": 64,
+      "personas_contratadas_anterior": 44,
+      "variacion_pct": null,
+      "pct_indefinidos": 47.9,
+      "pct_mujeres_contratos": 19.2
+    },
+    "3135": {
+      "personas_contratadas": 329,
+      "personas_contratadas_anterior": 293,
+      "variacion_pct": 12.3,
+      "pct_indefinidos": 63.7,
+      "pct_mujeres_contratos": 28.2
+    },
+    "3139": {
+      "personas_contratadas": 2358,
+      "personas_contratadas_anterior": 2058,
+      "variacion_pct": 14.6,
+      "pct_indefinidos": 36.7,
+      "pct_mujeres_contratos": 34.6
+    },
+    "3141": {
+      "personas_contratadas": 322,
+      "personas_contratadas_anterior": 368,
+      "variacion_pct": -12.5,
+      "pct_indefinidos": 71.2,
+      "pct_mujeres_contratos": 65.1
+    },
+    "3142": {
+      "personas_contratadas": 140,
+      "personas_contratadas_anterior": 132,
+      "variacion_pct": 6.1,
+      "pct_indefinidos": 64.0,
+      "pct_mujeres_contratos": 39.0
+    },
+    "3143": {
+      "personas_contratadas": 105,
+      "personas_contratadas_anterior": 142,
+      "variacion_pct": -26.1,
+      "pct_indefinidos": 50.8,
+      "pct_mujeres_contratos": 31.7
+    },
+    "3151": {
+      "personas_contratadas": 1219,
+      "personas_contratadas_anterior": 1174,
+      "variacion_pct": 3.8,
+      "pct_indefinidos": 13.9,
+      "pct_mujeres_contratos": 30.9
+    },
+    "3152": {
+      "personas_contratadas": 183,
+      "personas_contratadas_anterior": 216,
+      "variacion_pct": -15.3,
+      "pct_indefinidos": 56.8,
+      "pct_mujeres_contratos": 7.7
+    },
+    "3153": {
+      "personas_contratadas": 257,
+      "personas_contratadas_anterior": 447,
+      "variacion_pct": -42.5,
+      "pct_indefinidos": 89.4,
+      "pct_mujeres_contratos": 7.0
+    },
+    "3154": {
+      "personas_contratadas": 96,
+      "personas_contratadas_anterior": 53,
+      "variacion_pct": null,
+      "pct_indefinidos": 29.7,
+      "pct_mujeres_contratos": 46.2
+    },
+    "3155": {
+      "personas_contratadas": 95,
+      "personas_contratadas_anterior": 100,
+      "variacion_pct": null,
+      "pct_indefinidos": 71.6,
+      "pct_mujeres_contratos": 14.7
+    },
+    "3160": {
+      "personas_contratadas": 2149,
+      "personas_contratadas_anterior": 2103,
+      "variacion_pct": 2.2,
+      "pct_indefinidos": 68.5,
+      "pct_mujeres_contratos": 45.8
+    },
+    "3201": {
+      "personas_contratadas": 9,
+      "personas_contratadas_anterior": 9,
+      "variacion_pct": null,
+      "pct_indefinidos": 70.0,
+      "pct_mujeres_contratos": 40.0
+    },
+    "3202": {
+      "personas_contratadas": 1453,
+      "personas_contratadas_anterior": 1346,
+      "variacion_pct": 7.9,
+      "pct_indefinidos": 90.2,
+      "pct_mujeres_contratos": 11.8
+    },
+    "3203": {
+      "personas_contratadas": 263,
+      "personas_contratadas_anterior": 239,
+      "variacion_pct": 10.0,
+      "pct_indefinidos": 88.0,
+      "pct_mujeres_contratos": 40.1
+    },
+    "3204": {
+      "personas_contratadas": 644,
+      "personas_contratadas_anterior": 797,
+      "variacion_pct": -19.2,
+      "pct_indefinidos": 90.2,
+      "pct_mujeres_contratos": 44.9
+    },
+    "3205": {
+      "personas_contratadas": 57,
+      "personas_contratadas_anterior": 72,
+      "variacion_pct": null,
+      "pct_indefinidos": 83.3,
+      "pct_mujeres_contratos": 20.0
+    },
+    "3206": {
+      "personas_contratadas": 57,
+      "personas_contratadas_anterior": 54,
+      "variacion_pct": null,
+      "pct_indefinidos": 87.7,
+      "pct_mujeres_contratos": 17.5
+    },
+    "3207": {
+      "personas_contratadas": 135,
+      "personas_contratadas_anterior": 222,
+      "variacion_pct": -39.2,
+      "pct_indefinidos": 62.8,
+      "pct_mujeres_contratos": 25.5
+    },
+    "3209": {
+      "personas_contratadas": 839,
+      "personas_contratadas_anterior": 783,
+      "variacion_pct": 7.2,
+      "pct_indefinidos": 77.4,
+      "pct_mujeres_contratos": 19.3
+    },
+    "3311": {
+      "personas_contratadas": 77,
+      "personas_contratadas_anterior": 90,
+      "variacion_pct": null,
+      "pct_indefinidos": 2.9,
+      "pct_mujeres_contratos": 61.8
+    },
+    "3312": {
+      "personas_contratadas": 1024,
+      "personas_contratadas_anterior": 913,
+      "variacion_pct": 12.2,
+      "pct_indefinidos": 5.9,
+      "pct_mujeres_contratos": 62.4
+    },
+    "3313": {
+      "personas_contratadas": 171,
+      "personas_contratadas_anterior": 160,
+      "variacion_pct": 6.9,
+      "pct_indefinidos": 6.9,
+      "pct_mujeres_contratos": 75.1
+    },
+    "3314": {
+      "personas_contratadas": 1628,
+      "personas_contratadas_anterior": 1504,
+      "variacion_pct": 8.2,
+      "pct_indefinidos": 12.7,
+      "pct_mujeres_contratos": 72.2
+    },
+    "3315": {
+      "personas_contratadas": 31,
+      "personas_contratadas_anterior": 33,
+      "variacion_pct": null,
+      "pct_indefinidos": 82.4,
+      "pct_mujeres_contratos": 52.9
+    },
+    "3316": {
+      "personas_contratadas": 266,
+      "personas_contratadas_anterior": 244,
+      "variacion_pct": 9.0,
+      "pct_indefinidos": 80.8,
+      "pct_mujeres_contratos": 57.2
+    },
+    "3317": {
+      "personas_contratadas": 107,
+      "personas_contratadas_anterior": 112,
+      "variacion_pct": -4.5,
+      "pct_indefinidos": 69.6,
+      "pct_mujeres_contratos": 65.9
+    },
+    "3321": {
+      "personas_contratadas": 1107,
+      "personas_contratadas_anterior": 1069,
+      "variacion_pct": 3.6,
+      "pct_indefinidos": 61.0,
+      "pct_mujeres_contratos": 85.4
+    },
+    "3322": {
+      "personas_contratadas": 84,
+      "personas_contratadas_anterior": 83,
+      "variacion_pct": null,
+      "pct_indefinidos": 43.0,
+      "pct_mujeres_contratos": 74.2
+    },
+    "3323": {
+      "personas_contratadas": 38,
+      "personas_contratadas_anterior": 29,
+      "variacion_pct": null,
+      "pct_indefinidos": 18.9,
+      "pct_mujeres_contratos": 71.2
+    },
+    "3324": {
+      "personas_contratadas": 40,
+      "personas_contratadas_anterior": 45,
+      "variacion_pct": null,
+      "pct_indefinidos": 54.0,
+      "pct_mujeres_contratos": 74.0
+    },
+    "3325": {
+      "personas_contratadas": 262,
+      "personas_contratadas_anterior": 268,
+      "variacion_pct": -2.2,
+      "pct_indefinidos": 54.3,
+      "pct_mujeres_contratos": 70.1
+    },
+    "3326": {
+      "personas_contratadas": 1275,
+      "personas_contratadas_anterior": 1333,
+      "variacion_pct": -4.4,
+      "pct_indefinidos": 68.5,
+      "pct_mujeres_contratos": 41.9
+    },
+    "3327": {
+      "personas_contratadas": 808,
+      "personas_contratadas_anterior": 699,
+      "variacion_pct": 15.6,
+      "pct_indefinidos": 63.4,
+      "pct_mujeres_contratos": 85.7
+    },
+    "3329": {
+      "personas_contratadas": 2141,
+      "personas_contratadas_anterior": 1825,
+      "variacion_pct": 17.3,
+      "pct_indefinidos": 10.4,
+      "pct_mujeres_contratos": 75.3
+    },
+    "3331": {
+      "personas_contratadas": 56,
+      "personas_contratadas_anterior": 40,
+      "variacion_pct": null,
+      "pct_indefinidos": 93.1,
+      "pct_mujeres_contratos": 75.9
+    },
+    "3339": {
+      "personas_contratadas": 217,
+      "personas_contratadas_anterior": 230,
+      "variacion_pct": -5.7,
+      "pct_indefinidos": 27.2,
+      "pct_mujeres_contratos": 77.3
+    },
+    "3401": {
+      "personas_contratadas": 86,
+      "personas_contratadas_anterior": 90,
+      "variacion_pct": null,
+      "pct_indefinidos": 93.1,
+      "pct_mujeres_contratos": 44.8
+    },
+    "3402": {
+      "personas_contratadas": 149,
+      "personas_contratadas_anterior": 161,
+      "variacion_pct": -7.5,
+      "pct_indefinidos": 98.7,
+      "pct_mujeres_contratos": 43.2
+    },
+    "3403": {
+      "personas_contratadas": 37,
+      "personas_contratadas_anterior": 45,
+      "variacion_pct": null,
+      "pct_indefinidos": 41.0,
+      "pct_mujeres_contratos": 61.5
+    },
+    "3404": {
+      "personas_contratadas": 177,
+      "personas_contratadas_anterior": 183,
+      "variacion_pct": -3.3,
+      "pct_indefinidos": 48.4,
+      "pct_mujeres_contratos": 48.4
+    },
+    "3405": {
+      "personas_contratadas": 61,
+      "personas_contratadas_anterior": 35,
+      "variacion_pct": null,
+      "pct_indefinidos": 95.1,
+      "pct_mujeres_contratos": 11.5
+    },
+    "3510": {
+      "personas_contratadas": 16187,
+      "personas_contratadas_anterior": 16113,
+      "variacion_pct": 0.5,
+      "pct_indefinidos": 81.9,
+      "pct_mujeres_contratos": 40.2
+    },
+    "3521": {
+      "personas_contratadas": 347,
+      "personas_contratadas_anterior": 314,
+      "variacion_pct": 10.5,
+      "pct_indefinidos": 72.3,
+      "pct_mujeres_contratos": 60.8
+    },
+    "3522": {
+      "personas_contratadas": 1137,
+      "personas_contratadas_anterior": 979,
+      "variacion_pct": 16.1,
+      "pct_indefinidos": 68.6,
+      "pct_mujeres_contratos": 47.7
+    },
+    "3523": {
+      "personas_contratadas": 29,
+      "personas_contratadas_anterior": 22,
+      "variacion_pct": null,
+      "pct_indefinidos": 41.0,
+      "pct_mujeres_contratos": 21.3
+    },
+    "3531": {
+      "personas_contratadas": 30,
+      "personas_contratadas_anterior": 35,
+      "variacion_pct": null,
+      "pct_indefinidos": 87.5,
+      "pct_mujeres_contratos": 56.2
+    },
+    "3532": {
+      "personas_contratadas": 736,
+      "personas_contratadas_anterior": 647,
+      "variacion_pct": 13.8,
+      "pct_indefinidos": 39.5,
+      "pct_mujeres_contratos": 60.5
+    },
+    "3533": {
+      "personas_contratadas": 193,
+      "personas_contratadas_anterior": 250,
+      "variacion_pct": -22.8,
+      "pct_indefinidos": 67.8,
+      "pct_mujeres_contratos": 73.3
+    },
+    "3534": {
+      "personas_contratadas": 1235,
+      "personas_contratadas_anterior": 1107,
+      "variacion_pct": 11.6,
+      "pct_indefinidos": 96.8,
+      "pct_mujeres_contratos": 34.5
+    },
+    "3535": {
+      "personas_contratadas": 104,
+      "personas_contratadas_anterior": 121,
+      "variacion_pct": -14.0,
+      "pct_indefinidos": 83.8,
+      "pct_mujeres_contratos": 56.2
+    },
+    "3539": {
+      "personas_contratadas": 102,
+      "personas_contratadas_anterior": 113,
+      "variacion_pct": -9.7,
+      "pct_indefinidos": 81.3,
+      "pct_mujeres_contratos": 27.1
+    },
+    "3611": {
+      "personas_contratadas": 78,
+      "personas_contratadas_anterior": 85,
+      "variacion_pct": null,
+      "pct_indefinidos": 70.9,
+      "pct_mujeres_contratos": 67.1
+    },
+    "3612": {
+      "personas_contratadas": 311,
+      "personas_contratadas_anterior": 324,
+      "variacion_pct": -4.0,
+      "pct_indefinidos": 71.6,
+      "pct_mujeres_contratos": 71.6
+    },
+    "3613": {
+      "personas_contratadas": 7345,
+      "personas_contratadas_anterior": 7655,
+      "variacion_pct": -4.0,
+      "pct_indefinidos": 36.6,
+      "pct_mujeres_contratos": 63.5
+    },
+    "3614": {
+      "personas_contratadas": 118,
+      "personas_contratadas_anterior": 115,
+      "variacion_pct": 2.6,
+      "pct_indefinidos": 40.4,
+      "pct_mujeres_contratos": 88.9
+    },
+    "3621": {
+      "personas_contratadas": 63,
+      "personas_contratadas_anterior": 18,
+      "variacion_pct": null,
+      "pct_indefinidos": 84.1,
+      "pct_mujeres_contratos": 58.7
+    },
+    "3622": {
+      "personas_contratadas": 173,
+      "personas_contratadas_anterior": 210,
+      "variacion_pct": -17.6,
+      "pct_indefinidos": 24.4,
+      "pct_mujeres_contratos": 80.2
+    },
+    "3623": {
+      "personas_contratadas": 22,
+      "personas_contratadas_anterior": 7,
+      "variacion_pct": null,
+      "pct_indefinidos": 27.3,
+      "pct_mujeres_contratos": 68.2
+    },
+    "3629": {
+      "personas_contratadas": 964,
+      "personas_contratadas_anterior": 1024,
+      "variacion_pct": -5.9,
+      "pct_indefinidos": 52.4,
+      "pct_mujeres_contratos": 55.1
+    },
+    "3711": {
+      "personas_contratadas": 371,
+      "personas_contratadas_anterior": 488,
+      "variacion_pct": -24.0,
+      "pct_indefinidos": 71.4,
+      "pct_mujeres_contratos": 72.6
+    },
+    "3712": {
+      "personas_contratadas": 12,
+      "personas_contratadas_anterior": 8,
+      "variacion_pct": null,
+      "pct_indefinidos": 66.7,
+      "pct_mujeres_contratos": 41.7
+    },
+    "3713": {
+      "personas_contratadas": 5155,
+      "personas_contratadas_anterior": 5351,
+      "variacion_pct": -3.7,
+      "pct_indefinidos": 14.5,
+      "pct_mujeres_contratos": 76.3
+    },
+    "3714": {
+      "personas_contratadas": 163,
+      "personas_contratadas_anterior": 125,
+      "variacion_pct": 30.4,
+      "pct_indefinidos": 16.8,
+      "pct_mujeres_contratos": 87.8
+    },
+    "3715": {
+      "personas_contratadas": 3753,
+      "personas_contratadas_anterior": 3868,
+      "variacion_pct": -3.0,
+      "pct_indefinidos": 44.2,
+      "pct_mujeres_contratos": 70.2
+    },
+    "3716": {
+      "personas_contratadas": 31,
+      "personas_contratadas_anterior": 24,
+      "variacion_pct": null,
+      "pct_indefinidos": 72.7,
+      "pct_mujeres_contratos": 39.4
+    },
+    "3721": {
+      "personas_contratadas": 1851,
+      "personas_contratadas_anterior": 1628,
+      "variacion_pct": 13.7,
+      "pct_indefinidos": 9.2,
+      "pct_mujeres_contratos": 29.5
+    },
+    "3722": {
+      "personas_contratadas": 2879,
+      "personas_contratadas_anterior": 2113,
+      "variacion_pct": 36.3,
+      "pct_indefinidos": 55.3,
+      "pct_mujeres_contratos": 28.3
+    },
+    "3723": {
+      "personas_contratadas": 6286,
+      "personas_contratadas_anterior": 6165,
+      "variacion_pct": 2.0,
+      "pct_indefinidos": 61.0,
+      "pct_mujeres_contratos": 41.0
+    },
+    "3724": {
+      "personas_contratadas": 46933,
+      "personas_contratadas_anterior": 45489,
+      "variacion_pct": 3.2,
+      "pct_indefinidos": 50.2,
+      "pct_mujeres_contratos": 68.9
+    },
+    "3731": {
+      "personas_contratadas": 359,
+      "personas_contratadas_anterior": 390,
+      "variacion_pct": -7.9,
+      "pct_indefinidos": 28.4,
+      "pct_mujeres_contratos": 40.3
+    },
+    "3732": {
+      "personas_contratadas": 594,
+      "personas_contratadas_anterior": 624,
+      "variacion_pct": -4.8,
+      "pct_indefinidos": 55.8,
+      "pct_mujeres_contratos": 72.4
+    },
+    "3733": {
+      "personas_contratadas": 125,
+      "personas_contratadas_anterior": 157,
+      "variacion_pct": -20.4,
+      "pct_indefinidos": 73.5,
+      "pct_mujeres_contratos": 35.5
+    },
+    "3734": {
+      "personas_contratadas": 603,
+      "personas_contratadas_anterior": 603,
+      "variacion_pct": 0,
+      "pct_indefinidos": 73.7,
+      "pct_mujeres_contratos": 18.8
+    },
+    "3739": {
+      "personas_contratadas": 9524,
+      "personas_contratadas_anterior": 9156,
+      "variacion_pct": 4.0,
+      "pct_indefinidos": 4.5,
+      "pct_mujeres_contratos": 26.1
+    },
+    "3811": {
+      "personas_contratadas": 4026,
+      "personas_contratadas_anterior": 4095,
+      "variacion_pct": -1.7,
+      "pct_indefinidos": 77.8,
+      "pct_mujeres_contratos": 19.8
+    },
+    "3812": {
+      "personas_contratadas": 1967,
+      "personas_contratadas_anterior": 1659,
+      "variacion_pct": 18.6,
+      "pct_indefinidos": 85.2,
+      "pct_mujeres_contratos": 28.0
+    },
+    "3813": {
+      "personas_contratadas": 479,
+      "personas_contratadas_anterior": 538,
+      "variacion_pct": -11.0,
+      "pct_indefinidos": 87.3,
+      "pct_mujeres_contratos": 28.0
+    },
+    "3814": {
+      "personas_contratadas": 348,
+      "personas_contratadas_anterior": 445,
+      "variacion_pct": -21.8,
+      "pct_indefinidos": 85.2,
+      "pct_mujeres_contratos": 44.3
+    },
+    "3820": {
+      "personas_contratadas": 4198,
+      "personas_contratadas_anterior": 4418,
+      "variacion_pct": -5.0,
+      "pct_indefinidos": 90.0,
+      "pct_mujeres_contratos": 20.2
+    },
+    "3831": {
+      "personas_contratadas": 8936,
+      "personas_contratadas_anterior": 7715,
+      "variacion_pct": 15.8,
+      "pct_indefinidos": 5.2,
+      "pct_mujeres_contratos": 34.6
+    },
+    "3832": {
+      "personas_contratadas": 157,
+      "personas_contratadas_anterior": 190,
+      "variacion_pct": -17.4,
+      "pct_indefinidos": 18.9,
+      "pct_mujeres_contratos": 37.8
+    },
+    "3833": {
+      "personas_contratadas": 479,
+      "personas_contratadas_anterior": 488,
+      "variacion_pct": -1.8,
+      "pct_indefinidos": 76.0,
+      "pct_mujeres_contratos": 23.0
+    },
+    "4111": {
+      "personas_contratadas": 4120,
+      "personas_contratadas_anterior": 4102,
+      "variacion_pct": 0.4,
+      "pct_indefinidos": 82.6,
+      "pct_mujeres_contratos": 63.5
+    },
+    "4112": {
+      "personas_contratadas": 1473,
+      "personas_contratadas_anterior": 1778,
+      "variacion_pct": -17.2,
+      "pct_indefinidos": 77.8,
+      "pct_mujeres_contratos": 74.8
+    },
+    "4113": {
+      "personas_contratadas": 3617,
+      "personas_contratadas_anterior": 4138,
+      "variacion_pct": -12.6,
+      "pct_indefinidos": 67.1,
+      "pct_mujeres_contratos": 48.8
+    },
+    "4121": {
+      "personas_contratadas": 3957,
+      "personas_contratadas_anterior": 2793,
+      "variacion_pct": 41.7,
+      "pct_indefinidos": 48.3,
+      "pct_mujeres_contratos": 36.0
+    },
+    "4122": {
+      "personas_contratadas": 3605,
+      "personas_contratadas_anterior": 3881,
+      "variacion_pct": -7.1,
+      "pct_indefinidos": 46.3,
+      "pct_mujeres_contratos": 56.6
+    },
+    "4123": {
+      "personas_contratadas": 6880,
+      "personas_contratadas_anterior": 9386,
+      "variacion_pct": -26.7,
+      "pct_indefinidos": 41.3,
+      "pct_mujeres_contratos": 31.8
+    },
+    "4210": {
+      "personas_contratadas": 346,
+      "personas_contratadas_anterior": 324,
+      "variacion_pct": 6.8,
+      "pct_indefinidos": 14.3,
+      "pct_mujeres_contratos": 66.1
+    },
+    "4221": {
+      "personas_contratadas": 2791,
+      "personas_contratadas_anterior": 2717,
+      "variacion_pct": 2.7,
+      "pct_indefinidos": 1.2,
+      "pct_mujeres_contratos": 42.9
+    },
+    "4222": {
+      "personas_contratadas": 45,
+      "personas_contratadas_anterior": 28,
+      "variacion_pct": null,
+      "pct_indefinidos": 66.0,
+      "pct_mujeres_contratos": 46.8
+    },
+    "4223": {
+      "personas_contratadas": 768,
+      "personas_contratadas_anterior": 776,
+      "variacion_pct": -1.0,
+      "pct_indefinidos": 50.2,
+      "pct_mujeres_contratos": 50.8
+    },
+    "4301": {
+      "personas_contratadas": 2591,
+      "personas_contratadas_anterior": 2614,
+      "variacion_pct": -0.9,
+      "pct_indefinidos": 43.5,
+      "pct_mujeres_contratos": 58.3
+    },
+    "4309": {
+      "personas_contratadas": 30881,
+      "personas_contratadas_anterior": 30869,
+      "variacion_pct": 0.0,
+      "pct_indefinidos": 61.0,
+      "pct_mujeres_contratos": 64.8
+    },
+    "4411": {
+      "personas_contratadas": 6214,
+      "personas_contratadas_anterior": 4315,
+      "variacion_pct": 44.0,
+      "pct_indefinidos": 33.0,
+      "pct_mujeres_contratos": 58.0
+    },
+    "4412": {
+      "personas_contratadas": 6979,
+      "personas_contratadas_anterior": 7202,
+      "variacion_pct": -3.1,
+      "pct_indefinidos": 51.3,
+      "pct_mujeres_contratos": 74.1
+    },
+    "4421": {
+      "personas_contratadas": 1685,
+      "personas_contratadas_anterior": 1475,
+      "variacion_pct": 14.2,
+      "pct_indefinidos": 84.8,
+      "pct_mujeres_contratos": 64.8
+    },
+    "4422": {
+      "personas_contratadas": 5775,
+      "personas_contratadas_anterior": 5534,
+      "variacion_pct": 4.4,
+      "pct_indefinidos": 68.5,
+      "pct_mujeres_contratos": 55.8
+    },
+    "4423": {
+      "personas_contratadas": 1401,
+      "personas_contratadas_anterior": 1558,
+      "variacion_pct": -10.1,
+      "pct_indefinidos": 35.5,
+      "pct_mujeres_contratos": 71.7
+    },
+    "4424": {
+      "personas_contratadas": 9390,
+      "personas_contratadas_anterior": 10612,
+      "variacion_pct": -11.5,
+      "pct_indefinidos": 59.8,
+      "pct_mujeres_contratos": 57.4
+    },
+    "4430": {
+      "personas_contratadas": 1209,
+      "personas_contratadas_anterior": 1433,
+      "variacion_pct": -15.6,
+      "pct_indefinidos": 36.9,
+      "pct_mujeres_contratos": 51.5
+    },
+    "4441": {
+      "personas_contratadas": 1015,
+      "personas_contratadas_anterior": 976,
+      "variacion_pct": 4.0,
+      "pct_indefinidos": 1.3,
+      "pct_mujeres_contratos": 48.8
+    },
+    "4442": {
+      "personas_contratadas": 791,
+      "personas_contratadas_anterior": 710,
+      "variacion_pct": 11.4,
+      "pct_indefinidos": 38.2,
+      "pct_mujeres_contratos": 47.1
+    },
+    "4443": {
+      "personas_contratadas": 1308,
+      "personas_contratadas_anterior": 1351,
+      "variacion_pct": -3.2,
+      "pct_indefinidos": 53.3,
+      "pct_mujeres_contratos": 57.7
+    },
+    "4444": {
+      "personas_contratadas": 1,
+      "personas_contratadas_anterior": 5,
+      "variacion_pct": null,
+      "pct_indefinidos": null,
+      "pct_mujeres_contratos": 0.0
+    },
+    "4445": {
+      "personas_contratadas": 69,
+      "personas_contratadas_anterior": 54,
+      "variacion_pct": null,
+      "pct_indefinidos": 74.3,
+      "pct_mujeres_contratos": 56.8
+    },
+    "4446": {
+      "personas_contratadas": 3,
+      "personas_contratadas_anterior": 7,
+      "variacion_pct": null,
+      "pct_indefinidos": 66.7,
+      "pct_mujeres_contratos": 100.0
+    },
+    "4500": {
+      "personas_contratadas": 56975,
+      "personas_contratadas_anterior": 55230,
+      "variacion_pct": 3.2,
+      "pct_indefinidos": 57.2,
+      "pct_mujeres_contratos": 70.5
+    },
+    "5110": {
+      "personas_contratadas": 27616,
+      "personas_contratadas_anterior": 27601,
+      "variacion_pct": 0.1,
+      "pct_indefinidos": 64.9,
+      "pct_mujeres_contratos": 34.8
+    },
+    "5120": {
+      "personas_contratadas": 112530,
+      "personas_contratadas_anterior": 110730,
+      "variacion_pct": 1.6,
+      "pct_indefinidos": 64.3,
+      "pct_mujeres_contratos": 50.4
+    },
+    "5210": {
+      "personas_contratadas": 2907,
+      "personas_contratadas_anterior": 2604,
+      "variacion_pct": 11.6,
+      "pct_indefinidos": 84.1,
+      "pct_mujeres_contratos": 47.2
+    },
+    "5220": {
+      "personas_contratadas": 109461,
+      "personas_contratadas_anterior": 106833,
+      "variacion_pct": 2.5,
+      "pct_indefinidos": 58.4,
+      "pct_mujeres_contratos": 67.8
+    },
+    "5411": {
+      "personas_contratadas": 525,
+      "personas_contratadas_anterior": 410,
+      "variacion_pct": 28.0,
+      "pct_indefinidos": 47.3,
+      "pct_mujeres_contratos": 61.1
+    },
+    "5412": {
+      "personas_contratadas": 896,
+      "personas_contratadas_anterior": 875,
+      "variacion_pct": 2.4,
+      "pct_indefinidos": 41.7,
+      "pct_mujeres_contratos": 49.7
+    },
+    "5420": {
+      "personas_contratadas": 2824,
+      "personas_contratadas_anterior": 2855,
+      "variacion_pct": -1.1,
+      "pct_indefinidos": 56.8,
+      "pct_mujeres_contratos": 57.6
+    },
+    "5430": {
+      "personas_contratadas": 2658,
+      "personas_contratadas_anterior": 2752,
+      "variacion_pct": -3.4,
+      "pct_indefinidos": 29.4,
+      "pct_mujeres_contratos": 59.4
+    },
+    "5491": {
+      "personas_contratadas": 261,
+      "personas_contratadas_anterior": 278,
+      "variacion_pct": -6.1,
+      "pct_indefinidos": 58.7,
+      "pct_mujeres_contratos": 24.8
+    },
+    "5492": {
+      "personas_contratadas": 6671,
+      "personas_contratadas_anterior": 7628,
+      "variacion_pct": -12.5,
+      "pct_indefinidos": 56.5,
+      "pct_mujeres_contratos": 66.0
+    },
+    "5493": {
+      "personas_contratadas": 1045,
+      "personas_contratadas_anterior": 1174,
+      "variacion_pct": -11.0,
+      "pct_indefinidos": 26.5,
+      "pct_mujeres_contratos": 55.0
+    },
+    "5499": {
+      "personas_contratadas": 6073,
+      "personas_contratadas_anterior": 5651,
+      "variacion_pct": 7.5,
+      "pct_indefinidos": 78.8,
+      "pct_mujeres_contratos": 54.4
+    },
+    "5500": {
+      "personas_contratadas": 15747,
+      "personas_contratadas_anterior": 14659,
+      "variacion_pct": 7.4,
+      "pct_indefinidos": 47.0,
+      "pct_mujeres_contratos": 67.1
+    },
+    "5611": {
+      "personas_contratadas": 20318,
+      "personas_contratadas_anterior": 19005,
+      "variacion_pct": 6.9,
+      "pct_indefinidos": 8.4,
+      "pct_mujeres_contratos": 83.4
+    },
+    "5612": {
+      "personas_contratadas": 2170,
+      "personas_contratadas_anterior": 2173,
+      "variacion_pct": -0.1,
+      "pct_indefinidos": 24.4,
+      "pct_mujeres_contratos": 86.7
+    },
+    "5621": {
+      "personas_contratadas": 3790,
+      "personas_contratadas_anterior": 3459,
+      "variacion_pct": 9.6,
+      "pct_indefinidos": 48.9,
+      "pct_mujeres_contratos": 76.0
+    },
+    "5622": {
+      "personas_contratadas": 1713,
+      "personas_contratadas_anterior": 1205,
+      "variacion_pct": 42.2,
+      "pct_indefinidos": 20.1,
+      "pct_mujeres_contratos": 43.8
+    },
+    "5629": {
+      "personas_contratadas": 15532,
+      "personas_contratadas_anterior": 14840,
+      "variacion_pct": 4.7,
+      "pct_indefinidos": 14.7,
+      "pct_mujeres_contratos": 69.8
+    },
+    "5710": {
+      "personas_contratadas": 6792,
+      "personas_contratadas_anterior": 6635,
+      "variacion_pct": 2.4,
+      "pct_indefinidos": 31.5,
+      "pct_mujeres_contratos": 93.4
+    },
+    "5721": {
+      "personas_contratadas": 12123,
+      "personas_contratadas_anterior": 11134,
+      "variacion_pct": 8.9,
+      "pct_indefinidos": 19.5,
+      "pct_mujeres_contratos": 81.4
+    },
+    "5722": {
+      "personas_contratadas": 7,
+      "personas_contratadas_anterior": 19,
+      "variacion_pct": null,
+      "pct_indefinidos": 14.3,
+      "pct_mujeres_contratos": 100.0
+    },
+    "5811": {
+      "personas_contratadas": 4433,
+      "personas_contratadas_anterior": 4374,
+      "variacion_pct": 1.3,
+      "pct_indefinidos": 79.8,
+      "pct_mujeres_contratos": 56.4
+    },
+    "5812": {
+      "personas_contratadas": 5913,
+      "personas_contratadas_anterior": 5714,
+      "variacion_pct": 3.5,
+      "pct_indefinidos": 75.4,
+      "pct_mujeres_contratos": 87.7
+    },
+    "5821": {
+      "personas_contratadas": 1281,
+      "personas_contratadas_anterior": 1405,
+      "variacion_pct": -8.8,
+      "pct_indefinidos": 25.4,
+      "pct_mujeres_contratos": 70.3
+    },
+    "5822": {
+      "personas_contratadas": 145,
+      "personas_contratadas_anterior": 165,
+      "variacion_pct": -12.1,
+      "pct_indefinidos": 16.8,
+      "pct_mujeres_contratos": 39.8
+    },
+    "5823": {
+      "personas_contratadas": 481,
+      "personas_contratadas_anterior": 577,
+      "variacion_pct": -16.6,
+      "pct_indefinidos": 65.4,
+      "pct_mujeres_contratos": 60.4
+    },
+    "5824": {
+      "personas_contratadas": 6765,
+      "personas_contratadas_anterior": 5613,
+      "variacion_pct": 20.5,
+      "pct_indefinidos": 43.4,
+      "pct_mujeres_contratos": 65.5
+    },
+    "5825": {
+      "personas_contratadas": 556,
+      "personas_contratadas_anterior": 619,
+      "variacion_pct": -10.2,
+      "pct_indefinidos": 33.2,
+      "pct_mujeres_contratos": 49.4
+    },
+    "5831": {
+      "personas_contratadas": 2598,
+      "personas_contratadas_anterior": 2792,
+      "variacion_pct": -6.9,
+      "pct_indefinidos": 62.5,
+      "pct_mujeres_contratos": 30.2
+    },
+    "5832": {
+      "personas_contratadas": 20,
+      "personas_contratadas_anterior": 20,
+      "variacion_pct": null,
+      "pct_indefinidos": 75.0,
+      "pct_mujeres_contratos": 62.5
+    },
+    "5833": {
+      "personas_contratadas": 9885,
+      "personas_contratadas_anterior": 9714,
+      "variacion_pct": 1.8,
+      "pct_indefinidos": 29.0,
+      "pct_mujeres_contratos": 34.8
+    },
+    "5891": {
+      "personas_contratadas": 557,
+      "personas_contratadas_anterior": 640,
+      "variacion_pct": -13.0,
+      "pct_indefinidos": 39.2,
+      "pct_mujeres_contratos": 79.8
+    },
+    "5892": {
+      "personas_contratadas": 311,
+      "personas_contratadas_anterior": 302,
+      "variacion_pct": 3.0,
+      "pct_indefinidos": 33.2,
+      "pct_mujeres_contratos": 53.1
+    },
+    "5893": {
+      "personas_contratadas": 503,
+      "personas_contratadas_anterior": 489,
+      "variacion_pct": 2.9,
+      "pct_indefinidos": 45.1,
+      "pct_mujeres_contratos": 60.9
+    },
+    "5894": {
+      "personas_contratadas": 233,
+      "personas_contratadas_anterior": 281,
+      "variacion_pct": -17.1,
+      "pct_indefinidos": 79.8,
+      "pct_mujeres_contratos": 34.4
+    },
+    "5895": {
+      "personas_contratadas": 3,
+      "personas_contratadas_anterior": 1,
+      "variacion_pct": null,
+      "pct_indefinidos": 100.0,
+      "pct_mujeres_contratos": 66.7
+    },
+    "5899": {
+      "personas_contratadas": 4253,
+      "personas_contratadas_anterior": 4699,
+      "variacion_pct": -9.5,
+      "pct_indefinidos": 37.5,
+      "pct_mujeres_contratos": 53.2
+    },
+    "5931": {
+      "personas_contratadas": 111,
+      "personas_contratadas_anterior": 102,
+      "variacion_pct": 8.8,
+      "pct_indefinidos": 40.5,
+      "pct_mujeres_contratos": 18.4
+    },
+    "5941": {
+      "personas_contratadas": 6521,
+      "personas_contratadas_anterior": 5997,
+      "variacion_pct": 8.7,
+      "pct_indefinidos": 61.9,
+      "pct_mujeres_contratos": 22.4
+    },
+    "5942": {
+      "personas_contratadas": 8613,
+      "personas_contratadas_anterior": 8607,
+      "variacion_pct": 0.1,
+      "pct_indefinidos": 46.9,
+      "pct_mujeres_contratos": 21.9
+    },
+    "5992": {
+      "personas_contratadas": 3025,
+      "personas_contratadas_anterior": 3206,
+      "variacion_pct": -5.6,
+      "pct_indefinidos": 69.2,
+      "pct_mujeres_contratos": 22.7
+    },
+    "5993": {
+      "personas_contratadas": 72,
+      "personas_contratadas_anterior": 158,
+      "variacion_pct": null,
+      "pct_indefinidos": 55.7,
+      "pct_mujeres_contratos": 26.6
+    },
+    "5999": {
+      "personas_contratadas": 3215,
+      "personas_contratadas_anterior": 2810,
+      "variacion_pct": 14.4,
+      "pct_indefinidos": 73.3,
+      "pct_mujeres_contratos": 21.4
+    },
+    "6110": {
+      "personas_contratadas": 1508,
+      "personas_contratadas_anterior": 1664,
+      "variacion_pct": -9.4,
+      "pct_indefinidos": 53.2,
+      "pct_mujeres_contratos": 11.3
+    },
+    "6120": {
+      "personas_contratadas": 2827,
+      "personas_contratadas_anterior": 2357,
+      "variacion_pct": 19.9,
+      "pct_indefinidos": 54.1,
+      "pct_mujeres_contratos": 34.2
+    },
+    "6201": {
+      "personas_contratadas": 82,
+      "personas_contratadas_anterior": 74,
+      "variacion_pct": null,
+      "pct_indefinidos": 88.4,
+      "pct_mujeres_contratos": 11.6
+    },
+    "6202": {
+      "personas_contratadas": 39,
+      "personas_contratadas_anterior": 45,
+      "variacion_pct": null,
+      "pct_indefinidos": 58.5,
+      "pct_mujeres_contratos": 29.3
+    },
+    "6203": {
+      "personas_contratadas": 234,
+      "personas_contratadas_anterior": 236,
+      "variacion_pct": -0.8,
+      "pct_indefinidos": 76.4,
+      "pct_mujeres_contratos": 19.7
+    },
+    "6204": {
+      "personas_contratadas": 5,
+      "personas_contratadas_anterior": 2,
+      "variacion_pct": null,
+      "pct_indefinidos": 42.9,
+      "pct_mujeres_contratos": 28.6
+    },
+    "6205": {
+      "personas_contratadas": 153,
+      "personas_contratadas_anterior": 199,
+      "variacion_pct": -23.1,
+      "pct_indefinidos": 63.3,
+      "pct_mujeres_contratos": 20.3
+    },
+    "6209": {
+      "personas_contratadas": 117,
+      "personas_contratadas_anterior": 115,
+      "variacion_pct": 1.7,
+      "pct_indefinidos": 76.4,
+      "pct_mujeres_contratos": 22.8
+    },
+    "6300": {
+      "personas_contratadas": 145,
+      "personas_contratadas_anterior": 172,
+      "variacion_pct": -15.7,
+      "pct_indefinidos": 74.2,
+      "pct_mujeres_contratos": 25.8
+    },
+    "6410": {
+      "personas_contratadas": 1431,
+      "personas_contratadas_anterior": 1111,
+      "variacion_pct": 28.8,
+      "pct_indefinidos": 60.3,
+      "pct_mujeres_contratos": 9.7
+    },
+    "6421": {
+      "personas_contratadas": 42,
+      "personas_contratadas_anterior": 41,
+      "variacion_pct": null,
+      "pct_indefinidos": 81.0,
+      "pct_mujeres_contratos": 21.4
+    },
+    "6422": {
+      "personas_contratadas": 406,
+      "personas_contratadas_anterior": 418,
+      "variacion_pct": -2.9,
+      "pct_indefinidos": 81.1,
+      "pct_mujeres_contratos": 2.1
+    },
+    "6423": {
+      "personas_contratadas": 32,
+      "personas_contratadas_anterior": 35,
+      "variacion_pct": null,
+      "pct_indefinidos": 28.6,
+      "pct_mujeres_contratos": 12.7
+    },
+    "6430": {
+      "personas_contratadas": 28,
+      "personas_contratadas_anterior": 14,
+      "variacion_pct": null,
+      "pct_indefinidos": 13.8,
+      "pct_mujeres_contratos": 3.4
+    },
+    "7111": {
+      "personas_contratadas": 1560,
+      "personas_contratadas_anterior": 1574,
+      "variacion_pct": -0.9,
+      "pct_indefinidos": 87.9,
+      "pct_mujeres_contratos": 0.8
+    },
+    "7112": {
+      "personas_contratadas": 132,
+      "personas_contratadas_anterior": 149,
+      "variacion_pct": -11.4,
+      "pct_indefinidos": 87.6,
+      "pct_mujeres_contratos": 1.3
+    },
+    "7121": {
+      "personas_contratadas": 15996,
+      "personas_contratadas_anterior": 15049,
+      "variacion_pct": 6.3,
+      "pct_indefinidos": 84.4,
+      "pct_mujeres_contratos": 1.8
+    },
+    "7122": {
+      "personas_contratadas": 53,
+      "personas_contratadas_anterior": 58,
+      "variacion_pct": null,
+      "pct_indefinidos": 60.7,
+      "pct_mujeres_contratos": 1.8
+    },
+    "7131": {
+      "personas_contratadas": 1236,
+      "personas_contratadas_anterior": 1161,
+      "variacion_pct": 6.5,
+      "pct_indefinidos": 64.4,
+      "pct_mujeres_contratos": 8.3
+    },
+    "7132": {
+      "personas_contratadas": 1540,
+      "personas_contratadas_anterior": 1378,
+      "variacion_pct": 11.8,
+      "pct_indefinidos": 65.2,
+      "pct_mujeres_contratos": 2.0
+    },
+    "7191": {
+      "personas_contratadas": 3605,
+      "personas_contratadas_anterior": 3277,
+      "variacion_pct": 10.0,
+      "pct_indefinidos": 52.7,
+      "pct_mujeres_contratos": 7.2
+    },
+    "7192": {
+      "personas_contratadas": 51,
+      "personas_contratadas_anterior": 40,
+      "variacion_pct": null,
+      "pct_indefinidos": 80.0,
+      "pct_mujeres_contratos": 1.8
+    },
+    "7193": {
+      "personas_contratadas": 25,
+      "personas_contratadas_anterior": 37,
+      "variacion_pct": null,
+      "pct_indefinidos": 65.4,
+      "pct_mujeres_contratos": 3.8
+    },
+    "7199": {
+      "personas_contratadas": 6270,
+      "personas_contratadas_anterior": 5930,
+      "variacion_pct": 5.7,
+      "pct_indefinidos": 84.0,
+      "pct_mujeres_contratos": 2.8
+    },
+    "7211": {
+      "personas_contratadas": 118,
+      "personas_contratadas_anterior": 142,
+      "variacion_pct": -16.9,
+      "pct_indefinidos": 96.9,
+      "pct_mujeres_contratos": 1.6
+    },
+    "7212": {
+      "personas_contratadas": 282,
+      "personas_contratadas_anterior": 315,
+      "variacion_pct": -10.5,
+      "pct_indefinidos": 93.6,
+      "pct_mujeres_contratos": 3.0
+    },
+    "7221": {
+      "personas_contratadas": 725,
+      "personas_contratadas_anterior": 729,
+      "variacion_pct": -0.5,
+      "pct_indefinidos": 81.5,
+      "pct_mujeres_contratos": 1.4
+    },
+    "7222": {
+      "personas_contratadas": 173,
+      "personas_contratadas_anterior": 151,
+      "variacion_pct": 14.6,
+      "pct_indefinidos": 79.1,
+      "pct_mujeres_contratos": 7.3
+    },
+    "7223": {
+      "personas_contratadas": 77,
+      "personas_contratadas_anterior": 77,
+      "variacion_pct": null,
+      "pct_indefinidos": 71.3,
+      "pct_mujeres_contratos": 1.1
+    },
+    "7231": {
+      "personas_contratadas": 1241,
+      "personas_contratadas_anterior": 1198,
+      "variacion_pct": 3.6,
+      "pct_indefinidos": 69.4,
+      "pct_mujeres_contratos": 4.2
+    },
+    "7232": {
+      "personas_contratadas": 492,
+      "personas_contratadas_anterior": 433,
+      "variacion_pct": 13.6,
+      "pct_indefinidos": 55.3,
+      "pct_mujeres_contratos": 14.4
+    },
+    "7240": {
+      "personas_contratadas": 180,
+      "personas_contratadas_anterior": 146,
+      "variacion_pct": 23.3,
+      "pct_indefinidos": 57.3,
+      "pct_mujeres_contratos": 3.4
+    },
+    "7250": {
+      "personas_contratadas": 1631,
+      "personas_contratadas_anterior": 1504,
+      "variacion_pct": 8.4,
+      "pct_indefinidos": 74.4,
+      "pct_mujeres_contratos": 1.8
+    },
+    "7291": {
+      "personas_contratadas": 152,
+      "personas_contratadas_anterior": 118,
+      "variacion_pct": 28.8,
+      "pct_indefinidos": 57.7,
+      "pct_mujeres_contratos": 1.9
+    },
+    "7292": {
+      "personas_contratadas": 393,
+      "personas_contratadas_anterior": 286,
+      "variacion_pct": 37.4,
+      "pct_indefinidos": 82.6,
+      "pct_mujeres_contratos": 1.1
+    },
+    "7293": {
+      "personas_contratadas": 159,
+      "personas_contratadas_anterior": 115,
+      "variacion_pct": 38.3,
+      "pct_indefinidos": 80.7,
+      "pct_mujeres_contratos": 7.0
+    },
+    "7294": {
+      "personas_contratadas": 247,
+      "personas_contratadas_anterior": 345,
+      "variacion_pct": -28.4,
+      "pct_indefinidos": 80.5,
+      "pct_mujeres_contratos": 1.1
+    },
+    "7295": {
+      "personas_contratadas": 230,
+      "personas_contratadas_anterior": 267,
+      "variacion_pct": -13.9,
+      "pct_indefinidos": 51.0,
+      "pct_mujeres_contratos": 58.8
+    },
+    "7311": {
+      "personas_contratadas": 82,
+      "personas_contratadas_anterior": 66,
+      "variacion_pct": null,
+      "pct_indefinidos": 47.9,
+      "pct_mujeres_contratos": 53.1
+    },
+    "7312": {
+      "personas_contratadas": 2188,
+      "personas_contratadas_anterior": 2267,
+      "variacion_pct": -3.5,
+      "pct_indefinidos": 54.5,
+      "pct_mujeres_contratos": 4.1
+    },
+    "7313": {
+      "personas_contratadas": 699,
+      "personas_contratadas_anterior": 723,
+      "variacion_pct": -3.3,
+      "pct_indefinidos": 61.1,
+      "pct_mujeres_contratos": 2.8
+    },
+    "7314": {
+      "personas_contratadas": 3478,
+      "personas_contratadas_anterior": 3192,
+      "variacion_pct": 9.0,
+      "pct_indefinidos": 55.7,
+      "pct_mujeres_contratos": 2.8
+    },
+    "7315": {
+      "personas_contratadas": 268,
+      "personas_contratadas_anterior": 225,
+      "variacion_pct": 19.1,
+      "pct_indefinidos": 54.4,
+      "pct_mujeres_contratos": 6.5
+    },
+    "7321": {
+      "personas_contratadas": 253,
+      "personas_contratadas_anterior": 264,
+      "variacion_pct": -4.2,
+      "pct_indefinidos": 75.3,
+      "pct_mujeres_contratos": 2.9
+    },
+    "7322": {
+      "personas_contratadas": 964,
+      "personas_contratadas_anterior": 913,
+      "variacion_pct": 5.6,
+      "pct_indefinidos": 58.0,
+      "pct_mujeres_contratos": 12.6
+    },
+    "7323": {
+      "personas_contratadas": 1953,
+      "personas_contratadas_anterior": 1793,
+      "variacion_pct": 8.9,
+      "pct_indefinidos": 42.9,
+      "pct_mujeres_contratos": 8.8
+    },
+    "7324": {
+      "personas_contratadas": 81,
+      "personas_contratadas_anterior": 59,
+      "variacion_pct": null,
+      "pct_indefinidos": 71.6,
+      "pct_mujeres_contratos": 8.0
+    },
+    "7401": {
+      "personas_contratadas": 5862,
+      "personas_contratadas_anterior": 5391,
+      "variacion_pct": 8.7,
+      "pct_indefinidos": 74.1,
+      "pct_mujeres_contratos": 2.6
+    },
+    "7402": {
+      "personas_contratadas": 100,
+      "personas_contratadas_anterior": 71,
+      "variacion_pct": null,
+      "pct_indefinidos": 63.0,
+      "pct_mujeres_contratos": 5.0
+    },
+    "7403": {
+      "personas_contratadas": 2884,
+      "personas_contratadas_anterior": 2681,
+      "variacion_pct": 7.6,
+      "pct_indefinidos": 70.0,
+      "pct_mujeres_contratos": 2.2
+    },
+    "7404": {
+      "personas_contratadas": 386,
+      "personas_contratadas_anterior": 393,
+      "variacion_pct": -1.8,
+      "pct_indefinidos": 65.5,
+      "pct_mujeres_contratos": 4.6
+    },
+    "7405": {
+      "personas_contratadas": 218,
+      "personas_contratadas_anterior": 213,
+      "variacion_pct": 2.3,
+      "pct_indefinidos": 75.0,
+      "pct_mujeres_contratos": 12.5
+    },
+    "7510": {
+      "personas_contratadas": 6317,
+      "personas_contratadas_anterior": 5797,
+      "variacion_pct": 9.0,
+      "pct_indefinidos": 86.4,
+      "pct_mujeres_contratos": 1.6
+    },
+    "7521": {
+      "personas_contratadas": 1804,
+      "personas_contratadas_anterior": 1780,
+      "variacion_pct": 1.3,
+      "pct_indefinidos": 62.8,
+      "pct_mujeres_contratos": 4.7
+    },
+    "7522": {
+      "personas_contratadas": 1223,
+      "personas_contratadas_anterior": 1089,
+      "variacion_pct": 12.3,
+      "pct_indefinidos": 80.0,
+      "pct_mujeres_contratos": 2.3
+    },
+    "7531": {
+      "personas_contratadas": 1122,
+      "personas_contratadas_anterior": 1019,
+      "variacion_pct": 10.1,
+      "pct_indefinidos": 66.1,
+      "pct_mujeres_contratos": 6.9
+    },
+    "7532": {
+      "personas_contratadas": 48,
+      "personas_contratadas_anterior": 44,
+      "variacion_pct": null,
+      "pct_indefinidos": 43.5,
+      "pct_mujeres_contratos": 1.4
+    },
+    "7533": {
+      "personas_contratadas": 884,
+      "personas_contratadas_anterior": 1032,
+      "variacion_pct": -14.3,
+      "pct_indefinidos": 75.1,
+      "pct_mujeres_contratos": 1.9
+    },
+    "7611": {
+      "personas_contratadas": 117,
+      "personas_contratadas_anterior": 95,
+      "variacion_pct": null,
+      "pct_indefinidos": 72.8,
+      "pct_mujeres_contratos": 18.4
+    },
+    "7612": {
+      "personas_contratadas": 29,
+      "personas_contratadas_anterior": 8,
+      "variacion_pct": null,
+      "pct_indefinidos": 21.9,
+      "pct_mujeres_contratos": 31.2
+    },
+    "7613": {
+      "personas_contratadas": 32,
+      "personas_contratadas_anterior": 43,
+      "variacion_pct": null,
+      "pct_indefinidos": 85.3,
+      "pct_mujeres_contratos": 52.9
+    },
+    "7614": {
+      "personas_contratadas": 70,
+      "personas_contratadas_anterior": 62,
+      "variacion_pct": null,
+      "pct_indefinidos": 71.4,
+      "pct_mujeres_contratos": 28.6
+    },
+    "7615": {
+      "personas_contratadas": 161,
+      "personas_contratadas_anterior": 121,
+      "variacion_pct": 33.1,
+      "pct_indefinidos": 25.8,
+      "pct_mujeres_contratos": 32.4
+    },
+    "7616": {
+      "personas_contratadas": 96,
+      "personas_contratadas_anterior": 116,
+      "variacion_pct": null,
+      "pct_indefinidos": 68.5,
+      "pct_mujeres_contratos": 16.9
+    },
+    "7617": {
+      "personas_contratadas": 70,
+      "personas_contratadas_anterior": 58,
+      "variacion_pct": null,
+      "pct_indefinidos": 68.9,
+      "pct_mujeres_contratos": 20.3
+    },
+    "7618": {
+      "personas_contratadas": 106,
+      "personas_contratadas_anterior": 93,
+      "variacion_pct": null,
+      "pct_indefinidos": 79.5,
+      "pct_mujeres_contratos": 59.0
+    },
+    "7619": {
+      "personas_contratadas": 97,
+      "personas_contratadas_anterior": 103,
+      "variacion_pct": null,
+      "pct_indefinidos": 34.2,
+      "pct_mujeres_contratos": 22.4
+    },
+    "7621": {
+      "personas_contratadas": 285,
+      "personas_contratadas_anterior": 245,
+      "variacion_pct": 16.3,
+      "pct_indefinidos": 81.5,
+      "pct_mujeres_contratos": 33.0
+    },
+    "7622": {
+      "personas_contratadas": 1052,
+      "personas_contratadas_anterior": 1021,
+      "variacion_pct": 3.0,
+      "pct_indefinidos": 62.0,
+      "pct_mujeres_contratos": 31.9
+    },
+    "7623": {
+      "personas_contratadas": 225,
+      "personas_contratadas_anterior": 254,
+      "variacion_pct": -11.4,
+      "pct_indefinidos": 60.7,
+      "pct_mujeres_contratos": 30.6
+    },
+    "7701": {
+      "personas_contratadas": 8122,
+      "personas_contratadas_anterior": 7948,
+      "variacion_pct": 2.2,
+      "pct_indefinidos": 34.8,
+      "pct_mujeres_contratos": 29.4
+    },
+    "7702": {
+      "personas_contratadas": 527,
+      "personas_contratadas_anterior": 546,
+      "variacion_pct": -3.5,
+      "pct_indefinidos": 64.1,
+      "pct_mujeres_contratos": 39.2
+    },
+    "7703": {
+      "personas_contratadas": 3872,
+      "personas_contratadas_anterior": 3890,
+      "variacion_pct": -0.5,
+      "pct_indefinidos": 69.5,
+      "pct_mujeres_contratos": 45.3
+    },
+    "7704": {
+      "personas_contratadas": 720,
+      "personas_contratadas_anterior": 564,
+      "variacion_pct": 27.7,
+      "pct_indefinidos": 43.1,
+      "pct_mujeres_contratos": 49.8
+    },
+    "7705": {
+      "personas_contratadas": 2096,
+      "personas_contratadas_anterior": 2387,
+      "variacion_pct": -12.2,
+      "pct_indefinidos": 58.5,
+      "pct_mujeres_contratos": 66.8
+    },
+    "7706": {
+      "personas_contratadas": 74,
+      "personas_contratadas_anterior": 79,
+      "variacion_pct": null,
+      "pct_indefinidos": 36.6,
+      "pct_mujeres_contratos": 29.5
+    },
+    "7707": {
+      "personas_contratadas": 385,
+      "personas_contratadas_anterior": 415,
+      "variacion_pct": -7.2,
+      "pct_indefinidos": 58.5,
+      "pct_mujeres_contratos": 19.3
+    },
+    "7708": {
+      "personas_contratadas": 1,
+      "personas_contratadas_anterior": 1,
+      "variacion_pct": null,
+      "pct_indefinidos": 100.0,
+      "pct_mujeres_contratos": 0.0
+    },
+    "7709": {
+      "personas_contratadas": 128,
+      "personas_contratadas_anterior": 227,
+      "variacion_pct": -43.6,
+      "pct_indefinidos": 57.8,
+      "pct_mujeres_contratos": 48.3
+    },
+    "7811": {
+      "personas_contratadas": 819,
+      "personas_contratadas_anterior": 746,
+      "variacion_pct": 9.8,
+      "pct_indefinidos": 69.5,
+      "pct_mujeres_contratos": 6.5
+    },
+    "7812": {
+      "personas_contratadas": 204,
+      "personas_contratadas_anterior": 185,
+      "variacion_pct": 10.3,
+      "pct_indefinidos": 57.2,
+      "pct_mujeres_contratos": 7.8
+    },
+    "7820": {
+      "personas_contratadas": 492,
+      "personas_contratadas_anterior": 449,
+      "variacion_pct": 9.6,
+      "pct_indefinidos": 59.1,
+      "pct_mujeres_contratos": 8.5
+    },
+    "7831": {
+      "personas_contratadas": 325,
+      "personas_contratadas_anterior": 333,
+      "variacion_pct": -2.4,
+      "pct_indefinidos": 22.5,
+      "pct_mujeres_contratos": 82.2
+    },
+    "7832": {
+      "personas_contratadas": 257,
+      "personas_contratadas_anterior": 249,
+      "variacion_pct": 3.2,
+      "pct_indefinidos": 38.5,
+      "pct_mujeres_contratos": 75.2
+    },
+    "7833": {
+      "personas_contratadas": 73,
+      "personas_contratadas_anterior": 82,
+      "variacion_pct": null,
+      "pct_indefinidos": 59.5,
+      "pct_mujeres_contratos": 55.7
+    },
+    "7834": {
+      "personas_contratadas": 412,
+      "personas_contratadas_anterior": 485,
+      "variacion_pct": -15.1,
+      "pct_indefinidos": 71.7,
+      "pct_mujeres_contratos": 75.3
+    },
+    "7835": {
+      "personas_contratadas": 212,
+      "personas_contratadas_anterior": 218,
+      "variacion_pct": -2.8,
+      "pct_indefinidos": 53.4,
+      "pct_mujeres_contratos": 15.0
+    },
+    "7836": {
+      "personas_contratadas": 89,
+      "personas_contratadas_anterior": 93,
+      "variacion_pct": null,
+      "pct_indefinidos": 53.8,
+      "pct_mujeres_contratos": 14.4
+    },
+    "7837": {
+      "personas_contratadas": 39,
+      "personas_contratadas_anterior": 40,
+      "variacion_pct": null,
+      "pct_indefinidos": 56.2,
+      "pct_mujeres_contratos": 31.2
+    },
+    "7891": {
+      "personas_contratadas": 263,
+      "personas_contratadas_anterior": 182,
+      "variacion_pct": 44.5,
+      "pct_indefinidos": 34.8,
+      "pct_mujeres_contratos": 6.2
+    },
+    "7892": {
+      "personas_contratadas": null,
+      "personas_contratadas_anterior": null,
+      "variacion_pct": null,
+      "pct_indefinidos": null,
+      "pct_mujeres_contratos": 0.0
+    },
+    "7893": {
+      "personas_contratadas": 26,
+      "personas_contratadas_anterior": 41,
+      "variacion_pct": null,
+      "pct_indefinidos": 76.9,
+      "pct_mujeres_contratos": 19.2
+    },
+    "7894": {
+      "personas_contratadas": 222,
+      "personas_contratadas_anterior": 219,
+      "variacion_pct": 1.4,
+      "pct_indefinidos": 69.0,
+      "pct_mujeres_contratos": 15.3
+    },
+    "7899": {
+      "personas_contratadas": 18196,
+      "personas_contratadas_anterior": 16438,
+      "variacion_pct": 10.7,
+      "pct_indefinidos": 45.2,
+      "pct_mujeres_contratos": 21.5
+    },
+    "8111": {
+      "personas_contratadas": 93,
+      "personas_contratadas_anterior": 83,
+      "variacion_pct": null,
+      "pct_indefinidos": 53.8,
+      "pct_mujeres_contratos": 8.5
+    },
+    "8112": {
+      "personas_contratadas": 79,
+      "personas_contratadas_anterior": 73,
+      "variacion_pct": null,
+      "pct_indefinidos": 62.2,
+      "pct_mujeres_contratos": 4.9
+    },
+    "8113": {
+      "personas_contratadas": 65,
+      "personas_contratadas_anterior": 76,
+      "variacion_pct": null,
+      "pct_indefinidos": 82.9,
+      "pct_mujeres_contratos": 7.1
+    },
+    "8114": {
+      "personas_contratadas": 542,
+      "personas_contratadas_anterior": 520,
+      "variacion_pct": 4.2,
+      "pct_indefinidos": 66.2,
+      "pct_mujeres_contratos": 12.2
+    },
+    "8121": {
+      "personas_contratadas": 7599,
+      "personas_contratadas_anterior": 6131,
+      "variacion_pct": 23.9,
+      "pct_indefinidos": 5.4,
+      "pct_mujeres_contratos": 33.8
+    },
+    "8122": {
+      "personas_contratadas": 339,
+      "personas_contratadas_anterior": 370,
+      "variacion_pct": -8.4,
+      "pct_indefinidos": 53.0,
+      "pct_mujeres_contratos": 18.9
+    },
+    "8131": {
+      "personas_contratadas": 2702,
+      "personas_contratadas_anterior": 2754,
+      "variacion_pct": -1.9,
+      "pct_indefinidos": 36.6,
+      "pct_mujeres_contratos": 23.3
+    },
+    "8132": {
+      "personas_contratadas": 1637,
+      "personas_contratadas_anterior": 1604,
+      "variacion_pct": 2.1,
+      "pct_indefinidos": 24.6,
+      "pct_mujeres_contratos": 63.8
+    },
+    "8133": {
+      "personas_contratadas": 65,
+      "personas_contratadas_anterior": 81,
+      "variacion_pct": null,
+      "pct_indefinidos": 50.7,
+      "pct_mujeres_contratos": 42.7
+    },
+    "8141": {
+      "personas_contratadas": 196,
+      "personas_contratadas_anterior": 175,
+      "variacion_pct": 12.0,
+      "pct_indefinidos": 40.6,
+      "pct_mujeres_contratos": 24.0
+    },
+    "8142": {
+      "personas_contratadas": 1558,
+      "personas_contratadas_anterior": 1537,
+      "variacion_pct": 1.4,
+      "pct_indefinidos": 41.9,
+      "pct_mujeres_contratos": 32.3
+    },
+    "8143": {
+      "personas_contratadas": 1930,
+      "personas_contratadas_anterior": 1751,
+      "variacion_pct": 10.2,
+      "pct_indefinidos": 28.3,
+      "pct_mujeres_contratos": 25.4
+    },
+    "8144": {
+      "personas_contratadas": 291,
+      "personas_contratadas_anterior": 208,
+      "variacion_pct": 39.9,
+      "pct_indefinidos": 53.0,
+      "pct_mujeres_contratos": 4.6
+    },
+    "8145": {
+      "personas_contratadas": 111,
+      "personas_contratadas_anterior": 112,
+      "variacion_pct": -0.9,
+      "pct_indefinidos": 34.7,
+      "pct_mujeres_contratos": 11.4
+    },
+    "8151": {
+      "personas_contratadas": 273,
+      "personas_contratadas_anterior": 357,
+      "variacion_pct": -23.5,
+      "pct_indefinidos": 51.1,
+      "pct_mujeres_contratos": 40.2
+    },
+    "8152": {
+      "personas_contratadas": 225,
+      "personas_contratadas_anterior": 303,
+      "variacion_pct": -25.7,
+      "pct_indefinidos": 68.5,
+      "pct_mujeres_contratos": 42.6
+    },
+    "8153": {
+      "personas_contratadas": 524,
+      "personas_contratadas_anterior": 563,
+      "variacion_pct": -6.9,
+      "pct_indefinidos": 81.0,
+      "pct_mujeres_contratos": 64.9
+    },
+    "8154": {
+      "personas_contratadas": 418,
+      "personas_contratadas_anterior": 343,
+      "variacion_pct": 21.9,
+      "pct_indefinidos": 51.3,
+      "pct_mujeres_contratos": 52.6
+    },
+    "8155": {
+      "personas_contratadas": 43,
+      "personas_contratadas_anterior": 30,
+      "variacion_pct": null,
+      "pct_indefinidos": 40.6,
+      "pct_mujeres_contratos": 15.6
+    },
+    "8156": {
+      "personas_contratadas": 26,
+      "personas_contratadas_anterior": 23,
+      "variacion_pct": null,
+      "pct_indefinidos": 32.3,
+      "pct_mujeres_contratos": 58.1
+    },
+    "8159": {
+      "personas_contratadas": 704,
+      "personas_contratadas_anterior": 652,
+      "variacion_pct": 8.0,
+      "pct_indefinidos": 48.2,
+      "pct_mujeres_contratos": 43.9
+    },
+    "8160": {
+      "personas_contratadas": 3583,
+      "personas_contratadas_anterior": 3784,
+      "variacion_pct": -5.3,
+      "pct_indefinidos": 53.5,
+      "pct_mujeres_contratos": 41.9
+    },
+    "8170": {
+      "personas_contratadas": 1896,
+      "personas_contratadas_anterior": 1915,
+      "variacion_pct": -1.0,
+      "pct_indefinidos": 48.4,
+      "pct_mujeres_contratos": 46.8
+    },
+    "8191": {
+      "personas_contratadas": 223,
+      "personas_contratadas_anterior": 178,
+      "variacion_pct": 25.3,
+      "pct_indefinidos": 25.4,
+      "pct_mujeres_contratos": 14.5
+    },
+    "8192": {
+      "personas_contratadas": 92,
+      "personas_contratadas_anterior": 82,
+      "variacion_pct": null,
+      "pct_indefinidos": 59.3,
+      "pct_mujeres_contratos": 2.8
+    },
+    "8193": {
+      "personas_contratadas": 3925,
+      "personas_contratadas_anterior": 3017,
+      "variacion_pct": 30.1,
+      "pct_indefinidos": 24.5,
+      "pct_mujeres_contratos": 49.3
+    },
+    "8199": {
+      "personas_contratadas": 3649,
+      "personas_contratadas_anterior": 3509,
+      "variacion_pct": 4.0,
+      "pct_indefinidos": 63.7,
+      "pct_mujeres_contratos": 11.5
+    },
+    "8201": {
+      "personas_contratadas": 723,
+      "personas_contratadas_anterior": 683,
+      "variacion_pct": 5.9,
+      "pct_indefinidos": 32.3,
+      "pct_mujeres_contratos": 20.0
+    },
+    "8202": {
+      "personas_contratadas": 850,
+      "personas_contratadas_anterior": 846,
+      "variacion_pct": 0.5,
+      "pct_indefinidos": 45.7,
+      "pct_mujeres_contratos": 12.7
+    },
+    "8209": {
+      "personas_contratadas": 3701,
+      "personas_contratadas_anterior": 3567,
+      "variacion_pct": 3.8,
+      "pct_indefinidos": 24.6,
+      "pct_mujeres_contratos": 16.5
+    },
+    "8311": {
+      "personas_contratadas": 457,
+      "personas_contratadas_anterior": 486,
+      "variacion_pct": -6.0,
+      "pct_indefinidos": 93.0,
+      "pct_mujeres_contratos": 13.3
+    },
+    "8312": {
+      "personas_contratadas": 27,
+      "personas_contratadas_anterior": 35,
+      "variacion_pct": null,
+      "pct_indefinidos": 36.7,
+      "pct_mujeres_contratos": 23.3
+    },
+    "8321": {
+      "personas_contratadas": 1465,
+      "personas_contratadas_anterior": 1237,
+      "variacion_pct": 18.4,
+      "pct_indefinidos": 63.7,
+      "pct_mujeres_contratos": 2.7
+    },
+    "8322": {
+      "personas_contratadas": 49,
+      "personas_contratadas_anterior": 54,
+      "variacion_pct": null,
+      "pct_indefinidos": 82.0,
+      "pct_mujeres_contratos": 4.0
+    },
+    "8331": {
+      "personas_contratadas": 1220,
+      "personas_contratadas_anterior": 1170,
+      "variacion_pct": 4.3,
+      "pct_indefinidos": 83.2,
+      "pct_mujeres_contratos": 10.1
+    },
+    "8332": {
+      "personas_contratadas": 799,
+      "personas_contratadas_anterior": 768,
+      "variacion_pct": 4.0,
+      "pct_indefinidos": 62.9,
+      "pct_mujeres_contratos": 3.7
+    },
+    "8333": {
+      "personas_contratadas": 8843,
+      "personas_contratadas_anterior": 8207,
+      "variacion_pct": 7.7,
+      "pct_indefinidos": 20.0,
+      "pct_mujeres_contratos": 8.2
+    },
+    "8340": {
+      "personas_contratadas": 764,
+      "personas_contratadas_anterior": 838,
+      "variacion_pct": -8.8,
+      "pct_indefinidos": 48.4,
+      "pct_mujeres_contratos": 18.4
+    },
+    "8412": {
+      "personas_contratadas": 22671,
+      "personas_contratadas_anterior": 21406,
+      "variacion_pct": 5.9,
+      "pct_indefinidos": 71.9,
+      "pct_mujeres_contratos": 6.9
+    },
+    "8420": {
+      "personas_contratadas": 4352,
+      "personas_contratadas_anterior": 4365,
+      "variacion_pct": -0.3,
+      "pct_indefinidos": 38.0,
+      "pct_mujeres_contratos": 19.6
+    },
+    "8432": {
+      "personas_contratadas": 16073,
+      "personas_contratadas_anterior": 15696,
+      "variacion_pct": 2.4,
+      "pct_indefinidos": 78.8,
+      "pct_mujeres_contratos": 3.1
+    },
+    "8440": {
+      "personas_contratadas": 6655,
+      "personas_contratadas_anterior": 5091,
+      "variacion_pct": 30.7,
+      "pct_indefinidos": 78.1,
+      "pct_mujeres_contratos": 19.8
+    },
+    "9100": {
+      "personas_contratadas": 27990,
+      "personas_contratadas_anterior": 15903,
+      "variacion_pct": 76.0,
+      "pct_indefinidos": 87.3,
+      "pct_mujeres_contratos": 93.1
+    },
+    "9210": {
+      "personas_contratadas": 79127,
+      "personas_contratadas_anterior": 78391,
+      "variacion_pct": 0.9,
+      "pct_indefinidos": 27.7,
+      "pct_mujeres_contratos": 78.2
+    },
+    "9221": {
+      "personas_contratadas": 1609,
+      "personas_contratadas_anterior": 1551,
+      "variacion_pct": 3.7,
+      "pct_indefinidos": 39.7,
+      "pct_mujeres_contratos": 62.2
+    },
+    "9222": {
+      "personas_contratadas": 1405,
+      "personas_contratadas_anterior": 1349,
+      "variacion_pct": 4.2,
+      "pct_indefinidos": 57.6,
+      "pct_mujeres_contratos": 13.7
+    },
+    "9223": {
+      "personas_contratadas": 78,
+      "personas_contratadas_anterior": 130,
+      "variacion_pct": null,
+      "pct_indefinidos": 40.5,
+      "pct_mujeres_contratos": 34.5
+    },
+    "9229": {
+      "personas_contratadas": 17082,
+      "personas_contratadas_anterior": 15934,
+      "variacion_pct": 7.2,
+      "pct_indefinidos": 42.7,
+      "pct_mujeres_contratos": 63.1
+    },
+    "9310": {
+      "personas_contratadas": 32398,
+      "personas_contratadas_anterior": 31251,
+      "variacion_pct": 3.7,
+      "pct_indefinidos": 62.4,
+      "pct_mujeres_contratos": 44.1
+    },
+    "9320": {
+      "personas_contratadas": 5803,
+      "personas_contratadas_anterior": 5637,
+      "variacion_pct": 2.9,
+      "pct_indefinidos": 92.6,
+      "pct_mujeres_contratos": 49.2
+    },
+    "9410": {
+      "personas_contratadas": 231,
+      "personas_contratadas_anterior": 211,
+      "variacion_pct": 9.5,
+      "pct_indefinidos": 14.5,
+      "pct_mujeres_contratos": 40.6
+    },
+    "9420": {
+      "personas_contratadas": 1363,
+      "personas_contratadas_anterior": 1360,
+      "variacion_pct": 0.2,
+      "pct_indefinidos": 72.6,
+      "pct_mujeres_contratos": 27.3
+    },
+    "9431": {
+      "personas_contratadas": 2131,
+      "personas_contratadas_anterior": 2190,
+      "variacion_pct": -2.7,
+      "pct_indefinidos": 32.0,
+      "pct_mujeres_contratos": 37.3
+    },
+    "9432": {
+      "personas_contratadas": 6892,
+      "personas_contratadas_anterior": 6040,
+      "variacion_pct": 14.1,
+      "pct_indefinidos": 27.0,
+      "pct_mujeres_contratos": 15.5
+    },
+    "9433": {
+      "personas_contratadas": 9836,
+      "personas_contratadas_anterior": 7594,
+      "variacion_pct": 29.5,
+      "pct_indefinidos": 82.3,
+      "pct_mujeres_contratos": 9.9
+    },
+    "9434": {
+      "personas_contratadas": 229,
+      "personas_contratadas_anterior": 238,
+      "variacion_pct": -3.8,
+      "pct_indefinidos": 74.1,
+      "pct_mujeres_contratos": 16.2
+    },
+    "9441": {
+      "personas_contratadas": 3104,
+      "personas_contratadas_anterior": 2464,
+      "variacion_pct": 26.0,
+      "pct_indefinidos": 8.6,
+      "pct_mujeres_contratos": 21.1
+    },
+    "9442": {
+      "personas_contratadas": 1556,
+      "personas_contratadas_anterior": 1708,
+      "variacion_pct": -8.9,
+      "pct_indefinidos": 25.6,
+      "pct_mujeres_contratos": 33.8
+    },
+    "9443": {
+      "personas_contratadas": 5682,
+      "personas_contratadas_anterior": 5087,
+      "variacion_pct": 11.7,
+      "pct_indefinidos": 6.5,
+      "pct_mujeres_contratos": 26.7
+    },
+    "9490": {
+      "personas_contratadas": 13913,
+      "personas_contratadas_anterior": 13595,
+      "variacion_pct": 2.3,
+      "pct_indefinidos": 60.0,
+      "pct_mujeres_contratos": 35.4
+    },
+    "9511": {
+      "personas_contratadas": 19956,
+      "personas_contratadas_anterior": 19830,
+      "variacion_pct": 0.6,
+      "pct_indefinidos": 69.0,
+      "pct_mujeres_contratos": 11.8
+    },
+    "9512": {
+      "personas_contratadas": 9636,
+      "personas_contratadas_anterior": 8232,
+      "variacion_pct": 17.1,
+      "pct_indefinidos": 48.0,
+      "pct_mujeres_contratos": 14.8
+    },
+    "9520": {
+      "personas_contratadas": 1681,
+      "personas_contratadas_anterior": 1604,
+      "variacion_pct": 4.8,
+      "pct_indefinidos": 65.8,
+      "pct_mujeres_contratos": 16.4
+    },
+    "9530": {
+      "personas_contratadas": 8878,
+      "personas_contratadas_anterior": 8140,
+      "variacion_pct": 9.1,
+      "pct_indefinidos": 39.9,
+      "pct_mujeres_contratos": 16.3
+    },
+    "9541": {
+      "personas_contratadas": 41,
+      "personas_contratadas_anterior": 51,
+      "variacion_pct": null,
+      "pct_indefinidos": 69.6,
+      "pct_mujeres_contratos": 0.0
+    },
+    "9542": {
+      "personas_contratadas": 161,
+      "personas_contratadas_anterior": 173,
+      "variacion_pct": -6.9,
+      "pct_indefinidos": 73.4,
+      "pct_mujeres_contratos": 11.4
+    },
+    "9543": {
+      "personas_contratadas": 1136,
+      "personas_contratadas_anterior": 956,
+      "variacion_pct": 18.8,
+      "pct_indefinidos": 74.7,
+      "pct_mujeres_contratos": 4.4
+    },
+    "9601": {
+      "personas_contratadas": 4715,
+      "personas_contratadas_anterior": 4266,
+      "variacion_pct": 10.5,
+      "pct_indefinidos": 66.3,
+      "pct_mujeres_contratos": 4.6
+    },
+    "9602": {
+      "personas_contratadas": 29097,
+      "personas_contratadas_anterior": 23462,
+      "variacion_pct": 24.0,
+      "pct_indefinidos": 85.0,
+      "pct_mujeres_contratos": 1.5
+    },
+    "9603": {
+      "personas_contratadas": 182,
+      "personas_contratadas_anterior": 180,
+      "variacion_pct": 1.1,
+      "pct_indefinidos": 54.7,
+      "pct_mujeres_contratos": 5.4
+    },
+    "9700": {
+      "personas_contratadas": 122608,
+      "personas_contratadas_anterior": 114015,
+      "variacion_pct": 7.5,
+      "pct_indefinidos": 24.0,
+      "pct_mujeres_contratos": 34.7
+    },
+    "9811": {
+      "personas_contratadas": 43350,
+      "personas_contratadas_anterior": 38699,
+      "variacion_pct": 12.0,
+      "pct_indefinidos": 33.7,
+      "pct_mujeres_contratos": 22.6
+    },
+    "9812": {
+      "personas_contratadas": 89,
+      "personas_contratadas_anterior": 90,
+      "variacion_pct": null,
+      "pct_indefinidos": 73.7,
+      "pct_mujeres_contratos": 20.2
+    },
+    "9820": {
+      "personas_contratadas": 12923,
+      "personas_contratadas_anterior": 11557,
+      "variacion_pct": 11.8,
+      "pct_indefinidos": 48.7,
+      "pct_mujeres_contratos": 34.8
+    }
+  }
+}

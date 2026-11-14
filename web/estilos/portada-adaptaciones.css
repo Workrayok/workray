@@ -1,0 +1,134 @@
+/* Adaptaciones de la portada por anchura, después de los componentes para conservar la cascada. */
+
+@media (max-width: 960px) {
+  .apertura-cuerpo {
+    min-height: 520px;
+  }
+
+  .apertura-cuerpo {
+    padding-inline: 40px;
+  }
+
+  .historias {
+    gap: 12px;
+  }
+
+  .historia {
+    min-height: 380px;
+    padding: 20px;
+  }
+
+  .historia-texto h3 {
+    font-size: 1.5rem;
+  }
+
+  .historia-texto p {
+    min-height: 6.5em;
+    font-size: 0.8rem;
+  }
+}
+
+/* Móvil: la foto mide 510 px de alto (.apertura-imagen), el título empieza a 305 px (.apertura-cuerpo) y la apertura
+   mide 720 px como mínimo (.apertura). Van juntas: el título se monta sobre la parte baja de la foto, donde
+   el degradado móvil la oscurece; quien cambie una de las tres cifras debe revisar las otras. */
+@media (max-width: 700px) {
+  .apertura {
+    min-height: 720px;
+  }
+
+  .apertura-imagen {
+    bottom: auto;
+    height: 510px;
+  }
+
+  .apertura-imagen img {
+    object-position: 40% top;
+    transform: none;
+    mask-image: none;
+  }
+
+  .apertura-imagen::after {
+    background: linear-gradient(0deg, #000 0%, rgb(0 0 0 / 94%) 16%, rgb(0 0 0 / 70%) 36%, rgb(0 0 0 / 4%) 72%);
+  }
+
+  .apertura-cuerpo {
+    justify-content: flex-end;
+    min-height: 0;
+    padding: 305px 26px 28px;
+  }
+
+  .apertura-cuerpo h1 {
+    font-size: clamp(2.45rem, 9.5vw, 3.7rem);
+    letter-spacing: -0.055em;
+  }
+
+  .apertura-marca .marca-nombre {
+    font-size: clamp(3.2rem, 16vw, 4.6rem);
+  }
+
+  .apertura-entradilla {
+    max-width: 320px;
+    margin-top: 20px;
+    font-size: 0.91rem;
+  }
+
+  .explorar {
+    padding: 43px 21px 48px;
+  }
+
+  .explorar-cabecera {
+    display: block;
+    margin-bottom: 23px;
+  }
+
+  .explorar-cabecera h2 {
+    max-width: 15ch;
+    font-size: 1.9rem;
+  }
+
+  .historias {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+
+  .historia {
+    min-height: 345px;
+    padding: 23px;
+  }
+
+  .historia-texto {
+    padding-top: 62px;
+  }
+
+  .historia-texto h3 {
+    font-size: 1.95rem;
+  }
+
+  .historia-texto p {
+    max-width: 33ch;
+    min-height: 0;
+    font-size: 0.87rem;
+  }
+
+  .historia-accion {
+    margin-top: 24px;
+  }
+
+  .historia-ia img {
+    object-position: center;
+  }
+
+  .historia-faro img {
+    object-position: 50% 45%;
+  }
+
+  .historia-proceso img {
+    object-position: 50% 53%;
+  }
+}
+
+@media (max-width: 360px) {
+  .apertura-cuerpo {
+    padding-inline: 20px;
+  }
+}

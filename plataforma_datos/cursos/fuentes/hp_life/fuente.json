@@ -1,0 +1,93 @@
+{
+  "schema_version": 1,
+  "id": "hp_life",
+  "tema": "cursos",
+  "lector": "plataforma_datos.cursos.fuentes.hp_life.lector",
+  "casa_datos": "hp_life",
+  "actualizacion": {
+    "politica": "diaria",
+    "red": true,
+    "frecuencia": "Consulta de identidades conocidas cada día; no declara publicación mensual ni renueva pruebas históricas.",
+    "renovar_dias": 1,
+    "originales": "hp_life"
+  },
+  "conjuntos": [
+    {
+      "id": "hp_life",
+      "fuente": "hp_life",
+      "clase": "cambiante",
+      "alcance": "contenido-actual-acotado",
+      "operacion": "descargar",
+      "intervalo_dias": 1
+    }
+  ],
+  "dependencias": [],
+  "retirada": "Un error de transporte no da de baja ni renueva la última comprobación. Solo una respuesta identificada contraria participa como hecho nuevo; una ausencia sin censo acreditado no borra entidades ni historia.",
+  "conservacion": "Cuerpos deduplicados por SHA y recibos inmutables por consulta. Fechas de recepción, revisión e ingestión separadas. La composición final conserva la instantánea de una fuente fallida y promueve conjuntamente SQLite, recurso y referencia; sin limpieza automática.",
+  "nombre": "HP LIFE: actualización de negocio y condiciones generales",
+  "institucion": "HP LIFE",
+  "significado": "Productor del catálogo Cursos: recepción pública y control propios, conservación de hechos y preparación de la única SQLite compartida; la entrega final usa admisión, proyección y publicación comunes.",
+  "alcance": [
+    "Consulta secuencialmente las URLs de fichas conocidas y lee html_next, json_next y extractos históricos curso_observado. Las condiciones generales y los dos scripts de inscripción conservan sus pruebas y fechas independientes; no se rejuvenecen al consultar una ficha.",
+    "Conserva identidad nativa, código, título, idioma declarado y body íntegro. Estado, privacidad, tipo, fechas, duración y requisitos se conservan sin inferir disponibilidad, horas, elegibilidad, producto o coste de práctica.",
+    "Separa hash del cuerpo y de respuesta original; recibido_utc y fecha_declarada_utc no se sustituyen. HTTP desconocido solo se acepta en observados sin recepción atribuida ni original conservado.",
+    "Las condiciones generales de FAQ no rellenan requisitos individuales o destinatarios específicos del curso. No explora lecciones protegidas ni acredita idioma íntegro del material por idioma de ficha."
+  ],
+  "recursos": [
+    {
+      "id": "fichas",
+      "tipo": "familia",
+      "ubicacion": "https://www.life-global.org/{idioma}/course/{id}-{slug}",
+      "licencia": null,
+      "descripcion": "Familia de URLs de curso para validar identidad nativa e idioma. Next es formato de captura observado, no una API oficial configurada."
+    },
+    {
+      "id": "faq",
+      "tipo": "url",
+      "ubicacion": "https://www.life-global.org/es/help",
+      "licencia": null,
+      "descripcion": "FAQ española leída en captura independiente para declaraciones generales de gratuidad, registro, certificación y destinatario."
+    },
+    {
+      "id": "capturas",
+      "tipo": "familia",
+      "ubicacion": null,
+      "licencia": null,
+      "descripcion": "Cuerpo y CapturaHpLife explícitos, incluidos derivados históricos con su alcance original; sin lectura de rutas locales."
+    }
+  ],
+  "canales": [
+    {
+      "id": "entrada-local",
+      "tipo": "local",
+      "recursos": ["fichas", "faq", "capturas"],
+      "autenticacion": "La lectura de capturas locales no usa credenciales ni acredita una consulta nueva.",
+      "limites": [
+        "Integridad del cuerpo suministrado no acredita exhaustividad del sitio o autenticidad del original remoto.",
+        "Una fecha histórica declarada no se convierte en recepción nueva ni en vigencia actual.",
+        "Campos opcionales ausentes quedan desconocidos; Published/Public/SelfPaced no se promueven a oferta disponible."
+      ],
+      "observaciones": "Parser puro de capturas históricas; el canal remoto usa la operación común declarada y conserva su propia recepción."
+    },
+    {
+      "id": "consulta-publica",
+      "tipo": "remoto",
+      "recursos": ["fichas"],
+      "autenticacion": "Ninguna. Sin cuentas, cookies, claves, login, CAPTCHA o bypass.",
+      "limites": [
+        "Transporte e identidad comunes; serie y al menos dos segundos por dominio.",
+        "Identidades nativas conocidas, sin convertir HTTP200 o mera presencia en acceso confirmado."
+      ],
+      "observaciones": "Operación declarada en el ciclo común, con salud y recibo por fuente; la extracción conserva campos y desconocidos propios."
+    }
+  ],
+  "contratos": [
+    "lector.py:CapturaHpLife",
+    "lector.py:extraer_ficha",
+    "lector.py:extraer_condiciones_generales",
+    "contrato-lectura.md",
+    "plataforma_datos/cursos/pruebas/test_lectura_hp_life.py",
+    "plataforma_datos/cursos/operacion_fuente.py",
+    "plataforma_datos/cursos/componer_catalogo.py"
+  ]
+}

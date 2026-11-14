@@ -1,0 +1,58 @@
+/** Evaluación y lectura del vigilante bajo la autoridad de sesión compartida. */
+import type { ConfiguracionProgramada } from '../../administracion/configuracion-programada.ts';
+import type { ConfiguracionVigilante } from '../../administracion/configuracion-vigilante.ts';
+import type { AccesoSesionPanel } from '../../administracion/sesion.ts';
+import { AlmacenSesionPanelSqlite } from './sesion-sqlite.ts';
+import {
+  comprobarObservacionVigilanteEnTransaccion,
+  exigirVigilantePreparadoEnTransaccion,
+  leerHistorialVigilanteEnTransaccion,
+  type ObservacionVigilante,
+  prepararVigilanteEnTransaccion,
+} from './vigilante-sqlite.ts';
+
+export class AlmacenSesionVigilanteSqlite extends AlmacenSesionPanelSqlite {
+  async prepararVigilanteDeSesion(acceso: AccesoSesionPanel, configuracion: ConfiguracionVigilante) {
+    return this.conSesion(acceso, (sesion, ahora) => {
+      prepararVigilanteEnTransaccion(this.sql, configuracion, ahora);
+      return { estado: 'activa' as const, sesion, preparado: true as const };
+    });
+  }
+  async exigirVigilanteDeSesion(acceso: AccesoSesionPanel, configuracion: ConfiguracionVigilante) {
+    return this.conSesion(acceso, (sesion, ahora) => {
+      exigirVigilantePreparadoEnTransaccion(this.sql, configuracion, ahora);
+      return sesion;
+    });
+  }
+  async comprobarVigilanteDeSesion(
+    acceso: AccesoSesionPanel,
+    configuracion: ConfiguracionVigilante,
+    programada: ConfiguracionProgramada | undefined,
+    observacion: ObservacionVigilante,
+  ) {
+    return this.conSesion(acceso, (sesion, ahora) => ({
+      estado: 'activa' as const,
+      sesion,
+      vigilante: comprobarObservacionVigilanteEnTransaccion(
+        this.sql,
+        configuracion,
+        { programada, observacion },
+        ahora,
+      ),
+    }));
+  }
+  async historialVigilanteDeSesion(
+    acceso: AccesoSesionPanel,
+    configuracion: ConfiguracionVigilante,
+    opciones: { despuesDe?: number; limite?: number; revisionEsperada?: number },
+  ) {
+    return this.conSesion(acceso, (sesion, ahora) => {
+      exigirVigilantePreparadoEnTransaccion(this.sql, configuracion, ahora);
+      return {
+        estado: 'activa' as const,
+        sesion,
+        historial: leerHistorialVigilanteEnTransaccion(this.sql, ahora, opciones),
+      };
+    });
+  }
+}

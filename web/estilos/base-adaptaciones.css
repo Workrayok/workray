@@ -1,0 +1,79 @@
+/* Adaptaciones de la base a pantalla e impresión y a la preferencia de movimiento reducido.
+   Puntos de corte, de mayor a menor: 700 px (móvil: cabecera, menú y pie) y 600 px (el aviso flotante se parte en
+   dos filas).
+   Aquí está una de las dos excepciones de !important de la guía de estilo (la preferencia de movimiento reducido); la otra
+   es la de [hidden] en base-documento.css. */
+
+@media (width <= 700px) {
+  .cabecera {
+    padding-left: 14px;
+    padding-right: 14px;
+  }
+
+  .marca {
+    min-height: 51px;
+    padding-left: 8px;
+    padding-right: 8px;
+  }
+
+  .marca-nombre {
+    font-size: var(--texto-marca-movil);
+    letter-spacing: 0.18em;
+  }
+
+  .marca-luz {
+    top: -8px;
+    width: 15px;
+  }
+
+  .menu {
+    /* Arriba, la cabecera móvil (unos 90 px) más el hueco de la muesca, y nunca menos de 100 px. */
+    padding: max(100px, env(safe-area-inset-top) + 90px) 24px max(24px, env(safe-area-inset-bottom));
+  }
+
+  .menu-lista a,
+  .menu-lista .menu-pasar {
+    gap: 15px;
+    min-height: 65px;
+    font-size: var(--texto-menu-movil);
+  }
+
+  .pie {
+    padding: 0 21px 24px;
+  }
+
+  .pie-fila {
+    flex-direction: column;
+  }
+}
+
+@media (width <= 600px) {
+  .aviso-flotante {
+    flex-wrap: wrap;
+  }
+
+  .aviso-flotante > span {
+    flex-basis: 100%;
+  }
+}
+
+@media print {
+  .aviso-prototipo {
+    display: none;
+  }
+}
+
+/* Con movimiento reducido no hay transiciones. animation y scroll-behavior son una guarda preventiva: hoy ninguna hoja
+   define animaciones ni desplazamiento suave, y esta regla las apaga si alguna lo hace. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    /* biome-ignore lint/complexity/noImportantStyles: la preferencia de la persona manda sobre cualquier componente */
+    transition: none !important;
+    /* biome-ignore lint/complexity/noImportantStyles: la preferencia de la persona manda sobre cualquier componente */
+    animation: none !important;
+    /* biome-ignore lint/complexity/noImportantStyles: la preferencia de la persona manda sobre cualquier componente */
+    scroll-behavior: auto !important;
+  }
+}

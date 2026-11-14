@@ -1,0 +1,514 @@
+{
+  "cita": "FUNDAE (Fundación Estatal para la Formación en el Empleo): ediciones en teleformación de la oferta de formación subvencionada para personas trabajadoras, consultadas el 21/10/2026.",
+  "consulta": "2026-10-21",
+  "buscador": "https://experienciafundae.es/formacion-subvencionada",
+  "condiciones": "https://www.fundae.es/trabajadores",
+  "ediciones": [
+    {
+      "id": "1502",
+      "especialidad": "ADGD0090",
+      "nombre": "INTELIGENCIA ARTIFICIAL APLICADA A LA GESTIÓN DE RECURSOS HUMANOS",
+      "horas": 70,
+      "nivel_digital": "Básico",
+      "entidad": "TRAINING CONSULTING, S.L.",
+      "preinscripcion": {
+        "inicio": "2026-09-01",
+        "fin": "2026-12-31"
+      },
+      "colectivos": [
+        "autonomos",
+        "administracion-publica",
+        "desempleados",
+        "erte"
+      ],
+      "sector": "INTERSECTORIAL",
+      "programa": "https://www.fundae.es/docs/default-source/convocatorias-de-subvenciones/especialidades-2025/especialidades/ADGD0090.pdf"
+    },
+    {
+      "id": "1518",
+      "especialidad": "ADGG020PO",
+      "nombre": "EXCEL AVANZADO",
+      "horas": 20,
+      "nivel_digital": "Avanzado",
+      "entidad": "TRAINING CONSULTING, S.L.",
+      "preinscripcion": {
+        "inicio": "2026-09-01",
+        "fin": "2026-12-31"
+      },
+      "colectivos": [
+        "asalariados",
+        "autonomos",
+        "economia-social",
+        "administracion-publica",
+        "desempleados",
+        "erte"
+      ],
+      "sector": "INTERSECTORIAL",
+      "programa": "https://www.fundae.es/docs/default-source/convocatorias-de-subvenciones/especialidades-2025/especialidades/ADGG020PO.pdf"
+    },
+    {
+      "id": "3525",
+      "especialidad": "ADGG021PO",
+      "nombre": "FUNDAMENTOS EXCEL",
+      "horas": 20,
+      "nivel_digital": "Intermedio",
+      "entidad": "INTERLANG SERVICIOS DE IDIOMAS SL",
+      "preinscripcion": {
+        "inicio": "2026-09-01",
+        "fin": "2026-10-31"
+      },
+      "colectivos": [
+        "asalariados",
+        "autonomos",
+        "economia-social",
+        "administracion-publica",
+        "desempleados",
+        "erte"
+      ],
+      "sector": "INTERSECTORIAL",
+      "programa": "https://www.fundae.es/docs/default-source/convocatorias-de-subvenciones/especialidades-2025/especialidades/ADGG021PO.pdf"
+    },
+    {
+      "id": "1461",
+      "especialidad": "ADGG042PO",
+      "nombre": "LA TECNOLOGÍA DE LA INFORMACIÓN APLICADA A LA EMPRESA.",
+      "horas": 30,
+      "nivel_digital": "Básico",
+      "entidad": "FORMACIÓN CASTILLA Y LEÓN, S.L.",
+      "preinscripcion": {
+        "inicio": "2026-09-01",
+        "fin": "2026-12-31"
+      },
+      "colectivos": [
+        "asalariados",
+        "economia-social",
+        "administracion-publica",
+        "desempleados",
+        "erte"
+      ],
+      "sector": "ADMINISTRACIÓN Y GESTIÓN",
+      "programa": "https://www.fundae.es/docs/default-source/convocatorias-de-subvenciones/especialidades-2025/especialidades/ADGG042PO.pdf"
+    },
+    {
+      "id": "2083",
+      "especialidad": "ADGG052PO",
+      "nombre": "OFFICE: WORD, EXCEL, ACCESS Y POWER POINT",
+      "horas": 60,
+      "nivel_digital": "Básico",
+      "entidad": "FORMACION Y GESTION DE SERVICIOS SOCIALES S. COOP.",
+      "preinscripcion": {
+        "inicio": "2026-09-01",
+        "fin": "2026-12-31"
+      },
+      "colectivos": [
+        "asalariados",
+        "autonomos",
+        "economia-social",
+        "administracion-publica",
+        "desempleados",
+        "erte"
+      ],
+      "sector": "INTERSECTORIAL",
+      "programa": "https://www.fundae.es/docs/default-source/convocatorias-de-subvenciones/especialidades-2025/especialidades/ADGG052PO.pdf"
+    },
+    {
+      "id": "3572",
+      "especialidad": "ADGG055PO",
+      "nombre": "OFIMÁTICA EN LA NUBE: GOOGLE DRIVE",
+      "horas": 100,
+      "nivel_digital": "Intermedio",
+      "entidad": "ACCIONES FORMATIVAS DE CALIDAD SL",
+      "preinscripcion": {
+        "inicio": "2026-09-01",
+        "fin": "2026-12-31"
+      },
+      "colectivos": [
+        "asalariados",
+        "autonomos",
+        "economia-social",
+        "administracion-publica",
+        "desempleados",
+        "erte"
+      ],
+      "sector": "INTERSECTORIAL",
+      "programa": "https://www.fundae.es/docs/default-source/convocatorias-de-subvenciones/especialidades-2025/especialidades/ADGG055PO.pdf"
+    },
+    {
+      "id": "1474",
+      "especialidad": "ADGG057PO",
+      "nombre": "OFIMÁTICA: APLICACIONES INFORMÁTICAS DE GESTIÓN",
+      "horas": 50,
+      "nivel_digital": "Básico",
+      "entidad": "FORMACIÓN CASTILLA Y LEÓN, S.L.",
+      "preinscripcion": {
+        "inicio": "2026-09-01",
+        "fin": "2026-12-31"
+      },
+      "colectivos": [
+        "autonomos",
+        "administracion-publica",
+        "desempleados",
+        "erte"
+      ],
+      "sector": "INTERSECTORIAL",
+      "programa": "https://www.fundae.es/docs/default-source/convocatorias-de-subvenciones/especialidades-2025/especialidades/ADGG057PO.pdf"
+    },
+    {
+      "id": "217",
+      "especialidad": "ADGG10",
+      "nombre": "VISUALIZACIÓN DE DATOS CON POWER BI",
+      "horas": 30,
+      "nivel_digital": null,
+      "entidad": "KONECTIA SERVICIOS INTEGRALES, S.L.",
+      "preinscripcion": {
+        "inicio": "2026-09-01",
+        "fin": "2026-10-31"
+      },
+      "colectivos": [
+        "asalariados",
+        "economia-social",
+        "administracion-publica",
+        "desempleados",
+        "erte"
+      ],
+      "sector": "INFORMACIÓN, COMUNICACIÓN Y ARTES GRÁFICAS",
+      "programa": "https://www.fundae.es/docs/default-source/convocatorias-de-subvenciones/especialidades-2025/especialidades/ADGG10.pdf"
+    },
+    {
+      "id": "532",
+      "especialidad": "ADGG21",
+      "nombre": "HERRAMIENTAS COLABORATIVAS OFFICCE 365",
+      "horas": 50,
+      "nivel_digital": "Básico",
+      "entidad": "CORE NETWORKS, S.L.",
+      "preinscripcion": {
+        "inicio": "2026-07-01",
+        "fin": "2026-12-31"
+      },
+      "colectivos": [
+        "economia-social",
+        "administracion-publica",
+        "desempleados",
+        "erte"
+      ],
+      "sector": "INTERSECTORIAL",
+      "programa": "https://www.fundae.es/docs/default-source/convocatorias-de-subvenciones/especialidades-2025/especialidades/ADGG21.pdf"
+    },
+    {
+      "id": "703",
+      "especialidad": "ADGN29",
+      "nombre": "INTELIGENCIA ARTIFICIAL Y SECTOR FINANCIERO",
+      "horas": 60,
+      "nivel_digital": "Básico",
+      "entidad": "CORE NETWORKS, S.L.",
+      "preinscripcion": {
+        "inicio": "2026-07-01",
+        "fin": "2026-12-31"
+      },
+      "colectivos": [
+        "asalariados",
+        "economia-social",
+        "administracion-publica",
+        "desempleados",
+        "erte"
+      ],
+      "sector": "FINANZAS Y SEGUROS",
+      "programa": "https://www.fundae.es/docs/default-source/convocatorias-de-subvenciones/especialidades-2025/especialidades/ADGN29.pdf"
+    },
+    {
+      "id": "1550",
+      "especialidad": "COMM18",
+      "nombre": "INTELIGENCIA ARTIFICIAL (IA) APLICADA A MARKETING DIGITAL",
+      "horas": 200,
+      "nivel_digital": "Básico",
+      "entidad": "LEVELCOM SERVICIOS SL",
+      "preinscripcion": {
+        "inicio": "2026-10-01",
+        "fin": "2026-10-31"
+      },
+      "colectivos": [
+        "asalariados",
+        "autonomos",
+        "economia-social",
+        "administracion-publica",
+        "desempleados",
+        "erte"
+      ],
+      "sector": "INTERSECTORIAL",
+      "programa": "https://www.fundae.es/docs/default-source/convocatorias-de-subvenciones/especialidades-2025/especialidades/COMM18.pdf"
+    },
+    {
+      "id": "539",
+      "especialidad": "IFCD0099",
+      "nombre": "INTELIGENCIA ARTIFICIAL GENERATIVA Y MEJORA DE LA PRODUCTIVIDAD",
+      "horas": 90,
+      "nivel_digital": "Básico",
+      "entidad": "CORE NETWORKS, S.L.",
+      "preinscripcion": {
+        "inicio": "2026-07-01",
+        "fin": "2026-12-31"
+      },
+      "colectivos": [
+        "economia-social",
+        "administracion-publica",
+        "desempleados",
+        "erte"
+      ],
+      "sector": "INTERSECTORIAL",
+      "programa": "https://www.fundae.es/docs/default-source/convocatorias-de-subvenciones/especialidades-2025/especialidades/IFCD0099.pdf"
+    },
+    {
+      "id": "3890",
+      "especialidad": "IFCD0174",
+      "nombre": "PROGRAMA MACHINE LEARNING E INTELIGENCIA ARTIFICIAL",
+      "horas": 200,
+      "nivel_digital": "Avanzado",
+      "entidad": "EUROCONSULTORÍA FORMACIÓN EMPRESA S.L. (EUROFORMAC)",
+      "preinscripcion": {
+        "inicio": "2026-10-01",
+        "fin": "2026-10-31"
+      },
+      "colectivos": [
+        "asalariados",
+        "economia-social",
+        "administracion-publica",
+        "desempleados",
+        "erte"
+      ],
+      "sector": "TRANSPORTE Y LOGÍSTICA",
+      "programa": "https://www.fundae.es/docs/default-source/convocatorias-de-subvenciones/especialidades-2025/especialidades/IFCD0174.pdf"
+    },
+    {
+      "id": "4029",
+      "especialidad": "IFCT0019",
+      "nombre": "INTELIGENCIA ARTIFICIAL APLICADA A LA EMPRESA",
+      "horas": 280,
+      "nivel_digital": null,
+      "entidad": "CENTRO INFORMATICO PROFESIONAL CEINPRO SL",
+      "preinscripcion": {
+        "inicio": "2026-08-01",
+        "fin": "2026-11-30"
+      },
+      "colectivos": [
+        "asalariados",
+        "autonomos",
+        "economia-social",
+        "administracion-publica",
+        "desempleados",
+        "erte"
+      ],
+      "sector": "INTERSECTORIAL",
+      "programa": "https://www.fundae.es/docs/default-source/convocatorias-de-subvenciones/especialidades-2025/especialidades/IFCT0019.pdf"
+    },
+    {
+      "id": "709",
+      "especialidad": "IFCT0024",
+      "nombre": "CIBERSEGURIDAD PARA USUARIOS",
+      "horas": 10,
+      "nivel_digital": "Básico",
+      "entidad": "CORE NETWORKS, S.L.",
+      "preinscripcion": {
+        "inicio": "2026-07-01",
+        "fin": "2026-12-31"
+      },
+      "colectivos": [
+        "asalariados",
+        "economia-social",
+        "administracion-publica",
+        "desempleados",
+        "erte"
+      ],
+      "sector": "FINANZAS Y SEGUROS",
+      "programa": "https://www.fundae.es/docs/default-source/convocatorias-de-subvenciones/especialidades-2025/especialidades/IFCT0024.pdf"
+    },
+    {
+      "id": "3177",
+      "especialidad": "IFCT0049",
+      "nombre": "CHATGPT E INTELIGENCIA ARTIFICAL",
+      "horas": 60,
+      "nivel_digital": "Intermedio",
+      "entidad": "ESCUELA PROFESIONAL IEM, SL",
+      "preinscripcion": {
+        "inicio": "2026-09-01",
+        "fin": "2026-10-31"
+      },
+      "colectivos": [
+        "asalariados",
+        "autonomos",
+        "economia-social",
+        "administracion-publica",
+        "desempleados",
+        "erte"
+      ],
+      "sector": "INTERSECTORIAL",
+      "programa": "https://www.fundae.es/docs/default-source/convocatorias-de-subvenciones/especialidades-2025/especialidades/IFCT0049.pdf"
+    },
+    {
+      "id": "115",
+      "especialidad": "IFCT0138",
+      "nombre": "INTRODUCCIÓN AL BIG DATA E INTELIGENCIA ARTIFICIAL",
+      "horas": 50,
+      "nivel_digital": "Básico",
+      "entidad": "SHE EVENTS & OTHERS SL",
+      "preinscripcion": {
+        "inicio": "2026-07-01",
+        "fin": "2026-10-31"
+      },
+      "colectivos": [
+        "asalariados",
+        "economia-social",
+        "administracion-publica",
+        "desempleados",
+        "erte"
+      ],
+      "sector": "TEXTIL, CONFECCIÓN Y PIEL",
+      "programa": "https://www.fundae.es/docs/default-source/convocatorias-de-subvenciones/especialidades-2025/especialidades/IFCT0138.pdf"
+    },
+    {
+      "id": "1521",
+      "especialidad": "IFCT0141",
+      "nombre": "INTRODUCCIÓN A LA INTELIGENCIA ARTIFICIAL Y LOS ALGORITMOS",
+      "horas": 180,
+      "nivel_digital": "Básico",
+      "entidad": "TRAINING CONSULTING, S.L.",
+      "preinscripcion": {
+        "inicio": "2026-09-01",
+        "fin": "2026-12-31"
+      },
+      "colectivos": [
+        "asalariados",
+        "autonomos",
+        "economia-social",
+        "administracion-publica",
+        "desempleados",
+        "erte"
+      ],
+      "sector": "INTERSECTORIAL",
+      "programa": "https://www.fundae.es/docs/default-source/convocatorias-de-subvenciones/especialidades-2025/especialidades/IFCT0141.pdf"
+    },
+    {
+      "id": "1331",
+      "especialidad": "IFCT102",
+      "nombre": "CIBERSEGURIDAD EN EL TELETRABAJO",
+      "horas": 15,
+      "nivel_digital": "Básico",
+      "entidad": "INSTITUTO EUROPEO DE COMUNICACION Y MARKETING SL",
+      "preinscripcion": {
+        "inicio": "2026-08-01",
+        "fin": "2026-10-31"
+      },
+      "colectivos": [
+        "asalariados",
+        "economia-social",
+        "administracion-publica",
+        "desempleados",
+        "erte"
+      ],
+      "sector": "INFORMACIÓN, COMUNICACIÓN Y ARTES GRÁFICAS",
+      "programa": "https://www.fundae.es/docs/default-source/convocatorias-de-subvenciones/especialidades-2025/especialidades/IFCT102.pdf"
+    },
+    {
+      "id": "313",
+      "especialidad": "IFCT103",
+      "nombre": "CIBERSEGURIDAD: PREVENCIÓN, ANALISIS Y RESPUESTA A INCIDENTES DE SEGURIDAD",
+      "horas": 49,
+      "nivel_digital": null,
+      "entidad": "KONECTIA SERVICIOS INTEGRALES, S.L.",
+      "preinscripcion": {
+        "inicio": "2026-08-01",
+        "fin": "2026-10-31"
+      },
+      "colectivos": [
+        "asalariados",
+        "economia-social",
+        "administracion-publica",
+        "desempleados",
+        "erte"
+      ],
+      "sector": "INFORMACIÓN, COMUNICACIÓN Y ARTES GRÁFICAS",
+      "programa": "https://www.fundae.es/docs/default-source/convocatorias-de-subvenciones/especialidades-2025/especialidades/IFCT103.pdf"
+    },
+    {
+      "id": "299",
+      "especialidad": "IFCT121",
+      "nombre": "CIBERSEGURIDAD. RIESGOS Y AMENAZAS EN LA RED",
+      "horas": 10,
+      "nivel_digital": "Básico",
+      "entidad": "ENTERPRISE FORMACIÓN CONTINUA",
+      "preinscripcion": {
+        "inicio": "2026-07-01",
+        "fin": "2026-10-31"
+      },
+      "colectivos": [
+        "economia-social",
+        "administracion-publica",
+        "desempleados",
+        "erte"
+      ],
+      "sector": "INTERSECTORIAL",
+      "programa": "https://www.fundae.es/docs/default-source/convocatorias-de-subvenciones/especialidades-2025/especialidades/IFCT121.pdf"
+    },
+    {
+      "id": "711",
+      "especialidad": "IFCT153",
+      "nombre": "ANÁLISIS DE DATOS CON EXCEL: POWER QUERY, POWER PIVOT Y POWER BI",
+      "horas": 60,
+      "nivel_digital": "Básico",
+      "entidad": "CORE NETWORKS, S.L.",
+      "preinscripcion": {
+        "inicio": "2026-07-01",
+        "fin": "2026-12-31"
+      },
+      "colectivos": [
+        "asalariados",
+        "economia-social",
+        "administracion-publica",
+        "desempleados",
+        "erte"
+      ],
+      "sector": "FINANZAS Y SEGUROS",
+      "programa": "https://www.fundae.es/docs/default-source/convocatorias-de-subvenciones/especialidades-2025/especialidades/IFCT153.pdf"
+    },
+    {
+      "id": "543",
+      "especialidad": "IFCT161PO",
+      "nombre": "ANÁLISIS DE DATOS Y PROGRAMACIÓN CON MICROSOFT POWER BI",
+      "horas": 120,
+      "nivel_digital": "Básico",
+      "entidad": "CORE NETWORKS, S.L.",
+      "preinscripcion": {
+        "inicio": "2026-07-01",
+        "fin": "2026-12-31"
+      },
+      "colectivos": [
+        "economia-social",
+        "administracion-publica",
+        "desempleados",
+        "erte"
+      ],
+      "sector": "INTERSECTORIAL",
+      "programa": "https://www.fundae.es/docs/default-source/convocatorias-de-subvenciones/especialidades-2025/especialidades/IFCT161PO.pdf"
+    },
+    {
+      "id": "712",
+      "especialidad": "ITIFC0008",
+      "nombre": "INTRODUCCIÓN AL BIG DATA Y LA IA, ANÁLISIS DE DATOS (EXCEL, POWER QUERY, POWER PIVOT Y POWER BI) Y CIBERSEGURIDAD EN EL ENTORNO EMPRESARIAL",
+      "horas": 120,
+      "nivel_digital": "Básico",
+      "entidad": "CORE NETWORKS, S.L.",
+      "preinscripcion": {
+        "inicio": "2026-07-01",
+        "fin": "2026-12-31"
+      },
+      "colectivos": [
+        "asalariados",
+        "economia-social",
+        "administracion-publica",
+        "desempleados",
+        "erte"
+      ],
+      "sector": "FINANZAS Y SEGUROS",
+      "programa": "https://www.fundae.es/docs/default-source/convocatorias-de-subvenciones/especialidades-2025/especialidades/ITIFC0008.pdf"
+    }
+  ]
+}
