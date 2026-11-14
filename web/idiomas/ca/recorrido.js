@@ -32,7 +32,7 @@ export const TEXTOS_RECORRIDO = {
   'recorrido.ayudas.tareas.descripcion': 'Una tasca s’entén millor si diu què fas. Tria un inici i acaba’l.',
   'recorrido.ayudas.titulo': 'Ajuda per començar',
   'recorrido.compositor.ampliar': 'Ampliar',
-  'recorrido.compositor.aviso-ia': 'Lightkeeper és una IA i es pot equivocar.',
+  'recorrido.compositor.aviso-ia': 'Lightkeeper fa servir IA i es pot equivocar.',
   'recorrido.marca.ia': 'IA',
   'recorrido.compositor.traduccion': 'Títols i tasques traduïts amb IA',
   'recorrido.compositor.contador': '{escritas} de {limite} caràcters',
@@ -66,7 +66,7 @@ export const TEXTOS_RECORRIDO = {
   'recorrido.confirmar.tambien': 'També tindré en compte: {titulo}.',
   'recorrido.continuar': 'Continuar',
   'recorrido.conversacion.aviso':
-    'Lightkeeper és una IA i es pot equivocar. No cal que posis el teu nom ni el de la teva empresa.',
+    'Lightkeeper fa servir IA i es pot equivocar. No cal que posis el teu nom ni el de la teva empresa.',
   'recorrido.conversacion.hoy': 'Avui',
   'recorrido.conversacion.titulo': 'Conversa amb Lightkeeper',
   'recorrido.descripcion':
@@ -283,10 +283,10 @@ export const TEXTOS_RECORRIDO = {
   'recorrido.persona.mi-ocupacion': 'La meva ocupació: {titulo}',
   'recorrido.privacidad.boton': '{0}Privadesa',
   'recorrido.privacidad.local':
-    'Lightkeeper és un sistema d’IA amb models propis que funcionen en aquest dispositiu. Utilitza dades oficials per orientar-te sobre la teva feina. Evita escriure el teu nom, el de la teva empresa, dades de salut o dades d’altres persones.',
+    'Lightkeeper utilitza dades oficials per orientar-te sobre la teva feina. Els seus motors funcionen en aquest dispositiu, i el que escrius no s’envia a cap servidor de Lightkeeper. El Keeper, la seva IA generativa, treballa en aquest dispositiu quan el teu navegador ofereix un model; només envia text a Gemini, de Google, si permets el núvol, després que Lightkeeper tregui les dades personals que reconeix. Evita escriure el teu nom, el de la teva empresa, dades de salut o dades d’altres persones.',
   'recorrido.privacidad.mas': 'Més sobre les teves dades i els teus drets',
   'recorrido.privacidad.texto-2':
-    'El que escrius només viu en aquesta pàgina: quan la tanques o esborres el teu informe, desapareix de Lightkeeper.',
+    'El que escrius només viu en aquesta pàgina: quan la tanques o esborres el teu informe, desapareix de Lightkeeper. Cada resposta del Keeper diu on s’ha fet, i pots retirar el permís de núvol quan vulguis.',
   'recorrido.privacidad.titulo': 'Què fem amb el teu text',
   'recorrido.reintentar': 'Tornar-ho a provar',
   'recorrido.revision.cambiada-una': 'Has canviat una tasca: revisa’n la tasca oficial abans de demanar l’informe.',
@@ -426,14 +426,14 @@ export const TEXTOS_RECORRIDO = {
   'recorrido.local.lo-cuento.ejemplo': 'Per exemple: «Faig les nòmines i els contractes».',
   'recorrido.local.lo-cuento.etiqueta': 'Explica’m què fas, amb les teves paraules',
   'recorrido.local.preparando':
-    'Lightkeeper s’està preparant al teu dispositiu per entendre’t sense enviar res. Només passa la primera vegada i pot trigar una mica: continuarà sol quan estigui a punt.',
+    'Lightkeeper està preparant el seu motor al teu dispositiu, perquè el motor t’entengui sense enviar res. Només passa la primera vegada i pot trigar una mica: continuarà sol quan estigui a punt.',
   'recorrido.local.preparando.anuncio': 'Preparant Lightkeeper: {porcentaje} %.',
   'recorrido.local.preparando.anuncio-listo': 'Lightkeeper està a punt.',
   'recorrido.local.preparando.archivos': '{guardados} de {archivos} arxius',
   'recorrido.local.preparando.avance': 'Preparant Lightkeeper al teu dispositiu: {porcentaje} % ({detalle})',
   'recorrido.local.preparando.barra': 'Preparació de Lightkeeper al teu dispositiu',
   'recorrido.local.preparando.fase.datos': 'carregant les dades',
-  'recorrido.local.preparando.fase.ia': 'carregant la IA de Lightkeeper',
+  'recorrido.local.preparando.fase.ia': 'carregant la IA del motor',
   'recorrido.local.preparando.fase.listo': 'a punt',
   'recorrido.local.preparando.fase.motor': 'preparant Lightkeeper per respondre',
   'recorrido.local.preparando.fase.reintento': 'tornant-ho a provar…',

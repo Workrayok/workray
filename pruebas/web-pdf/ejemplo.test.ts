@@ -1,20 +1,22 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { colocarInforme, informeDelEjemplo } from '../../herramientas/web/informe-ejemplo.ts';
+import { colocarInforme, informeDelEjemplo, versionDelEjemplo } from '../../herramientas/web/informe-ejemplo.ts';
 import { comprobarPagina } from '../../herramientas/web/paginas.ts';
 
 test('el ejemplo público corresponde al caso ficticio construido con los datos actuales', () => {
   const pagina = readFileSync(new URL('../../web/informe-ejemplo.html', import.meta.url), 'utf8');
-  const versiones = { es: informeDelEjemplo('es'), ca: informeDelEjemplo('ca') };
-  for (const idioma of ['es', 'ca'] as const) {
+  const versiones = { es: informeDelEjemplo('es'), ca: informeDelEjemplo('ca'), en: informeDelEjemplo('en') };
+  const ficticios = { es: 'Ejemplo ficticio', ca: 'Exemple fictici', en: 'Fictional example' };
+  const mercados = { es: 'El mercado laboral', ca: 'El mercat laboral', en: 'The job market' };
+  for (const idioma of ['es', 'ca', 'en'] as const) {
     const informe = versiones[idioma];
-    const ficticio = idioma === 'es' ? 'Ejemplo ficticio' : 'Exemple fictici';
+    const ficticio = ficticios[idioma];
     assert.doesNotMatch(informe, /id="descargar"/u);
     assert.match(informe, /class="informe-breve"/u);
     assert.match(informe, new RegExp(`lang="${idioma}"`));
     assert.equal((informe.match(/<h1\b/gu) ?? []).length, 1);
-    assert.ok(informe.includes(`<h2>${idioma === 'es' ? 'El mercado laboral' : 'El mercat laboral'}</h2>`));
+    assert.ok(informe.includes(`<h2>${mercados[idioma]}</h2>`));
     assert.match(informe, /<h3 class="ib-seccion"/u);
     assert.equal((informe.match(/class="hoja ib"/gu) ?? []).length, 2);
     assert.equal(informe.split(`<b>${ficticio}</b>`).length - 1, 2);
@@ -29,7 +31,7 @@ test('el ejemplo público corresponde al caso ficticio construido con los datos 
     assert.match(informe, /data-ancho="/u);
     assert.match(informe, /id="borrar"/u);
   }
-  assert.equal(colocarInforme(pagina, versiones.es, versiones.ca), pagina);
+  assert.equal(colocarInforme(pagina, versiones.es, versiones.ca, versionDelEjemplo('en', versiones.es)), pagina);
   assert.deepEqual(comprobarPagina('informe-ejemplo.html', pagina.replace(/<!--[\s\S]*?-->/gu, '')), []);
 });
 

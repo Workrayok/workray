@@ -1,0 +1,11 @@
+{
+  "firebase": {
+    "apiKey": "<your Firebase web API key>",
+    "authDomain": "<your-project-id>.firebaseapp.com",
+    "projectId": "<your-project-id>",
+    "storageBucket": "<your-project-id>.firebasestorage.app",
+    "messagingSenderId": "<your sender id>",
+    "appId": "<your Firebase web app id>"
+  },
+  "appCheckDebugToken": "<the App Check debug token registered in the Firebase console>"
+}

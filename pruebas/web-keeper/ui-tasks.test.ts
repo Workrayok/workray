@@ -5,6 +5,7 @@ import './ui-isolate.ts';
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
 import { cargarDiccionario } from '../../web/idiomas/cargar.js';
+import type { Story } from '../../web/scripts/keeper/ui/core.js';
 import { estado, reiniciarEstado } from '../../web/scripts/recorrido/estado.js';
 import { hechoSinAporteInferido } from '../../web/scripts/recorrido/traduccion-api.js';
 import { fijarIdioma, resolver } from '../../web/scripts/textos.js';
@@ -12,7 +13,7 @@ import { ficha, ocupacion } from '../web-recorrido-modelo/datos.ts';
 import { buscar, type Nodo, prepararDom } from '../web-recorrido-pasos/dom.ts';
 import { enviar, observadas, reiniciarInterfaz } from '../web-recorrido-pasos/interfaz-doble.ts';
 import { prepararPasos } from '../web-recorrido-pasos/motor-local-doble.ts';
-import { avanzar, EN_EL_DISPOSITIVO, keeperDoble, SIN_NADA } from './ui-keeper-double.ts';
+import { avanzar, EN_EL_DISPOSITIVO, keeperDoble, type Preparado, SIN_NADA } from './ui-keeper-double.ts';
 
 const { startKeeper, useKeeper } = await import('../../web/scripts/keeper/ui/core.js');
 const { anySuggestedByKeeper } = await import('../../web/scripts/keeper/ui/provenance.js');
@@ -24,13 +25,13 @@ await cargarDiccionario('en');
 
 const SIN_RETIRADAS = { retiradas: { cuantas: 0, de: '' } };
 const OFICIAL = '8331-1';
-const ENTENDIDO = {
+const ENTENDIDO: Story = {
   source: 'device',
   occupation: 'Bus driver',
   workplace: 'City buses',
   tasks: ['Driving the bus'],
   engineText: 'Conductor de autobús urbano. Conduce el autobús.',
-} as const;
+};
 
 /** La casilla de la tarea oficial y la etiqueta del Keeper en su fila, si la lleva. */
 const casilla = () => buscar(`marca-${OFICIAL}`);
@@ -132,7 +133,7 @@ for (const [caso, inicial] of [
   ['el Keeper rechaza la tarea', { tareas: { off: 'failed' } }],
   ['el Keeper falla', { tareas: new Error('fallo del modelo') }],
   ['el Keeper no reconoce ninguna', { tareas: { source: 'device', ids: [] } }],
-] as const) {
+] as [string, Partial<Preparado>][]) {
   test(`si ${caso}, nada queda marcado y Faro no dice nada del Keeper`, async (t) => {
     t.mock.method(console, 'warn', () => {});
     await llegarALasTareas(inicial);

@@ -65,6 +65,11 @@ export interface TextosInforme {
     nombresIdescat: (fecha: string) => string;
     /** `criterio`: la versión del criterio con que se eligió la formación abierta. */
     formacionAbierta: (criterio: string) => string;
+    /**
+     * Solo en inglés (null en los demás): qué textos ingleses son oficiales y cuál es traducción, con la versión de
+     * ESCO, y la fecha en que se consultaron sus etiquetas inglesas, ya escrita.
+     */
+    ingles: { oficiales: (versionEsco: string) => string; consultado: (fecha: string) => string } | null;
   };
   /** Avisos sobre la calidad de lo que muestra el informe. */
   avisos: {
@@ -230,6 +235,7 @@ export const TEXTOS_INFORME_ES: TextosInforme = {
       `Fuente: elaboración propia a partir de datos del Idescat. Nombres oficiales en catalán de los grupos de ocupación (CIUO-2008 (ca), CCO-2011 (ca) y su correspondencia con la CNO-2011), consultados el ${fecha} en www.idescat.cat.`,
     formacionAbierta: (criterio) =>
       `Formación abierta en línea: selección de Lightkeeper con su criterio publicado (${criterio}) y fichas redactadas por Lightkeeper con el enlace a cada curso. Lightkeeper no recibe nada por estos enlaces.`,
+    ingles: null,
   },
   avisos: {
     ejemplo: 'Incluye una estimación de ejemplo, que no ha calculado Lightkeeper.',

@@ -1,8 +1,8 @@
 // Step 1, intake. When the page is in English and the Keeper can work, the person's story goes through the Keeper
 // before it reaches the engine: the Keeper turns it into the Spanish vocabulary of the official classifications, and
 // the conversation shows a "What I understood" card with what the person said, in their language, the official terms
-// passed to the engine (folded), where the Keeper worked, and two actions. The engine keeps deciding. If the Keeper is off or fails, the
-// original text follows today's path and the person is not interrupted.
+// passed to the engine (folded), where the Keeper worked, and two actions. The engine keeps deciding. If the Keeper
+// is off or fails, the original text follows the usual path and the person is not interrupted.
 
 import { crear } from '../../dom.js';
 import { escribir } from '../../idioma.js';

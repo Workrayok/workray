@@ -15,7 +15,7 @@ export const TEXTOS_INSTALACION = {
     'In a few seconds, Lightkeeper looks at your browser, the connection, the server and the copy saved for offline use, and tells you what to do in each case.',
   'doctor.privacidad.titulo': 'What is checked and what is not',
   'doctor.privacidad.texto':
-    'Only how Lightkeeper works is checked. Nothing of yours: not what you have described, your tasks, your report or your occupation. Further down you can see the full report exactly as it will come out, and nothing leaves this device unless you download it or send it.',
+    'Only how Lightkeeper works is checked. Nothing of yours: not what you have described, your tasks, your report or your occupation. Further down you can see the full check report exactly as it will come out; it does not leave this device unless you download it or send it.',
   'doctor.repetir': 'Check again',
   'doctor.estado.comprobando': 'Checking…',
   'doctor.estado.hecho': 'Checked: {bien} fine, {atencion} worth reviewing and {fallo} not working.',

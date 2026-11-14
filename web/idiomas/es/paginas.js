@@ -107,13 +107,13 @@ export const TEXTOS_PAGINAS = {
     'Borra tus datos y ajustes de este dispositivo. Después, la página vuelve al inicio.',
   'informacion-y-creditos.datos.1': 'Para hacer el recorrido y consultar los cursos no necesitas una cuenta.',
   'informacion-y-creditos.datos.2':
-    'El recorrido se conserva en la página abierta y desaparece al cerrarla o al empezar de nuevo. El navegador guarda las preferencias de tema e idioma, una clave aleatoria local para reconocer los cálculos del dispositivo y copias de páginas y datos públicos para usarlos sin conexión.',
+    'El recorrido se conserva en la página abierta y desaparece al cerrarla o al empezar de nuevo. El navegador guarda las preferencias de tema e idioma, una clave aleatoria local para reconocer los cálculos del dispositivo, si has permitido que el Keeper use la nube y copias de páginas y datos públicos para usarlos sin conexión.',
 
   'informacion-y-creditos.datos.5':
-    'Lightkeeper no guarda tu informe ni lo comparte con empresas ni con servicios públicos: lo ves tú y, si quieres, lo guardas en PDF.',
+    'Lightkeeper no guarda tu informe ni lo comparte con empleadores ni con servicios públicos: lo ves tú y, si quieres, lo guardas en PDF. El Keeper solo envía a Google datos de tu informe si permites la nube.',
   'informacion-y-creditos.descripcion': 'Qué pasa con lo que escribes en Lightkeeper y cómo borrarlo.',
   'informacion-y-creditos.datos.local':
-    'Lightkeeper procesa lo que escribes en este dispositivo. El filtro quita los datos personales que reconoce. Puede no reconocerlos todos: no escribas tu nombre, el de tu empresa, datos de salud ni datos de otras personas.',
+    'Los motores de Lightkeeper procesan lo que escribes en este dispositivo, y nada de lo que escribes se envía a un servidor de Lightkeeper. El filtro quita los datos personales que reconoce, también antes de que el Keeper envíe nada a la nube. Puede no reconocerlos todos: no escribas tu nombre, el de tu empresa, datos de salud ni datos de otras personas.',
   'informacion-y-creditos.intro':
     'Qué pasa con lo que escribes en Lightkeeper y cómo borrarlo. De dónde salen los datos y con qué licencia, en {0}.',
   'informacion-y-creditos.rotulo': 'Privacidad',
@@ -510,9 +510,21 @@ export const TEXTOS_PAGINAS = {
   'accesibilidad.reclamacion.texto': 'Puedes dirigir una reclamación sobre accesibilidad a {0}.',
   'informacion-y-creditos.datos.avisos':
     'Para detectar fallos de carga y de seguridad, Lightkeeper recibe avisos técnicos del navegador. Conserva el tipo, un código de una lista limitada, el origen de la web y la hora aproximada; no conserva la ruta, el texto del recorrido ni el contenido libre del aviso.',
+  'informacion-y-creditos.keeper.titulo': 'El Keeper y la nube',
+  'informacion-y-creditos.keeper.dispositivo':
+    'El Keeper es la IA generativa de Lightkeeper. Cuando tu navegador ofrece un modelo en el dispositivo (Chrome con Gemini Nano), el Keeper trabaja en este dispositivo y nada sale de él.',
+  'informacion-y-creditos.keeper.nube':
+    'Cuando el dispositivo no puede, el Keeper queda apagado hasta que le permites usar la nube. Con ese permiso, lo que escribes sobre tu trabajo y los datos de tu informe sobre los que preguntas se envían a Gemini, de Google, a través de Firebase AI Logic. Los documentos largos, como el resumen completo de tu informe, se escriben siempre en la nube, con ese mismo permiso. No se envía nada a Google antes de que lo permitas.',
+  'informacion-y-creditos.keeper.limpieza':
+    'Antes de enviar nada, Lightkeeper quita los datos personales que reconoce: correos, teléfonos, documentos de identidad y similares. Puede no reconocerlos todos, así que evita escribir nombres, datos de salud o información de otras personas.',
+  'informacion-y-creditos.keeper.google':
+    'Google trata el texto que recibe según sus propias condiciones. En el nivel gratuito de la API para desarrolladores de Gemini, el que Firebase AI Logic ofrece sin coste, Google indica que lo enviado puede usarse para mejorar sus productos. Consulta las {0}.',
+  'informacion-y-creditos.keeper.google.enlace': 'condiciones de servicio de la API de Gemini',
+  'informacion-y-creditos.keeper.control':
+    'Cada respuesta del Keeper dice dónde se hizo: «En este dispositivo» o «Gemini en la nube». Puedes retirar el permiso cuando quieras con «Retirar el permiso de nube», junto al estado del Keeper, o con «Borrar todo». Sin el Keeper, Lightkeeper sigue funcionando y puedes hacer el recorrido completo a mano. El Keeper puede equivocarse: los datos del informe salen de fuentes oficiales y el Keeper solo los explica.',
   'informacion-y-creditos.alojamiento.titulo': 'Cuando te conectas a la web',
   'informacion-y-creditos.alojamiento.texto':
-    'El servicio de alojamiento recibe la dirección IP y datos técnicos de la conexión necesarios para entregar las páginas y proteger el servicio. En las instalaciones alojadas en Cloudflare, ese tratamiento se describe en su {0}. El texto del recorrido se procesa en el dispositivo y no se envía al alojamiento.',
+    'El servicio de alojamiento recibe la dirección IP y datos técnicos de la conexión necesarios para entregar las páginas y proteger el servicio. En las instalaciones alojadas en Cloudflare, ese tratamiento se describe en su {0}. El texto del recorrido no se envía al alojamiento: los motores lo procesan en el dispositivo, y solo el Keeper, si lo permites, envía texto a Google.',
   'informacion-y-creditos.alojamiento.enlace': 'política de privacidad',
   'informacion-y-creditos.servicios.titulo': 'Conexiones de instituciones y asistentes',
   'informacion-y-creditos.servicios.texto':
@@ -521,6 +533,6 @@ export const TEXTOS_PAGINAS = {
     'Para gestionar el acceso institucional, el panel conserva el nombre de la entidad, su correo de contacto si se facilita, el estado de su acceso y las huellas de las credenciales. Las invitaciones caducan a los siete días. Las claves secretas se muestran una sola vez y no se guardan en claro.',
   'informacion-y-creditos.derechos.titulo': 'Control y derechos',
   'informacion-y-creditos.derechos.texto':
-    'El botón «Borrar todo» elimina los datos que Lightkeeper guarda en este navegador; no elimina los PDF que hayas guardado ni los registros del alojamiento. Puedes dirigirte a la entidad responsable para ejercer los derechos de acceso, rectificación, supresión, oposición, limitación y portabilidad cuando correspondan, y reclamar ante la autoridad de protección de datos competente. Consulta la {0}.',
+    'El botón «Borrar todo» elimina los datos que Lightkeeper guarda en este navegador, también el permiso de nube; no elimina los PDF que hayas guardado, los registros del alojamiento ni el texto que el Keeper ya haya enviado a Google, que Google trata según sus condiciones. Puedes dirigirte a la entidad responsable para ejercer los derechos de acceso, rectificación, supresión, oposición, limitación y portabilidad cuando correspondan, y reclamar ante la autoridad de protección de datos competente. Consulta la {0}.',
   'informacion-y-creditos.derechos.enlace': 'información de la AEPD sobre estos derechos',
 };

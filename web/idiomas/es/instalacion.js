@@ -16,7 +16,7 @@ export const TEXTOS_INSTALACION = {
     'En unos segundos, Lightkeeper mira tu navegador, la conexión, el servidor y la copia guardada para usarlo sin conexión, y te dice qué hacer en cada caso.',
   'doctor.privacidad.titulo': 'Lo que se mira y lo que no',
   'doctor.privacidad.texto':
-    'Solo se mira cómo funciona Lightkeeper. Nada tuyo: ni lo que has contado, ni tus tareas, ni tu informe, ni tu ocupación. Más abajo ves el informe entero tal como saldrá, y nada sale de este dispositivo si tú no lo descargas o lo envías.',
+    'Solo se mira cómo funciona Lightkeeper. Nada tuyo: ni lo que has contado, ni tus tareas, ni tu informe, ni tu ocupación. Más abajo ves el informe de la comprobación entero, tal como saldrá; no sale de este dispositivo si tú no lo descargas o lo envías.',
   'doctor.repetir': 'Volver a comprobar',
   'doctor.estado.comprobando': 'Comprobando…',
   'doctor.estado.hecho': 'Comprobado: {bien} bien, {atencion} que conviene revisar y {fallo} que no funcionan.',

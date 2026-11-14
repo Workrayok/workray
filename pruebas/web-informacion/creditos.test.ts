@@ -7,6 +7,7 @@ import { type DefaultTreeAdapterTypes, parse } from 'parse5';
 import { sinComentariosHtml } from '../../herramientas/web/etiquetas.ts';
 import { comprobarPagina } from '../../herramientas/web/paginas.ts';
 import ca from '../../web/idiomas/ca.js';
+import en from '../../web/idiomas/en.js';
 import es from '../../web/idiomas/es.js';
 
 type Elemento = DefaultTreeAdapterTypes.Element;
@@ -49,8 +50,11 @@ const limpio = (e: Elemento, dic: Record<string, string> = es) => texto(e, dic).
 
 const categorias = todos(documento, (e) => e.tagName === 'section' && tieneClase(e, 'creditos-categoria'));
 const fichas = (raiz: Elemento) => todos(raiz, (e) => e.tagName === 'li' && tieneClase(e, 'credito'));
-/** Créditos de la página, incluida la atribución del modelo del que derivan los vectores. */
-const TOTAL_DE_CREDITOS = 78;
+/**
+ * Créditos de la página, incluida la atribución del modelo del que derivan los vectores, el SDK de Firebase y los dos
+ * modelos del Keeper.
+ */
+const TOTAL_DE_CREDITOS = 81;
 /** Fragmentos de créditos que enlazan, como mínimo, el informe y las demás páginas. */
 const MINIMO_DE_FRAGMENTOS_ENLAZADOS = 12;
 /** Anclas públicas de fuentes citadas por la presentación anterior; sus enlaces conservan destino. */
@@ -225,10 +229,51 @@ test('créditos: colaboradores y marco del proyecto, sin fórmulas de patrocinio
     assert.doesNotMatch(pagina, /patrocin|ganador|guanyador|premiad/i);
     assert.match(pagina, /[Ee]quip[o]? de Lightkeeper/);
     assert.match(limpio(colaboradores, dic), /Compra Pública Innovadora 2026/);
+    // El programa y sus colaboradores son de Faro, el proyecto del que parte Lightkeeper; no de Lightkeeper.
+    assert.match(limpio(colaboradores, dic), /Lightkeeper parte(ix)? de Faro/);
+    assert.doesNotMatch(
+      limpio(colaboradores, dic),
+      /Lightkeeper s[e’']\s?ha desenvolupat|Lightkeeper se ha desarrollado/,
+    );
+    assert.doesNotMatch(limpio(colaboradores, dic), /[Cc]ol·?labora (amb|con|en) (l’estudi|el estudio|Lightkeeper)/);
   }
   assert.match(limpio(colaboradores, es), /Fuente de los datos: ODEE y Cambra de Comerç de Barcelona\./);
   assert.match(limpio(colaboradores, ca), /Font de les dades: ODEE i Cambra de Comerç de Barcelona\./);
   // La tabla del ODEE también los cita a los dos en la categoría de datos.
   const cambra = todos(documento, (e) => atributo(e, 'id') === 'f-cambra')[0] as Elemento;
   assert.match(limpio(cambra), /Fuente de los datos: ODEE y Cambra de Comerç de Barcelona\./);
+});
+
+test('créditos: el código es Apache-2.0 y el Keeper acredita el SDK de Firebase y sus dos modelos de Google', () => {
+  const reutilizar = todos(documento, (e) => atributo(e, 'data-texto') === 'creditos.reutilizar.1')[0] as Elemento;
+  for (const [dic, patron] of [
+    [es, /^Código: licencia Apache 2\.0\./],
+    [ca, /^Codi: llicència Apache 2\.0\./],
+    [en, /^Code: Apache License 2\.0\./],
+  ] as const) {
+    assert.match(limpio(reutilizar, dic), patron);
+    assert.doesNotMatch(limpio(reutilizar, dic), /reservad|reservat|reserved/i);
+  }
+  const google = todos(documento, (e) => tieneClase(e, 'credito-grupo')).find(
+    (g) => limpio(hijos(g).find((e) => e.tagName === 'h3') as Elemento) === 'Google',
+  ) as Elemento;
+  assert.ok(google, 'grupo Google');
+  assert.deepEqual(
+    fichas(google).map((li) => atributo(li, 'id')),
+    ['f-firebase', 'f-gemini', 'f-gemini-nano'],
+  );
+  const firebase = fichas(google)[0] as Elemento;
+  assert.match(limpio(firebase), /firebase 13\.3\.0/);
+  const enlaces = todos(firebase, (e) => e.tagName === 'a').map((a) => atributo(a, 'href'));
+  assert.deepEqual(enlaces, ['terceros/firebase/LICENSE', 'terceros/firebase/procedencia.json']);
+  assert.match(limpio(firebase), /Apache-2\.0/);
+  // Las banderas del juego también se usan en el selector de idioma (la británica).
+  const banderas = todos(documento, (e) => atributo(e, 'id') === 'f-country-flag-icons')[0] as Elemento;
+  for (const [dic, patron] of [
+    [es, /selector de idioma/],
+    [ca, /selector d’idioma/],
+    [en, /language selector/],
+  ] as const) {
+    assert.match(limpio(banderas, dic), patron);
+  }
 });

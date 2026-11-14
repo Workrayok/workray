@@ -97,7 +97,7 @@ test('el acceso usa el logotipo de la portada, con su tipografía, y vuelve a la
   assert.ok(logotipo && reglas && sora);
   assert.ok(
     PAGINA_ACCESO_WEB.includes(
-      `<a class="entrada-logo" id="volver-portada" href="/" aria-label="Faro, torna a la portada">${logotipo}</a>`,
+      `<a class="entrada-logo" id="volver-portada" href="/" aria-label="Lightkeeper, torna a la portada">${logotipo}</a>`,
     ),
   );
   const estilo = /<style>([\s\S]*?)<\/style>/.exec(PAGINA_ACCESO_WEB)?.[1] ?? '';

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { TEXTOS_RECORRIDO as CA } from '../../web/idiomas/ca/recorrido.js';
+import { TEXTOS_RECORRIDO as EN } from '../../web/idiomas/en/recorrido.js';
 import { TEXTOS_RECORRIDO as ES } from '../../web/idiomas/es/recorrido.js';
 
 const html = readFileSync(new URL('../../web/recorrido.html', import.meta.url), 'utf8');
@@ -11,9 +12,39 @@ const textoPlano = (texto: string) =>
     .replace(/<[^>]*>/gu, '')
     .replace(/\s+/gu, ' ')
     .trim();
-const modeloRetirado = /\bIA\s+(?:ON|OFF)\b|proveedor|proveïdor/iu;
+/** El aviso retirado de Faro: un interruptor de IA y la promesa de modelos propios sin un proveedor externo. */
+const modeloRetirado = /\bIA\s+(?:ON|OFF)\b|proveedor|proveïdor|provider|modelos propios|models propis|own models/iu;
 
-test('el aviso inicial de privacidad describe el sistema de IA sin un proveedor externo', () => {
+/**
+ * Lo que el aviso tiene que decir en cada idioma (texto canónico de la privacidad): los motores en el dispositivo y
+ * ningún servidor de Lightkeeper; el Keeper, que solo envía texto a Gemini, de Google, si la persona permite la nube y
+ * después de quitar los datos personales; y que ese permiso se puede retirar.
+ */
+const VERDAD = {
+  es: [
+    /motores funcionan en este dispositivo/u,
+    /ningún servidor de Lightkeeper/u,
+    /Gemini, de Google, si permites la nube/u,
+    /quite los datos personales/u,
+    /retirar el permiso de nube/u,
+  ],
+  ca: [
+    /motors funcionen en aquest dispositiu/u,
+    /cap servidor de Lightkeeper/u,
+    /Gemini, de Google, si permets el núvol/u,
+    /tregui les dades personals/u,
+    /retirar el permís de núvol/u,
+  ],
+  en: [
+    /engines run on this device/u,
+    /any Lightkeeper server/u,
+    /Gemini, from Google, only if you allow the cloud/u,
+    /removes the personal data/u,
+    /withdraw the cloud permission/u,
+  ],
+} as const;
+
+test('el aviso inicial de privacidad describe los motores locales y el Keeper, que usa Gemini solo con permiso', () => {
   assert.ok(avisos.length >= 2, 'el HTML inicial conserva el aviso y su explicación');
   for (const aviso of avisos) {
     assert.doesNotMatch(textoPlano(aviso[2] ?? ''), modeloRetirado);
@@ -24,8 +55,9 @@ test('el aviso inicial de privacidad describe el sistema de IA sin un proveedor 
 for (const [idioma, diccionario] of [
   ['es', ES],
   ['ca', CA],
+  ['en', EN],
 ] as const) {
-  test(`el idioma ${idioma} no repone el aviso de un proveedor retirado`, () => {
+  test(`el idioma ${idioma} dice la verdad del Keeper y no repone el aviso retirado`, () => {
     for (const aviso of avisos) {
       const clave = aviso[1] ?? '';
       const texto = diccionario[clave];
@@ -34,6 +66,10 @@ for (const [idioma, diccionario] of [
       if (idioma === 'es') {
         assert.equal(textoPlano(aviso[2] ?? ''), textoPlano(texto), clave);
       }
+    }
+    const juntos = avisos.map((aviso) => diccionario[aviso[1] ?? ''] ?? '').join(' ');
+    for (const patron of VERDAD[idioma]) {
+      assert.match(juntos, patron, `${idioma}: ${patron}`);
     }
   });
 }

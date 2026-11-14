@@ -5,11 +5,12 @@ import './ui-isolate.ts';
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
 import { cargarDiccionario } from '../../web/idiomas/cargar.js';
+import type { Story } from '../../web/scripts/keeper/ui/core.js';
 import { fijarIdioma, resolver, traducible } from '../../web/scripts/textos.js';
 import { type Nodo, prepararDom } from '../web-recorrido-pasos/dom.ts';
 import { enviar, observadas, reiniciarInterfaz } from '../web-recorrido-pasos/interfaz-doble.ts';
 import { enviados, prepararPasos } from '../web-recorrido-pasos/motor-local-doble.ts';
-import { avanzar, EN_EL_DISPOSITIVO, keeperDoble, SIN_NADA } from './ui-keeper-double.ts';
+import { avanzar, EN_EL_DISPOSITIVO, keeperDoble, type Preparado, SIN_NADA } from './ui-keeper-double.ts';
 
 const { startKeeper, useKeeper } = await import('../../web/scripts/keeper/ui/core.js');
 const { mentionedTasks } = await import('../../web/scripts/keeper/ui/understood.js');
@@ -20,14 +21,14 @@ await cargarDiccionario('en');
 await cargarDiccionario('es');
 
 const RELATO = 'I wait tables at a small restaurant and take payments';
-const ENTENDIDO = {
+const ENTENDIDO: Story = {
   source: 'device',
   language: 'en',
   occupation: 'Waiter',
   workplace: 'A small restaurant',
   tasks: ['Serving food and drinks', 'Taking payments'],
   engineText: 'Camarero en un restaurante. Sirve comidas y bebidas y cobra las cuentas.',
-} as const;
+};
 const PREGUNTA = {
   lectura: { sinComprension: false },
   paso: {
@@ -79,7 +80,7 @@ test('en inglés y con el Keeper en marcha, el motor no recibe nada hasta que la
     llamadas.map(({ tarea, texto }) => [tarea, texto]),
     [['relato', RELATO]],
   );
-  assert.deepEqual((llamadas[0]?.opciones as { uiLanguage: string }).uiLanguage, 'en');
+  assert.deepEqual((llamadas[0]?.opciones as { uiLanguage: string } | undefined)?.uiLanguage, 'en');
   assert.deepEqual(relatosEnElMotor(), []);
   const texto = tarjeta()?.textContent ?? '';
   for (const parte of ['What I understood', 'Waiter', 'A small restaurant', 'Taking payments', 'On this device']) {
@@ -126,7 +127,7 @@ for (const [caso, inicial] of [
   ['el Keeper que rechaza la tarea', { relato: { off: 'failed' } }],
   ['el Keeper que falla', { relato: new Error('fallo del modelo') }],
   ['una lectura sin términos para el motor', { relato: { ...ENTENDIDO, engineText: '  ' } }],
-] as const) {
+] as [string, Partial<Preparado>][]) {
   test(`con ${caso}, el texto original sigue su camino al motor sin tarjeta`, async (t) => {
     t.mock.method(console, 'warn', () => {});
     await empezar('en', inicial);

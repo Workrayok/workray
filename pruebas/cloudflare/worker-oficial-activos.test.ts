@@ -129,7 +129,7 @@ test('un fallo al leer o comprobar el archivo da el 503 con las cabeceras de la 
     // Una línea con la ruta pública del activo, sin el mensaje del fallo ni nada de la petición.
     assert.deepEqual(
       registro.mock.calls.map((llamada) => llamada.arguments),
-      [['Faro: el activo público no está disponible.', { activo: ruta }]],
+      [['Lightkeeper: el activo público no está disponible.', { activo: ruta }]],
       caso,
     );
     assert.equal(respuesta.status, NO_DISPONIBLE, caso);

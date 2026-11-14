@@ -5,8 +5,8 @@
 // solo existen si el informe las trae: apagada la formación abierta, el plan es el de siempre.
 
 import { itinerarioCitilab } from '../../compartido/utilidades/orden-de-convocatorias.ts';
-import { esIdioma, type Idioma } from '../comun/idioma.ts';
 import type { CursoAbierto, CursoCitilab, NivelAbierto, TramoCitilab } from '../../motores/cursos/src/index.ts';
+import { esIdioma, type Idioma } from '../comun/idioma.ts';
 import { AMBITO_TRANSVERSAL, RELACION_PARA_IR_MAS_ALLA, RELACION_TRANSVERSAL } from './aprendizaje.ts';
 import type { OpcionAprendizaje, OtraFormacion } from './tipos-informe.ts';
 

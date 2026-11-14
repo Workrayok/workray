@@ -33,8 +33,8 @@ function oficial(texto: string): { texto: string; nivel: 'oficial' } {
 
 /**
  * La cita de la OIT con los dos avisos que exige su licencia, literales y en inglés: el de adaptación, porque las notas
- * y las medias son una adaptación del WP140, y el de traducción, porque las tareas oficiales salen traducidas por Faro
- * en castellano y en catalán. Los dos van en todos los informes.
+ * y las medias son una adaptación del WP140, y el de traducción, porque las tareas oficiales salen traducidas por
+ * Lightkeeper en castellano y en catalán, y su nombre corto también en inglés. Los dos van en todos los informes.
  *
  * @param datos - El paquete de datos.
  * @param lengua - La lengua del informe.
@@ -55,6 +55,26 @@ function citaNombresCatalanes(datos: Datos, lengua: Lengua): string[] {
     return [];
   }
   return [lengua.textos.fuentes.nombresIdescat(fechaEn(lengua.idioma, fuente.consultado))];
+}
+
+/**
+ * Las citas de los textos ingleses, solo en un informe en inglés, el único que los enseña: qué es oficial y qué es
+ * traducción, la cita de ESCO con su licencia y lo seleccionado (la Decisión 2011/833/UE pide citar la fuente y decir
+ * los cambios) y la de la OIT de los títulos y las tareas, si no es la misma que la del índice, que ya va citada.
+ */
+function citasDelIngles(datos: Datos, lengua: Lengua): string[] {
+  const textos = lengua.textos.fuentes.ingles;
+  const fuentes = datos.ingles?.fuentes;
+  if (lengua.idioma !== 'en' || !textos || !fuentes) {
+    return [];
+  }
+  const { esco, oit } = fuentes;
+  const consultado = textos.consultado(fechaEn(lengua.idioma, esco.consultado));
+  return [
+    textos.oficiales(esco.version),
+    `${lengua.original(`${esco.cita} ${esco.licencia} ${esco.modificaciones}`, 'en')} ${consultado}`,
+    ...(oit.cita === datos.oit.fuente.cita ? [] : [lengua.original(oit.cita, 'en')]),
+  ];
 }
 
 /** Las citas de los datos de Cataluña: el censo del INE, en castellano, y el Observatori del Treball, en catalán. */
@@ -129,7 +149,7 @@ export function fuentesInforme(
   lengua: Lengua,
 ): Informe['fuentes'] {
   const textos = lengua.textos.fuentes;
-  // La cita del estudio de la Cambra está en catalán, como se publicó; la frase que la sigue es de Faro.
+  // La cita del estudio de la Cambra está en catalán, como se publicó; la frase que la sigue es de Lightkeeper.
   const cambra = `${lengua.original(datos.cambra.fuente, 'ca')} ${textos.cifrasVerificadas}`;
   return [
     oficial(citaOit(datos, lengua)),
@@ -137,6 +157,7 @@ export function fuentesInforme(
     oficial(textos.esco),
     oficial(textos.ine),
     ...citaNombresCatalanes(datos, lengua).map(oficial),
+    ...citasDelIngles(datos, lengua).map(oficial),
     ...citasCataluna(datos, lengua).map(oficial),
     ...delGrupo.map(oficial),
     oficial(cambra),

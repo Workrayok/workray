@@ -16,7 +16,7 @@ export const TEXTOS_INSTALACION = {
     'En uns segons, Lightkeeper mira el teu navegador, la connexió, el servidor i la còpia desada per fer-lo servir sense connexió, i et diu què cal fer en cada cas.',
   'doctor.privacidad.titulo': 'El que es mira i el que no',
   'doctor.privacidad.texto':
-    'Només es mira com funciona Lightkeeper. Res teu: ni el que has explicat, ni les teves tasques, ni el teu informe, ni la teva ocupació. Més avall veus l’informe sencer tal com sortirà, i no surt res d’aquest dispositiu si tu no el descarregues o l’envies.',
+    'Només es mira com funciona Lightkeeper. Res teu: ni el que has explicat, ni les teves tasques, ni el teu informe, ni la teva ocupació. Més avall veus l’informe de la comprovació sencer, tal com sortirà; no surt d’aquest dispositiu si tu no el descarregues o l’envies.',
   'doctor.repetir': 'Tornar a comprovar',
   'doctor.estado.comprobando': 'S’està comprovant…',
   'doctor.estado.hecho': 'Comprovat: {bien} bé, {atencion} que convé revisar i {fallo} que no funcionen.',

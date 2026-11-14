@@ -91,6 +91,7 @@ export const TEXTOS_INFORME_CA: TextosInforme = {
       `Font: elaboració pròpia a partir de dades de l'Idescat. Noms oficials en català dels grups d’ocupació (CIUO-2008 (ca), CCO-2011 (ca) i la seva correspondència amb la CNO-2011), consultats el ${fecha} a www.idescat.cat.`,
     formacionAbierta: (criterio) =>
       `Formació oberta en línia: selecció de Lightkeeper amb el seu criteri publicat (${criterio}) i fitxes redactades per Lightkeeper amb l’enllaç a cada curs. Lightkeeper no rep res per aquests enllaços.`,
+    ingles: null,
   },
   avisos: {
     ejemplo: 'Inclou una estimació d’exemple, que no ha calculat Lightkeeper.',

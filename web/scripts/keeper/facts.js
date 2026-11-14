@@ -9,6 +9,18 @@
 // quotes, so the model copies them instead of half translating them. A section without data is left out rather than
 // written as "unknown", so the model has nothing to guess from.
 
+import {
+  AREA,
+  CONFIDENCE_REASON,
+  EMPLOYMENT_SOURCE,
+  LANGUAGE_NAMES,
+  LEVEL,
+  label,
+  PROFILE,
+  SIGNAL,
+  TIME,
+  TREND,
+} from './labels.js';
 import { verbatim, wordingFor } from './wording.js';
 
 /** @import { InformeBreve, TareaBreve, Direccion } from '../../../src/dominio/tipos-informe-breve.ts' */
@@ -30,46 +42,6 @@ const MAX_SECTORS = 4;
 /** The yearly contract periods run from July to June unless the report says otherwise (src/dominio/informe-breve.ts). */
 const DEFAULT_YEAR_END = 'junio';
 const YEAR_LABEL = /^(\d{4})-\d{2}$/u;
-
-const TIME = Object.freeze({ mucho: 'a lot of time', algo: 'some time', poco: 'little time' });
-const LEVEL = Object.freeze({ alta: 'high', media: 'medium', baja: 'low', alto: 'high', medio: 'medium', bajo: 'low' });
-const TREND = Object.freeze({
-  sube: 'up',
-  baja: 'down',
-  estable: 'stable',
-  'sin-dato': 'no earlier figure to compare',
-});
-/** Why the exposure has its confidence, as the engine decides it (confianzaDeLaExposicion, src/dominio/informe-breve.ts). */
-const CONFIDENCE_REASON = Object.freeze({
-  'tareas-sin-nota': "part of the person's time goes to tasks without a score",
-  metodos: 'how many published methods agree with the ILO',
-  'margen-ancho': "the ILO's two models give very different scores",
-  modelos: "the ILO's estimate alone; its two models give close scores",
-});
-const PROFILE = Object.freeze({
-  mujeres: 'women',
-  menores30: 'under 30',
-  mayores55: '55 or older',
-  universitarios: 'university graduates',
-});
-const SIGNAL = Object.freeze({
-  empresas: 'AI use by companies',
-  personas: 'AI use by people at work',
-  'ofertas-ia': 'job offers that ask for AI skills',
-  normas: 'AI regulation',
-});
-const AREA = Object.freeze({ cataluna: 'Catalonia', espana: 'Spain' });
-const EMPLOYMENT_SOURCE = Object.freeze({ epa: 'labor force survey', censo: 'census' });
-/** The languages a report is written in, by name, for the note beside a name in another language. */
-const LANGUAGE_NAMES = Object.freeze({ en: 'English', es: 'Spanish', ca: 'Catalan' });
-
-/**
- * The English label of a coded value of the report, or an empty string if the value has none.
- * @param {Readonly<Record<string, string>>} labels @param {unknown} key @returns {string}
- */
-function label(labels, key) {
-  return typeof key === 'string' && Object.hasOwn(labels, key) ? (labels[key] ?? '') : '';
-}
 
 /**
  * A number as the sheet writes it: whole when it is whole, otherwise with one decimal.
@@ -115,6 +87,31 @@ function taskLine({ reportName }, { nombre, tiempo, valor, franja }) {
 }
 
 /**
+ * The exposure score of the person's tasks, and how many published methods agree with it.
+ * @param {NonNullable<InformeBreve['exposicion']>} exposure @returns {string[]}
+ */
+function scoreLines({ valor, minimo, maximo, nivel, confianza, motivo, metodos, conNota, sinNota }) {
+  const level = label(LEVEL, nivel);
+  const confidence = label(LEVEL, confianza);
+  const reason = label(CONFIDENCE_REASON, motivo);
+  const because = reason ? ` (${reason})` : '';
+  const lines = [
+    `Exposure to generative AI (ILO scores of this person's tasks, weighted by the time spent on each): ` +
+      `${number(valor)} of 100, range ${number(minimo)} to ${number(maximo)}${level ? `, level ${level}` : ''}. ` +
+      `${confidence ? `Confidence: ${confidence}${because}. ` : ''}` +
+      `Tasks with a score: ${conNota}; without: ${sinNota}.`,
+  ];
+  const third = label(LEVEL, metodos?.tercio);
+  if (metodos && third) {
+    lines.push(
+      `Published methods that place the occupation in the same third as the ILO (${third}): ` +
+        `${metodos.coinciden} of ${metodos.total}.`,
+    );
+  }
+  return lines;
+}
+
+/**
  * The occupation and its exposure to generative AI.
  * @param {Sheet} sheet @returns {string[]}
  */
@@ -124,30 +121,11 @@ function exposureLines({ report, wording, reportName }) {
     `ISCO-08 ${ocupacion.isco08}`,
     ...(ocupacion.cno4.length ? [`CNO-11 ${ocupacion.cno4.join(', ')}`] : []),
   ];
-  const lines = [
+  return [
     `Occupation: ${reportName(ocupacion.titulo)} (${codes.join('; ')}).`,
     `Report date: ${wording.period(fecha)}.${datosHasta ? ` Most recent data: ${wording.period(datosHasta)}.` : ''}`,
+    ...(exposicion ? scoreLines(exposicion) : []),
   ];
-  if (exposicion) {
-    const { valor, minimo, maximo, nivel, confianza, motivo, metodos, conNota, sinNota } = exposicion;
-    const level = label(LEVEL, nivel);
-    const confidence = label(LEVEL, confianza);
-    const reason = label(CONFIDENCE_REASON, motivo);
-    lines.push(
-      `Exposure to generative AI (ILO scores of this person's tasks, weighted by the time spent on each): ` +
-        `${number(valor)} of 100, range ${number(minimo)} to ${number(maximo)}${level ? `, level ${level}` : ''}. ` +
-        `${confidence ? `Confidence: ${confidence}${reason ? ` (${reason})` : ''}. ` : ''}` +
-        `Tasks with a score: ${conNota}; without: ${sinNota}.`,
-    );
-    const third = label(LEVEL, metodos?.tercio);
-    if (metodos && third) {
-      lines.push(
-        `Published methods that place the occupation in the same third as the ILO (${third}): ` +
-          `${metodos.coinciden} of ${metodos.total}.`,
-      );
-    }
-  }
-  return lines;
 }
 
 /**
@@ -175,7 +153,8 @@ function usageLines({ report, wording }) {
   const { uso, capacidad } = report;
   const lines = [];
   if (uso) {
-    const group = uso.grupo ? spanishName(uso.grupo) : uso.granGrupo ? `major group ${uso.granGrupo}` : 'their group';
+    const major = uso.granGrupo ? `major group ${uso.granGrupo}` : 'their group';
+    const group = uso.grupo ? spanishName(uso.grupo) : major;
     const area = label(AREA, uso.ambito);
     const confidence = label(LEVEL, uso.confianza);
     lines.push(
@@ -214,7 +193,8 @@ function hiringLines({ report, wording }) {
     );
   }
   if (ofertas) {
-    const level = ofertas.nivel === 'grupo' && ofertas.grupo ? ` (figure for the group ${spanishName(ofertas.grupo)})` : '';
+    const level =
+      ofertas.nivel === 'grupo' && ofertas.grupo ? ` (figure for the group ${spanishName(ofertas.grupo)})` : '';
     const trend = label(TREND, ofertas.direccion);
     lines.push(
       `- Share of public employment service job offers (${wording.period(ofertas.periodo)}): ` +
@@ -255,11 +235,8 @@ function employmentLines({ report, wording }) {
 function contractsLine({ wording }, { etiquetas, valores, publicado, periodo }) {
   const years = etiquetas.flatMap((year, index) => (publicado[index] ? [`${year}: ${valores[index]}`] : []));
   const lastStart = YEAR_LABEL.exec(etiquetas.at(-1) ?? '')?.[1];
-  const latest = periodo
-    ? wording.period(periodo)
-    : lastStart
-      ? wording.twelveMonthsTo(`${DEFAULT_YEAR_END} de ${Number(lastStart) + 1}`)
-      : '';
+  const byDefault = lastStart ? wording.twelveMonthsTo(`${DEFAULT_YEAR_END} de ${Number(lastStart) + 1}`) : '';
+  const latest = periodo ? wording.period(periodo) : byDefault;
   return `- Contracts per 12-month period${latest ? ` (the latest: ${latest})` : ''}: ${years.join('; ')}.`;
 }
 

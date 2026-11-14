@@ -35,6 +35,37 @@ function entregar<Valor>(preparado: Valor | Error): Valor {
   return preparado;
 }
 
+/** El permiso de nube y la descarga del modelo del doble: cambian lo preparado y avisan como el núcleo. */
+function permisoYDescarga(preparado: Preparado, llamadas: Llamada[]) {
+  const oyentes = new Set<() => void>();
+  const avisar = () => {
+    for (const oyente of oyentes) {
+      oyente();
+    }
+  };
+  const cambiarNube = (tarea: string, permitida: boolean) => {
+    llamadas.push({ tarea });
+    preparado.permitida = permitida;
+    preparado.estado = { ...preparado.estado, cloud: permitida ? 'ready' : 'needs-consent' };
+    avisar();
+  };
+  return {
+    keeperState: async () => preparado.estado,
+    onKeeperChange: (oyente: () => void) => {
+      oyentes.add(oyente);
+      return () => oyentes.delete(oyente);
+    },
+    downloadDeviceModel: async (progreso: (avance: number) => void) => {
+      llamadas.push({ tarea: 'descargar' });
+      progreso(1);
+      preparado.estado = { ...preparado.estado, device: 'available' };
+    },
+    allowCloud: () => cambiarNube('permitir', true),
+    forbidCloud: () => cambiarNube('retirar', false),
+    cloudAllowed: () => preparado.permitida,
+  } satisfies Partial<KeeperApi>;
+}
+
 /** Un Keeper de prueba, con lo que ha recibido (`llamadas`) y lo que responderá (`preparado`, que se puede cambiar). */
 export function keeperDoble(inicial: Partial<Preparado> = {}) {
   const preparado: Preparado = {
@@ -47,43 +78,15 @@ export function keeperDoble(inicial: Partial<Preparado> = {}) {
     ...inicial,
   };
   const llamadas: Llamada[] = [];
-  const oyentes = new Set<() => void>();
-  const avisar = () => {
-    for (const oyente of oyentes) {
-      oyente();
-    }
-  };
-  const responder = async (tarea: string, hechos: string, opciones: { onChunk?: (trozo: string) => void }) => {
-    llamadas.push({ tarea, hechos, opciones });
+  const responder = async (llamada: Llamada, opciones: { onChunk?: (trozo: string) => void }) => {
+    llamadas.push({ ...llamada, opciones });
     for (const trozo of preparado.trozos) {
       opciones.onChunk?.(trozo);
     }
     return entregar(preparado.respuesta);
   };
   const keeper: KeeperApi = {
-    keeperState: async () => preparado.estado,
-    onKeeperChange: (oyente) => {
-      oyentes.add(oyente);
-      return () => oyentes.delete(oyente);
-    },
-    downloadDeviceModel: async (progreso) => {
-      llamadas.push({ tarea: 'descargar' });
-      progreso(1);
-      preparado.estado = { ...preparado.estado, device: 'available' };
-    },
-    allowCloud: () => {
-      llamadas.push({ tarea: 'permitir' });
-      preparado.permitida = true;
-      preparado.estado = { ...preparado.estado, cloud: 'ready' };
-      avisar();
-    },
-    forbidCloud: () => {
-      llamadas.push({ tarea: 'retirar' });
-      preparado.permitida = false;
-      preparado.estado = { ...preparado.estado, cloud: 'needs-consent' };
-      avisar();
-    },
-    cloudAllowed: () => preparado.permitida,
+    ...permisoYDescarga(preparado, llamadas),
     interpretStory: async (texto, opciones) => {
       llamadas.push({ tarea: 'relato', texto, opciones });
       return entregar(preparado.relato);
@@ -92,16 +95,11 @@ export function keeperDoble(inicial: Partial<Preparado> = {}) {
       llamadas.push({ tarea: 'tareas', mencionadas, oficiales });
       return entregar(preparado.tareas);
     },
-    explainReport: (hechos, opciones) => responder('explicar', hechos, opciones),
-    askAboutReport: async (pregunta, hechos, opciones) => {
-      llamadas.push({ tarea: 'preguntar', texto: pregunta, hechos, opciones });
-      for (const trozo of preparado.trozos) {
-        opciones.onChunk?.(trozo);
-      }
-      return entregar(preparado.respuesta);
-    },
-    briefReport: (hechos, opciones) => responder('resumen', hechos, opciones),
-    factsFromReport: (breve) => `HECHOS:${JSON.stringify(breve)}`,
+    explainReport: (hechos, opciones) => responder({ tarea: 'explicar', hechos }, opciones),
+    askAboutReport: (pregunta, hechos, opciones) =>
+      responder({ tarea: 'preguntar', texto: pregunta, hechos }, opciones),
+    briefReport: (hechos, opciones) => responder({ tarea: 'resumen', hechos }, opciones),
+    factsFromReport: (breve, idioma) => `HECHOS(${idioma}):${JSON.stringify(breve)}`,
   };
   return { keeper, preparado, llamadas };
 }

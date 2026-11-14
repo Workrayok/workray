@@ -17,18 +17,18 @@ const LICENCIA_OBERTA_CATALUNYA = "Llicència oberta d'ús d'informació – Cat
  */
 export const TEXTOS_CREDITOS = {
   'creditos.vectores.uso':
-    'Vectors per relacionar textos, ocupacions i cursos. Ajustats i destil·lats per Lightkeeper amb dades d’ESCO i de l’OIT.',
+    'Vectors per relacionar textos, ocupacions i cursos. Ajustats i destil·lats per a Faro, el projecte del qual parteix Lightkeeper, amb dades d’ESCO i de l’OIT.',
   'creditos.vectores.avisos': 'Atribució i modificacions de Lightkeeper',
   'creditos.vectores.condiciones': 'Política d’usos prohibits de Gemma',
 
   // ---------- Créditos (creditos.html) ----------
   'creditos.colaboradores.i2tic':
-    'Col·labora amb Lightkeeper aportant la seva recerca sobre la intel·ligència artificial i la transformació de l’ocupació.',
+    'Va col·laborar amb Faro, el projecte del qual parteix Lightkeeper, aportant la seva recerca sobre la intel·ligència artificial i la transformació de l’ocupació.',
   'creditos.colaboradores.i2tic.organismo': 'Grup de recerca de la Universitat Oberta de Catalunya (UOC)',
   'creditos.colaboradores.sintech':
-    'Col·labora en l’estudi de viabilitat i en el desenvolupament de Lightkeeper amb la perspectiva sindical i acadèmica sobre la IA i el treball: ajuda a identificar possibles impactes, biaixos i aspectes de millora.',
+    'Va col·laborar en l’estudi de viabilitat i en el desenvolupament de Faro, el projecte del qual parteix Lightkeeper, amb la perspectiva sindical i acadèmica sobre la IA i el treball: va ajudar a identificar possibles impactes, biaixos i aspectes de millora.',
   'creditos.marco':
-    'Lightkeeper s’ha desenvolupat en el marc de la Compra Pública Innovadora 2026 del {0} (Fundació pel Foment de la Societat del Coneixement), en resposta al repte de dissenyar una eina d’IA que ajudi les persones treballadores a comprendre l’impacte de la IA en la seva ocupació i les competències que necessiten. El projecte va ser seleccionat per a la fase d’estudi de viabilitat (fase 2). Lightkeeper i els seus continguts són responsabilitat exclusiva del seu autor.',
+    'Lightkeeper parteix de Faro, un projecte del mateix autor. Faro es va desenvolupar en el marc de la Compra Pública Innovadora 2026 del {0} (Fundació pel Foment de la Societat del Coneixement), en resposta al repte de dissenyar una eina d’IA que ajudi les persones treballadores a comprendre l’impacte de la IA en la seva ocupació i les competències que necessiten, i va ser seleccionat per a la fase d’estudi de viabilitat (fase 2). Lightkeeper és un projecte a part, que no s’ha desenvolupat en aquest programa: hi afegeix el Keeper i la versió en anglès, i el seu codi té llicència Apache 2.0. Lightkeeper i els seus continguts són responsabilitat exclusiva del seu autor.',
   'creditos.categoria.colaboradores.marco': 'Marc del projecte',
   'creditos.colaboradores.odee.cita': 'Font de les dades: ODEE i Cambra de Comerç de Barcelona.',
   'creditos.globo.natural-earth.licencia': 'Domini públic. {0}',
@@ -83,7 +83,16 @@ export const TEXTOS_CREDITOS = {
   'creditos.abre-en-otra-pestana': 'Els enllaços a altres webs s’obren en una altra pestanya.',
   'creditos.autoria': 'Lightkeeper el fa l’equip de Lightkeeper.',
   'creditos.bibliotecas.country-flag-icons.uso':
-    'Les banderes dels països d’«El món», tret de les de disseny propi de Lightkeeper',
+    'Les banderes dels països d’«El món», tret de les de disseny propi de Lightkeeper, i la bandera britànica del selector d’idioma',
+  'creditos.bibliotecas.firebase.uso':
+    'La connexió del Keeper amb Firebase AI Logic: el model del dispositiu a Chrome i, només amb el teu permís, Gemini al núvol. Són quatre mòduls del paquet, copiats amb els canvis que descriu el seu registre.',
+  'creditos.bibliotecas.firebase.avisos': 'Procedència, canvis i empremtes',
+  'creditos.modelos.gemini.uso':
+    'El model del Keeper al núvol. Només es fa servir amb el teu permís, a través de Firebase AI Logic.',
+  'creditos.modelos.gemini.condiciones': 'Condicions de servei de l’API de Gemini',
+  'creditos.modelos.gemini-nano.uso':
+    'El model del Keeper en aquest dispositiu, quan Chrome l’ofereix. El descarrega i l’executa Chrome; Lightkeeper no el distribueix.',
+  'creditos.modelos.gemini-nano.condiciones': 'Política d’usos prohibits de la IA generativa',
   'creditos.bibliotecas.noble.uso': 'Criptografia per comprovar les signatures del web de Lightkeeper',
   'creditos.bibliotecas.qrcode-generator.uso': 'El codi QR de «Passar a un altre dispositiu»',
   'creditos.citar': 'Com citar Lightkeeper',
@@ -91,7 +100,7 @@ export const TEXTOS_CREDITOS = {
   'creditos.colaboradores.gracias':
     'Gràcies també als organismes que publiquen les seves dades amb llicències obertes i les mantenen al dia.',
   'creditos.colaboradores.odee':
-    'L’Observatori Dona, Empresa i Economia va facilitar a Lightkeeper la taula per ocupació del seu estudi {0} (2026).',
+    'L’Observatori Dona, Empresa i Economia va facilitar a Faro, el projecte del qual parteix Lightkeeper, la taula per ocupació del seu estudi {0} (2026).',
   'creditos.descripcion':
     'Qui fa possible Lightkeeper i d’on surten les seves dades, les seves imatges i el seu programari, amb la seva llicència.',
   'creditos.entradilla':
@@ -206,12 +215,13 @@ export const TEXTOS_CREDITOS = {
     'Les fotografies són d’Unsplash i es fan servir amb la seva llicència, que no exigeix crèdit: el donem igualment. Només s’han redimensionat i convertit a WebP.',
   'creditos.imagenes.licencia': 'Llicència d’Unsplash',
   'creditos.imagenes.marca':
-    'El símbol de Lightkeeper, les icones i les banderes del selector d’idioma són dibuixos propis.',
+    'El símbol de Lightkeeper, les icones i les banderes espanyola i catalana del selector d’idioma són dibuixos propis.',
   'creditos.imagenes.trabajo.tema': 'Mans escrivint en un portàtil',
   'creditos.imagenes.trabajo.uso': 'Accés i capçalera de «Què és la IA».',
   'creditos.indice.nombre': 'En aquesta pàgina',
   'creditos.licencias': 'Textos de les llicències',
-  'creditos.reutilizar.1': 'Codi: tots els seus drets estan reservats.',
+  'creditos.reutilizar.1':
+    'Codi: llicència Apache 2.0. Pots fer-lo servir, copiar-lo, modificar-lo i distribuir-lo, també amb finalitats comercials, sempre que conservis la llicència i els seus avisos i indiquis els fitxers que canviïs.',
   'creditos.reutilizar.2':
     'Textos i càlculs propis de Lightkeeper (notes per ocupació, resums de tasques): llicència CC BY 4.0. Si els reutilitzes, cita Lightkeeper i la font original.',
   'creditos.reutilizar.3':
@@ -226,9 +236,9 @@ export const TEXTOS_CREDITOS = {
   'creditos.seccion.formacion': 'Formació',
   'creditos.seccion.imagenes': 'Imatges i fotografia',
   'creditos.seccion.reutilizar': 'Reutilitzar',
-  'creditos.seccion.software': 'Programari lliure',
+  'creditos.seccion.software': 'Programari i models d’IA',
   'creditos.software.intro':
-    'El que arriba al teu navegador a més del codi propi de Lightkeeper, amb la seva llicència.',
+    'El que arriba al teu navegador a més del codi propi de Lightkeeper, amb la seva llicència, i els models d’IA que fa servir el Keeper, amb les seves condicions.',
   'creditos.tipografias.jetbrains-mono.uso': 'Xifres i codis',
   'creditos.tipografias.sora.uso': 'Marca i titulars',
   'creditos.tipografias.space-grotesk.uso': 'Text',

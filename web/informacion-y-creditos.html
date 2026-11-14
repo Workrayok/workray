@@ -184,16 +184,18 @@
           <li data-texto="informacion-y-creditos.datos.2"
             >El recorrido se conserva en la página abierta y desaparece al cerrarla o al empezar de nuevo. El navegador
             guarda las preferencias de tema e idioma, una clave aleatoria local para reconocer los cálculos del
-            dispositivo y copias de páginas y datos públicos para usarlos sin conexión.</li
+            dispositivo, si has permitido que el Keeper use la nube y copias de páginas y datos públicos para usarlos
+            sin conexión.</li
           >
           <li data-texto="informacion-y-creditos.datos.local"
-            >Lightkeeper procesa lo que escribes en este dispositivo. El filtro quita los datos personales que reconoce.
-            Puede no reconocerlos todos: no escribas tu nombre, el de tu empresa, datos de salud ni datos de otras
-            personas.</li
+            >Los motores de Lightkeeper procesan lo que escribes en este dispositivo, y nada de lo que escribes se envía
+            a un servidor de Lightkeeper. El filtro quita los datos personales que reconoce, también antes de que el
+            Keeper envíe nada a la nube. Puede no reconocerlos todos: no escribas tu nombre, el de tu empresa, datos de
+            salud ni datos de otras personas.</li
           >
           <li data-texto="informacion-y-creditos.datos.5"
-            >Lightkeeper no guarda tu informe ni lo comparte con empresas ni con servicios públicos: lo ves tú y, si
-            quieres, lo guardas en PDF.</li
+            >Lightkeeper no guarda tu informe ni lo comparte con empleadores ni con servicios públicos: lo ves tú y, si
+            quieres, lo guardas en PDF. El Keeper solo envía a Google datos de tu informe si permites la nube.</li
           >
           <li data-texto="informacion-y-creditos.datos.avisos"
             >Para detectar fallos de carga y de seguridad, Lightkeeper recibe avisos técnicos del navegador. Conserva el
@@ -214,6 +216,38 @@
           >
         </div>
       </section>
+      <section class="bloque" aria-labelledby="t-keeper"
+        ><h2 id="t-keeper" data-texto="informacion-y-creditos.keeper.titulo">El Keeper y la nube</h2
+        ><p data-texto="informacion-y-creditos.keeper.dispositivo"
+          >El Keeper es la IA generativa de Lightkeeper. Cuando tu navegador ofrece un modelo en el dispositivo (Chrome
+          con Gemini Nano), el Keeper trabaja en este dispositivo y nada sale de él.</p
+        ><p data-texto="informacion-y-creditos.keeper.nube"
+          >Cuando el dispositivo no puede, el Keeper queda apagado hasta que le permites usar la nube. Con ese permiso,
+          lo que escribes sobre tu trabajo y los datos de tu informe sobre los que preguntas se envían a Gemini, de
+          Google, a través de Firebase AI Logic. Los documentos largos, como el resumen completo de tu informe, se
+          escriben siempre en la nube, con ese mismo permiso. No se envía nada a Google antes de que lo permitas.</p
+        ><p data-texto="informacion-y-creditos.keeper.limpieza"
+          >Antes de enviar nada, Lightkeeper quita los datos personales que reconoce: correos, teléfonos, documentos de
+          identidad y similares. Puede no reconocerlos todos, así que evita escribir nombres, datos de salud o
+          información de otras personas.</p
+        ><p data-texto="informacion-y-creditos.keeper.google"
+          >Google trata el texto que recibe según sus propias condiciones. En el nivel gratuito de la API para
+          desarrolladores de Gemini, el que Firebase AI Logic ofrece sin coste, Google indica que lo enviado puede
+          usarse para mejorar sus productos. Consulta las
+          <a
+            href="https://ai.google.dev/gemini-api/terms"
+            target="_blank"
+            rel="noopener noreferrer"
+            data-texto="informacion-y-creditos.keeper.google.enlace"
+            >condiciones de servicio de la API de Gemini</a
+          >.</p
+        ><p data-texto="informacion-y-creditos.keeper.control"
+          >Cada respuesta del Keeper dice dónde se hizo: «En este dispositivo» o «Gemini en la nube». Puedes retirar el
+          permiso cuando quieras con «Retirar el permiso de nube», junto al estado del Keeper, o con «Borrar todo». Sin
+          el Keeper, Lightkeeper sigue funcionando y puedes hacer el recorrido completo a mano. El Keeper puede
+          equivocarse: los datos del informe salen de fuentes oficiales y el Keeper solo los explica.</p
+        ></section
+      >
       <section class="bloque" aria-labelledby="t-alojamiento"
         ><h2 id="t-alojamiento" data-texto="informacion-y-creditos.alojamiento.titulo">Cuando te conectas a la web</h2
         ><p data-texto="informacion-y-creditos.alojamiento.texto"
@@ -226,7 +260,8 @@
             rel="noopener noreferrer"
             data-texto="informacion-y-creditos.alojamiento.enlace"
             >política de privacidad</a
-          >. El texto del recorrido se procesa en el dispositivo y no se envía al alojamiento.</p
+          >. El texto del recorrido no se envía al alojamiento: los motores lo procesan en el dispositivo, y solo el
+          Keeper, si lo permites, envía texto a Google.</p
         ></section
       >
       <section class="bloque" aria-labelledby="t-servicios"
@@ -246,10 +281,11 @@
       <section class="bloque" aria-labelledby="t-derechos"
         ><h2 id="t-derechos" data-texto="informacion-y-creditos.derechos.titulo">Control y derechos</h2
         ><p data-texto="informacion-y-creditos.derechos.texto"
-          >El botón «Borrar todo» elimina los datos que Lightkeeper guarda en este navegador; no elimina los PDF que
-          hayas guardado ni los registros del alojamiento. Puedes dirigirte a la entidad responsable para ejercer los
-          derechos de acceso, rectificación, supresión, oposición, limitación y portabilidad cuando correspondan, y
-          reclamar ante la autoridad de protección de datos competente. Consulta la
+          >El botón «Borrar todo» elimina los datos que Lightkeeper guarda en este navegador, también el permiso de
+          nube; no elimina los PDF que hayas guardado, los registros del alojamiento ni el texto que el Keeper ya haya
+          enviado a Google, que Google trata según sus condiciones. Puedes dirigirte a la entidad responsable para
+          ejercer los derechos de acceso, rectificación, supresión, oposición, limitación y portabilidad cuando
+          correspondan, y reclamar ante la autoridad de protección de datos competente. Consulta la
           <a
             href="https://www.aepd.es/derechos-y-deberes/ejerce-tus-derechos"
             target="_blank"

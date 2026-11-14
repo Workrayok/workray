@@ -216,8 +216,8 @@ test('un fallo se registra con su fase, sin reflejar el error privado ni la sali
   assert.deepEqual(
     registro.mock.calls.map((c) => c.arguments),
     [
-      ['Faro: el estado de los datos no está disponible.', { fase: 'ejecución' }],
-      ['Faro: el estado de los datos no está disponible.', { fase: 'validación de la salida' }],
+      ['Lightkeeper: el estado de los datos no está disponible.', { fase: 'ejecución' }],
+      ['Lightkeeper: el estado de los datos no está disponible.', { fase: 'validación de la salida' }],
     ],
   );
 });

@@ -107,13 +107,13 @@ export const TEXTOS_PAGINAS = {
     'Erases your data and settings on this device. Afterwards, the page returns to the home page.',
   'informacion-y-creditos.datos.1': 'You do not need an account to complete the journey or look up courses.',
   'informacion-y-creditos.datos.2':
-    'The journey is kept in the open page and disappears when you close it or start again. The browser stores your theme and language preferences, a random local key to recognize the calculations made on this device, and copies of public pages and data so they can be used offline.',
+    'The journey is kept in the open page and disappears when you close it or start again. The browser stores your theme and language preferences, a random local key to recognize the calculations made on this device, whether you allowed the Keeper to use the cloud, and copies of public pages and data so they can be used offline.',
 
   'informacion-y-creditos.datos.5':
-    'Lightkeeper does not store your report or share it with companies or public services: only you see it and, if you wish, you can save it as a PDF.',
+    'Lightkeeper does not store your report or share it with employers or public services: only you see it and, if you wish, you can save it as a PDF. The Keeper sends facts from your report to Google only if you allow the cloud.',
   'informacion-y-creditos.descripcion': 'What happens to what you write in Lightkeeper and how to erase it.',
   'informacion-y-creditos.datos.local':
-    'Lightkeeper processes what you write on this device. The filter removes the personal data it recognizes. It may not recognize all of it: do not write your name, your employer’s name, health information or details about other people.',
+    'Lightkeeper’s engines process what you write on this device, and nothing you write is sent to a Lightkeeper server. The filter removes the personal data it recognizes, also before the Keeper sends anything to the cloud. It may not recognize all of it: do not write your name, your employer’s name, health information or details about other people.',
   'informacion-y-creditos.intro':
     'What happens to what you write in Lightkeeper and how to erase it. Where the data comes from and under which license, in {0}.',
   'informacion-y-creditos.rotulo': 'Privacy',
@@ -508,9 +508,21 @@ export const TEXTOS_PAGINAS = {
   'accesibilidad.reclamacion.texto': 'You can submit an accessibility complaint to {0}.',
   'informacion-y-creditos.datos.avisos':
     'To detect loading and security failures, Lightkeeper receives technical reports from the browser. It keeps the type, a code from a limited list, the website origin and the approximate time; it does not keep the path, the text of your journey or the free-form content of the report.',
+  'informacion-y-creditos.keeper.titulo': 'The Keeper and the cloud',
+  'informacion-y-creditos.keeper.dispositivo':
+    'The Keeper is the generative AI in Lightkeeper. When your browser offers an on-device model (Chrome with Gemini Nano), the Keeper works on this device and nothing leaves it.',
+  'informacion-y-creditos.keeper.nube':
+    'When this device cannot, the Keeper stays off until you allow it to use the cloud. With that permission, what you write about your work and the facts of your report that you ask about are sent to Gemini, from Google, through Firebase AI Logic. Long documents, such as the full briefing of your report, are always written in the cloud, with that same permission. Nothing is sent to Google before you allow it.',
+  'informacion-y-creditos.keeper.limpieza':
+    'Before anything is sent, Lightkeeper removes the personal data it recognizes: email addresses, phone numbers, identity documents and similar. It may not recognize all of it, so avoid writing names, health information or details about other people.',
+  'informacion-y-creditos.keeper.google':
+    'Google processes the text it receives under its own terms. On the free tier of the Gemini Developer API, the one Firebase AI Logic offers at no cost, Google states that what is sent may be used to improve its products. See the {0}.',
+  'informacion-y-creditos.keeper.google.enlace': 'Gemini API terms of service',
+  'informacion-y-creditos.keeper.control':
+    'Each answer from the Keeper says where it was made: “On this device” or “Gemini in the cloud”. You can withdraw the permission whenever you want with “Withdraw cloud permission”, next to the Keeper’s status, or with “Erase everything”. Without the Keeper, Lightkeeper still works and you can do the whole journey by hand. The Keeper can be wrong: the data in the report comes from official sources, and the Keeper only explains it.',
   'informacion-y-creditos.alojamiento.titulo': 'When you connect to the website',
   'informacion-y-creditos.alojamiento.texto':
-    'The hosting service receives your IP address and the technical connection data needed to deliver the pages and protect the service. For installations hosted on Cloudflare, this processing is described in its {0}. The text of your journey is processed on this device and is not sent to the hosting service.',
+    'The hosting service receives your IP address and the technical connection data needed to deliver the pages and protect the service. For installations hosted on Cloudflare, this processing is described in its {0}. The text of your journey is not sent to the hosting service: the engines process it on this device, and only the Keeper, if you allow it, sends text to Google.',
   'informacion-y-creditos.alojamiento.enlace': 'privacy policy',
   'informacion-y-creditos.servicios.titulo': 'Connections from institutions and assistants',
   'informacion-y-creditos.servicios.texto':
@@ -519,6 +531,6 @@ export const TEXTOS_PAGINAS = {
     'To manage institutional access, the dashboard keeps the organization’s name, its contact email if provided, the status of its access and the fingerprints of its credentials. Invitations expire after seven days. Secret keys are shown only once and are not stored in plain text.',
   'informacion-y-creditos.derechos.titulo': 'Control and rights',
   'informacion-y-creditos.derechos.texto':
-    'The “Erase everything” button deletes the data Lightkeeper stores in this browser; it does not delete any PDFs you have saved or the hosting logs. You can contact the responsible party to exercise your rights of access, rectification, erasure, objection, restriction and portability where applicable, and file a complaint with the competent data protection authority. See the {0}.',
+    'The “Erase everything” button deletes the data Lightkeeper stores in this browser, including the cloud permission; it does not delete any PDFs you have saved, the hosting logs or the text the Keeper has already sent to Google, which Google handles under its own terms. You can contact the responsible party to exercise your rights of access, rectification, erasure, objection, restriction and portability where applicable, and file a complaint with the competent data protection authority. See the {0}.',
   'informacion-y-creditos.derechos.enlace': 'AEPD (Spanish Data Protection Agency) information on these rights',
 };

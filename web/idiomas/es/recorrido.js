@@ -36,7 +36,7 @@ export const TEXTOS_RECORRIDO = {
   'recorrido.borrado-en-otra-pestana':
     'Has borrado tus datos de Lightkeeper en otra pestaña, así que aquí también he empezado de nuevo.',
   'recorrido.compositor.ampliar': 'Ampliar',
-  'recorrido.compositor.aviso-ia': 'Lightkeeper es una IA y puede equivocarse.',
+  'recorrido.compositor.aviso-ia': 'Lightkeeper usa IA y puede equivocarse.',
   'recorrido.marca.ia': 'IA',
   'recorrido.compositor.contador': '{escritas} de {limite} caracteres',
   'recorrido.compositor.enter': 'Enter para enviar',
@@ -70,7 +70,7 @@ export const TEXTOS_RECORRIDO = {
   'recorrido.confirmar.tambien': 'También tendré en cuenta: {titulo}.',
   'recorrido.continuar': 'Continuar',
   'recorrido.conversacion.aviso':
-    'Lightkeeper es una IA y puede equivocarse. No hace falta que pongas tu nombre ni el de tu empresa.',
+    'Lightkeeper usa IA y puede equivocarse. No hace falta que pongas tu nombre ni el de tu empresa.',
   'recorrido.conversacion.hoy': 'Hoy',
   'recorrido.conversacion.titulo': 'Conversación con Lightkeeper',
   'recorrido.descripcion':
@@ -286,10 +286,10 @@ export const TEXTOS_RECORRIDO = {
   'recorrido.persona.mi-ocupacion': 'Mi ocupación: {titulo}',
   'recorrido.privacidad.boton': '{0}Privacidad',
   'recorrido.privacidad.local':
-    'Lightkeeper es un sistema de IA con modelos propios que funcionan en este dispositivo. Utiliza datos oficiales para orientarte sobre tu trabajo. Evita escribir tu nombre, el de tu empresa, datos de salud o datos de otras personas.',
+    'Lightkeeper utiliza datos oficiales para orientarte sobre tu trabajo. Sus motores funcionan en este dispositivo, y lo que escribes no se envía a ningún servidor de Lightkeeper. El Keeper, su IA generativa, trabaja en este dispositivo cuando tu navegador ofrece un modelo; solo envía texto a Gemini, de Google, si permites la nube, después de que Lightkeeper quite los datos personales que reconoce. Evita escribir tu nombre, el de tu empresa, datos de salud o datos de otras personas.',
   'recorrido.privacidad.mas': 'Más sobre tus datos y tus derechos',
   'recorrido.privacidad.texto-2':
-    'Lo que escribes solo vive en esta página: al cerrarla o al borrar tu informe, desaparece de Lightkeeper.',
+    'Lo que escribes solo vive en esta página: al cerrarla o al borrar tu informe, desaparece de Lightkeeper. Cada respuesta del Keeper dice dónde se hizo, y puedes retirar el permiso de nube cuando quieras.',
   'recorrido.privacidad.titulo': 'Qué hacemos con tu texto',
   'recorrido.reintentar': 'Volver a intentarlo',
   'recorrido.revision.cambiada-una': 'Has cambiado una tarea: revisa su tarea oficial antes de pedir el informe.',
@@ -426,14 +426,14 @@ export const TEXTOS_RECORRIDO = {
   'recorrido.local.lo-cuento.ejemplo': 'Por ejemplo: «Hago las nóminas y los contratos».',
   'recorrido.local.lo-cuento.etiqueta': 'Cuéntame qué haces, con tus palabras',
   'recorrido.local.preparando':
-    'Lightkeeper se está preparando en tu dispositivo para entenderte sin enviar nada. Solo pasa la primera vez y puede tardar un poco: seguirá solo en cuanto esté listo.',
+    'Lightkeeper está preparando su motor en tu dispositivo, para que el motor te entienda sin enviar nada. Solo pasa la primera vez y puede tardar un poco: seguirá solo en cuanto esté listo.',
   'recorrido.local.preparando.anuncio': 'Preparando Lightkeeper: {porcentaje} %.',
   'recorrido.local.preparando.anuncio-listo': 'Lightkeeper está listo.',
   'recorrido.local.preparando.archivos': '{guardados} de {archivos} archivos',
   'recorrido.local.preparando.avance': 'Preparando Lightkeeper en tu dispositivo: {porcentaje} % ({detalle})',
   'recorrido.local.preparando.barra': 'Preparación de Lightkeeper en tu dispositivo',
   'recorrido.local.preparando.fase.datos': 'cargando los datos',
-  'recorrido.local.preparando.fase.ia': 'cargando la IA de Lightkeeper',
+  'recorrido.local.preparando.fase.ia': 'cargando la IA del motor',
   'recorrido.local.preparando.fase.listo': 'listo',
   'recorrido.local.preparando.fase.motor': 'preparando Lightkeeper para responder',
   'recorrido.local.preparando.fase.reintento': 'reintentando…',

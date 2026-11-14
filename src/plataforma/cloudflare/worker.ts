@@ -586,7 +586,7 @@ export default {
     } catch {
       // Se conserva la fase, sin registrar mensajes externos que puedan contener credenciales.
       const causa = { fase };
-      console.error('Faro: la actualización programada ha fallado.', causa);
+      console.error('Lightkeeper: la actualización programada ha fallado.', causa);
       throw new Error('La actualización programada no está disponible', { cause: causa });
     }
   },

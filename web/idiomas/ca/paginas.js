@@ -106,13 +106,13 @@ export const TEXTOS_PAGINAS = {
     'Esborra les teves dades i els teus ajustos d’aquest dispositiu. Després, la pàgina torna a l’inici.',
   'informacion-y-creditos.datos.1': 'Per fer el recorregut i consultar els cursos no necessites cap compte.',
   'informacion-y-creditos.datos.2':
-    'El recorregut es conserva a la pàgina oberta i desapareix quan la tanques o tornes a començar. El navegador desa les preferències de tema i idioma, una clau aleatòria local per reconèixer els càlculs del dispositiu i còpies de pàgines i dades públiques per fer-les servir sense connexió.',
+    'El recorregut es conserva a la pàgina oberta i desapareix quan la tanques o tornes a començar. El navegador desa les preferències de tema i idioma, una clau aleatòria local per reconèixer els càlculs del dispositiu, si has permès que el Keeper faci servir el núvol i còpies de pàgines i dades públiques per fer-les servir sense connexió.',
 
   'informacion-y-creditos.datos.5':
-    'Lightkeeper no desa el teu informe ni el comparteix amb empreses ni amb serveis públics: el veus tu i, si vols, el deses en PDF.',
+    'Lightkeeper no desa el teu informe ni el comparteix amb ocupadors ni amb serveis públics: el veus tu i, si vols, el deses en PDF. El Keeper només envia a Google dades del teu informe si permets el núvol.',
   'informacion-y-creditos.descripcion': 'Què passa amb el que escrius a Lightkeeper i com esborrar-ho.',
   'informacion-y-creditos.datos.local':
-    'Lightkeeper processa el que escrius en aquest dispositiu. El filtre treu les dades personals que reconeix. Pot no reconèixer-les totes: no escriguis el teu nom, el de la teva empresa, dades de salut ni dades d’altres persones.',
+    'Els motors de Lightkeeper processen el que escrius en aquest dispositiu, i res del que escrius s’envia a un servidor de Lightkeeper. El filtre treu les dades personals que reconeix, també abans que el Keeper enviï res al núvol. Pot no reconèixer-les totes: no escriguis el teu nom, el de la teva empresa, dades de salut ni dades d’altres persones.',
   'informacion-y-creditos.intro':
     'Què passa amb el que escrius a Lightkeeper i com esborrar-ho. D’on surten les dades i amb quina llicència, a {0}.',
   'informacion-y-creditos.rotulo': 'Privadesa',
@@ -510,9 +510,21 @@ export const TEXTOS_PAGINAS = {
   'accesibilidad.reclamacion.texto': 'Pots adreçar una reclamació sobre accessibilitat a {0}.',
   'informacion-y-creditos.datos.avisos':
     'Per detectar errors de càrrega i de seguretat, Lightkeeper rep avisos tècnics del navegador. Conserva el tipus, un codi d’una llista limitada, l’origen de la web i l’hora aproximada; no conserva la ruta, el text del recorregut ni el contingut lliure de l’avís.',
+  'informacion-y-creditos.keeper.titulo': 'El Keeper i el núvol',
+  'informacion-y-creditos.keeper.dispositivo':
+    'El Keeper és la IA generativa de Lightkeeper. Quan el teu navegador ofereix un model al dispositiu (Chrome amb Gemini Nano), el Keeper treballa en aquest dispositiu i no en surt res.',
+  'informacion-y-creditos.keeper.nube':
+    'Quan el dispositiu no pot, el Keeper queda apagat fins que li permets fer servir el núvol. Amb aquest permís, el que escrius sobre la teva feina i les dades del teu informe sobre les quals preguntes s’envien a Gemini, de Google, a través de Firebase AI Logic. Els documents llargs, com el resum complet del teu informe, s’escriuen sempre al núvol, amb aquest mateix permís. No s’envia res a Google abans que ho permetis.',
+  'informacion-y-creditos.keeper.limpieza':
+    'Abans d’enviar res, Lightkeeper treu les dades personals que reconeix: correus, telèfons, documents d’identitat i similars. Pot no reconèixer-les totes, així que evita escriure noms, dades de salut o informació d’altres persones.',
+  'informacion-y-creditos.keeper.google':
+    'Google tracta el text que rep segons les seves pròpies condicions. En el nivell gratuït de l’API per a desenvolupadors de Gemini, el que Firebase AI Logic ofereix sense cost, Google indica que el que s’envia es pot fer servir per millorar els seus productes. Consulta les {0}.',
+  'informacion-y-creditos.keeper.google.enlace': 'condicions de servei de l’API de Gemini',
+  'informacion-y-creditos.keeper.control':
+    'Cada resposta del Keeper diu on s’ha fet: «En aquest dispositiu» o «Gemini al núvol». Pots retirar el permís quan vulguis amb «Retirar el permís de núvol», al costat de l’estat del Keeper, o amb «Esborrar-ho tot». Sense el Keeper, Lightkeeper continua funcionant i pots fer el recorregut complet a mà. El Keeper es pot equivocar: les dades de l’informe surten de fonts oficials i el Keeper només les explica.',
   'informacion-y-creditos.alojamiento.titulo': 'Quan et connectes a la web',
   'informacion-y-creditos.alojamiento.texto':
-    'El servei d’allotjament rep l’adreça IP i dades tècniques de la connexió necessàries per lliurar les pàgines i protegir el servei. En les instal·lacions allotjades a Cloudflare, aquest tractament es descriu a la seva {0}. El text del recorregut es processa al dispositiu i no s’envia a l’allotjament.',
+    'El servei d’allotjament rep l’adreça IP i dades tècniques de la connexió necessàries per lliurar les pàgines i protegir el servei. En les instal·lacions allotjades a Cloudflare, aquest tractament es descriu a la seva {0}. El text del recorregut no s’envia a l’allotjament: els motors el processen al dispositiu, i només el Keeper, si ho permets, envia text a Google.',
   'informacion-y-creditos.alojamiento.enlace': 'política de privadesa',
   'informacion-y-creditos.servicios.titulo': 'Connexions d’institucions i assistents',
   'informacion-y-creditos.servicios.texto':
@@ -521,6 +533,6 @@ export const TEXTOS_PAGINAS = {
     'Per gestionar l’accés institucional, el panell conserva el nom de l’entitat, el seu correu de contacte si es facilita, l’estat de l’accés i les empremtes de les credencials. Les invitacions caduquen al cap de set dies. Les claus secretes es mostren una sola vegada i no es desen en clar.',
   'informacion-y-creditos.derechos.titulo': 'Control i drets',
   'informacion-y-creditos.derechos.texto':
-    'El botó «Esborrar-ho tot» elimina les dades que Lightkeeper desa en aquest navegador; no elimina els PDF que hagis desat ni els registres de l’allotjament. Pots adreçar-te a l’entitat responsable per exercir els drets d’accés, rectificació, supressió, oposició, limitació i portabilitat quan corresponguin, i reclamar davant l’autoritat de protecció de dades competent. Consulta la {0}.',
+    'El botó «Esborrar-ho tot» elimina les dades que Lightkeeper desa en aquest navegador, també el permís de núvol; no elimina els PDF que hagis desat, els registres de l’allotjament ni el text que el Keeper ja hagi enviat a Google, que Google tracta segons les seves condicions. Pots adreçar-te a l’entitat responsable per exercir els drets d’accés, rectificació, supressió, oposició, limitació i portabilitat quan corresponguin, i reclamar davant l’autoritat de protecció de dades competent. Consulta la {0}.',
   'informacion-y-creditos.derechos.enlace': 'informació de l’AEPD sobre aquests drets',
 };

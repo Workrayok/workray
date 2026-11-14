@@ -3,7 +3,7 @@ import { IDIOMA_POR_DEFECTO, type Idioma } from '../../comun/idioma.ts';
 import type { Informe, TareaInforme } from '../../dominio/tipos-informe.ts';
 import type { InformeBreve, TareaBreve } from '../../dominio/tipos-informe-breve.ts';
 import { escapar } from '../html.ts';
-import type { LenguaHtml } from '../lengua-html.ts';
+import { comoFrase, type LenguaHtml } from '../lengua-html.ts';
 import { type ClaveBreve, texto } from './idioma.ts';
 import { desplegableDeConsulta } from './piezas.ts';
 
@@ -52,7 +52,7 @@ export function consultaDeLasTareas(tareas: readonly TareaConsultable[], lengua:
   const filas = tareas
     .map(
       ({ tarea, texto: completo, margen, incierta }, indice) =>
-        `<tr><th scope="row">${indice + 1}</th><td>${lengua.dato(completo)}</td><td>${texto(idioma, TIEMPOS[tarea.tiempo])}</td><td>${tarea.valor === null ? texto(idioma, 'Sin nota') : tarea.valor}</td><td>${escapar(margen ?? '—')}${incierta ? ` · ${texto(idioma, 'Incierta')}` : ''}</td></tr>`,
+        `<tr><th scope="row">${indice + 1}</th><td>${lengua.dato(completo, comoFrase(completo))}</td><td>${texto(idioma, TIEMPOS[tarea.tiempo])}</td><td>${tarea.valor === null ? texto(idioma, 'Sin nota') : tarea.valor}</td><td>${escapar(margen ?? '—')}${incierta ? ` · ${texto(idioma, 'Incierta')}` : ''}</td></tr>`,
     )
     .join('');
   const primero = `<p>${texto(idioma, 'Mismo orden y números que la síntesis impresa. Las notas y los márgenes se expresan de 0 a 100; un margen no es una probabilidad.')}</p>`;

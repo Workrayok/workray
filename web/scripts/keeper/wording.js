@@ -46,7 +46,7 @@ const MONTH_YEAR = /^(?:de |d['’])?(\p{L}+) (?:de|del) (\d{4})$/u;
 /** "enero-septiembre de 2026", "de gener a setembre de 2026". */
 const MONTH_RANGE = /^(?:de )?(\p{L}+) ?(?:-|–|a) ?(?:d['’])?(\p{L}+) (?:de|del) (\d{4})$/u;
 /** "12 meses a junio de 2026", "12 mesos fins al juny de 2026". */
-const TWELVE_MONTHS_TO = /^12 (?:meses|mesos) (?:a|hasta|fins a|fins al|fins a l['’])\s?(.+)$/u;
+const TWELVE_MONTHS_TO = /^12 (?:meses|mesos) (?:fins a l['’]|fins al|fins a|hasta|a)\s?(.+)$/u;
 /** A quarter: "2026T2" (labor force survey) or "2026-T1" (business survey). */
 const QUARTER = /^(\d{4})-?T([1-4])$/u;
 /** A day: "2026-11-14". */
@@ -153,7 +153,7 @@ export function wordingFor(language) {
     }
     const [, year, month, date] = ISO_DAY.exec(text) ?? [];
     if (year) {
-      return days.format(new Date(Date.UTC(Number(year), Number(month) - 1, Number(date))));
+      return plainSpaces(days.format(new Date(Date.UTC(Number(year), Number(month) - 1, Number(date)))));
     }
     const parsed = parsePeriod(text);
     if (!parsed) {
@@ -163,8 +163,8 @@ export function wordingFor(language) {
       return quarterName(parsed.quarter, parsed.year);
     }
     return parsed.from.getTime() === parsed.to.getTime()
-      ? months.format(parsed.to)
-      : months.formatRange(parsed.from, parsed.to);
+      ? plainSpaces(months.format(parsed.to))
+      : plainSpaces(months.formatRange(parsed.from, parsed.to));
   };
   /** @param {string} month */
   const twelveMonthsTo = (month) => {
@@ -172,6 +172,14 @@ export function wordingFor(language) {
     return MONTH_YEAR.test(text) ? period(`12 meses a ${text}`) : verbatim(text, "the source's wording");
   };
   return { language: tag, period, twelveMonthsTo };
+}
+
+/**
+ * Intl separates the parts of a date with thin and no-break spaces; the sheet is plain text with ordinary ones.
+ * @param {string} text @returns {string}
+ */
+function plainSpaces(text) {
+  return text.replace(/[\u00a0\u2009\u202f]/gu, ' ');
 }
 
 /**

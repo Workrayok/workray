@@ -1,0 +1,204 @@
+# Hybrid AI in Lightkeeper: the Keeper
+
+The Keeper is Lightkeeper's generative-AI layer. It runs Gemini Nano on the device through Firebase AI Logic and
+uses Gemini in the cloud, through the same SDK, only when the person allows it. Everything else in Lightkeeper (the
+occupation engine, the exposure figures, the job-market data, the report) works without it: the Keeper reads and
+explains, and the official figures stay the authority.
+
+This document covers what the Keeper does, how it decides where each task runs, the privacy guarantee and how it is
+tested, where each piece lives in the code, and how to set up Chrome and Firebase to run it.
+
+## What the Keeper does
+
+| Task | Facade function | What it does | Where it runs |
+| --- | --- | --- | --- |
+| Understand | `interpretStory` | Turns the person's own description of their work, in any language, into the Spanish vocabulary of the official classifications. The occupation engine then decides; the person first sees a "What I understood" card in their own words. Every task the Keeper extracts must be backed by a quote that is really in the story; the others are dropped. | Device first |
+| Match tasks | `matchTasks` | With the occupation chosen, marks the official tasks the person mentioned, as a proposal they keep or untick. Proposals are recorded as AI contributions, so the report's provenance stays true. | Device first |
+| Explain and answer | `explainReport`, `askAboutReport` | Explains the report in plain language and answers questions about it, using only a facts sheet built from the report. | Device first |
+| Brief | `briefReport` | Writes the full summary of the report, a long document. | Cloud, with permission |
+
+Every result says where it was produced: "On this device" or "Gemini in the cloud". That label comes from the SDK's
+`response.inferenceSource` (`ON_DEVICE` or `IN_CLOUD`), not from the Keeper's own expectation.
+
+## The routing table
+
+One pure function, `decideRoute` in [`web/scripts/keeper/routing.js`](../web/scripts/keeper/routing.js), decides
+where a task runs and which Firebase AI Logic `InferenceMode` makes that happen. Its inputs are the task, the output
+language, the size of the whole prompt, the state of the on-device model (`LanguageModel.availability()`:
+`available`, `downloadable`, `downloading` or `unavailable`) and four cloud conditions: configured, allowed by the
+person, online, and enabled in Remote Config.
+
+| Situation | Route | `InferenceMode` |
+| --- | --- | --- |
+| Gemini Nano available, language supported, text fits, cloud not allowed | Device | `ONLY_ON_DEVICE` |
+| The same, with the cloud allowed | Device, with the cloud as a safety net | `PREFER_ON_DEVICE` |
+| Catalan output (Gemini Nano does not write Catalan), cloud allowed | Cloud | `ONLY_IN_CLOUD` |
+| Catalan output, cloud not allowed | Device, in Spanish, with a notice | `ONLY_ON_DEVICE` |
+| Full brief, or a prompt larger than the on-device window | Cloud if allowed; otherwise the Keeper asks for permission | `ONLY_IN_CLOUD` |
+| Gemini Nano downloadable | The Keeper offers the download (the person's click starts it) | none |
+| No on-device model, cloud allowed | Cloud | `ONLY_IN_CLOUD` |
+| No on-device model, cloud configured but not allowed | The Keeper asks for permission | none |
+| No on-device model and no usable cloud (not configured, offline, or switched off in Remote Config) | Off: the journey is done by hand | none |
+
+A prompt larger than anything the Keeper sends (60,000 characters) is refused in every case. The order of the rules
+is the privacy policy: the device comes first, and without the person's permission the only inference mode the router
+can return is `ONLY_ON_DEVICE`.
+
+## The privacy guarantee
+
+1. Before the person allows the cloud, Lightkeeper makes no request to Google: no App Check, no Remote Config, no
+   Firebase Installations, no model call. On-device tasks use a separate Firebase app (`keeper-device`) built with
+   placeholder options that identify no project; in `ONLY_ON_DEVICE` mode the SDK has no code path to the network.
+   The cloud app (`keeper-cloud`), App Check and Remote Config are created only by a task that goes to the cloud with
+   permission.
+2. The permission is stored in `localStorage` under `faro-keeper-nube`. The `faro-` prefix is the product's storage
+   namespace, so "Erase everything" erases it. Withdrawing the permission cancels any cloud task in flight, deletes the
+   cloud app and the debug token from the page, and deletes the databases the SDK created in the browser.
+3. Before any text can leave the device, it goes through `limpiarDatosPersonales`, the same personal-data cleaner the
+   engine applies to every story (`src/seguridad/privacidad.ts`, loaded from the engine build). It removes emails,
+   phone numbers, identity documents, bank accounts and similar data. If the cleaner cannot be loaded, nothing is
+   sent: a cloud task stops, and a device task with the cloud as a safety net runs strictly on the device.
+4. Report tasks see only the facts sheet built from the report (below), never the person's story.
+
+### How it is tested
+
+The tests run with Node's test runner and no network (`pruebas/ayudas/sin-red.ts` blocks every connection that
+leaves the machine). One file at a time:
+
+```sh
+node --import=./pruebas/ayudas/sin-red.ts --test pruebas/web-keeper/routing.test.ts
+```
+
+| File | What it fixes |
+| --- | --- |
+| `pruebas/web-keeper/routing.test.ts` | Every row of the routing table, and an exhaustive walk through 540 situations without permission in which no decision reaches the cloud. |
+| `pruebas/web-keeper/keeper.test.ts` | The facade end to end, with the real router, the real gateway over a double of the Firebase SDK, and the engine's real cleaner: no App Check, Remote Config or cloud app before permission; scrubbed text in the cloud; nothing sent without the cleaner; `source` as the SDK reports it; the Catalan fallback note; Remote Config switching the cloud off; withdrawal. |
+| `pruebas/web-keeper/firebase.test.ts` | The gateway with the SDK double (`sdk-double.ts`): what each kind of model loads, App Check in debug mode before `getAI`, `inferenceSource`, streaming, Remote Config bounds, the hybrid parameters (declared languages, the schema on both sides, no image inputs). |
+| `pruebas/web-keeper/privacy.test.ts` | The scrubber with the real cleaner, and its fail-closed behavior. |
+| `pruebas/web-keeper/prompts.test.ts` | How answers are checked: invented tasks and reused quotes are dropped, malformed answers give nothing, task numbers that do not exist are ignored; the report instructions. |
+| `pruebas/web-keeper/facts.test.ts` | The facts sheet over a real report: dates and periods in the person's language, official names quoted, no Spanish keyword without its English label. |
+| `pruebas/web-keeper/config.test.ts` | The example configuration has the shape the loader reads, and its placeholders never count as a configuration. |
+| `pruebas/web-keeper/ui-*.test.ts` | The interface: the status line, the "What I understood" card and the task proposals in the journey. |
+
+At the network level, `pruebas/plataforma/csp-origenes-del-keeper.test.ts` fixes that the site's Content Security
+Policy admits exactly the four origins listed under "Content Security Policy" below, so the browser itself blocks any
+other destination.
+
+## Where each piece lives
+
+| Path | Role |
+| --- | --- |
+| [`web/scripts/keeper/keeper.js`](../web/scripts/keeper/keeper.js) | The facade the interface uses: state, download, consent and the four tasks. |
+| [`web/scripts/keeper/runner.js`](../web/scripts/keeper/runner.js) | How one task runs: cloud conditions, route, scrubbing, model, generation. |
+| [`web/scripts/keeper/routing.js`](../web/scripts/keeper/routing.js) | `decideRoute`, the table above, without side effects. |
+| [`web/scripts/keeper/firebase.js`](../web/scripts/keeper/firebase.js) | The only module that imports the Firebase SDK: `initializeApp`, App Check, Remote Config, `getAI` with `GoogleAIBackend`, `getGenerativeModel` with the chosen `InferenceMode`, `initializeDeviceModel`, `generateContent` and `generateContentStream`. |
+| [`web/scripts/keeper/device.js`](../web/scripts/keeper/device.js) | `LanguageModel.availability()` with the task's languages, and the model download. |
+| [`web/scripts/keeper/prompts.js`](../web/scripts/keeper/prompts.js) | Every instruction and JSON schema, and the checks on each answer. |
+| [`web/scripts/keeper/facts.js`](../web/scripts/keeper/facts.js), [`labels.js`](../web/scripts/keeper/labels.js), [`wording.js`](../web/scripts/keeper/wording.js) | The facts sheet a report task may use, the English labels of the report's coded values, and the dates and official names written for the person's language. |
+| [`web/scripts/keeper/privacy.js`](../web/scripts/keeper/privacy.js) | The scrubbing before the cloud. |
+| [`web/scripts/keeper/config.js`](../web/scripts/keeper/config.js) | Reads `keeper.config.json` from the site's own origin. |
+| [`web/scripts/keeper/ui/`](../web/scripts/keeper/ui/) | The interface: status line, consent dialog, source badge, "What I understood" card, task proposals and the "Ask the Keeper" panel. |
+| [`web/terceros/firebase/`](../web/terceros/firebase/) | The ESM builds of `firebase@13.3.0`, served from this site, with their license and provenance. |
+
+The facts sheet deserves a word. The brief report carries some fields as Spanish text (periods such as "12 meses a
+junio de 2026", group and sector names, survey wording). Handed to a model as they are, those words leak into an
+English answer half translated. So the sheet writes every date and period again in the person's language with
+`Intl.DateTimeFormat`, writes every coded value (levels, trends, times) as an English label, and keeps official names
+that exist only in Spanish or Catalan exactly as published, in double quotes, saying they are official names. The
+instructions tell the model to copy quoted text literally.
+
+## Gemini Nano in Chrome
+
+Chrome on desktop exposes Gemini Nano to web pages through its Prompt API from Chrome 148; Firebase AI Logic supports
+on-device inference from Chrome 139 with SDK 12.5.0 or later. Chrome publishes these requirements: Windows 10 or 11,
+macOS 13 or later, Linux, or ChromeOS on Chromebook Plus; at least 22 GB free on the volume that holds the Chrome
+profile; a GPU with more than 4 GB of video memory, or 16 GB of RAM and 4 CPU cores; and an unmetered connection for
+the first download. If free space falls below 10 GB after the download, Chrome removes the model.
+
+1. Open Lightkeeper in Chrome on `http://localhost` or `http://127.0.0.1` (`npm run servir`), or on its HTTPS address.
+2. If the Keeper's status line offers "Get the on-device model", click it. Chrome downloads the model once; the
+   status line shows the real progress. Afterwards the model works without a network.
+3. If the Keeper says the on-device model is not available, open `chrome://on-device-internals`: it shows the model's
+   state and why Chrome declined it.
+
+The Keeper sends text only, so it does not need the multimodal flag that Firebase mentions for image input.
+
+## Firebase for the cloud
+
+The device route needs no Firebase project. The cloud route does:
+
+1. In the [Firebase console](https://console.firebase.google.com), create a project. Google Analytics is not needed;
+   the no-cost Spark plan is enough.
+2. Open **AI Services > AI Logic**, choose **Get started** and select the **Gemini Developer API**. The console
+   enables the APIs it needs and creates the Gemini API key on the server side; that key never goes into the app.
+3. Register a web app when the console asks, and copy its `firebaseConfig` object.
+4. App Check: Firebase AI Logic rejects every request without a valid App Check token. In **Security > App Check >
+   APIs**, check that Firebase AI Logic is enforced. Then, in **App Check > Apps**, open the web app's menu, choose
+   **Manage debug tokens** and add a debug token. Lightkeeper uses App Check only with that debug token and a custom
+   provider that is never called, so no reCAPTCHA script is loaded.
+5. Copy the example configuration and fill it in with the `firebaseConfig` values and the debug token:
+
+   ```sh
+   cp web/keeper.config.example.json web/keeper.config.json
+   ```
+
+   ```json
+   {
+     "firebase": { "apiKey": "…", "authDomain": "…", "projectId": "…", "storageBucket": "…",
+       "messagingSenderId": "…", "appId": "…" },
+     "appCheckDebugToken": "…"
+   }
+   ```
+
+   `apiKey`, `projectId`, `appId` and `appCheckDebugToken` are required; values that still start with `<` count as
+   missing, and without them the cloud stays "not configured". `web/keeper.config.json` is ignored by Git.
+6. Optionally, create these parameters in **Remote Config** and publish them. Until a fetch succeeds, and always
+   before the person's permission, the defaults in the code apply.
+
+| Parameter | Type | Default | Effect |
+| --- | --- | --- | --- |
+| `keeper_cloud_model` | String | `gemini-3.5-flash-lite` | The cloud model. A value that is not a plain model name keeps the default. |
+| `keeper_cloud_enabled` | Boolean | `true` | `false` switches the cloud off for everyone: the Keeper then works on the device only. |
+| `keeper_device_max_chars` | Number | `12000` | The largest prompt, in characters, sent to the on-device model; larger ones need the cloud. Values outside 1,000 to 24,000 keep the default. |
+
+Remote Config is fetched at most once an hour, with a 10-second timeout; a failed fetch keeps the last values or the
+defaults.
+
+### Content Security Policy
+
+The site's `connect-src` admits exactly the origins the Keeper's cloud route uses, and only these:
+`https://firebasevertexai.googleapis.com` (the model), `https://content-firebaseappcheck.googleapis.com` (App Check),
+`https://firebaseremoteconfig.googleapis.com` and `https://firebaseinstallations.googleapis.com` (Remote Config). The
+SDK modules are served from the site itself, so `script-src` does not change.
+
+## Production hardening
+
+- **The App Check debug token is for local development only.** It grants access to the project's Firebase AI Logic
+  quota to whoever holds it. Never commit `web/keeper.config.json`, never publish a site with a debug token in it, and
+  revoke tokens in the console when they are no longer needed.
+- **A production App Check provider is a deliberate change.** For the web, Firebase lists reCAPTCHA Enterprise. Using
+  it means loading Google's reCAPTCHA script and frames, which requires deliberate changes to the site's
+  Content Security Policy (`script-src`, `frame-src`, `connect-src`), its Trusted Types policies and its
+  Cross-Origin-Embedder-Policy. Lightkeeper does not include that path today.
+- **Restrict the Firebase API key by API and rely on App Check, not on the referrer.** The site sends
+  `Referrer-Policy: no-referrer`, so an HTTP-referrer restriction on the key would block every request. Restrict the
+  key to the APIs it needs in the Google Cloud console instead, and keep App Check enforced.
+- **The free tier of the Gemini Developer API may use the data sent to improve Google's products.** Lightkeeper
+  removes the personal data it recognizes before sending, and the consent dialog says what is sent and to whom. A
+  deployment that needs stronger terms should use a paid tier or the Agent Platform backend.
+
+## Measured limits
+
+Measured in Chrome 157 on desktop with Gemini Nano, November 2026:
+
+- The on-device context window is 9,216 tokens. The facts sheet is kept under about 1,500 tokens (6,000 characters)
+  and the whole prompt under 12,000 characters, which leaves room for the answer.
+- The on-device model reads and writes English, Spanish, French, German and Japanese. It does not write Catalan:
+  Catalan readers get a Spanish answer on the device with a note saying why, or a Catalan answer from the cloud with
+  permission.
+- One turn per request: the on-device model has no chat. A follow-up question carries the last three questions and
+  answers inside the prompt.
+- A session starts and gives its first answer in about 2 seconds; a JSON answer constrained by a schema takes about
+  6 seconds; a streamed answer shows its first words after about 0.7 seconds.
+- The Prompt API is not available in Web Workers, so the Keeper runs on the page.
+- Firebase's AI monitoring does not show on-device requests.

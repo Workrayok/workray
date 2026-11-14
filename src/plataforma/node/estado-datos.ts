@@ -66,7 +66,7 @@ export function crearLectorEstadoDatosNode(
       return leerEstadoDatosPanel(JSON.parse(texto));
     } catch {
       if (!senal.aborted) {
-        console.error('Faro: el estado de los datos no está disponible.', { fase });
+        console.error('Lightkeeper: el estado de los datos no está disponible.', { fase });
       }
       throw noDisponible();
     }

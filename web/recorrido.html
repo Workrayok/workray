@@ -431,7 +431,7 @@
                  y el separador «Hoy». Solo se ven con la conversación empezada: en la bienvenida ya lo dicen la
                  barra de escritura y su línea de privacidad (estilos/recorrido/conversacion.css). -->
             <p class="rc-aviso-inicio" data-texto="recorrido.conversacion.aviso"
-              >Lightkeeper es una IA y puede equivocarse. No hace falta que pongas tu nombre ni el de tu empresa.</p
+              >Lightkeeper usa IA y puede equivocarse. No hace falta que pongas tu nombre ni el de tu empresa.</p
             >
             <p class="rc-fecha" data-texto="recorrido.conversacion.hoy">Hoy</p>
             <!-- Solo mensajes: cada uno nuevo se anuncia una vez (scripts/recorrido/conversacion.js). -->
@@ -527,13 +527,16 @@
                   >Qué hacemos con tu texto</h2
                 >
                 <p data-aviso data-texto="recorrido.privacidad.local"
-                  >Lightkeeper es un sistema de IA con modelos propios que funcionan en este dispositivo. Utiliza datos
-                  oficiales para orientarte sobre tu trabajo. Evita escribir tu nombre, el de tu empresa, datos de salud
-                  o datos de otras personas.</p
+                  >Lightkeeper utiliza datos oficiales para orientarte sobre tu trabajo. Sus motores funcionan en este
+                  dispositivo, y lo que escribes no se envía a ningún servidor de Lightkeeper. El Keeper, su IA
+                  generativa, trabaja en este dispositivo cuando tu navegador ofrece un modelo; solo envía texto a
+                  Gemini, de Google, si permites la nube, después de que Lightkeeper quite los datos personales que
+                  reconoce. Evita escribir tu nombre, el de tu empresa, datos de salud o datos de otras personas.</p
                 >
                 <p data-aviso data-texto="recorrido.privacidad.texto-2"
                   >Lo que escribes solo vive en esta página: al cerrarla o al borrar tu informe, desaparece de
-                  Lightkeeper.</p
+                  Lightkeeper. Cada respuesta del Keeper dice dónde se hizo, y puedes retirar el permiso de nube cuando
+                  quieras.</p
                 >
                 <p class="rc-privacidad-pie"
                   ><a href="informacion-y-creditos.html#t-datos" data-texto="recorrido.privacidad.mas"
@@ -617,7 +620,7 @@
               </div>
               <p class="rc-contador" id="contador-mensaje"></p>
               <p class="rc-compositor-pie" id="ayuda-compositor"
-                ><span data-texto="recorrido.compositor.aviso-ia">Lightkeeper es una IA y puede equivocarse.</span
+                ><span data-texto="recorrido.compositor.aviso-ia">Lightkeeper usa IA y puede equivocarse.</span
                 ><span class="rc-sin-nombres solo-lectores" data-texto="recorrido.compositor.sin-nombres"
                   >No hace falta que pongas tu nombre, el de tu empresa, compañeros o clientes.</span
                 ><a

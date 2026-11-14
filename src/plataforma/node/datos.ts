@@ -103,7 +103,7 @@ export function cargarDatos(carpeta: string): Datos {
   };
   if (fallosDeCursos.length > 0) {
     const detalle = `no se han podido cargar los datos de cursos: ${fallosDeCursos.join('; ')}`;
-    console.warn(`Faro: ${detalle}. El motor de ocupaciones funciona; el de cursos queda averiado.`);
+    console.warn(`Lightkeeper: ${detalle}. El motor de ocupaciones funciona; el de cursos queda averiado.`);
     anotarDatosDeCursosAveriados(cargados, detalle);
   }
   return cargados;

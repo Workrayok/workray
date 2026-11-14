@@ -146,16 +146,31 @@ test('el informe breve inglés traduce las dos hojas, narrativas, tablas, leyend
   assert.doesNotMatch(html, /\bFaro\b|FARO/u);
 });
 
+/** El texto de un nodo sin lo marcado en castellano o catalán: los datos oficiales que se muestran en su original. */
+function propioDelInforme(nodo: Nodo): string {
+  const lang = nodo.attrs?.find(({ name }) => name === 'lang')?.value;
+  if (lang === 'es' || lang === 'ca') {
+    return '';
+  }
+  return nodo.value ?? (nodo.childNodes ?? []).map(propioDelInforme).join(' ');
+}
+
 test('ninguna frase propia del informe breve sale en castellano en inglés', () => {
   // Las claves cortas («IA», «Nota») podrían aparecer dentro de otras palabras; las largas son frases enteras.
   const LETRAS_DE_UNA_FRASE = 12;
   const propias = Object.entries(TEXTOS_BREVES_EN)
     .filter(([es, en]) => es !== en && es.length >= LETRAS_DE_UNA_FRASE)
-    .map(([es]) => es.split(/\{\d+\}|<[^>]+>/u).sort((a, b) => b.length - a.length)[0]?.trim() ?? '')
+    .map(
+      ([es]) =>
+        es
+          .split(/\{\d+\}|<[^>]+>/u)
+          .sort((a, b) => b.length - a.length)[0]
+          ?.trim() ?? '',
+    )
     .filter((trozo) => trozo.length >= LETRAS_DE_UNA_FRASE);
   for (const isco08 of ['4110', '5120', '2221', '8331', '5411', '7549', '1411']) {
     const { informe, breve } = caso('en', isco08);
-    const visible = contenido(parseFragment(renderizarInformeBreve(breve, informe, { incrustado: true })));
+    const visible = propioDelInforme(parseFragment(renderizarInformeBreve(breve, informe, { incrustado: true })));
     for (const trozo of propias) {
       assert.ok(!visible.includes(trozo), `${isco08}: ${trozo}`);
     }

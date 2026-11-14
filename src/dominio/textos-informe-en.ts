@@ -76,6 +76,11 @@ export const TEXTOS_INFORME_EN: TextosInforme = {
       `Source: own elaboration based on Idescat data. Official Catalan names of the occupation groups (CIUO-2008 (ca), CCO-2011 (ca) and their correspondence with CNO-2011), consulted on ${fecha} at www.idescat.cat.`,
     formacionAbierta: (criterio) =>
       `Open online training: selected by Lightkeeper under its published criteria (${criterio}), with listings written by Lightkeeper and a link to each course. Lightkeeper receives nothing for these links.`,
+    ingles: {
+      oficiales: (versionEsco) =>
+        `English texts: the titles of the 4-digit ISCO-08 groups and the full text of each task are the official English versions published by the ILO, and occupation titles are the official English labels of ESCO ${versionEsco}. Only the short name of each task was translated into English with AI.`,
+      consultado: (fecha) => `English labels consulted on ${fecha}.`,
+    },
   },
   avisos: {
     ejemplo: 'It includes a sample estimate that Lightkeeper did not calculate.',
@@ -95,7 +100,8 @@ export const TEXTOS_INFORME_EN: TextosInforme = {
       'The skills of your tasks come from the ESCO catalog, but without an ESCO occupation it is not known whether they are essential or optional in your job.',
   },
   traduccion: {
-    deFaro: 'Occupation titles, official tasks, and AI sentences translated into English with AI.',
+    deFaro:
+      'The short name of each task, and the “AI could” and “What stays yours” sentences when they appear in English, were translated into English with AI. Group titles, occupation titles, and the full text of each task are official.',
     sinTraducir:
       'Some official data do not have an English translation yet: they are shown in Spanish or Catalan, the language in which the sources or Lightkeeper have them.',
   },

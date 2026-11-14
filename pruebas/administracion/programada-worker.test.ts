@@ -130,7 +130,7 @@ test('configuración programada inválida falla con error neutral y conserva fet
   });
   assert.deepEqual(
     registro.mock.calls.map((c) => c.arguments),
-    [['Faro: la actualización programada ha fallado.', { fase: 'configuración' }]],
+    [['Lightkeeper: la actualización programada ha fallado.', { fase: 'configuración' }]],
   );
   assert.equal(f.rutas.length, 0);
   assert.equal((await worker.fetch(solicitud('/inicio.html'), f.env)).status, ESTADO_HTTP.noEncontrado);

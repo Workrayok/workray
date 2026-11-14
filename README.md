@@ -65,18 +65,35 @@ tune the on-device text limit without a new release. The full design, with the r
 7. Without the Keeper everything still works: the whole journey can be done by hand.
 
 Before the person allows the cloud, the product makes no request to Google at all: no App Check, no Remote Config, no
-Installations, no model. The tests check this.
+Installations, no model. [`pruebas/plataforma/csp-origenes-del-keeper.test.ts`](pruebas/plataforma/csp-origenes-del-keeper.test.ts)
+fixes the four Firebase origins the security policy admits, and
+[`pruebas/web-service-worker/keeper-otro-origen.test.ts`](pruebas/web-service-worker/keeper-otro-origen.test.ts)
+checks how the service worker treats requests to them.
+
+## What has been run
+
+The device route works end to end in Chrome 157 with Gemini Nano. A story written in English becomes, on the device,
+a "What I understood" card with the "On this device" badge (8 to 11 seconds on the test machine, which runs the model
+on its CPU). The occupation engine proposes the official occupation, the Keeper marks the tasks the person mentioned,
+the report comes out in English, and the "Ask the Keeper" panel explains it and answers questions. That whole journey
+makes no request to any other origin.
+
+The cloud route is implemented and covered by tests with a stand-in SDK; this README does not report results from it.
+[Firebase for the cloud fallback](#firebase-for-the-cloud-fallback) explains how to set it up with your own project.
 
 ## Where to look
 
 | Path | What it shows |
 | --- | --- |
-| [`web/scripts/keeper/firebase.js`](web/scripts/keeper/firebase.js) | The only module that imports the Firebase SDK: `initializeApp`, `getAI` and `getGenerativeModel` with the inference mode chosen by the router, plus App Check and Remote Config for the cloud. On-device tasks use a device-only app without a project; App Check and Remote Config start only when a task goes to the cloud with permission. |
+| [`docs/hybrid-ai.md`](docs/hybrid-ai.md) | The design of the Keeper: tasks, routing table, privacy guarantee, Gemini Nano, Firebase setup and measured limits. |
+| [`web/scripts/keeper/firebase.js`](web/scripts/keeper/firebase.js) | The only module that imports the Firebase SDK: `getAI`, `getGenerativeModel` and `InferenceMode`, with the mode chosen by the router, plus App Check and Remote Config for the cloud. On-device tasks use a device-only app without a project; App Check and Remote Config start only when a task goes to the cloud with permission. The source of each answer is read from the SDK's `inferenceSource`. |
 | [`web/scripts/keeper/routing.js`](web/scripts/keeper/routing.js) | `decideRoute`, the hybrid routing table above, without side effects. |
-| [`web/scripts/keeper/keeper.js`](web/scripts/keeper/keeper.js) | The facade the interface uses: state, download of the on-device model, consent and the four tasks. Each answer carries its `inferenceSource`. |
-| [`web/scripts/keeper/`](web/scripts/keeper/) | The rest of the module: on-device availability (`device.js`), prompts and JSON schemas (`prompts.js`), the fact sheet built from a report (`facts.js`), the scrubbing before the cloud (`privacy.js`) and the interface (`ui/`). |
-| [`web/terceros/firebase/`](web/terceros/firebase/) | The four ESM modules of `firebase@13.3.0`, served from the site itself, with their license and a provenance file that records every change. [`herramientas/terceros/firebase.ts`](herramientas/terceros/firebase.ts) (`npm run terceros:firebase`) reproduces the copy from npm and checks its hashes. |
-| [`pruebas/web-keeper/`](pruebas/web-keeper/) | The Keeper's tests: the routing table row by row, the facade, and the privacy invariant. |
+| [`web/scripts/keeper/runner.js`](web/scripts/keeper/runner.js) | How one task runs: device state, route, personal data scrubbing, model in the chosen inference mode, answer. |
+| [`web/scripts/keeper/keeper.js`](web/scripts/keeper/keeper.js) | The facade the interface uses: state, download of the on-device model, consent and the four tasks. |
+| [`web/scripts/keeper/`](web/scripts/keeper/README.md) | The rest of the module, described in its README: prompts and JSON schemas (`prompts.js`), the fact sheet built from a report (`facts.js`), the scrubbing before the cloud (`privacy.js`), on-device availability (`device.js`) and the interface (`ui/`). |
+| [`web/terceros/firebase/`](web/terceros/firebase/) | The four ESM modules of `firebase@13.3.0`, served from the site itself, with their license and a `procedencia.json` that records every change. [`herramientas/terceros/firebase.ts`](herramientas/terceros/firebase.ts) (`npm run terceros:firebase`) reproduces the copy from npm and checks its hashes. |
+| [`web/keeper.config.example.json`](web/keeper.config.example.json) | The shape of the Firebase configuration for the cloud route. |
+| [`pruebas/web-keeper/`](pruebas/web-keeper/) | The Keeper's tests, 87 in 10 files: routing, Firebase with a stand-in SDK, facade, privacy, prompts, fact sheet, configuration and interface. |
 | [`src/plataforma/cabeceras-web.ts`](src/plataforma/cabeceras-web.ts) | The Content Security Policy: `connect-src` admits exactly the four Firebase origins the Keeper needs. |
 | [`src/seguridad/privacidad.ts`](src/seguridad/privacidad.ts) | The personal data filter shared by the engine and the Keeper. |
 
@@ -87,11 +104,20 @@ The submission period of #BuildHybridAI runs from 11 to 30 November 2026. In tha
 - **The Keeper**: the hybrid generative AI layer described above, with Firebase AI Logic (Gemini Nano on the device,
   Gemini in the cloud), Firebase App Check and Firebase Remote Config, its interface, its tests and the security
   policy changes that allow only its origins.
-- **English** as a third language of the whole product, next to Spanish and Catalan. Occupational content in English
-  comes only from official sources already in the data: ILO task statements and group titles, and ESCO English labels.
+- **English** as a third language of the whole product, next to Spanish and Catalan: 16 interface dictionaries
+  ([`web/idiomas/en/`](web/idiomas/en/)) and the report in English. Occupational content in English comes from official
+  sources in [`datos/ingles.json`](datos/ingles.json): 3,264 ILO task statements and 436 ILO group titles, and 3,039
+  ESCO labels with 30,387 alternative labels. The short task names were translated with AI and are marked as such.
   What exists only in Spanish or Catalan (official course names, legal quotations) is shown in its original language,
   marked with `lang`.
+- **English occupation search** for when the Keeper is off
+  ([`motores/ocupaciones/src/busqueda/ingles.ts`](motores/ocupaciones/src/busqueda/ingles.ts)): it finds the right
+  occupation in 94.4% of a bank of 72 English cases.
+- **The visible name Lightkeeper** in the three languages.
 - **The opening of the code** under the Apache License 2.0, with this documentation in English.
+
+These changes did not alter the occupation engine's results: its measurement bank (2,112 sentences and 2,473 simulated
+people) gives the same three reference fingerprints as before, and the engine's seal was renewed.
 
 ## Where it comes from
 
@@ -138,7 +164,8 @@ The device route needs no Firebase project. The cloud route does:
 3. Register a web app and copy its `firebaseConfig` object.
 4. In **Security > App Check > APIs**, check that Firebase AI Logic is enforced.
 5. In **App Check > Apps**, open the app's menu, choose **Manage debug tokens** and add a debug token.
-6. Copy the example configuration and fill it in with the `firebaseConfig` values and the debug token:
+6. Copy the example configuration and replace each `<placeholder>` with the `firebaseConfig` values (`firebase`) and
+   the debug token you registered (`appCheckDebugToken`):
 
    ```sh
    cp web/keeper.config.example.json web/keeper.config.json
@@ -146,21 +173,28 @@ The device route needs no Firebase project. The cloud route does:
 
 7. Restart `npm run servir`.
 
-`web/keeper.config.json` is ignored by Git. Never commit it: the App Check debug token grants access to your project.
-Optionally, create the Remote Config parameters described in [`docs/hybrid-ai.md`](docs/hybrid-ai.md) to change the
-cloud model or switch the cloud off.
+Without a complete `web/keeper.config.json`, the cloud counts as not configured and the Keeper works on the device
+only. The file is ignored by Git. Never commit it: the App Check debug token grants access to your project. The
+[Firebase section of `docs/hybrid-ai.md`](docs/hybrid-ai.md#firebase-for-the-cloud) covers the optional Remote Config
+parameters (cloud model, cloud switch, on-device text limit);
+[Production hardening](docs/hybrid-ai.md#production-hardening) explains what a public deployment needs instead of a
+debug token.
 
 ## Tests
 
-Single test files run with Node's test runner and no network:
+Single test files run with Node's test runner and no network. The Keeper's tests in `pruebas/web-keeper/` and the
+security policy test `pruebas/plataforma/csp-origenes-del-keeper.test.ts` need only `npm ci`: no ESCO database, no
+Python, no browser and no build. The service worker test `pruebas/web-service-worker/keeper-otro-origen.test.ts`
+needs the local site built first (`npm run web:preparar`). Run them one file at a time:
 
 ```sh
 node --import=./pruebas/ayudas/sin-red.ts --test pruebas/web-keeper/routing.test.ts
 ```
 
 `npm test` runs the whole battery: the Node unit tests, the browser tests in Firefox and the Python tests. It needs
-the local site built (`npm run web:preparar` or a first `npm run servir`), the Playwright browsers, the Python
-environment and the local ESCO database described below. `npm run verificar` adds types, style, generated files and
+more than a clone: the local site built (`npm run web:preparar` or a first `npm run servir`), the Playwright browsers,
+a Python environment and the local ESCO database described below, which lives in `var/`, outside Git. Without the
+database it stops at its first stage and says what is missing. `npm run verificar` adds types, style, generated files and
 the production builds. The command that installs the Playwright browsers is in
 [`pruebas/navegadores/README.md`](pruebas/navegadores/README.md). The Python environment needs Python 3.12.15 or a
 later 3.12 release; this command creates a new `.venv` from the wheels and hashes pinned in

@@ -17,9 +17,9 @@ const EXTENSIONES = Object.freeze([]);
  */
 const SECCIONES_PROPIAS = [
   { id: 'entender-ia', nombre: 'Qué es IA', rutas: ['/entender-ia.html'] },
-  { id: 'que-es-faro', nombre: 'Faro', rutas: ['/que-es-faro.html'] },
+  { id: 'que-es-faro', nombre: 'Lightkeeper', rutas: ['/que-es-faro.html'] },
   // «Cómo funciona» es una etapa de que-es-faro.html, y «Guías», los segmentos de biblioteca.html: las gobiernan
-  // los interruptores de Faro y de Biblioteca, y sus direcciones antiguas son páginas de traslado siempre disponibles.
+  // los interruptores de Lightkeeper y de Biblioteca, y sus direcciones antiguas son páginas de traslado siempre disponibles.
   // Las dos claves se conservan, sin páginas ni interruptor en el panel, porque el contrato v1 conservado exige sus ocho claves exactas. El contrato v2 añade Cursos;
   // el lector adapta el legado sin modificarlo ni conceder ese permiso. El panel preserva los valores consultados.
   { id: 'como-funciona', nombre: 'Cómo funciona', rutas: [] },

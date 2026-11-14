@@ -5,8 +5,8 @@
 //      Keeper downloads none of it, and a device-only session never loads App Check or Remote Config.
 //   2. Nothing reaches Google before the person allows the cloud. There are two Firebase apps for that reason:
 //        - `keeper-device` serves ONLY_ON_DEVICE models. It needs no Firebase project (see DEVICE_ONLY_OPTIONS).
-//        - `keeper-cloud` is created only by `hybridModel` and `remoteSettings`, which the facade calls only with
-//          the person's permission. App Check, Remote Config and Installations exist only inside it.
+//        - `keeper-cloud` is created only by `hybridModel` and `remoteSettings`, which the Keeper calls only with
+//          the person's permission (runner.js). App Check, Remote Config and Installations exist only inside it.
 //
 // The SDK modules are the ESM builds of firebase@13.3.0 served from this site (web/terceros/firebase/): the Google
 // addresses they call live there, not in this file.
@@ -317,10 +317,11 @@ export function createFirebase({ sdk = SDK, scope = globalThis } = {}) {
      * moments of the person's click, so the modules are fetched as soon as a download becomes possible.
      * @returns {Promise<void>}
      */
-    preload: () => deviceOnlyAi(gateway).then(
-      () => {},
-      () => {},
-    ),
+    preload: () =>
+      deviceOnlyAi(gateway).then(
+        () => {},
+        () => {},
+      ),
     /** @param {ModelSpec} spec */
     deviceModel: (spec) => deviceModel(gateway, spec),
     /** @param {ModelSpec} spec @param {CloudRun} run */

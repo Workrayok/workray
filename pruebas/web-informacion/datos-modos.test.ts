@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { TEXTOS_PAGINAS as ca } from '../../web/idiomas/ca/paginas.js';
+import { TEXTOS_PAGINAS as en } from '../../web/idiomas/en/paginas.js';
 import { TEXTOS_PAGINAS as es } from '../../web/idiomas/es/paginas.js';
 
 const html = readFileSync(new URL('../../web/informacion-y-creditos.html', import.meta.url), 'utf8');
@@ -31,5 +32,92 @@ test('la explicación de almacenamiento no presenta preferencias de modo como co
     const texto = diccionario['informacion-y-creditos.datos.2'];
     assert.ok(texto);
     assert.doesNotMatch(texto, /IA ON|IA OFF|los modos|els modes|cuatro cosas|quatre coses/);
+  }
+});
+
+/** Lo que la sección del Keeper tiene que decir en cada idioma: el texto canónico de la privacidad, entero. */
+const VERDAD_DEL_KEEPER = {
+  es: [
+    /Gemini Nano/,
+    /nada sale de él/,
+    /queda apagado hasta que le permites usar la nube/,
+    /Gemini, de Google, a través de Firebase AI Logic/,
+    /No se envía nada a Google antes de que lo permitas/,
+    /correos, teléfonos, documentos de identidad/,
+    /nivel gratuito/,
+    /mejorar sus productos/,
+    /«En este dispositivo» o «Gemini en la nube»/,
+    /Retirar el permiso de nube/,
+    /recorrido completo a mano/,
+  ],
+  ca: [
+    /Gemini Nano/,
+    /no en surt res/,
+    /queda apagat fins que li permets fer servir el núvol/,
+    /Gemini, de Google, a través de Firebase AI Logic/,
+    /No s’envia res a Google abans que ho permetis/,
+    /correus, telèfons, documents d’identitat/,
+    /nivell gratuït/,
+    /millorar els seus productes/,
+    /«En aquest dispositiu» o «Gemini al núvol»/,
+    /Retirar el permís de núvol/,
+    /recorregut complet a mà/,
+  ],
+  en: [
+    /Gemini Nano/,
+    /nothing leaves it/,
+    /stays off until you allow it to use the cloud/,
+    /Gemini, from Google, through Firebase AI Logic/,
+    /Nothing is sent to Google before you allow it/,
+    /email addresses, phone numbers, identity documents/,
+    /free tier/,
+    /improve its products/,
+    /“On this device” or “Gemini in the cloud”/,
+    /Withdraw cloud permission/,
+    /whole journey by hand/,
+  ],
+} as const;
+const seccionDelKeeper = html.match(/<section\b[^>]*aria-labelledby="t-keeper"[^>]*>([\s\S]*?)<\/section\s*>/);
+const clavesDelKeeper = [
+  ...(seccionDelKeeper?.[1] ?? '').matchAll(/data-texto="(informacion-y-creditos\.keeper\.[\w.-]+)"/g),
+].map(([, clave]) => clave ?? '');
+
+test('la página de privacidad explica entero el Keeper: dispositivo, permiso, Google, limpieza, nivel gratuito y retirada', () => {
+  assert.ok(seccionDelKeeper, 'sección «El Keeper y la nube»');
+  assert.doesNotMatch(seccionDelKeeper[0], /\bhidden\b/);
+  assert.deepEqual(clavesDelKeeper, [
+    'informacion-y-creditos.keeper.titulo',
+    'informacion-y-creditos.keeper.dispositivo',
+    'informacion-y-creditos.keeper.nube',
+    'informacion-y-creditos.keeper.limpieza',
+    'informacion-y-creditos.keeper.google',
+    'informacion-y-creditos.keeper.google.enlace',
+    'informacion-y-creditos.keeper.control',
+  ]);
+  for (const [idioma, diccionario] of [
+    ['es', es],
+    ['ca', ca],
+    ['en', en],
+  ] as const) {
+    const juntos = clavesDelKeeper.map((clave) => diccionario[clave] ?? '').join(' ');
+    for (const patron of VERDAD_DEL_KEEPER[idioma]) {
+      assert.match(juntos, patron, `${idioma}: ${patron}`);
+    }
+  }
+});
+
+test('el castellano escrito en la sección del Keeper es el de su diccionario', () => {
+  const parrafos = [
+    ...(seccionDelKeeper?.[1] ?? '').matchAll(/<p\b[^>]*data-texto="([\w.-]+)"[^>]*>([\s\S]*?)<\/p\s*>/g),
+  ];
+  // Un párrafo por cada clave de la sección, salvo el título y la etiqueta del enlace.
+  assert.equal(parrafos.length, clavesDelKeeper.length - 2);
+  for (const [, clave, contenido] of parrafos) {
+    const plano = (contenido ?? '')
+      .replace(/<a\b[\s\S]*?<\/a\s*>/g, '{0}')
+      .replace(/<[^>]*>/g, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+    assert.equal(plano.replace(/\{0\} \./, '{0}.'), es[clave ?? ''], clave);
   }
 });

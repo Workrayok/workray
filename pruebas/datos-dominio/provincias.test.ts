@@ -78,10 +78,7 @@ test('en inglés, el periodo se escribe a partir del castellano o se da el origi
   assert.deepEqual(ingles.sinTraducir(), [{ texto: 'Periodo castellano', idioma: 'es' }]);
   const conMeses = structuredClone(observatori);
   conMeses.contrato_indefinido.contratos_firmados.periodo.es = 'de julio de 2025 a junio de 2026';
-  assert.equal(
-    periodoDelObservatori(conMeses, crearLengua(datosEstadisticos(), 'en')),
-    'from July 2025 to June 2026',
-  );
+  assert.equal(periodoDelObservatori(conMeses, crearLengua(datosEstadisticos(), 'en')), 'from July 2025 to June 2026');
 });
 
 test('las lecturas conservan el reparto recibido y cada resultado es independiente', () => {

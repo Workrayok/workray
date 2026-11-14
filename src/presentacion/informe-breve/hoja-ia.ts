@@ -6,7 +6,7 @@ import type { Idioma } from '../../comun/idioma.ts';
 import { fechaEn } from '../../dominio/formato-en-idioma.ts';
 import type { CapacidadBreve, ExposicionBreve, InformeBreve, UsoBreve } from '../../dominio/tipos-informe-breve.ts';
 import { escapar } from '../html.ts';
-import type { LenguaHtml } from '../lengua-html.ts';
+import { comoFrase, type LenguaHtml } from '../lengua-html.ts';
 import type { TareaConsultable } from './consulta-tareas.ts';
 import { cuadricula, medidor, semicirculo } from './graficos.ts';
 import { type ClaveBreve, texto } from './idioma.ts';
@@ -177,7 +177,7 @@ function filaDeTarea({ tarea }: TareaConsultable, lengua: LenguaHtml): string {
     tarea.valor === null
       ? `<span class="ib-tarea-pista" data-sin-nota><span class="ib-sin-nota">${texto(idioma, 'Sin nota')}</span></span><span class="ib-tarea-valor"><span class="ib-guion">—</span></span>`
       : `<span class="ib-tarea-pista" role="img" aria-label="${texto(idioma, '{0} de 100', tarea.valor)}"><span class="ib-tarea-relleno" data-franja="${tarea.franja}" data-ancho="${tarea.valor}"></span></span><span class="ib-tarea-valor">${tarea.valor}</span>`;
-  return `<li class="ib-tarea" data-tiempo="${tarea.tiempo}"><span class="ib-tarea-nombre">${lengua.dato(tarea.nombre)}</span><span class="ib-tarea-tiempo">${texto(idioma, TIEMPO[tarea.tiempo])}</span>${barra}</li>`;
+  return `<li class="ib-tarea" data-tiempo="${tarea.tiempo}"><span class="ib-tarea-nombre">${lengua.dato(tarea.nombre, comoFrase(tarea.nombre))}</span><span class="ib-tarea-tiempo">${texto(idioma, TIEMPO[tarea.tiempo])}</span>${barra}</li>`;
 }
 
 /** «Tus tareas, una a una». */
@@ -197,7 +197,7 @@ function loTuyo(breve: InformeBreve, lengua: LenguaHtml): string {
   const menos = breve.menosExpuestas.length
     ? `<section aria-label="${texto(idioma, 'Tus tareas menos expuestas')}">
     <h2 class="ib-seccion"><span>${texto(idioma, 'Tus tareas menos expuestas')}</span></h2>
-    <ul class="ib-menos">${breve.menosExpuestas.map((tarea) => `<li><b class="ib-menos-nombre">${lengua.dato(tarea.nombre)}</b></li>`).join('')}</ul>
+    <ul class="ib-menos">${breve.menosExpuestas.map((tarea) => `<li><b class="ib-menos-nombre">${lengua.dato(tarea.nombre, comoFrase(tarea.nombre))}</b></li>`).join('')}</ul>
     <p class="ib-texto">${texto(idioma, 'Según la OIT, son las que la IA podría hacer en menor parte.')}</p>
   </section>`
     : '';

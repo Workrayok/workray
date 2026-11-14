@@ -15,8 +15,11 @@ repository is the Faro 1.0.0 source; these are the changes since then.
   Content Security Policy admits exactly the Firebase origins the Keeper needs, and no request reaches Google before
   the person allows the cloud.
 - English is a third language of the whole product, next to Spanish and Catalan. Occupational content in English comes
-  from official sources only (ILO task statements and ESCO labels); what exists only in Spanish or Catalan is shown in
-  its original language.
+  from official sources only (ILO task statements and ESCO labels, in `datos/ingles.json`); the short task names
+  translated with AI are marked as such. What exists only in Spanish or Catalan is shown in its original language.
+- The occupation engine searches English descriptions when the Keeper is off
+  (`motores/ocupaciones/src/busqueda/ingles.ts`). Its measurement bank gives the same reference fingerprints as in
+  Faro 1.0.0, and its seal was renewed.
 - The product name visible to people is Lightkeeper. Internal identifiers inherited from Faro keep their names.
 - The source code is licensed under the Apache License 2.0 (`LICENSE`, `NOTICE`), replacing the all-rights-reserved
   terms of Faro. Third-party materials keep their own terms (`AVISOS-DE-TERCEROS.md`).

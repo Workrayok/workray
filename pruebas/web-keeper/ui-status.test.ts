@@ -13,6 +13,9 @@ const { keeperCanWork, keeperNow, startKeeper, useKeeper } = await import('../..
 const { mountKeeperStatus, statusIsEmpty, statusView } = await import('../../web/scripts/keeper/ui/status.js');
 await cargarDiccionario('en');
 
+/** Un avance de la descarga a medias: el 42 %. */
+const AVANCE = 0.42;
+
 const instantanea = (parte: Partial<Snapshot>): Snapshot => ({
   device: 'unavailable',
   cloud: 'not-configured',
@@ -69,11 +72,14 @@ test('con el modelo descargable ofrece descargarlo, y la nube si espera permiso;
 });
 
 test('la descarga dice su avance real y no se ofrece otra vez mientras dura', () => {
-  const bajando = { device: 'downloadable', cloud: 'needs-consent', progress: 0.42 } as const;
+  const bajando = { device: 'downloadable', cloud: 'needs-consent', progress: AVANCE } as const;
   assert.equal(frase(bajando), 'Getting the on-device model · 42%');
   assert.deepEqual(acciones(bajando), []);
-  assert.equal(statusView(instantanea(bajando)).progress, 0.42);
-  assert.equal(frase({ device: 'downloadable', failed: true }), 'The on-device model could not be downloaded. You can try again.');
+  assert.equal(statusView(instantanea(bajando)).progress, AVANCE);
+  assert.equal(
+    frase({ device: 'downloadable', failed: true }),
+    'The on-device model could not be downloaded. You can try again.',
+  );
 });
 
 test('sin modelo y con la nube pendiente de permiso, «Keeper is off · allow the cloud»', () => {

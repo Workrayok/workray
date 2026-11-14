@@ -3,7 +3,7 @@
 export const TEXTOS_FARO = {
   'que-es-faro.titulo': 'Què és Lightkeeper · Lightkeeper',
   'que-es-faro.descripcion':
-    'Què és Lightkeeper, com funciona i què n’obtens: una eina d’orientació professional que llegeix les teves tasques a la llum de les dades oficials sobre la IA i et mostra la formació oficial relacionada amb la teva ocupació. Sense compte i sense desar el que escrius.',
+    'Què és Lightkeeper, com funciona i què n’obtens: una eina d’orientació professional que llegeix les teves tasques a la llum de les dades oficials sobre la IA i et mostra la formació oficial relacionada amb la teva ocupació. Sense compte, i Lightkeeper no desa el que escrius.',
   'que-es-faro.antetitulo': 'Lightkeeper · Orientació professional davant la IA',
   'que-es-faro.intro':
     'Lightkeeper llegeix la teva feina tasca a tasca, a la llum de les dades oficials: què pot canviar amb la intel·ligència artificial, què continua depenent de tu i quina formació oficial es relaciona amb la teva ocupació. Sense compte i sense tecnicismes.',
@@ -35,11 +35,19 @@ export const TEXTOS_FARO = {
     'Rebràs un informe sobre les teves tasques i el context de la teva ocupació, que pots llegir o desar en PDF. També pots preparar un full de ruta amb formació, segons les teves preferències i l’oferta disponible.',
   'que-es-faro.nuevo.fuentes':
     'Lightkeeper combina les teves respostes amb classificacions i dades publicades per organismes com l’OIT, la Comissió Europea i fonts d’ocupació i formació. L’informe distingeix dades publicades i estimacions i n’identifica les fonts.',
+  'que-es-faro.nuevo.keeper':
+    'El Keeper és la IA generativa de Lightkeeper. Converteix les teves paraules en els termes de les classificacions oficials, proposa quines tasques oficials has esmentat i explica el teu informe amb paraules planeres. Es pot equivocar: el motor continua decidint, les dades surten de fonts oficials i tu confirmes cada pas. Sense el Keeper, pots fer el recorregut complet a mà.',
   'que-es-faro.nuevo.privacidad': 'La teva privadesa',
   'que-es-faro.nuevo.local':
-    'El recorregut es calcula al teu dispositiu. El que escrius no s’envia al servidor de Lightkeeper. El recorregut es manté a la pàgina oberta i s’esborra en tancar-la o en començar de nou.',
+    'Els motors i les dades de Lightkeeper funcionen en aquest dispositiu. El que escrius no s’envia a cap servidor de Lightkeeper, i no hi ha comptes. El recorregut es manté a la pàgina oberta i s’esborra en tancar-la o en començar de nou.',
+  'que-es-faro.nuevo.keeper-dispositivo':
+    'Quan el teu navegador ofereix un model al dispositiu (Chrome amb Gemini Nano), el Keeper treballa en aquest dispositiu i no en surt res.',
+  'que-es-faro.nuevo.keeper-nube':
+    'Quan el dispositiu no pot, el Keeper queda apagat fins que li permets fer servir el núvol. Amb el teu permís, el text s’envia a Gemini, de Google, a través de Firebase AI Logic, després que Lightkeeper n’hagi tret les dades personals que reconeix, com ara correus, telèfons i documents d’identitat. El resum complet del teu informe és un document llarg i s’escriu sempre al núvol, amb aquest mateix permís.',
+  'que-es-faro.nuevo.keeper-control':
+    'Cada resposta del Keeper diu on s’ha fet: «En aquest dispositiu» o «Gemini al núvol». Pots retirar el permís quan vulguis, al costat de l’estat del Keeper. El que fa Google amb el text que rep s’explica a {0}.',
   'que-es-faro.nuevo.guardado':
-    'El navegador pot desar les teves preferències, una clau aleatòria i una còpia de pàgines i dades públiques per funcionar sense connexió. Els documents que descarreguis queden on tu els desis.',
+    'El navegador pot desar les teves preferències, una clau aleatòria, si has permès que el Keeper faci servir el núvol i una còpia de pàgines i dades públiques per funcionar sense connexió. Els documents que descarreguis queden on tu els desis.',
   'que-es-faro.nuevo.cuidado': 'Evita escriure noms, dades de salut o informació d’altres persones.',
   'que-es-faro.nuevo.conectividad': 'Connectivitat',
   'que-es-faro.nuevo.conectar':

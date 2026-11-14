@@ -6,7 +6,7 @@ function encabezados(html: string): number[] {
   return [...html.matchAll(/<h([1-6])\b/g)].map((m) => Number(m[1]));
 }
 
-for (const idioma of ['es', 'ca'] as const) {
+for (const idioma of ['es', 'ca', 'en'] as const) {
   test(`el ejemplo ${idioma} tiene un título principal y encabezados sin saltos`, () => {
     const html = informeDelEjemplo(idioma);
     const niveles = encabezados(html);
@@ -29,6 +29,29 @@ test('el mismo caso ficticio tiene textos catalanes explícitos y conserva todas
   assert.doesNotMatch(ca, /Concertar citas|Calmar a pacientes|Tus tareas|El mercado laboral/);
   const cifras = (html: string) => html.replace(/<[^>]*>/g, '').match(/\d+(?:[.,]\d+)*/g);
   assert.deepEqual(cifras(ca), cifras(es));
+});
+
+test('el mismo caso ficticio en inglés tiene textos ingleses, cifras en la forma de en-US y las mismas cantidades', () => {
+  const es = informeDelEjemplo('es');
+  const en = informeDelEjemplo('en');
+  assert.match(en, /class="informe-breve" lang="en"/);
+  assert.match(en, /Your job and AI/);
+  assert.match(en, /The job market/);
+  assert.doesNotMatch(en, /Tus tareas|El mercado laboral|En pocas palabras|\bFaro\b/u);
+  // Sin separadores, ordenadas y sin el mes de las fechas dd/mm/aaaa (en inglés el mes va en letras).
+  const cantidades = (html: string) =>
+    (
+      html
+        .replace(/<[^>]*>/g, ' ')
+        .replace(/\b(\d{2})\/\d{2}\/(\d{4})\b/gu, '$1 $2')
+        .match(/\d+(?:[.,]\d+)*/g) ?? []
+    )
+      .map((cifra) => cifra.replace(/[.,]/g, ''))
+      .sort();
+  assert.deepEqual(cantidades(en), cantidades(es));
+  // Ninguna cifra de miles a la española: «1.234» solo puede salir en un original marcado.
+  const propio = en.replace(/<span lang="(?:es|ca)">[^<]*<\/span>/gu, '').replace(/<[^>]*>/g, ' ');
+  assert.doesNotMatch(propio, /\d\.\d{3}\b|\d,\d{1,2}\u00a0%/u);
 });
 
 test('la publicación conserva una sola página activa y la versión catalana inerte, sin acumularla al regenerar', () => {

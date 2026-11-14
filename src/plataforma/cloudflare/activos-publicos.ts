@@ -100,7 +100,7 @@ export async function responderActivoPublico(
     bytes = await bytesComprobados(peticion, activo, almacen);
   } catch {
     // Sin el mensaje del fallo ni nada de la petición: solo qué activo no se ha podido servir.
-    console.error('Faro: el activo público no está disponible.', { activo: rutaDeActivo(activo) });
+    console.error('Lightkeeper: el activo público no está disponible.', { activo: rutaDeActivo(activo) });
     return noDisponible();
   }
   if (!bytes) {

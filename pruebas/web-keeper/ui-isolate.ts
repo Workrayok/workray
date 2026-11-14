@@ -3,6 +3,7 @@
 // Keeper no se carga: cada prueba pone el suyo con useKeeper (ui-keeper-double.ts).
 import '../web-recorrido-pasos/aislar.ts';
 import { registerHooks } from 'node:module';
+import { after } from 'node:test';
 
 /** Las fronteras del recorrido que la interfaz del Keeper usa y aquí son dobles. */
 const DOBLES = new Set(['conversacion.js', 'compositor.js', 'navegacion.js']);
@@ -17,3 +18,41 @@ registerHooks({
     return siguiente(spec, contexto);
   },
 });
+
+const HEXADECIMAL = 16;
+
+/** Si un carácter va escapado en hexadecimal: los de control y la cifra con que empieza el identificador. */
+function vaEnHexadecimal(caracter: string, posicion: number, caracteres: readonly string[]): boolean {
+  const control = caracter <= '\u001f' || caracter === '\u007f';
+  return control || (/\d/u.test(caracter) && (posicion === 0 || (posicion === 1 && caracteres[0] === '-')));
+}
+
+/** Un carácter de un identificador, como lo serializa el CSSOM. */
+function escaparCaracter(caracter: string, posicion: number, caracteres: readonly string[]): string {
+  if (caracter === '\0') {
+    return '�';
+  }
+  if (vaEnHexadecimal(caracter, posicion, caracteres)) {
+    return `\\${(caracter.codePointAt(0) ?? 0).toString(HEXADECIMAL)} `;
+  }
+  if (caracter === '-' && caracteres.length === 1) {
+    return '\\-';
+  }
+  return caracter >= '\u0080' || /[\w-]/u.test(caracter) ? caracter : `\\${caracter}`;
+}
+
+/**
+ * `CSS.escape` del CSSOM, que paso-tareas.js usa para buscar una tarea por su id (enfocarTiempoDe). El DOM de contratos
+ * no lo trae; esta es la regla de la especificación (https://drafts.csswg.org/cssom/#serialize-an-identifier).
+ */
+function escaparIdentificador(valor: string): string {
+  return [...String(valor)].map(escaparCaracter).join('');
+}
+
+const cssAnterior = Object.getOwnPropertyDescriptor(globalThis, 'CSS');
+if (!cssAnterior) {
+  Object.defineProperty(globalThis, 'CSS', { configurable: true, value: { escape: escaparIdentificador } });
+  after(() => {
+    Reflect.deleteProperty(globalThis, 'CSS');
+  });
+}

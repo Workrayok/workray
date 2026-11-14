@@ -54,6 +54,17 @@ function marcadorDeDatos(idiomaDe: ReadonlyMap<string, IdiomaDeDato>): LenguaHtm
 }
 
 /**
+ * Un texto que se muestra como frase, con la primera letra en mayúscula: las tareas oficiales de la OIT en inglés
+ * empiezan en minúscula («presiding over…») porque la fuente las escribe como continuación de una lista.
+ *
+ * @param texto - El texto tal como llega.
+ * @returns El mismo texto con su primera letra en mayúscula.
+ */
+export function comoFrase(texto: string): string {
+  return texto.charAt(0).toLocaleUpperCase() + texto.slice(1);
+}
+
+/**
  * Un texto ya escapado dentro de un <span> con su idioma (WCAG 3.1.2), para que el lector de pantalla lo lea con su
  * voz. Solo para el contenido de un elemento. El idioma se escapa también: la función es pública y su tipo admite
  * cualquier texto, así que la seguridad del atributo no depende de quién la llame.

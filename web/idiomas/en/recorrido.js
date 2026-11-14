@@ -248,7 +248,7 @@ export const TEXTOS_RECORRIDO = {
   'recorrido.pasar.en-curso':
     'To open the report from another device, first start a new conversation and then open the link again: that way it does not get mixed up with this journey.',
   'recorrido.pasar.enlace': 'Or open this link on the other device',
-  'recorrido.pasar.entrada': 'Continue on another device',
+  'recorrido.pasar.entrada': 'Move to another device',
   'recorrido.pasar.fallo': 'I cannot rebuild this report right now. Open the link again in a moment.',
   'recorrido.pasar.no-valido':
     'This code cannot be read: it may be damaged or incomplete. Create a new one on the other device.',
@@ -258,7 +258,7 @@ export const TEXTOS_RECORRIDO = {
   'recorrido.pasar.seleccionado': 'Link selected: copy it with your browser menu.',
   'recorrido.pasar.sin-viajar':
     'The tasks you described in your own words stayed on the other device: what you write does not travel.',
-  'recorrido.pasar.titulo': 'Continue on another device',
+  'recorrido.pasar.titulo': 'Move to another device',
   'recorrido.paso.1.detalle': 'Tell me how you work',
   'recorrido.paso.1.nombre': 'Your day-to-day',
   'recorrido.paso.2.detalle': 'I find where it fits',
@@ -286,10 +286,10 @@ export const TEXTOS_RECORRIDO = {
   'recorrido.persona.mi-ocupacion': 'My occupation: {titulo}',
   'recorrido.privacidad.boton': '{0}Privacy',
   'recorrido.privacidad.local':
-    'Lightkeeper is an AI system with its own models that run on this device. It uses official data to guide you about your work. Avoid writing your name, the name of your company, health data, or data about other people.',
+    'Lightkeeper uses official data to guide you about your work. Its engines run on this device, and what you write is not sent to any Lightkeeper server. The Keeper, its generative AI, works on this device when your browser offers a model; it sends text to Gemini, from Google, only if you allow the cloud, after Lightkeeper removes the personal data it recognizes. Avoid writing your name, the name of your company, health data, or data about other people.',
   'recorrido.privacidad.mas': 'More about your data and your rights',
   'recorrido.privacidad.texto-2':
-    'What you write lives only on this page: when you close it or erase your report, it disappears from Lightkeeper.',
+    'What you write lives only on this page: when you close it or erase your report, it disappears from Lightkeeper. Each answer from the Keeper says where it was made, and you can withdraw the cloud permission at any time.',
   'recorrido.privacidad.titulo': 'What we do with your text',
   'recorrido.reintentar': 'Try again',
   'recorrido.revision.cambiada-una': 'You changed a task: check its official task before requesting the report.',
@@ -426,14 +426,14 @@ export const TEXTOS_RECORRIDO = {
   'recorrido.local.lo-cuento.ejemplo': 'For example: “I do the payroll and the contracts.”',
   'recorrido.local.lo-cuento.etiqueta': 'Tell me what you do, in your own words',
   'recorrido.local.preparando':
-    'Lightkeeper is getting ready on your device so it can understand you without sending anything. This only happens the first time and may take a little while: it will continue on its own as soon as it is ready.',
+    'Lightkeeper is getting its engine ready on your device, so the engine can understand you without sending anything. This only happens the first time and may take a little while: it will continue on its own as soon as it is ready.',
   'recorrido.local.preparando.anuncio': 'Preparing Lightkeeper: {porcentaje}%.',
   'recorrido.local.preparando.anuncio-listo': 'Lightkeeper is ready.',
   'recorrido.local.preparando.archivos': '{guardados} of {archivos} files',
   'recorrido.local.preparando.avance': 'Preparing Lightkeeper on your device: {porcentaje}% ({detalle})',
   'recorrido.local.preparando.barra': 'Lightkeeper setup on your device',
   'recorrido.local.preparando.fase.datos': 'loading the data',
-  'recorrido.local.preparando.fase.ia': 'loading Lightkeeper’s AI',
+  'recorrido.local.preparando.fase.ia': 'loading the engine’s AI',
   'recorrido.local.preparando.fase.listo': 'ready',
   'recorrido.local.preparando.fase.motor': 'getting Lightkeeper ready to respond',
   'recorrido.local.preparando.fase.reintento': 'retrying…',

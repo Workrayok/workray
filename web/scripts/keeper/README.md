@@ -1,0 +1,48 @@
+# The Keeper module
+
+Lightkeeper's hybrid generative-AI layer: Gemini Nano on the device through Firebase AI Logic, Gemini in the cloud
+only with the person's permission. The design, the routing table, the privacy guarantee and the setup are in
+[`docs/hybrid-ai.md`](../../../docs/hybrid-ai.md).
+
+## Files
+
+| File | Role |
+| --- | --- |
+| `keeper.js` | The facade. The only file the interface imports (through `ui/core.js`). |
+| `runner.js` | One task end to end: cloud conditions, route, scrubbing, model, generation. |
+| `routing.js` | `decideRoute`: where a task runs and with which `InferenceMode`. Pure. |
+| `firebase.js` | The only file that imports the Firebase SDK (`../../terceros/firebase/`). Every module is loaded on first use. |
+| `device.js` | Availability of Gemini Nano for a task's languages, and its download. |
+| `prompts.js` | Instructions, JSON schemas and the checks on each answer. |
+| `facts.js` | The facts sheet a report task may use. |
+| `labels.js` | The English labels of the report's coded values. |
+| `wording.js` | Dates, periods and official names written for the person's language. |
+| `privacy.js` | Personal-data scrubbing before the cloud; fails closed. |
+| `config.js` | Reads `keeper.config.json` (shape: `web/keeper.config.example.json`). |
+| `ui/` | The interface: status line, consent dialog, badges, the "What I understood" card, task proposals, report panel. |
+
+## Contract of the facade
+
+```js
+/** @typedef {'device' | 'cloud'} Source  where the SDK says the answer was produced (inferenceSource) */
+/** @typedef {{ off: 'no-model' | 'needs-consent' | 'not-configured' | 'offline' | 'disabled' | 'too-long' | 'failed', aborted?: true }} Off */
+
+keeperState();                    // Promise<{ device: 'available' | 'downloadable' | 'downloading' | 'unavailable',
+                                  //   cloud: 'ready' | 'needs-consent' | 'not-configured' | 'offline' | 'disabled' }>
+onKeeperChange(listener);         // returns the function that stops listening
+downloadDeviceModel(onProgress);  // from the person's gesture; progress 0..1; rejects if the download fails
+allowCloud(); forbidCloud(); cloudAllowed();
+
+interpretStory(text, { uiLanguage, signal });
+//  → { source, language, occupation, workplace, tasks: string[], engineText } | Off
+//    occupation, workplace and tasks in the person's language; engineText in Spanish, for the engine
+matchTasks(mentioned, official /* { id, text }[] */, { signal });   // → { source, ids: string[] } | Off
+explainReport(facts, { uiLanguage, focus, signal, onChunk });        // → { source, text, note? } | Off
+askAboutReport(question, facts, { uiLanguage, previous, signal, onChunk });  // → the same
+briefReport(facts, { uiLanguage, signal, onChunk });                 // → the same (a long document: cloud)
+factsFromReport(brief, uiLanguage);  // the facts sheet of an InformeBreve, dates in uiLanguage; '' if not a report
+```
+
+No function of the facade throws: a task that cannot run resolves to `Off`, and the journey continues by hand.
+`createKeeper(dependencies)` builds a Keeper with its dependencies replaced; the tests in `pruebas/web-keeper/` use
+it with a double of the SDK.
