@@ -15,7 +15,7 @@ import modeloEstaticoSinClasificador from '../../../modelos/modelo-estatico-sin-
 import modeloLexico from '../../../modelos/modelo-lexico.json' with { type: 'json' };
 import modeloLexicoSinClasificador from '../../../modelos/modelo-lexico-sin-clasificador.json' with { type: 'json' };
 import type { ResultadoDeBusqueda } from '../../busqueda/analisis.ts';
-import { buscarConContexto } from '../../busqueda/analisis.ts';
+import { buscarConContexto, leidoEnIngles } from '../../busqueda/analisis.ts';
 import type { Area } from '../../busqueda/area.ts';
 import { DENOMINACIONES_DE_DICCIONARIO } from '../../busqueda/denominaciones-de-diccionario.ts';
 import { textoComoEnEsco } from '../../busqueda/ocupaciones.ts';
@@ -95,16 +95,6 @@ const GRUPOS_DE_LA_PROPUESTA = 3;
 const MASA_PROPUESTA_DIRECTA = 0.8;
 /** Parte de la previa que se reparte entre las ocupaciones de un área sin puesto (valor de diseño, no ajustado). */
 const PESO_DEL_AREA = 0.3;
-
-/**
- * Si la búsqueda solo ha leído el texto en inglés (busqueda/ingles.ts). Los vectores y el clasificador se entrenaron
- * con castellano y catalán: con un texto inglés solo reconocerían alguna palabra suelta («hospital», «manager») y la
- * tomarían por todo el oficio, o darían grupos por letras parecidas. No se ponderan a la baja: se omiten y se usa el
- * modelo calibrado sin esas señales, el mismo que cuando aún no se han cargado, en vez de fingir una señal.
- */
-function leidoEnIngles(busqueda: ResultadoDeBusqueda): boolean {
-  return !busqueda.idiomasBuscados.includes('es');
-}
 
 /** Si, quitado el lugar de trabajo, el texto no da ninguna candidata («TCAE en una residencia»). */
 export function oficioVacio(datos: Datos, texto: string, busqueda: ResultadoDeBusqueda): boolean {
@@ -488,6 +478,16 @@ function decidir(
 
 type Elegido = ReturnType<typeof elegir> & { readonly atributos: Atributos | undefined };
 
+/** El modelo con los vectores y el clasificador, si están y el texto no es inglés (leidoEnIngles), y sus 30 grupos. */
+function senales(opciones: OpcionesDeFusion, datos: Datos, busqueda: ResultadoDeBusqueda, contexto: ContextoDePrevia) {
+  const ingles = leidoEnIngles(busqueda);
+  const texto = busqueda.soloSector || ingles ? '' : textoParaVectores(datos, contexto.texto, busqueda);
+  const modelo = elegir(opciones, texto, contexto.idioma, clasificador !== null && !ingles);
+  const elegido: Elegido = { ...modelo, atributos: contexto.atributos ?? opciones.atributos };
+  // Los 30 del clasificador van a la fusión como rasgo; los 5 primeros con p ≥ 0,05, también como candidatos.
+  return { ingles, elegido, clasificados: ingles ? [] : clasificacionesDelTexto(contexto.texto) };
+}
+
 /**
  * La previa con la fusión calibrada. Si no hay candidatos del buscador ni de los vectores,
  * la previa léxica busca por las tareas contadas.
@@ -495,19 +495,7 @@ type Elegido = ReturnType<typeof elegir> & { readonly atributos: Atributos | und
 function previaDeFusion(opciones: OpcionesDeFusion): Previa {
   return (datos, busqueda, contexto) => {
     const lexica = previaLexica(datos, busqueda, contexto);
-    const ingles = leidoEnIngles(busqueda);
-    const elegido = {
-      ...elegir(
-        opciones,
-        busqueda.soloSector || ingles ? '' : textoParaVectores(datos, contexto.texto, busqueda),
-        contexto.idioma,
-        clasificador !== null && !ingles,
-      ),
-      atributos: contexto.atributos ?? opciones.atributos,
-    };
-    // Las 30 del clasificador van a la fusión como rasgo propio; las 5 primeras con p ≥ 0,05 entran además como
-    // candidatas y deciden el consenso.
-    const clasificados = ingles ? [] : clasificacionesDelTexto(contexto.texto);
+    const { ingles, elegido, clasificados } = senales(opciones, datos, busqueda, contexto);
     // Los 2 primeros del clasificador entran siempre como candidatos, aunque duden: sin esta regla y
     // sin vectores, «tengo licencia de taxi», con su grupo 1.º en el clasificador a 0,04, no llegaría a la combinación.
     const predichos = clasificados
@@ -525,7 +513,7 @@ function previaDeFusion(opciones: OpcionesDeFusion): Previa {
     const directa = proponerSinPreguntar(contexto, busqueda, d, consenso);
     const conAreaYa = conArea(previaParaElMotor(d), busqueda.area);
     const base = consenso ? conGrupoEnCabeza(conAreaYa, consenso) : conAreaYa;
-    const previa = ingles ? base : conSueloDelClasificador(base, contexto);
+    const previa = conSueloDelClasificador(base, contexto, !ingles);
     return {
       candidatas: conTitulos(datos, lexica.candidatas, previa, contexto.idioma),
       previa: { ...previa, fondo: Math.max(previa.fondo, elegido.ajuste.fondoMinimo) },
@@ -545,10 +533,10 @@ const SUELO_DEL_CLASIFICADOR = 0.01;
 /**
  * Los diez grupos más probables del clasificador entran con al menos el 1 % de su masa desde la primera
  * respuesta. La pantalla inicial conserva la previa original; después, las preguntas pueden alcanzar grupos
- * que la combinación de señales dejó fuera.
+ * que la combinación de señales dejó fuera. Sin el clasificador para este texto (`conEl`: leído en inglés), nada.
  */
-function conSueloDelClasificador<T extends PreviaExplicita>(previa: T, contexto: ContextoDePrevia): T {
-  if (!contexto.conRespuestas) {
+function conSueloDelClasificador<T extends PreviaExplicita>(previa: T, contexto: ContextoDePrevia, conEl: boolean): T {
+  if (!(contexto.conRespuestas && conEl)) {
     return previa;
   }
   const predichos = clasificador?.predecir(textoComoEnEsco(textoDeBusqueda(contexto.texto)), GRUPOS_DEL_SUELO) ?? [];

@@ -61,7 +61,7 @@ function procedenciaDelCatalogo(): Procedencia {
     fuentes: [],
     oficial: 'Cada ficha conserva la fuente y las condiciones que declara el conjunto publicado.',
     deFaro:
-      'Faro ofrece este catálogo y selecciona sus páginas. Una meta, una encuesta y una cifra medida son categorías distintas.',
+      'Lightkeeper ofrece este catálogo y selecciona sus páginas. Una meta, una encuesta y una cifra medida son categorías distintas.',
   };
 }
 
@@ -93,8 +93,8 @@ function procedenciaDeLaFicha(ficha: Ficha, valores: readonly CifraGlobal[]): Pr
     oficial: 'La ficha y cada cifra conservan su fuente, periodo, unidad, naturaleza y notas cuando están declarados.',
     deFaro:
       ficha.naturaleza === 'calculado'
-        ? 'Cálculo publicado de Faro a partir de las fuentes citadas. Esta consulta conserva sus valores, intervalos y cotas sin recalcularlos.'
-        : 'Faro distribuye los datos publicados y selecciona los solicitados, sin calcular cifras nuevas. Las metas son objetivos normativos, no mediciones.',
+        ? 'Cálculo publicado de Lightkeeper a partir de las fuentes citadas. Esta consulta conserva sus valores, intervalos y cotas sin recalcularlos.'
+        : 'Lightkeeper distribuye los datos publicados y selecciona los solicitados, sin calcular cifras nuevas. Las metas son objetivos normativos, no mediciones.',
   };
 }
 

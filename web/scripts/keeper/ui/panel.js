@@ -40,7 +40,7 @@ const SOLVED_BY_THE_CLOUD = new Set(['needs-consent', 'too-long', 'no-model']);
  * @property {AbortController} abort
  * @property {unknown} brief The brief report of the engine, if this device made it.
  * @property {HTMLElement} report The painted report.
- * @property {string | null} facts The facts of the report, read on first use.
+ * @property {{ language: string, text: string } | null} facts The facts of the report, read on first use.
  * @property {{ question: string, answer: string }[]} previous
  * @property {boolean} busy
  */
@@ -50,16 +50,20 @@ let session = null;
 
 /**
  * The facts the Keeper may use: the fact sheet of the brief report or, for a report received from another device
- * (HTML only), the text of the painted report. They are read once per report.
- * @param {KeeperApi} keeper @param {Session} current @returns {string}
+ * (HTML only), the text of the painted report. They are read once per report and language: the sheet writes its
+ * dates in the language the person reads.
+ * @param {KeeperApi} keeper @param {Session} current @param {string} language @returns {string}
  */
-function reportFacts(keeper, current) {
+function reportFacts(keeper, current, language) {
   const { brief, report } = current;
-  current.facts ??=
-    brief === undefined || brief === null
-      ? comoTexto(fragmentosDe(informeDe(report) ?? report))
-      : keeper.factsFromReport(brief);
-  return current.facts;
+  if (current.facts?.language !== language) {
+    const text =
+      brief === undefined || brief === null
+        ? comoTexto(fragmentosDe(informeDe(report) ?? report))
+        : keeper.factsFromReport(brief, language);
+    current.facts = { language, text };
+  }
+  return current.facts.text;
 }
 
 /**
@@ -81,7 +85,7 @@ function titleOf(request) {
 function ask(keeper, request, current, answer) {
   /** @type {ReportOptions} */
   const options = { uiLanguage: idiomaActual(), signal: current.abort.signal, onChunk: answer.write };
-  const facts = reportFacts(keeper, current);
+  const facts = reportFacts(keeper, current, options.uiLanguage);
   if (request.kind === 'ask') {
     return keeper.askAboutReport(request.question, facts, { ...options, previous: [...current.previous] });
   }

@@ -27,17 +27,23 @@
   text-decoration: none;
 }
 
+/* LIGHTKEEPER son once letras: con el espaciado de 0,2 em de una palabra corta se deshilacharía, así que se espacia a
+   0,14 em y se mide a 1,5 rem (unos 205 px de ancho). El margen negativo quita el espaciado tras la última letra para
+   que la palabra quede centrada. Nunca se parte: es un logotipo, no texto. */
 .marca-nombre {
+  --marca-espaciado: 0.14em;
   display: inline-block;
-  margin-right: -0.2em;
+  margin-right: calc(-1 * var(--marca-espaciado));
   font-family: var(--fuente-marca);
-  font-size: 1.8125rem;
+  font-size: 1.5rem;
   font-weight: 500;
   line-height: 1;
-  letter-spacing: 0.2em;
+  letter-spacing: var(--marca-espaciado);
+  white-space: nowrap;
 }
 
-/* La F de la marca lleva encima la luz del faro, un trazo corto. */
+/* La L de la marca lleva encima la luz del faro, un trazo corto: la L es la torre y la raya, su luz. Se mide en em para
+   guardar la misma proporción con la letra en la cabecera, en la portada y en cualquier tamaño. */
 .marca-inicial {
   position: relative;
   display: inline-block;
@@ -45,10 +51,10 @@
 
 .marca-luz {
   position: absolute;
-  left: 1px;
-  top: -9px;
-  width: 17px;
-  height: 8px;
+  left: 0.035em;
+  top: -0.31em;
+  width: 0.59em;
+  height: 0.28em;
   fill: none;
   stroke: currentColor;
   stroke-width: 1.4;

@@ -2,9 +2,9 @@
   "openapi": "3.1.0",
   "jsonSchemaDialect": "https://json-schema.org/draft/2020-12/schema",
   "info": {
-    "title": "API de Faro",
+    "title": "API de Lightkeeper",
     "version": "1.0.0",
-    "description": "Consultas factuales e informes de Faro. Las respuestas conservan su procedencia y sus límites. Los errores siguen Problem Details (RFC 9457), salvo los cuerpos específicos de OAuth y activación. La cabecera x-faro-contrato declara la versión del contrato; una versión distinta responde 409.",
+    "description": "Consultas factuales e informes de Lightkeeper. Las respuestas conservan su procedencia y sus límites. Los errores siguen Problem Details (RFC 9457), salvo los cuerpos específicos de OAuth y activación. La cabecera x-faro-contrato declara la versión del contrato; una versión distinta responde 409.",
     "license": {
       "name": "Apache 2.0",
       "identifier": "Apache-2.0"
@@ -801,7 +801,7 @@
                                   "correspondencia": {
                                     "type": ["string", "null"],
                                     "enum": ["exacta", "cercana", "amplia", "estrecha", null],
-                                    "description": "Correspondencia EURES de una relación oficial; null cuando Faro propone una sugerencia."
+                                    "description": "Correspondencia EURES de una relación oficial; null cuando Lightkeeper propone una sugerencia."
                                   }
                                 },
                                 "oneOf": [
@@ -1929,7 +1929,7 @@
       "get": {
         "tags": ["socios"],
         "summary": "Buscar una ocupación",
-        "description": "Busca ocupaciones oficiales (ESCO) parecidas a un texto, por palabras y sin llamadas a modelos durante la consulta, con su grupo de la CIUO-08 y tres tareas oficiales para distinguirlas. Antes de buscar, Faro retira los datos personales que reconoce su filtro. No envíes datos personales en las consultas. Úsala para encontrar el código del grupo; luego confirma el grupo con la persona.",
+        "description": "Busca ocupaciones oficiales (ESCO) parecidas a un texto, por palabras y sin llamadas a modelos durante la consulta, con su grupo de la CIUO-08 y tres tareas oficiales para distinguirlas. Antes de buscar, Lightkeeper retira los datos personales que reconoce su filtro. No envíes datos personales en las consultas. Úsala para encontrar el código del grupo; luego confirma el grupo con la persona.",
         "parameters": [
           {
             "name": "texto",
@@ -2316,7 +2316,7 @@
                               "correspondencia": {
                                 "type": ["string", "null"],
                                 "enum": ["exacta", "cercana", "amplia", "estrecha", null],
-                                "description": "Correspondencia EURES de una relación oficial; null cuando Faro propone una sugerencia."
+                                "description": "Correspondencia EURES de una relación oficial; null cuando Lightkeeper propone una sugerencia."
                               }
                             },
                             "oneOf": [
@@ -3184,7 +3184,7 @@
       "get": {
         "tags": ["socios"],
         "summary": "Consultar una ficha de datos globales",
-        "description": "Devuelve los metadatos íntegros de una ficha del paquete global y sus cifras de un territorio, con año y notas, sin inventar datos. Para indicadores, recuentos, encuestas y calculados exige territorio y admite año, desplazamiento (por defecto 0) y máximo (por defecto 20, hasta 20). Para metas recibe solo sección e id: devuelve la norma completa, territorio null y valores vacíos; la meta no es una cifra observada. Mantén la distinción entre medidas, opiniones y cálculos de Faro, incluidas licencias, intervalos y cotas. Una combinación válida sin cifra devuelve valores vacíos, nunca cero inventado.",
+        "description": "Devuelve los metadatos íntegros de una ficha del paquete global y sus cifras de un territorio, con año y notas, sin inventar datos. Para indicadores, recuentos, encuestas y calculados exige territorio y admite año, desplazamiento (por defecto 0) y máximo (por defecto 20, hasta 20). Para metas recibe solo sección e id: devuelve la norma completa, territorio null y valores vacíos; la meta no es una cifra observada. Mantén la distinción entre medidas, opiniones y cálculos de Lightkeeper, incluidas licencias, intervalos y cotas. Una combinación válida sin cifra devuelve valores vacíos, nunca cero inventado.",
         "parameters": [
           {
             "name": "seccion",
@@ -4962,7 +4962,7 @@
           "correspondencia": {
             "type": ["string", "null"],
             "enum": ["exacta", "cercana", "amplia", "estrecha", null],
-            "description": "Correspondencia EURES de una relación oficial; null cuando Faro propone una sugerencia."
+            "description": "Correspondencia EURES de una relación oficial; null cuando Lightkeeper propone una sugerencia."
           }
         },
         "oneOf": [
@@ -5051,7 +5051,7 @@
                 "correspondencia": {
                   "type": ["string", "null"],
                   "enum": ["exacta", "cercana", "amplia", "estrecha", null],
-                  "description": "Correspondencia EURES de una relación oficial; null cuando Faro propone una sugerencia."
+                  "description": "Correspondencia EURES de una relación oficial; null cuando Lightkeeper propone una sugerencia."
                 }
               },
               "oneOf": [
@@ -5190,7 +5190,7 @@
                     "correspondencia": {
                       "type": ["string", "null"],
                       "enum": ["exacta", "cercana", "amplia", "estrecha", null],
-                      "description": "Correspondencia EURES de una relación oficial; null cuando Faro propone una sugerencia."
+                      "description": "Correspondencia EURES de una relación oficial; null cuando Lightkeeper propone una sugerencia."
                     }
                   },
                   "oneOf": [

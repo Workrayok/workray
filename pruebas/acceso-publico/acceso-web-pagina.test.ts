@@ -89,7 +89,7 @@ test('los recursos sin aceptación de HTML reciben un 403 vacío', async () => {
 test('el acceso usa el logotipo de la portada, con su tipografía, y vuelve a la portada al pulsarlo', async () => {
   const { PORTADA_PUBLICA } = await import('../../src/plataforma/cloudflare/portada-publica.ts');
   const logotipo =
-    /<span class="entrada-logo" aria-label="Faro">(<span class="entrada-f">F<svg[\s\S]*?<\/svg><\/span>ARO)<\/span>/.exec(
+    /<span class="entrada-logo" aria-label="Lightkeeper">(<span class="entrada-f">L<svg[\s\S]*?<\/svg><\/span>IGHTKEEPER)<\/span>/.exec(
       PORTADA_PUBLICA,
     )?.[1];
   const reglas = /\.entrada-logo\{[^}]*\}\.entrada-f\{[^}]*\}\.entrada-f svg\{[^}]*\}/.exec(PORTADA_PUBLICA)?.[0];

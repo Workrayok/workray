@@ -44,9 +44,13 @@
   box-shadow: 3px 3px 0 var(--rc-acento-fondo);
 }
 
+/* La marca de la portada en miniatura va en dos líneas, «LIGHT» y «KEEPER», como en el lomo de un libro: el guion
+   deja entre las dos un espacio de anchura cero y min-content parte siempre por él, en las dos anchuras de la tarjeta. */
 .rc-doc-portada .rc-doc-marca {
+  width: min-content;
   font-size: 0.625rem;
   font-weight: 700;
+  line-height: 1.3;
   letter-spacing: 0.2em;
 }
 

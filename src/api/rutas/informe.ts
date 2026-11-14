@@ -39,7 +39,7 @@ import { leerCuerpoJson, problema, SolicitudInvalida } from '../http.ts';
 import { type LoQueSeCita, loQueSeCita } from '../textos-de-la-persona.ts';
 
 /** Lo que se responde cuando una estimación no lleva una firma válida de Faro para su tarea y su ocupación. */
-const FIRMA_NO_VALIDA = 'una estimación no la ha emitido Faro para esta tarea, o ha caducado: vuelve a pedirla';
+const FIRMA_NO_VALIDA = 'una estimación no la ha emitido Lightkeeper para esta tarea, o ha caducado: vuelve a pedirla';
 
 /** Los caracteres de una fecha AAAA-MM-DD. */
 const LARGO_FECHA_ISO = 'AAAA-MM-DD'.length;
@@ -108,7 +108,7 @@ function enSuFormato(
 
 /** Lo que se apunta en el registro cuando el informe sale sin formación porque el motor de cursos no está. */
 function avisarSinMotor(motivo: string): void {
-  console.warn(`Faro: el informe sale sin formación; el motor de cursos no está disponible (${motivo}).`);
+  console.warn(`Lightkeeper: el informe sale sin formación; el motor de cursos no está disponible (${motivo}).`);
 }
 
 /**

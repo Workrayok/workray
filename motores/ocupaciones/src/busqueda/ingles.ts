@@ -22,11 +22,11 @@ import { palabrasDeNombre } from './palabras-de-nombre.ts';
 /**
  * Palabras inglesas que no distinguen una ocupación de otra: pronombres, artículos, verbos auxiliares, preposiciones
  * y las fórmulas con que se presenta el oficio («I work as a…», «I'm a…», «my job is…», «for a living»). «m», «s»,
- * «re», «ve», «ll» y «d» son restos del apóstrofo («I'm» → «i m»).
+ * «re», «ve», «ll» y «d» son restos del apóstrofo («I'm» → «i m»). «it» no está: es también la sigla («soporte IT»).
  */
 const VACIAS_INGLESAS = new Set([
   ...['i', 'me', 'my', 'mine', 'myself', 'we', 'us', 'our', 'you', 'your', 'he', 'him', 'his', 'she', 'her'],
-  ...['they', 'them', 'their', 'it', 'its', 'a', 'an', 'the', 'this', 'that', 'these', 'those', 'some', 'one'],
+  ...['they', 'them', 'their', 'its', 'a', 'an', 'the', 'this', 'that', 'these', 'those', 'some', 'one'],
   ...['am', 'is', 'are', 'was', 'were', 'be', 'been', 'being', 'm', 's', 're', 've', 'll', 'd', 'im'],
   ...['have', 'has', 'had', 'do', 'does', 'did', 'work', 'works', 'working', 'worked', 'job', 'jobs', 'living'],
   ...['as', 'at', 'in', 'on', 'for', 'of', 'to', 'from', 'with', 'by', 'and', 'or', 'but', 'so', 'also', 'now'],
@@ -78,14 +78,12 @@ function americana(palabra: string): string {
 /** El singular de una palabra inglesa, por sus terminaciones regulares («nurses», «secretaries», «waitresses»). */
 function singular(palabra: string): string {
   if (palabra.length > MIN_LETRAS_PLURAL && palabra.endsWith('ies')) {
-    return `${palabra.slice(0, -3)}y`;
+    return palabra.replace(/ies$/, 'y');
   }
   if (/(sses|ches|shes|xes)$/.test(palabra)) {
-    return palabra.slice(0, -2);
+    return palabra.replace(/es$/, '');
   }
-  return palabra.length >= MIN_LETRAS_PLURAL && palabra.endsWith('s') && !/(ss|us|is)$/.test(palabra)
-    ? palabra.slice(0, -1)
-    : palabra;
+  return palabra.length >= MIN_LETRAS_PLURAL && !/(ss|us|is)$/.test(palabra) ? palabra.replace(/s$/, '') : palabra;
 }
 
 /**
@@ -98,7 +96,7 @@ function singular(palabra: string): string {
  */
 export function formaInglesa(palabra: string): string {
   const una = singular(americana(palabra));
-  return una.length >= MIN_LETRAS_ING && una.endsWith('ing') ? una.slice(0, -3) : una;
+  return una.length >= MIN_LETRAS_ING ? una.replace(/ing$/, '') : una;
 }
 
 /**
@@ -203,7 +201,8 @@ export function reservaInglesa(datos: Datos): ReservaInglesa | null {
     const castellano = indiceDe(datos);
     const catalan = reservaCatalana(datos)?.indice;
     const titulos = Object.entries(datos.ingles.ocupaciones).map(
-      ([esco, titulo]) => [esco, formasCompletas(titulo).map((forma) => fraseSinGenero(textoInglesLimpio(forma)))] as const,
+      ([esco, titulo]) =>
+        [esco, formasCompletas(titulo).map((forma) => fraseSinGenero(textoInglesLimpio(forma)))] as const,
     );
     nueva = {
       indice: construirIndice(datos, nombresInglesesDe(datos), castellano, true),
@@ -228,6 +227,21 @@ export function esElTituloIngles(reserva: ReservaInglesa, esco: string, partido:
   return reserva.titulos.get(esco)?.includes(fraseSinGenero(partido.oficio)) ?? false;
 }
 
+/**
+ * De qué lengua es solo una palabra: del inglés, del castellano o el catalán (`otra`) o de ninguna sola (null). Una
+ * palabra vacía inglesa («am», «in», «the») solo es de las dos si también es vacía en castellano o catalán («a»): que
+ * salga en algún nombre raro del catálogo castellano no la hace castellana.
+ */
+function lenguaDeLaPalabra(reserva: ReservaInglesa, palabra: string): 'en' | 'otra' | null {
+  const vaciaInglesa = VACIAS_INGLESAS.has(palabra);
+  const enIngles = vaciaInglesa || reserva.indice.apariciones.has(formaComun(formaInglesa(palabra)));
+  const enOtra = esPalabraVacia(palabra) || (!vaciaInglesa && reserva.deLasOtras.has(formaComun(palabra)));
+  if (enIngles === enOtra) {
+    return null;
+  }
+  return enIngles ? 'en' : 'otra';
+}
+
 /** Cómo se lee lo escrito con la página en inglés: solo en inglés o con los dos índices. */
 export type LecturaInglesa = 'en' | 'ambos';
 
@@ -235,9 +249,10 @@ export type LecturaInglesa = 'en' | 'ambos';
  * Cómo se lee un texto escrito con la página en inglés. Cuentan las palabras que solo tiene una lengua: las de los
  * nombres ingleses del catálogo que no están en los castellanos ni en los catalanes, y las inglesas que no dicen el
  * oficio («work», «the»), frente a las que solo tienen el castellano o el catalán («enfermera», «en», «un»). Si ganan
- * las inglesas, solo en inglés; si ganan las otras, como hasta ahora (el texto del Keeper, en castellano); si empatan
- * («nurse», que también es un anglicismo del índice castellano), con los dos. No cuentan las palabras que parecen un
- * nombre propio (palabras-de-nombre.ts), como en escritoEnCatalan.
+ * las inglesas, solo en inglés; si empatan con alguna de cada lengua, con los dos; si no, como hasta ahora: el texto
+ * del Keeper, en castellano, y el que solo tiene palabras de las dos lenguas («nurse», que también es un anglicismo del
+ * índice castellano; «maestra», «conductor» o «monitora», que en inglés nombran otros oficios). No cuentan las palabras
+ * que parecen un nombre propio (palabras-de-nombre.ts), como en escritoEnCatalan.
  *
  * @param reserva - La reserva inglesa del paquete.
  * @param texto - Lo escrito.
@@ -247,24 +262,14 @@ export function lecturaInglesa(reserva: ReservaInglesa, texto: string): LecturaI
   const { probables, sinValor } = palabrasDeNombre(texto);
   const nombres = new Set([...probables, ...sinValor]);
   const comunesDeNombres = enFormaComun(nombres);
-  let inglesas = 0;
-  let otras = 0;
-  for (const palabra of normalizar(texto).split(' ').filter(Boolean)) {
-    if (nombres.has(palabra) || comunesDeNombres.has(formaComun(palabra))) {
-      continue;
-    }
-    const vaciaInglesa = VACIAS_INGLESAS.has(palabra);
-    const vaciaOtra = esPalabraVacia(palabra);
-    const enIngles = vaciaInglesa || reserva.indice.apariciones.has(formaComun(formaInglesa(palabra)));
-    const enOtra = vaciaOtra || reserva.deLasOtras.has(formaComun(palabra));
-    if (enIngles && !enOtra) {
-      inglesas += 1;
-    } else if (enOtra && !enIngles) {
-      otras += 1;
-    }
-  }
+  const lenguas = normalizar(texto)
+    .split(' ')
+    .filter((palabra) => palabra && !nombres.has(palabra) && !comunesDeNombres.has(formaComun(palabra)))
+    .map((palabra) => lenguaDeLaPalabra(reserva, palabra));
+  const inglesas = lenguas.filter((lengua) => lengua === 'en').length;
+  const otras = lenguas.filter((lengua) => lengua === 'otra').length;
   if (inglesas > otras) {
     return 'en';
   }
-  return inglesas === otras ? 'ambos' : null;
+  return inglesas === otras && inglesas > 0 ? 'ambos' : null;
 }

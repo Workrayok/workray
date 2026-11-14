@@ -37,7 +37,7 @@ const PANTALLAS: readonly Pantalla[] = [
  */
 const FIJOS_DEL_HTML = new Set([
   'Faro',
-  'FARO',
+  'LIGHTKEEPER',
   'Lightkeeper',
   '☀',
   AVISO_SIN_JAVASCRIPT.ca,
@@ -60,7 +60,7 @@ const CON_ANO: ReadonlySet<string> = new Set([
  */
 const NOMBRES_ADMITIDOS = new Set([
   'Faro',
-  'FARO',
+  'LIGHTKEEPER',
   'Lightkeeper',
   'IA',
   'AI',
@@ -167,7 +167,7 @@ function textosDelHtml(html: string): string[] {
   const sinCodigo = html
     .replace(/<(style|script)>[\s\S]*?<\/\1>/g, '')
     .replace(/<svg[\s\S]*?<\/svg>/g, '')
-    .replace(/F<\/span>ARO/g, 'FARO');
+    .replace(/L<\/span>IGHTKEEPER/g, 'LIGHTKEEPER');
   const atributos = [...sinCodigo.matchAll(/\s(?:aria-label|title|alt)="([^"]*)"/g)].map(({ 1: valor }) => valor ?? '');
   const nodos = sinCodigo.split(/<[^>]*>/);
   return [...atributos, ...nodos].map((texto) => texto.trim()).filter((texto) => texto !== '');

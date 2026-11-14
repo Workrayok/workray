@@ -118,7 +118,7 @@ async function cargarPaso4() {
     paso4 = await importarPaso4();
   } catch (error) {
     fallosDelPaso4 += 1;
-    console.warn('Faro no ha podido traer el paso 4 del recorrido.', error);
+    console.warn('Lightkeeper no ha podido traer el paso 4 del recorrido.', error);
   }
   return paso4;
 }

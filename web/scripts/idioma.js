@@ -360,7 +360,7 @@ async function traerDiccionario(idioma) {
     return;
   }
   if (versionCambiada()) {
-    throw new VersionNueva(`El diccionario «${idioma}» llegaría de otra versión de Faro`);
+    throw new VersionNueva(`El diccionario «${idioma}» llegaría de otra versión de Lightkeeper`);
   }
   try {
     await cargarDiccionario(idioma);
@@ -377,7 +377,7 @@ async function seHaCargado(idioma) {
     await cargarDiccionario(idioma);
     return true;
   } catch (error) {
-    console.warn(`Faro no ha podido cargar el diccionario «${idioma}».`, error);
+    console.warn(`Lightkeeper no ha podido cargar el diccionario «${idioma}».`, error);
     return false;
   }
 }

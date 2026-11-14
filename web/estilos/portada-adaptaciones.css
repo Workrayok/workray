@@ -62,8 +62,16 @@
     letter-spacing: -0.055em;
   }
 
+  /* El logotipo grande ocupa el ancho del cuerpo menos sus márgenes (52 px), con el mismo aire que el de la cabecera:
+     unos 32 px de letra a 320 px y 3 rem como mucho. */
   .apertura-marca .marca-nombre {
-    font-size: clamp(3.2rem, 16vw, 4.6rem);
+    font-size: min(3rem, calc((100vw - 52px) / 8.4));
+  }
+
+  /* En la portada, la cabecera lleva tres botones de idioma con su código en vez de la bandera: la marca cuenta con
+     unos 72 px más ocupados a la derecha. */
+  .cabecera {
+    --marca-holgura: 260px;
   }
 
   .apertura-entradilla {
@@ -124,6 +132,19 @@
 
   .historia-proceso img {
     object-position: 50% 53%;
+  }
+}
+
+/* Por debajo de 390 px, la marca de la cabecera ya no cabe junto a los tres idiomas sin bajar de 15 px. En la portada no
+   hace falta: es el enlace a esta misma página y el logotipo grande está justo debajo. Las herramientas siguen en su
+   columna. */
+@media (max-width: 389px) {
+  .cabecera > .marca {
+    display: none;
+  }
+
+  .cabecera > .cabecera-herramientas {
+    grid-column: 3;
   }
 }
 

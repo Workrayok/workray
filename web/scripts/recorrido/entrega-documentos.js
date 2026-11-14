@@ -3,6 +3,8 @@ import { crear } from '../dom.js';
 import { escribir } from '../idioma.js';
 import { conVersiones } from '../textos.js';
 
+/** La sigla de la inteligencia artificial en la portada del informe: cambia con el idioma. */
+const SIGLA_IA = conVersiones({ es: 'IA', ca: 'IA', en: 'AI' });
 const EDICION = {
   informe: conVersiones({ es: 'Trabajo e IA', ca: 'Feina i IA', en: 'Work and AI' }),
   plan: conVersiones({ es: 'Aprendizaje', ca: 'Aprenentatge', en: 'Learning' }),
@@ -23,8 +25,10 @@ export function presentarDocumento(tarjeta, tipo) {
     crear(
       'div',
       { className: `rc-doc-portada rc-doc-portada-${tipo}`, ariaHidden: 'true' },
-      crear('span', { className: 'rc-doc-marca', textContent: 'FARO' }),
-      crear('span', { className: 'rc-doc-signo', textContent: tipo === 'informe' ? 'IA' : '+' }),
+      crear('span', { className: 'rc-doc-marca', textContent: 'LIGHT\u200bKEEPER' }),
+      tipo === 'informe'
+        ? escribir(crear('span', { className: 'rc-doc-signo' }), SIGLA_IA)
+        : crear('span', { className: 'rc-doc-signo', textContent: '+' }),
       escribir(crear('span', { className: 'rc-doc-edicion' }), EDICION[tipo]),
     ),
   );

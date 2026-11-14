@@ -30,7 +30,7 @@ const INSTALACION_QUE_NO_COINCIDE = 'INSTALACION_QUE_NO_COINCIDE';
  * @param {string} archivo - Ruta del archivo desde la base de la web.
  */
 async function dejarConstancia(archivo) {
-  console.warn(`Faro: la copia sin conexión no se puede guardar: ${archivo} no es el de esta versión.`);
+  console.warn(`Lightkeeper: la copia sin conexión no se puede guardar: ${archivo} no es el de esta versión.`);
   await avisarQueNoCoincide(archivo);
   try {
     const estado = await caches.open(COPIA_DEL_ESTADO);

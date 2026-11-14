@@ -52,8 +52,9 @@ const RECURSOS: readonly Recurso[] = [
   {
     uri: 'faro://acerca',
     name: 'acerca',
-    title: 'Qué es Faro y cómo leer sus datos',
-    description: 'Qué ofrece Faro, cómo se leen la nota de la OIT y las franjas, y qué no es una respuesta de Faro.',
+    title: 'Qué es Lightkeeper y cómo leer sus datos',
+    description:
+      'Qué ofrece Lightkeeper, cómo se leen la nota de la OIT y las franjas, y qué no es una respuesta de Lightkeeper.',
     mimeType: 'text/markdown',
     texto: () => ACERCA,
   },
@@ -61,7 +62,7 @@ const RECURSOS: readonly Recurso[] = [
     uri: 'faro://fuentes',
     name: 'fuentes',
     title: 'Fuentes y licencias',
-    description: 'La licencia o las condiciones de reutilización de cada fuente que cita Faro.',
+    description: 'La licencia o las condiciones de reutilización de cada fuente que cita Lightkeeper.',
     mimeType: 'application/json',
     texto: () => JSON.stringify({ faro: VERSION_FARO, licencias: LICENCIAS }, null, 2),
   },

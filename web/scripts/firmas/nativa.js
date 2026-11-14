@@ -111,7 +111,10 @@ export function verificadorNativo(subtle = globalThis.crypto?.subtle ?? null) {
     async verificar(algoritmo, firma, mensaje, publica) {
       const admitido = Object.hasOwn(ALGORITMOS, algoritmo) ? ALGORITMOS[algoritmo] : undefined;
       if (!admitido) {
-        throw new FirmaRechazada('combinacion', `El algoritmo ${algoritmo} no es de ninguna combinación de Faro`);
+        throw new FirmaRechazada(
+          'combinacion',
+          `El algoritmo ${algoritmo} no es de ninguna combinación de Lightkeeper`,
+        );
       }
       const { nativo } = admitido;
       if (nativa && nativo && implementaciones.get(algoritmo) !== 'noble') {

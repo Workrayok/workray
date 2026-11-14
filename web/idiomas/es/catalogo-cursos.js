@@ -2,7 +2,7 @@ export const TEXTOS_CATALOGO_CURSOS = {
   'catalogo.tema.no-indicado': 'No indicado',
   'catalogo.icono.no-indicado': 'No indicado',
   'catalogo.titulo': 'Cursos',
-  'catalogo.pagina-titulo': 'Cursos · Faro',
+  'catalogo.pagina-titulo': 'Cursos · Lightkeeper',
   'catalogo.descripcion': 'Cursos gratuitos para mejorar en tu trabajo, con enlace a la ficha oficial.',
   'catalogo.antetitulo': 'Formación gratuita',
   'catalogo.entradilla':
@@ -35,7 +35,7 @@ export const TEXTOS_CATALOGO_CURSOS = {
   'catalogo.nivel.avanzado': 'Avanzado',
   'catalogo.nivel.no-indicado': 'Por confirmar',
   'catalogo.nivel.origen.fuente': 'Dato conservado de la fuente',
-  'catalogo.nivel.origen.faro': 'Orientación de Faro',
+  'catalogo.nivel.origen.faro': 'Orientación de Lightkeeper',
   'catalogo.nivel.origen.por-confirmar': 'Nivel por confirmar',
   'catalogo.modalidad.en-linea': 'En línea',
   'catalogo.modalidad.presencial': 'Presencial',

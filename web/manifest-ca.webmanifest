@@ -1,8 +1,8 @@
 {
   "id": "./",
-  "name": "Faro · La teva feina i la IA",
-  "short_name": "Faro",
-  "description": "Faro: explica la teva feina i descobreix, tasca a tasca, què pot canviar la IA generativa segons l’OIT, amb dades de Catalunya i formació oficial. No guarda el que escrius.",
+  "name": "Lightkeeper · La teva feina i la IA",
+  "short_name": "Lightkeeper",
+  "description": "Lightkeeper: explica la teva feina i descobreix, tasca a tasca, què pot canviar la IA generativa segons l’OIT, amb dades de Catalunya i formació oficial. No guarda el que escrius.",
   "lang": "ca",
   "start_url": "./inicio.html",
   "scope": "./",

@@ -105,7 +105,7 @@ export function responderSinMotorDeCursos(
   sin: SinMotor,
   que: string,
 ): Response {
-  console.warn(`Faro: el motor de cursos no está disponible (${sin.motivo}).`);
+  console.warn(`Lightkeeper: el motor de cursos no está disponible (${sin.motivo}).`);
   return responderUnProblema(contexto, peticion, {
     type: `${RAIZ_DE_LOS_PROBLEMAS}${MOTIVO_SIN_MOTOR}`,
     title: 'Motor de cursos no disponible',

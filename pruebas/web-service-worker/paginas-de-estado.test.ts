@@ -63,8 +63,8 @@ const CLAVES_ESPERADAS: Record<EstadoDelServicio, string> = {
 /** El texto aprobado de cada estado, byte a byte, en cada idioma: un cambio en los diccionarios lo pone en rojo. */
 const TEXTOS_APROBADOS: Record<EstadoDelServicio, Record<IdiomaDeLaPagina, string>> = {
   'sin-conexion': {
-    es: 'Faro sin conexión: esta página no está disponible ahora. Vuelve a intentarlo cuando tengas conexión.',
-    ca: 'Faro sense connexió: aquesta pàgina no està disponible ara. Torna-ho a provar quan tinguis connexió.',
+    es: 'Lightkeeper sin conexión: esta página no está disponible ahora. Vuelve a intentarlo cuando tengas conexión.',
+    ca: 'Lightkeeper sense connexió: aquesta pàgina no està disponible ara. Torna-ho a provar quan tinguis connexió.',
     en: 'Lightkeeper offline: this page is not available right now. Try again when you have a connection.',
   },
   'no-comprobada': {
@@ -73,13 +73,13 @@ const TEXTOS_APROBADOS: Record<EstadoDelServicio, Record<IdiomaDeLaPagina, strin
     en: 'It was not possible to check whether this section is available. Try again in a little while.',
   },
   retirada: {
-    es: 'Esta sección está desactivada. Puedes volver al inicio para seguir usando Faro.',
-    ca: 'Aquesta secció està desactivada. Pots tornar a l’inici per continuar fent servir Faro.',
+    es: 'Esta sección está desactivada. Puedes volver al inicio para seguir usando Lightkeeper.',
+    ca: 'Aquesta secció està desactivada. Pots tornar a l’inici per continuar fent servir Lightkeeper.',
     en: 'This section is turned off. You can go back to home to keep using Lightkeeper.',
   },
   'otra-version': {
-    es: 'Esta página es de otra versión de Faro. Vuelve al inicio para cargar la versión actual.',
-    ca: 'Aquesta pàgina és d’una altra versió de Faro. Torna a l’inici per carregar la versió actual.',
+    es: 'Esta página es de otra versión de Lightkeeper. Vuelve al inicio para cargar la versión actual.',
+    ca: 'Aquesta pàgina és d’una altra versió de Lightkeeper. Torna a l’inici per carregar la versió actual.',
     en: 'This page belongs to another version of Lightkeeper. Go back to home to load the current version.',
   },
   'acceso-sin-conexion': {
@@ -305,7 +305,7 @@ test('las fuentes del service worker no escriben textos visibles: los toman de l
       'Esta sección está desactivada.',
       'comprobar el acceso',
       "'No se puede comprobar la disponibilidad.",
-      'actualiza Faro desde el inicio',
+      'actualiza Lightkeeper desde el inicio',
     ]) {
       assert.ok(!fuente.includes(viejo), `${archivo} no lleva «${viejo}»`);
     }

@@ -4,10 +4,10 @@ import { TEXTOS_RECORRIDO } from './panel-recorrido.js';
 export const TEXTOS_PANEL = {
   ...TEXTOS_RECORRIDO,
   'panel.fecha-detalle': 'fecha no representable',
-  'panel.titulo': 'Administración · Faro',
+  'panel.titulo': 'Administración · Lightkeeper',
   'panel.ver-web': 'Ver la web',
   'panel.antetitulo': 'Control del servicio',
-  'panel.encabezado': 'Administración de Faro',
+  'panel.encabezado': 'Administración de Lightkeeper',
   'panel.introduccion': 'Gestiona las secciones públicas, los servicios de consulta y el estado de los datos.',
   'panel.sesion.titulo': 'Sesión administrativa',
   'panel.sesion.inicial': 'Abre el panel para consultar sus controles.',
@@ -33,7 +33,7 @@ export const TEXTOS_PANEL = {
   'panel.secciones.consultar': 'Consultar secciones',
   'panel.secciones.leyenda': 'Páginas disponibles',
   'panel.seccion.ia': 'Qué es IA',
-  'panel.seccion.faro': 'Qué es Faro',
+  'panel.seccion.faro': 'Qué es Lightkeeper',
   'panel.seccion.recorrido': 'Empezar: recorrido e informe de ejemplo',
   'panel.seccion.cursos': 'Cursos',
   'panel.seccion.biblioteca': 'Biblioteca',
@@ -264,7 +264,7 @@ export const TEXTOS_PANEL = {
     'Comprueba el seguimiento del trabajo y el calendario antes de solicitar otra ejecución.',
   'panel.salud.mensaje.revision': 'Esta fuente requiere intervención o revisión manual dentro del alcance declarado.',
   'panel.salud.accion.revision':
-    'Revisa sus entradas y evidencia con el Equipo Faro; una descarga por sí sola no completa esa revisión.',
+    'Revisa sus entradas y evidencia con el equipo de Lightkeeper; una descarga por sí sola no completa esa revisión.',
   'panel.salud.mensaje.sin-observacion': 'Esta observación no conserva una comprobación suficiente de la fuente.',
   'panel.salud.accion.sin-observacion':
     'Consulta sus entradas y el resultado del último trabajo. No se deduce un fallo ni una baja por ausencia de registro.',
@@ -323,7 +323,7 @@ export const TEXTOS_PANEL = {
   'panel.activacion.despliegue': 'Despliegue registrado: {v0}.',
   'panel.instituciones.titulo': 'Instituciones',
   'panel.instituciones.intro':
-    'Invita a una institución, entrega el enlace y gestiona sus claves. Faro no envía correos. El estado de la institución describe sus credenciales; la API se enciende o apaga en Conectividad.',
+    'Invita a una institución, entrega el enlace y gestiona sus claves. Lightkeeper no envía correos. El estado de la institución describe sus credenciales; la API se enciende o apaga en Conectividad.',
   'panel.instituciones.consultar': 'Consultar instituciones',
   'panel.instituciones.consultar-primero': 'Consulta las instituciones antes de invitar o retirar un acceso.',
   'panel.instituciones.nueva': 'Nueva institución',
@@ -366,10 +366,10 @@ export const TEXTOS_PANEL = {
   'panel.instituciones.copiado': 'Enlace copiado. Entrégalo solo a la institución invitada.',
   'panel.instituciones.copia-manual': 'Selecciona el enlace y cópialo.',
   'panel.instituciones.correo-manual':
-    'Revisa el mensaje en tu aplicación de correo antes de enviarlo. Faro no lo envía.',
-  'panel.instituciones.correo-asunto': 'Invitación de acceso a Faro',
+    'Revisa el mensaje en tu aplicación de correo antes de enviarlo. Lightkeeper no lo envía.',
+  'panel.instituciones.correo-asunto': 'Invitación de acceso a Lightkeeper',
   'panel.instituciones.correo-cuerpo':
-    'Tu institución puede activar su acceso a Faro con este enlace: {direccion}\n\nCaduca a los siete días y solo se puede utilizar una vez. Pulsa «Generar clave» cuando puedas guardarla. La clave se guarda en el servidor de tu institución, nunca en una web ni en un navegador.',
+    'Tu institución puede activar su acceso a Lightkeeper con este enlace: {direccion}\n\nCaduca a los siete días y solo se puede utilizar una vez. Pulsa «Generar clave» cuando puedas guardarla. La clave se guarda en el servidor de tu institución, nunca en una web ni en un navegador.',
   'panel.aviso.instituciones_no_disponibles':
     'No se han podido consultar las instituciones. Consulta de nuevo antes de cambiar un acceso.',
   'panel.aviso.instituciones_inciertas':
@@ -434,7 +434,7 @@ export const TEXTOS_PANEL = {
   'panel.ocultas.decision': 'Decisión conservada',
   'panel.ocultas.comprobado': 'Última comprobación válida de la unidad',
   'panel.ocultas.cierra': 'Fecha límite publicada por la fuente',
-  'panel.ocultas.revisar': 'Próxima revisión interna de Faro',
+  'panel.ocultas.revisar': 'Próxima revisión interna de Lightkeeper',
   'panel.ocultas.intento-fallido': 'Última consulta sin respuesta válida',
   'panel.ocultas.aviso.revision':
     'Revisión pendiente desde {v0}. Es un aviso interno: no cambia la oferta ni lo que ve la persona.',

@@ -37,6 +37,7 @@ export const TEXTOS_RECORRIDO = {
     'You erased your Lightkeeper data in another tab, so I have started over here too.',
   'recorrido.compositor.ampliar': 'Expand',
   'recorrido.compositor.aviso-ia': 'Lightkeeper uses AI and can make mistakes.',
+  'recorrido.marca.ia': 'AI',
   'recorrido.compositor.contador': '{escritas} of {limite} characters',
   'recorrido.compositor.enter': 'Enter to send',
   'recorrido.compositor.enter-ampliado': '{tecla} + Enter to send',

@@ -4,10 +4,10 @@ import { TEXTOS_RECORRIDO } from './panel-recorrido.js';
 export const TEXTOS_PANEL = {
   ...TEXTOS_RECORRIDO,
   'panel.fecha-detalle': 'data no representable',
-  'panel.titulo': 'Administració · Faro',
+  'panel.titulo': 'Administració · Lightkeeper',
   'panel.ver-web': 'Veure el web',
   'panel.antetitulo': 'Control del servei',
-  'panel.encabezado': 'Administració de Faro',
+  'panel.encabezado': 'Administració de Lightkeeper',
   'panel.introduccion': 'Gestiona les seccions públiques, els serveis de consulta i l’estat de les dades.',
   'panel.sesion.titulo': 'Sessió administrativa',
   'panel.sesion.inicial': 'Obre el panell per consultar-ne els controls.',
@@ -33,7 +33,7 @@ export const TEXTOS_PANEL = {
   'panel.secciones.consultar': 'Consultar les seccions',
   'panel.secciones.leyenda': 'Pàgines disponibles',
   'panel.seccion.ia': 'Què és la IA',
-  'panel.seccion.faro': 'Què és Faro',
+  'panel.seccion.faro': 'Què és Lightkeeper',
   'panel.seccion.recorrido': 'Començar: recorregut i informe d’exemple',
   'panel.seccion.cursos': 'Cursos',
   'panel.seccion.biblioteca': 'Biblioteca',
@@ -262,7 +262,7 @@ export const TEXTOS_PANEL = {
     'Comprova el seguiment del treball i el calendari abans de sol·licitar una altra execució.',
   'panel.salud.mensaje.revision': 'Aquesta font requereix intervenció o revisió manual dins de l’abast declarat.',
   'panel.salud.accion.revision':
-    'Revisa les seves entrades i evidència amb l’Equip Faro; una descàrrega per si sola no completa aquesta revisió.',
+    'Revisa les seves entrades i evidència amb l’equip de Lightkeeper; una descàrrega per si sola no completa aquesta revisió.',
   'panel.salud.mensaje.sin-observacion': 'Aquesta observació no conserva una comprovació suficient de la font.',
   'panel.salud.accion.sin-observacion':
     'Consulta les seves entrades i el resultat de l’últim treball. No es dedueix cap fallada ni cap baixa per absència de registre.',
@@ -320,7 +320,7 @@ export const TEXTOS_PANEL = {
   'panel.activacion.despliegue': 'Desplegament registrat: {v0}.',
   'panel.instituciones.titulo': 'Institucions',
   'panel.instituciones.intro':
-    'Convida una institució, lliura l’enllaç i gestiona les seves claus. Faro no envia correus. L’estat de la institució descriu les seves credencials; l’API s’encén o s’apaga a Connectivitat.',
+    'Convida una institució, lliura l’enllaç i gestiona les seves claus. Lightkeeper no envia correus. L’estat de la institució descriu les seves credencials; l’API s’encén o s’apaga a Connectivitat.',
   'panel.instituciones.consultar': 'Consultar les institucions',
   'panel.instituciones.consultar-primero': 'Consulta les institucions abans de convidar o retirar un accés.',
   'panel.instituciones.nueva': 'Nova institució',
@@ -363,10 +363,10 @@ export const TEXTOS_PANEL = {
   'panel.instituciones.copiado': 'Enllaç copiat. Lliura’l només a la institució convidada.',
   'panel.instituciones.copia-manual': 'Selecciona l’enllaç i copia’l.',
   'panel.instituciones.correo-manual':
-    'Revisa el missatge a la teva aplicació de correu abans d’enviar-lo. Faro no l’envia.',
-  'panel.instituciones.correo-asunto': 'Invitació d’accés a Faro',
+    'Revisa el missatge a la teva aplicació de correu abans d’enviar-lo. Lightkeeper no l’envia.',
+  'panel.instituciones.correo-asunto': 'Invitació d’accés a Lightkeeper',
   'panel.instituciones.correo-cuerpo':
-    'La teva institució pot activar l’accés a Faro amb aquest enllaç: {direccion}\n\nCaduca al cap de set dies i només es pot utilitzar una vegada. Prem «Generar clau» quan puguis desar-la. La clau es desa al servidor de la teva institució, mai en un web ni en un navegador.',
+    'La teva institució pot activar l’accés a Lightkeeper amb aquest enllaç: {direccion}\n\nCaduca al cap de set dies i només es pot utilitzar una vegada. Prem «Generar clau» quan puguis desar-la. La clau es desa al servidor de la teva institució, mai en un web ni en un navegador.',
   'panel.aviso.instituciones_no_disponibles':
     'No s’han pogut consultar les institucions. Torna-les a consultar abans de canviar un accés.',
   'panel.aviso.instituciones_inciertas':
@@ -430,7 +430,7 @@ export const TEXTOS_PANEL = {
   'panel.ocultas.decision': 'Decisió conservada',
   'panel.ocultas.comprobado': 'Darrera comprovació vàlida de la unitat',
   'panel.ocultas.cierra': 'Data límit publicada per la font',
-  'panel.ocultas.revisar': 'Propera revisió interna de Faro',
+  'panel.ocultas.revisar': 'Propera revisió interna de Lightkeeper',
   'panel.ocultas.intento-fallido': 'Darrera consulta sense resposta vàlida',
   'panel.ocultas.aviso.revision':
     'Revisió pendent des de {v0}. És un avís intern: no canvia l’oferta ni el que veu la persona.',

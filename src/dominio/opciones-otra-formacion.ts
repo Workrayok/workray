@@ -42,9 +42,15 @@ function modalidadEn(idioma: string): (typeof MODALIDAD)['es'] {
   return esIdioma(idioma) ? MODALIDAD[idioma] : MODALIDAD.es;
 }
 
-/** Una cifra de horas como texto, con coma decimal si la lleva («18,75»). */
-function horasDe(horas: number | null): string {
-  return horas === null ? '' : String(horas).replace('.', ',');
+/**
+ * Una cifra de horas como texto, como la modalidad: en la forma de la lengua de la ficha, con coma decimal («18,75») o,
+ * en una ficha inglesa, con punto («18.75»).
+ */
+function horasDe(horas: number | null, idioma: string): string {
+  if (horas === null) {
+    return '';
+  }
+  return idioma === 'en' ? String(horas) : String(horas).replace('.', ',');
 }
 
 /**
@@ -63,7 +69,7 @@ function opcionCitilab(curso: CursoCitilab, relacion: string, consultado: string
     idioma: 'ca',
     enlace: curso.enlace,
     modalidad: curso.modalidad === null ? '' : rotulos[curso.modalidad === 'en-linea' ? 'enLinea' : 'presencial'],
-    horas: horasDe(curso.horas),
+    horas: horasDe(curso.horas, 'ca'),
     municipio: curso.lugar?.municipio ?? null,
     centro: curso.lugar?.nombre ?? 'Citilab',
     inicio: curso.inicio,
@@ -92,7 +98,7 @@ function opcionAbierta(curso: CursoAbierto): OpcionAprendizaje {
     idioma: curso.idioma,
     enlace: curso.enlace,
     modalidad: modalidadEn(curso.idioma).enLinea,
-    horas: horasDe(curso.horas),
+    horas: horasDe(curso.horas, curso.idioma),
     municipio: null,
     centro: curso.entidad,
     inicio: null,

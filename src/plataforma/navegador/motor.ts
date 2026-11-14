@@ -138,7 +138,7 @@ export async function crearMotorLocal(
       if (esPeticionLocal(peticion.url)) {
         if (esPeticionDePaso(peticion.url) && !(await extrasMedidos(losExtras))) {
           console.warn(
-            'Faro: la IA del recorrido aún no ha cargado; este paso sigue sin ella y lo dice en la pantalla.',
+            'Lightkeeper: la IA del recorrido aún no ha cargado; este paso sigue sin ella y lo dice en la pantalla.',
           );
         }
         return responderLocal(datos, losAtributos, peticion);
@@ -255,9 +255,9 @@ async function cargarExtra<T>(
       medirTramo(MEDIDAS.prepararExtra, inicio, { archivo });
       return cargado;
     }
-    console.warn(`Faro: el paquete no trae ${archivo}; ${sinEl}.`);
+    console.warn(`Lightkeeper: el paquete no trae ${archivo}; ${sinEl}.`);
   } catch (error) {
-    console.warn(`Faro: no se ha podido cargar ${archivo}; ${sinEl}.`, error);
+    console.warn(`Lightkeeper: no se ha podido cargar ${archivo}; ${sinEl}.`, error);
   }
   return null;
 }

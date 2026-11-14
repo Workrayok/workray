@@ -65,20 +65,13 @@
   overflow-wrap: anywhere;
 }
 
-/* El título de la portada es el logotipo de Faro en grande (el mismo de la cabecera); su texto lo leen los lectores de
-   pantalla. La luz de la F se mide en em para crecer con la letra. */
+/* El título de la portada es el logotipo de Lightkeeper en grande (el mismo de la cabecera, con su espaciado y su luz
+   en em); su texto lo leen los lectores de pantalla. Va en una sola línea, como en la cabecera: partido en «LIGHT» y
+   «KEEPER» se leería como dos palabras. Con 8,44 em de ancho, 5vw lo deja en la mitad oscura de la foto (unos 610 px
+   a 1440 px de ventana) y el tope de 5 rem lo frena en pantallas grandes. */
 .apertura-marca .marca-nombre {
-  margin-right: -0.2em;
-  font-size: clamp(4rem, 9vw, 8.5rem);
-  letter-spacing: 0.2em;
+  font-size: clamp(2.75rem, 5vw, 5rem);
   line-height: 1;
-}
-
-.apertura-marca .marca-luz {
-  left: 0.035em;
-  top: -0.31em;
-  width: 0.59em;
-  height: 0.28em;
 }
 
 .apertura-entradilla {

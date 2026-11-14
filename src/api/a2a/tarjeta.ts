@@ -80,9 +80,9 @@ function ejemplo(nombre: string): string {
  */
 export function tarjetaDeAgente(origen: string): TarjetaDeAgente {
   return {
-    name: 'Faro',
+    name: 'Lightkeeper',
     description:
-      'Datos sobre Cataluña, la UE y países, con estadísticas, opiniones, cálculos y metas normativas diferenciados, y datos oficiales sobre cómo puede cambiar un trabajo con la IA generativa, tarea a tarea (notas de la OIT), y la formación oficial a su alcance en Cataluña. De solo lectura y sin llamadas a modelos durante la consulta. Antes de buscar, Faro retira los datos personales que reconoce su filtro. No envíes datos personales en las consultas. Es orientación, nunca una decisión: las cifras ocupacionales son de un grupo y las globales de un territorio, no de una persona, y Faro no busca empleo. Cada respuesta lleva su procedencia; no inventes cifras.',
+      'Datos sobre Cataluña, la UE y países, con estadísticas, opiniones, cálculos y metas normativas diferenciados, y datos oficiales sobre cómo puede cambiar un trabajo con la IA generativa, tarea a tarea (notas de la OIT), y la formación oficial a su alcance en Cataluña. De solo lectura y sin llamadas a modelos durante la consulta. Antes de buscar, Lightkeeper retira los datos personales que reconoce su filtro. No envíes datos personales en las consultas. Es orientación, nunca una decisión: las cifras ocupacionales son de un grupo y las globales de un territorio, no de una persona, y Lightkeeper no busca empleo. Cada respuesta lleva su procedencia; no inventes cifras.',
     supportedInterfaces: [{ url: `${origen}${RUTA_A2A}`, protocolBinding: 'JSONRPC', protocolVersion: VERSION_A2A }],
     version: VERSION_FARO,
     documentationUrl: `${origen}/llms.txt`,

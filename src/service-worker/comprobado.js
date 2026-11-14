@@ -53,7 +53,7 @@ const LE_FALTA_A_LA_COPIA = 'El archivo del motor del dispositivo falta en la co
  * @returns {Response} Un 503 sin copia en caché.
  */
 function noEstaComprobado(clave, motivo = 'no está en la copia comprobada') {
-  console.warn(`Faro: el motor del dispositivo no está listo: ${clave} ${motivo}.`);
+  console.warn(`Lightkeeper: el motor del dispositivo no está listo: ${clave} ${motivo}.`);
   return new Response('El motor del dispositivo no está listo.', {
     status: 503,
     headers: { 'content-type': 'text/plain; charset=utf-8', ...SIN_GUARDAR },
@@ -73,7 +73,7 @@ function noEstaComprobado(clave, motivo = 'no está en la copia comprobada') {
  */
 function noEsDeEstaVersion(clave, cuerpo = NO_ES_DE_ESTA_VERSION) {
   NO_COINCIDEN.add(clave);
-  console.warn(`Faro: el motor del dispositivo no se puede usar: ${clave}: ${cuerpo}`);
+  console.warn(`Lightkeeper: el motor del dispositivo no se puede usar: ${clave}: ${cuerpo}`);
   return new Response(cuerpo, {
     status: LA_COPIA_HA_CAMBIADO,
     headers: { 'content-type': 'text/plain; charset=utf-8', ...SIN_GUARDAR },

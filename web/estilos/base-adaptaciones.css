@@ -5,25 +5,32 @@
    es la de [hidden] en base-documento.css. */
 
 @media (width <= 700px) {
+  /* --marca-holgura es lo que ocupa la cabecera fuera de la marca: sus márgenes (28 px), el menú (48), los botones de
+     idioma y tema (96) y los dos huecos (16). La portada, con tres botones de idioma, lo amplía en
+     portada-adaptaciones.css. */
   .cabecera {
+    --marca-holgura: 188px;
+    gap: 8px;
     padding-left: 14px;
     padding-right: 14px;
   }
 
   .marca {
     min-height: 51px;
-    padding-left: 8px;
-    padding-right: 8px;
+    padding-left: 0;
+    padding-right: 0;
   }
 
+  /* La marca mide 8,04 em con este espaciado; se divide entre 8,4 para dejar aire. Así crece con la pantalla hasta el
+     tamaño móvil y, a 320 px, queda en unos 15,7 px sin tocar los botones. */
   .marca-nombre {
-    font-size: var(--texto-marca-movil);
-    letter-spacing: 0.18em;
+    --marca-espaciado: 0.1em;
+    font-size: min(var(--texto-marca-movil), calc((100vw - var(--marca-holgura, 188px)) / 8.4));
   }
 
+  /* Más pequeña, la raya engrosa un poco su trazo para no quedarse en un hilo. */
   .marca-luz {
-    top: -8px;
-    width: 15px;
+    stroke-width: 1.8;
   }
 
   .menu {

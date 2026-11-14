@@ -45,7 +45,7 @@ export const TEXTOS_FORMACION = {
   'formacion.dos.falta': 'Tria un curs de cada grup.',
 
   'formacion.titulo': 'El teu camí d’aprenentatge',
-  'formacion.subtitulo': 'Una proposta de Faro basada en contingut i oferta acreditats',
+  'formacion.subtitulo': 'Una proposta de Lightkeeper basada en contingut i oferta acreditats',
   'formacion.introduccion':
     'Tria què vols practicar. Les etapes descriuen un objectiu; no són un diagnòstic del teu nivell ni una acreditació oficial. Les teves respostes es queden en aquest dispositiu.',
   'formacion.etapa': 'Què vols practicar',
@@ -82,7 +82,7 @@ export const TEXTOS_FORMACION = {
   'formacion.completa':
     'El camí reuneix continguts per a tots els criteris d’aquesta etapa. Completar cursos no demostra per si sol que dominis la tasca.',
   'formacion.sin_oferta':
-    'No hi ha una proposta acreditada que compleixi aquestes condicions. Els objectius continuen sent útils; Faro no inventa un curs per cobrir-los.',
+    'No hi ha una proposta acreditada que compleixi aquestes condicions. Els objectius continuen sent útils; Lightkeeper no inventa un curs per cobrir-los.',
   'formacion.huecos': 'El que queda per cobrir',
   'formacion.aportes': 'Què aporta aquesta formació',
   'formacion.por_que': 'Per què apareix aquí',
@@ -117,7 +117,7 @@ export const TEXTOS_FORMACION = {
   'formacion.doc.condiciones': 'Accés i condicions',
   'formacion.doc.fuentes': 'Fonts i abast',
   'formacion.doc.inferencia':
-    'La relació entre el temari i el teu objectiu és una revisió de Faro; no és una declaració del centre ni una equivalència de nivells.',
+    'La relació entre el temari i el teu objectiu és una revisió de Lightkeeper; no és una declaració del centre ni una equivalència de nivells.',
   'formacion.doc.sin_programa':
     'No hi ha cap recurs que es pugui proposar amb les comprovacions actuals. No vol dir que no existeixi formació fora d’aquesta entrega.',
   'formacion.doc.sin_fechas':
@@ -130,7 +130,7 @@ export const TEXTOS_FORMACION = {
     'Formació gratuïta segons l’evidència publicada. Els costos de certificat i pràctiques es comproven per separat.',
   'formacion.doc.fecha': 'Selecció preparada el',
   'formacion.doc.vigencia': 'L’oferta pot canviar: torna-la a comprovar abans d’inscriure-t’hi.',
-  'formacion.doc.pie': 'Faro · Formació · Objectius i comprovacions',
+  'formacion.doc.pie': 'Lightkeeper · Formació · Objectius i comprovacions',
   'formacion.doc.expirada':
     'Una oferta d’aquest full ha arribat a la data límit que va publicar el seu proveïdor. Torna a preparar el full per comprovar quina oferta continua vigent.',
   'formacion.requisitos': 'Requisits que has de confirmar',

@@ -60,6 +60,20 @@ interface OpcionesDeContexto extends OpcionesDeBusqueda {
   limite?: number;
 }
 
+/**
+ * Si la búsqueda solo ha leído el texto en inglés (ingles.ts). La pantalla no le da entonces los vectores ni el
+ * clasificador (recorrido/pantalla/previa-fusion.ts), entrenados con castellano y catalán: con un texto inglés solo
+ * reconocerían alguna palabra suelta («hospital», «manager») y la tomarían por todo el oficio, o darían grupos por
+ * letras parecidas. No se ponderan a la baja: se omiten y se usa el modelo calibrado sin esas señales, el mismo que
+ * mientras no se han cargado, en vez de fingir una señal.
+ *
+ * @param busqueda - La búsqueda (buscarConContexto).
+ * @returns Si no se ha consultado el índice castellano.
+ */
+export function leidoEnIngles(busqueda: Pick<ResultadoDeBusqueda, 'idiomasBuscados'>): boolean {
+  return !busqueda.idiomasBuscados.includes('es');
+}
+
 /** Los grupos CNO-11 de una ocupación: los del SEPE o, si no hay, los de la correspondencia del INE. */
 function gruposCno(datos: Datos, esco: string, isco08: string): string[] {
   const delSepeDeEsta = delSepe(datos).get(esco)?.cno11 ?? [];

@@ -11,10 +11,10 @@ export const TEXTOS_PAGINAS = {
   'contacto.no-disponible': 'No hi ha cap correu de contacte disponible.',
 
   // ---------- Común a todas las páginas: cabecera, menú, navegación, pie y selector de idioma ----------
-  'comun.accion.conocer-faro': 'Conèixer Faro',
+  'comun.accion.conocer-faro': 'Conèixer Lightkeeper',
   'comun.accion.entender-ia': 'Entendre la IA',
   'comun.accion.ir-biblioteca': 'Anar a la Biblioteca',
-  'comun.aviso.nombre': 'Informació sobre Faro',
+  'comun.aviso.nombre': 'Informació sobre Lightkeeper',
   'comun.cerrar': 'Tancar',
   'comun.etapas.anterior': 'Anterior',
   'comun.etapas.controles': 'Canviar d’etapa',
@@ -28,21 +28,21 @@ export const TEXTOS_PAGINAS = {
   'comun.idioma.boton': 'Idioma: Català',
   'comun.idioma.no-cargado': 'No s’ha pogut carregar la versió en {idioma}. Comprova la connexió i torna-la a triar.',
   'comun.idioma.no-cargado-version':
-    'No s’ha pogut carregar la versió en {idioma}: Faro s’ha actualitzat des que vas obrir aquesta pàgina. Torna-la a carregar per canviar d’idioma; en recarregar s’esborra el que hi has fet.',
+    'No s’ha pogut carregar la versió en {idioma}: Lightkeeper s’ha actualitzat des que vas obrir aquesta pàgina. Torna-la a carregar per canviar d’idioma; en recarregar s’esborra el que hi has fet.',
   'comun.idioma.nombre.ca': 'català',
   'comun.idioma.nombre.en': 'anglès',
   'comun.idioma.nombre.es': 'castellà',
   'comun.idioma.titulo': 'Idioma',
-  'comun.marca.inicio': 'Faro, inici',
+  'comun.marca.inicio': 'Lightkeeper, inici',
   'comun.menu.abrir': 'Obrir el menú',
   'comun.menu.cerrar': 'Tancar el menú',
   'comun.menu.nombre': 'Menú principal',
   'comun.menu.pasar': 'Passar a un altre dispositiu',
 
   'comun.pie.creditos': 'Crèdits',
-  'comun.pie.derechos': '© 2026 Equip Faro',
-  'comun.pie.doctor': 'Comprovar Faro',
-  'comun.pie.instalar': 'Instal·lar Faro',
+  'comun.pie.derechos': '© 2026 equip de Lightkeeper',
+  'comun.pie.doctor': 'Comprovar Lightkeeper',
+  'comun.pie.instalar': 'Instal·lar Lightkeeper',
   'comun.pie.datos': 'Les teves dades',
   'comun.pie.nombre': 'Informació i ajuda',
   'comun.referencia': 'Referència ',
@@ -53,15 +53,15 @@ export const TEXTOS_PAGINAS = {
   'comun.seccion.empezar': 'Començar',
   'comun.seccion.ia': 'Què és la IA',
   'comun.seccion.inicio': 'Inici',
-  'comun.siguiente.nombre': 'Continuar a Faro',
+  'comun.siguiente.nombre': 'Continuar a Lightkeeper',
   'comun.siguiente.paso': 'Pas següent',
   'comun.siguiente.seccion': 'Secció següent',
   'comun.tema.a-dia': 'Canviar al mode dia',
   'comun.tema.a-noche': 'Canviar al mode nit',
   'comun.tema.titulo': 'Mode dia / nit',
-  'comun.titulo.faro': 'Què és Faro',
+  'comun.titulo.faro': 'Què és Lightkeeper',
   'comun.pie.accesibilidad': 'Accessibilitat',
-  'comun.pie.verificable': 'Faro verificable',
+  'comun.pie.verificable': 'Lightkeeper verificable',
   'comun.seccion.datos-globales': 'Dades globals',
 
   // ---------- Inicio (inicio.html) y su buscador de secciones ----------
@@ -76,9 +76,9 @@ export const TEXTOS_PAGINAS = {
   'inicio.buscar.etiqueta': 'Cercar una secció per tema',
   'inicio.buscar.faro': 'Per a què serveix i com et pot ajudar.',
   'inicio.buscar.ia': 'Què fa i què convé tenir en compte.',
-  'inicio.buscar.nombre': 'Cercar a Faro',
+  'inicio.buscar.nombre': 'Cercar a Lightkeeper',
   'inicio.buscar.titulo': 'Què vols trobar?',
-  'inicio.buscar.vacio': 'Faro no troba aquesta secció. Prova amb «IA», «feina» o «formació».',
+  'inicio.buscar.vacio': 'Lightkeeper no troba aquesta secció. Prova amb «IA», «feina» o «formació».',
   'inicio.descripcion':
     'Entén com pot canviar la teva feina amb la intel·ligència artificial, tasca a tasca, i consulta la formació oficial relacionada amb la teva ocupació.',
   'inicio.explorar.titulo': 'Tria per on començar.',
@@ -92,16 +92,16 @@ export const TEXTOS_PAGINAS = {
   'inicio.portada.intro': 'Descobreix com la IA pot canviar la feina i decideix en què et vols formar.',
   'inicio.portada.titulo-1': 'IA i el teu futur',
   'inicio.portada.titulo-2': 'professional.',
-  'inicio.titulo': 'Faro · IA i el teu futur professional',
+  'inicio.titulo': 'Lightkeeper · IA i el teu futur professional',
 
-  // Els textos de «Què és Faro» (que-es-faro.html) són a ca/faro.js.
+  // Els textos de «Què és Lightkeeper» (que-es-faro.html) són a ca/faro.js.
 
   // ---------- Les teves dades (informacion-y-creditos.html) ----------
   'informacion-y-creditos.borrar.boton': 'Esborrar-ho tot',
   'informacion-y-creditos.borrar.confirmar':
-    'Vols esborrar tot el que Faro ha desat en aquest navegador? No es pot desfer.',
+    'Vols esborrar tot el que Lightkeeper ha desat en aquest navegador? No es pot desfer.',
   'informacion-y-creditos.borrar.error':
-    'No s’ha pogut esborrar tot. Tanca les altres pestanyes de Faro i torna-ho a provar.',
+    'No s’ha pogut esborrar tot. Tanca les altres pestanyes de Lightkeeper i torna-ho a provar.',
   'informacion-y-creditos.borrar.nota':
     'Esborra les teves dades i els teus ajustos d’aquest dispositiu. Després, la pàgina torna a l’inici.',
   'informacion-y-creditos.datos.1': 'Per fer el recorregut i consultar els cursos no necessites cap compte.',
@@ -109,19 +109,19 @@ export const TEXTOS_PAGINAS = {
     'El recorregut es conserva a la pàgina oberta i desapareix quan la tanques o tornes a començar. El navegador desa les preferències de tema i idioma, una clau aleatòria local per reconèixer els càlculs del dispositiu i còpies de pàgines i dades públiques per fer-les servir sense connexió.',
 
   'informacion-y-creditos.datos.5':
-    'Faro no desa el teu informe ni el comparteix amb empreses ni amb serveis públics: el veus tu i, si vols, el deses en PDF.',
-  'informacion-y-creditos.descripcion': 'Què passa amb el que escrius a Faro i com esborrar-ho.',
+    'Lightkeeper no desa el teu informe ni el comparteix amb empreses ni amb serveis públics: el veus tu i, si vols, el deses en PDF.',
+  'informacion-y-creditos.descripcion': 'Què passa amb el que escrius a Lightkeeper i com esborrar-ho.',
   'informacion-y-creditos.datos.local':
-    'Faro processa el que escrius en aquest dispositiu. El filtre treu les dades personals que reconeix. Pot no reconèixer-les totes: no escriguis el teu nom, el de la teva empresa, dades de salut ni dades d’altres persones.',
+    'Lightkeeper processa el que escrius en aquest dispositiu. El filtre treu les dades personals que reconeix. Pot no reconèixer-les totes: no escriguis el teu nom, el de la teva empresa, dades de salut ni dades d’altres persones.',
   'informacion-y-creditos.intro':
-    'Què passa amb el que escrius a Faro i com esborrar-ho. D’on surten les dades i amb quina llicència, a {0}.',
+    'Què passa amb el que escrius a Lightkeeper i com esborrar-ho. D’on surten les dades i amb quina llicència, a {0}.',
   'informacion-y-creditos.rotulo': 'Privadesa',
-  'informacion-y-creditos.titulo': 'Les teves dades · Faro',
+  'informacion-y-creditos.titulo': 'Les teves dades · Lightkeeper',
   'informacion-y-creditos.titulo-principal': 'Les teves dades',
   'informacion-y-creditos.datos.titulo': 'Què passa amb el que escrius',
   'datos-globales.descripcion':
     'Dades globals: la IA a la feina a Catalunya, Espanya i Europa, amb estadístiques oficials de territoris, cada xifra amb la seva font i el seu any.',
-  'datos-globales.titulo': 'Dades globals · Faro',
+  'datos-globales.titulo': 'Dades globals · Lightkeeper',
   'datos-globales.rotulo': 'Dossier · Dades globals',
   'datos-globales.muestra': 'Xifres de mostra per provar la pàgina: no són dades reals.',
   'datos-globales.sin-script':
@@ -129,7 +129,7 @@ export const TEXTOS_PAGINAS = {
   'datos-globales.estado.cargando': 'Carregant les dades…',
   'datos-globales.estado.no-disponibles': 'Les dades globals no estan disponibles ara. Torna-ho a provar més tard.',
   'datos-globales.estado.no-validos':
-    'Les dades globals d’aquesta versió no es poden mostrar: no compleixen el seu format, i Faro no mostra xifres que no ha pogut comprovar.',
+    'Les dades globals d’aquesta versió no es poden mostrar: no compleixen el seu format, i Lightkeeper no mostra xifres que no ha pogut comprovar.',
   'datos-globales.globo.nombre': 'Globus amb les dades de cada país',
   'datos-globales.grafico.fuente': 'Font: {fuente}',
   'datos-globales.sin-cifra': 'Sense xifra oficial publicada',
@@ -391,12 +391,12 @@ export const TEXTOS_PAGINAS = {
   'datos-globales.pestanas.paises': 'Catalunya',
   'datos-globales.pestanas.ue': 'Unió Europea',
   'datos-globales.pestanas.mundo': 'El món',
-  'datos-globales.ue.titulo-pagina': 'Unió Europea · Dades globals · Faro',
+  'datos-globales.ue.titulo-pagina': 'Unió Europea · Dades globals · Lightkeeper',
   'datos-globales.ue.descripcion':
     'Dades globals: la IA a la feina a la Unió Europea, els 27 països junts, amb estadístiques oficials, cada xifra amb la seva font i el seu any.',
   'datos-globales.ue.fuentes.licencias':
     'Eurostat i la Comissió Europea (Decisió 2011/833/UE) permeten reutilitzar les seves dades citant-ne la font.',
-  'datos-globales.mundo.titulo-pagina': 'El món · Dades globals · Faro',
+  'datos-globales.mundo.titulo-pagina': 'El món · Dades globals · Lightkeeper',
   'datos-globales.mundo.descripcion':
     'Dades globals: la IA al món, país per país, amb estadístiques oficials, cada xifra amb la seva font i el seu any.',
   'datos-globales.mundo.titulo': 'El treball al món',
@@ -409,7 +409,7 @@ export const TEXTOS_PAGINAS = {
     'Cada marca és un país o una regió amb dades: prem-la per veure’n la fitxa. La del país triat és groga i més gran. Arrossega el globus per girar-lo; amb el teclat: fletxes, + i −.',
   'globo.sin-webgl': 'Aquest navegador no pot dibuixar el globus. El selector de país i la fitxa funcionen igual.',
   'globo.no-carga': 'No s’ha pogut carregar el globus. El selector de país i la fitxa funcionen igual.',
-  'globo.sin-datos': 'Faro no té dades d’aquest país. Els que en tenen són a «Escriu o tria el teu país».',
+  'globo.sin-datos': 'Lightkeeper no té dades d’aquest país. Els que en tenen són a «Escriu o tria el teu país».',
   'globo.buscar': 'Escriu o tria el teu país',
   'globo.selector.abrir': 'Veure tots els països',
   'globo.selector.lista': 'Països i regions amb dades',
@@ -486,40 +486,41 @@ export const TEXTOS_PAGINAS = {
   'globo.ficha.empleo.grupo.8': 'Operadors de màquines',
   'globo.ficha.empleo.grupo.9': 'Ocupacions elementals',
   // ---------- Declaración de accesibilidad (accesibilidad.html) ----------
-  'accesibilidad.titulo': 'Accessibilitat · Faro',
-  'accesibilidad.descripcion': 'Declaració d’accessibilitat de Faro: fins on compleix, què falta i com avisar-nos.',
+  'accesibilidad.titulo': 'Accessibilitat · Lightkeeper',
+  'accesibilidad.descripcion':
+    'Declaració d’accessibilitat de Lightkeeper: fins on compleix, què falta i com avisar-nos.',
   'accesibilidad.rotulo': 'Accessibilitat',
   'accesibilidad.titulo-principal': 'Declaració d’accessibilitat',
   'accesibilidad.intro':
-    'Faro vol que el pugui fer servir qualsevol persona i es compromet a fer-lo accessible de conformitat amb el Reial decret 1112/2018, de 7 de setembre, sobre accessibilitat dels llocs web i aplicacions per a dispositius mòbils del sector públic. Aquesta declaració val per a aquest web i per a l’aplicació que s’hi instal·la, que és la mateixa.',
+    'Lightkeeper vol que el pugui fer servir qualsevol persona i es compromet a fer-lo accessible de conformitat amb el Reial decret 1112/2018, de 7 de setembre, sobre accessibilitat dels llocs web i aplicacions per a dispositius mòbils del sector públic. Aquesta declaració val per a aquest web i per a l’aplicació que s’hi instal·la, que és la mateixa.',
   'accesibilidad.situacion.titulo': 'Situació de compliment',
   'accesibilidad.situacion.texto':
-    'Faro és parcialment conforme amb el Reial decret 1112/2018, per les faltes de conformitat que s’enumeren a sota i perquè falta la revisió amb persones que fan servir lectors de pantalla i altres ajudes tècniques. La referència és el nivell AA de les Pautes d’Accessibilitat per al Contingut Web (WCAG) 2.2 i la norma EN 301 549 V4.1.1.',
+    'Lightkeeper és parcialment conforme amb el Reial decret 1112/2018, per les faltes de conformitat que s’enumeren a sota i perquè falta la revisió amb persones que fan servir lectors de pantalla i altres ajudes tècniques. La referència és el nivell AA de les Pautes d’Accessibilitat per al Contingut Web (WCAG) 2.2 i la norma EN 301 549 V4.1.1.',
   'accesibilidad.contenido.titulo': 'Contingut no accessible',
   'accesibilidad.contenido.intro': 'Falta de conformitat amb els requisits, i la seva alternativa quan n’hi ha:',
   'accesibilidad.contenido.pdf':
-    'L’informe es pot llegir amb lector de pantalla a la mateixa pàgina i descarregar en PDF. Aquest PDF, i el del full de ruta, els crea el navegador en imprimir: Faro no pot garantir que surtin etiquetats per a lectors de pantalla (EN 301 549, capítol 10). Alternativa: l’informe a la mateixa pàgina i el full de ruta en HTML, amb el mateix contingut.',
+    'L’informe es pot llegir amb lector de pantalla a la mateixa pàgina i descarregar en PDF. Aquest PDF, i el del full de ruta, els crea el navegador en imprimir: Lightkeeper no pot garantir que surtin etiquetats per a lectors de pantalla (EN 301 549, capítol 10). Alternativa: l’informe a la mateixa pàgina i el full de ruta en HTML, amb el mateix contingut.',
   'accesibilidad.preparacion.titulo': 'Preparació d’aquesta declaració',
   'accesibilidad.preparacion.texto':
-    'Aquesta declaració es va preparar el 10 d’octubre de 2026 amb una avaluació pròpia de l’equip de Faro, sense auditoria externa: revisió del codi del web criteri a criteri i proves automàtiques amb axe-core (WCAG 2.0, 2.1 i 2.2, nivells A i AA) a cada pas del recorregut i a cada pàgina, en castellà i en català. Falta la revisió manual amb lectors de pantalla, ampliadors i control per veu. Darrera revisió: 10 d’octubre de 2026.',
+    'Aquesta declaració es va preparar el 10 d’octubre de 2026 amb una avaluació pròpia de l’equip de Lightkeeper, sense auditoria externa: revisió del codi del web criteri a criteri i proves automàtiques amb axe-core (WCAG 2.0, 2.1 i 2.2, nivells A i AA) a cada pas del recorregut i a cada pàgina, en castellà i en català. Falta la revisió manual amb lectors de pantalla, ampliadors i control per veu. Darrera revisió: 10 d’octubre de 2026.',
   'accesibilidad.contacto.titulo': 'Observacions i dades de contacte',
   'accesibilidad.contacto.texto':
     'Per avisar d’una dificultat d’accessibilitat, demanar informació en un format accessible o presentar una queixa, escriu a {0}.',
   'accesibilidad.reclamacion.titulo': 'Procediment d’aplicació',
   'accesibilidad.reclamacion.texto': 'Pots adreçar una reclamació sobre accessibilitat a {0}.',
   'informacion-y-creditos.datos.avisos':
-    'Per detectar errors de càrrega i de seguretat, Faro rep avisos tècnics del navegador. Conserva el tipus, un codi d’una llista limitada, l’origen de la web i l’hora aproximada; no conserva la ruta, el text del recorregut ni el contingut lliure de l’avís.',
+    'Per detectar errors de càrrega i de seguretat, Lightkeeper rep avisos tècnics del navegador. Conserva el tipus, un codi d’una llista limitada, l’origen de la web i l’hora aproximada; no conserva la ruta, el text del recorregut ni el contingut lliure de l’avís.',
   'informacion-y-creditos.alojamiento.titulo': 'Quan et connectes a la web',
   'informacion-y-creditos.alojamiento.texto':
     'El servei d’allotjament rep l’adreça IP i dades tècniques de la connexió necessàries per lliurar les pàgines i protegir el servei. En les instal·lacions allotjades a Cloudflare, aquest tractament es descriu a la seva {0}. El text del recorregut es processa al dispositiu i no s’envia a l’allotjament.',
   'informacion-y-creditos.alojamiento.enlace': 'política de privadesa',
   'informacion-y-creditos.servicios.titulo': 'Connexions d’institucions i assistents',
   'informacion-y-creditos.servicios.texto':
-    'Quan s’habilita la connectivitat, Faro registra les consultes institucionals: data, institució, operació i resultat. Les consultes d’assistents i agents es compten per dia i operació; el nom de l’assistent és declarat, no una identitat verificada. Aquest registre no desa els arguments, les capçaleres ni les adreces IP i conserva fins a 10.000 files durant un màxim de 30 dies.',
+    'Quan s’habilita la connectivitat, Lightkeeper registra les consultes institucionals: data, institució, operació i resultat. Les consultes d’assistents i agents es compten per dia i operació; el nom de l’assistent és declarat, no una identitat verificada. Aquest registre no desa els arguments, les capçaleres ni les adreces IP i conserva fins a 10.000 files durant un màxim de 30 dies.',
   'informacion-y-creditos.servicios.acceso':
     'Per gestionar l’accés institucional, el panell conserva el nom de l’entitat, el seu correu de contacte si es facilita, l’estat de l’accés i les empremtes de les credencials. Les invitacions caduquen al cap de set dies. Les claus secretes es mostren una sola vegada i no es desen en clar.',
   'informacion-y-creditos.derechos.titulo': 'Control i drets',
   'informacion-y-creditos.derechos.texto':
-    'El botó «Esborrar-ho tot» elimina les dades que Faro desa en aquest navegador; no elimina els PDF que hagis desat ni els registres de l’allotjament. Pots adreçar-te a l’entitat responsable per exercir els drets d’accés, rectificació, supressió, oposició, limitació i portabilitat quan corresponguin, i reclamar davant l’autoritat de protecció de dades competent. Consulta la {0}.',
+    'El botó «Esborrar-ho tot» elimina les dades que Lightkeeper desa en aquest navegador; no elimina els PDF que hagis desat ni els registres de l’allotjament. Pots adreçar-te a l’entitat responsable per exercir els drets d’accés, rectificació, supressió, oposició, limitació i portabilitat quan corresponguin, i reclamar davant l’autoritat de protecció de dades competent. Consulta la {0}.',
   'informacion-y-creditos.derechos.enlace': 'informació de l’AEPD sobre aquests drets',
 };

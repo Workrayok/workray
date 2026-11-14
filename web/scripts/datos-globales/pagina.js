@@ -58,7 +58,7 @@ export async function cargarLaPagina(ensenar) {
     const motivo = error instanceof DatosGlobalesNoValidos ? 'no-validos' : 'no-disponibles';
     escribir(estado, traducible(`datos-globales.estado.${motivo}`));
     if (error instanceof DatosGlobalesNoValidos || error instanceof DatosGlobalesNoDisponibles) {
-      console.warn('Faro no puede enseñar los datos globales.', error);
+      console.warn('Lightkeeper no puede enseñar los datos globales.', error);
       return;
     }
     throw error;

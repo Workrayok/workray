@@ -162,7 +162,7 @@
   --fuente-mono: "JetBrains Mono", ui-monospace, monospace;
   --texto-minimo: 0.75rem;
   /* Tamaños propios de la cabecera y el menú en pantallas de hasta 700 px (base-adaptaciones.css). */
-  --texto-marca-movil: 1.5625rem;
+  --texto-marca-movil: 1.25rem;
   --texto-menu-movil: 1.23rem;
 
   /* Medidas */

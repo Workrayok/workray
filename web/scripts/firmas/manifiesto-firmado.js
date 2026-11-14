@@ -216,7 +216,7 @@ export function* cadenaDelManifiesto(bytes, firma, { paquete, raices, retiradas,
   }
   const raiz = raices.length === 0 ? [] : clavesPublicas(raices, COMBINACIONES.raiz);
   if (!raiz.length) {
-    throw new FirmaRechazada('sin-raiz', 'Esta copia de Faro no lleva las claves de la raíz');
+    throw new FirmaRechazada('sin-raiz', 'Esta copia de Lightkeeper no lleva las claves de la raíz');
   }
   const bytesDelCertificado = yield {
     sobre: certificado,

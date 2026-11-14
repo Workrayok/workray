@@ -47,6 +47,10 @@ import { DEFAULT_LIMITS } from './routing.js';
  * What Remote Config can tune without a new release.
  * @typedef {{ cloudModel: string, cloudEnabled: boolean, deviceMaxChars: number }} Settings
  */
+/**
+ * How a model that may use the cloud runs: its inference mode, the Firebase project, and the cloud model's name.
+ * @typedef {{ mode: Exclude<ModeName, 'ONLY_ON_DEVICE'>, config: KeeperConfig, cloudModel: string }} CloudRun
+ */
 
 /** @type {Sdk} */
 const SDK = {
@@ -145,166 +149,185 @@ export function settingsFrom(value) {
 }
 
 /**
- * Builds the gateway to Firebase AI Logic.
+ * What one gateway holds: the SDK loaders, the global object, and the apps and settings it has created so far.
+ * @typedef {Object} Gateway
+ * @property {Sdk} sdk
+ * @property {typeof globalThis} scope
+ * @property {Promise<AI> | null} deviceAi The AI service of the device-only app.
+ * @property {Promise<{ app: FirebaseApp, ai: AI }> | null} cloud The cloud app and its AI service.
+ * @property {Promise<Settings> | null} settings The Remote Config settings of this page.
+ */
+
+/**
+ * Wraps an SDK model. `source` is read from the response's `inferenceSource`: the SDK, not the Keeper, says where
+ * an answer was produced. Anything other than an explicit ON_DEVICE is reported as the cloud.
+ * @param {GenerativeModel} model @param {string} onDevice the SDK's `InferenceSource.ON_DEVICE`
+ * @param {AbortSignal} [signal] @returns {KeeperModel}
+ */
+function keeperModel(model, onDevice, signal) {
+  const options = signal ? { signal } : undefined;
+  /** @param {EnhancedGenerateContentResponse} response */
+  const result = (response) => ({
+    text: response.text(),
+    source: response.inferenceSource === onDevice ? /** @type {const} */ ('device') : /** @type {const} */ ('cloud'),
+  });
+  return {
+    initializeDeviceModel: (onProgress) => model.initializeDeviceModel(onProgress),
+    generate: async (user, onChunk) => {
+      if (!onChunk) {
+        return result((await model.generateContent(user, options)).response);
+      }
+      const { stream, response } = await model.generateContentStream(user, options);
+      for await (const chunk of stream) {
+        const piece = chunk.text();
+        if (piece) {
+          onChunk(piece);
+        }
+      }
+      return result(await response);
+    },
+  };
+}
+
+/**
+ * The AI service of the device-only app. No App Check, no Remote Config, no project. A failed load is forgotten, so
+ * the next task tries again.
+ * @param {Gateway} gateway @returns {Promise<AI>}
+ */
+function deviceOnlyAi(gateway) {
+  const { sdk } = gateway;
+  gateway.deviceAi ??= Promise.all([sdk.app(), sdk.ai()]).then(([{ initializeApp }, { getAI, GoogleAIBackend }]) =>
+    getAI(initializeApp(DEVICE_ONLY_OPTIONS, DEVICE_APP), { backend: new GoogleAIBackend() }),
+  );
+  gateway.deviceAi.catch(() => {
+    gateway.deviceAi = null;
+  });
+  return gateway.deviceAi;
+}
+
+/**
+ * The cloud app, protected by App Check. Called only with the person's permission.
+ *
+ * App Check runs in debug mode: the token registered in the Firebase console is exchanged for an App Check token
+ * when a request needs one. In debug mode the SDK never calls the provider, so the CustomProvider below exists only
+ * because `initializeAppCheck` requires one; no reCAPTCHA script is ever loaded. Auto-refresh is off: with it on,
+ * the SDK would request a token as soon as it is initialized and keep renewing it in the background; off, a token is
+ * requested only when a Keeper task actually goes to the cloud. App Check must be initialized before `getAI`, which
+ * captures it.
+ * @param {Gateway} gateway @param {KeeperConfig} config @returns {Promise<{ app: FirebaseApp, ai: AI }>}
+ */
+function cloudApp(gateway, config) {
+  const { sdk, scope } = gateway;
+  gateway.cloud ??= Promise.all([sdk.app(), sdk.appCheck(), sdk.ai()]).then(([appSdk, appCheckSdk, aiSdk]) => {
+    const app = appSdk.initializeApp(config.firebase, CLOUD_APP);
+    /** @type {Record<string, unknown>} */ (scope).FIREBASE_APPCHECK_DEBUG_TOKEN = config.appCheckDebugToken;
+    appCheckSdk.initializeAppCheck(app, {
+      provider: new appCheckSdk.CustomProvider({
+        getToken: () => Promise.reject(new Error('App Check runs in debug mode: the provider is not used.')),
+      }),
+      isTokenAutoRefreshEnabled: false,
+    });
+    return { app, ai: aiSdk.getAI(app, { backend: new aiSdk.GoogleAIBackend() }) };
+  });
+  gateway.cloud.catch(() => {
+    gateway.cloud = null;
+  });
+  return gateway.cloud;
+}
+
+/**
+ * A model that can only run on the device. Safe before consent and without configuration.
+ * @param {Gateway} gateway @param {ModelSpec} spec @returns {Promise<KeeperModel>}
+ */
+async function deviceModel(gateway, spec) {
+  const [ai, { getGenerativeModel, InferenceMode, InferenceSource }] = await Promise.all([
+    deviceOnlyAi(gateway),
+    gateway.sdk.ai(),
+  ]);
+  const model = getGenerativeModel(ai, hybridParams(spec, InferenceMode.ONLY_ON_DEVICE));
+  return keeperModel(model, InferenceSource.ON_DEVICE, spec.signal);
+}
+
+/**
+ * A model that may use the cloud: PREFER_ON_DEVICE (the cloud as a safety net) or ONLY_IN_CLOUD. The caller must
+ * hold the person's permission and must have scrubbed the text it is going to send.
+ * @param {Gateway} gateway @param {ModelSpec} spec @param {CloudRun} run @returns {Promise<KeeperModel>}
+ */
+async function hybridModel(gateway, spec, { mode, config, cloudModel }) {
+  const [{ ai }, { getGenerativeModel, InferenceMode, InferenceSource }] = await Promise.all([
+    cloudApp(gateway, config),
+    gateway.sdk.ai(),
+  ]);
+  const model = getGenerativeModel(ai, hybridParams(spec, InferenceMode[mode], cloudModel));
+  return keeperModel(model, InferenceSource.ON_DEVICE, spec.signal);
+}
+
+/**
+ * The settings from Remote Config, fetched once per page. Called only with the person's permission: the fetch
+ * contacts Firebase Remote Config and Firebase Installations. Any failure leaves the in-code defaults.
+ * @param {Gateway} gateway @param {KeeperConfig} config @returns {Promise<Settings>}
+ */
+function remoteSettings(gateway, config) {
+  gateway.settings ??= Promise.all([cloudApp(gateway, config), gateway.sdk.remoteConfig()])
+    .then(async ([{ app }, { isSupported, getRemoteConfig, fetchAndActivate, getValue }]) => {
+      if (!(await isSupported())) {
+        return DEFAULT_SETTINGS;
+      }
+      const remoteConfig = getRemoteConfig(app);
+      remoteConfig.settings.minimumFetchIntervalMillis = REMOTE_CONFIG_MAX_AGE_MS;
+      remoteConfig.settings.fetchTimeoutMillis = REMOTE_CONFIG_TIMEOUT_MS;
+      remoteConfig.defaultConfig = REMOTE_CONFIG_DEFAULTS;
+      // A failed fetch keeps the last activated values, or the defaults: the Keeper works either way.
+      await fetchAndActivate(remoteConfig).catch(() => false);
+      return settingsFrom((key) => getValue(remoteConfig, key));
+    })
+    .catch(() => DEFAULT_SETTINGS);
+  return gateway.settings;
+}
+
+/**
+ * Undoes everything the cloud permission created: the cloud app with its App Check and Remote Config instances, the
+ * debug token on the global object, and what the SDK stored in this browser.
+ * @param {Gateway} gateway @returns {Promise<void>}
+ */
+async function forgetCloud(gateway) {
+  const created = gateway.cloud;
+  gateway.cloud = null;
+  gateway.settings = null;
+  delete (/** @type {Record<string, unknown>} */ (gateway.scope).FIREBASE_APPCHECK_DEBUG_TOKEN);
+  const app = await created?.then(({ app }) => app).catch(() => null);
+  if (app) {
+    await (await gateway.sdk.app()).deleteApp(app).catch(() => {});
+  }
+  for (const name of SDK_DATABASES) {
+    gateway.scope.indexedDB?.deleteDatabase(name);
+  }
+}
+
+/**
+ * Builds the gateway to Firebase AI Logic. Building it loads nothing: each SDK module is imported on first use.
  * @param {{ sdk?: Sdk, scope?: typeof globalThis }} [dependencies] the SDK loaders and the global object (tests)
  */
 export function createFirebase({ sdk = SDK, scope = globalThis } = {}) {
-  /** @type {Promise<AI> | null} */
-  let deviceAi = null;
-  /** @type {Promise<{ app: FirebaseApp, ai: AI }> | null} */
-  let cloud = null;
-  /** @type {Promise<Settings> | null} */
-  let settings = null;
-
-  /**
-   * Wraps an SDK model. `source` is read from the response's `inferenceSource`: the SDK, not the Keeper, says where
-   * an answer was produced. Anything other than an explicit ON_DEVICE is reported as the cloud.
-   * @param {GenerativeModel} model @param {string} onDevice the SDK's `InferenceSource.ON_DEVICE`
-   * @param {AbortSignal} [signal] @returns {KeeperModel}
-   */
-  function keeperModel(model, onDevice, signal) {
-    const options = signal ? { signal } : undefined;
-    /** @param {EnhancedGenerateContentResponse} response */
-    const result = (response) => ({
-      text: response.text(),
-      source: response.inferenceSource === onDevice ? /** @type {const} */ ('device') : /** @type {const} */ ('cloud'),
-    });
-    return {
-      initializeDeviceModel: (onProgress) => model.initializeDeviceModel(onProgress),
-      generate: async (user, onChunk) => {
-        if (!onChunk) {
-          return result((await model.generateContent(user, options)).response);
-        }
-        const { stream, response } = await model.generateContentStream(user, options);
-        for await (const chunk of stream) {
-          const piece = chunk.text();
-          if (piece) {
-            onChunk(piece);
-          }
-        }
-        return result(await response);
-      },
-    };
-  }
-
-  /** The AI service of the device-only app. No App Check, no Remote Config, no project. @returns {Promise<AI>} */
-  function deviceOnlyAi() {
-    deviceAi ??= Promise.all([sdk.app(), sdk.ai()]).then(([{ initializeApp }, { getAI, GoogleAIBackend }]) =>
-      getAI(initializeApp(DEVICE_ONLY_OPTIONS, DEVICE_APP), { backend: new GoogleAIBackend() }),
-    );
-    deviceAi.catch(() => {
-      deviceAi = null;
-    });
-    return deviceAi;
-  }
-
-  /**
-   * The cloud app, protected by App Check. Called only with the person's permission.
-   *
-   * App Check runs in debug mode: the token registered in the Firebase console is exchanged for an App Check token
-   * when a request needs one. In debug mode the SDK never calls the provider, so the CustomProvider below exists
-   * only because `initializeAppCheck` requires one. Auto-refresh is off: with it on, the SDK would request a token as
-   * soon as it is initialized and keep renewing it in the background; off, a token is requested only when a Keeper
-   * task actually goes to the cloud. App Check must be initialized before `getAI`, which captures it.
-   * @param {KeeperConfig} config
-   */
-  function cloudApp(config) {
-    cloud ??= Promise.all([sdk.app(), sdk.appCheck(), sdk.ai()]).then(([appSdk, appCheckSdk, aiSdk]) => {
-      const app = appSdk.initializeApp(config.firebase, CLOUD_APP);
-      /** @type {Record<string, unknown>} */ (scope).FIREBASE_APPCHECK_DEBUG_TOKEN = config.appCheckDebugToken;
-      appCheckSdk.initializeAppCheck(app, {
-        provider: new appCheckSdk.CustomProvider({
-          getToken: () => Promise.reject(new Error('App Check runs in debug mode: the provider is not used.')),
-        }),
-        isTokenAutoRefreshEnabled: false,
-      });
-      return { app, ai: aiSdk.getAI(app, { backend: new aiSdk.GoogleAIBackend() }) };
-    });
-    cloud.catch(() => {
-      cloud = null;
-    });
-    return cloud;
-  }
-
+  /** @type {Gateway} */
+  const gateway = { sdk, scope, deviceAi: null, cloud: null, settings: null };
   return {
     /**
      * Loads the two SDK modules the device route needs, from this site. The model download must start within
      * moments of the person's click, so the modules are fetched as soon as a download becomes possible.
      * @returns {Promise<void>}
      */
-    async preload() {
-      await deviceOnlyAi().catch(() => {});
-    },
-
-    /**
-     * A model that can only run on the device. Safe before consent and without configuration.
-     * @param {ModelSpec} spec @returns {Promise<KeeperModel>}
-     */
-    async deviceModel(spec) {
-      const [ai, { getGenerativeModel, InferenceMode, InferenceSource }] = await Promise.all([
-        deviceOnlyAi(),
-        sdk.ai(),
-      ]);
-      const model = getGenerativeModel(ai, hybridParams(spec, InferenceMode.ONLY_ON_DEVICE));
-      return keeperModel(model, InferenceSource.ON_DEVICE, spec.signal);
-    },
-
-    /**
-     * A model that may use the cloud: PREFER_ON_DEVICE (the cloud as a safety net) or ONLY_IN_CLOUD. The caller
-     * must hold the person's permission and must have scrubbed the text it is going to send.
-     * @param {ModelSpec} spec @param {Exclude<ModeName, 'ONLY_ON_DEVICE'>} mode @param {KeeperConfig} config
-     * @param {string} cloudModel @returns {Promise<KeeperModel>}
-     */
-    async hybridModel(spec, mode, config, cloudModel) {
-      const [{ ai }, { getGenerativeModel, InferenceMode, InferenceSource }] = await Promise.all([
-        cloudApp(config),
-        sdk.ai(),
-      ]);
-      const model = getGenerativeModel(ai, hybridParams(spec, InferenceMode[mode], cloudModel));
-      return keeperModel(model, InferenceSource.ON_DEVICE, spec.signal);
-    },
-
-    /**
-     * The settings from Remote Config, fetched once per page. Called only with the person's permission: the fetch
-     * contacts Firebase Remote Config and Firebase Installations. Any failure leaves the in-code defaults.
-     * @param {KeeperConfig} config @returns {Promise<Settings>}
-     */
-    remoteSettings(config) {
-      settings ??= Promise.all([cloudApp(config), sdk.remoteConfig()])
-        .then(async ([{ app }, { isSupported, getRemoteConfig, fetchAndActivate, getValue }]) => {
-          if (!(await isSupported())) {
-            return DEFAULT_SETTINGS;
-          }
-          const remoteConfig = getRemoteConfig(app);
-          remoteConfig.settings.minimumFetchIntervalMillis = REMOTE_CONFIG_MAX_AGE_MS;
-          remoteConfig.settings.fetchTimeoutMillis = REMOTE_CONFIG_TIMEOUT_MS;
-          remoteConfig.defaultConfig = REMOTE_CONFIG_DEFAULTS;
-          // A failed fetch keeps the last activated values, or the defaults: the Keeper works either way.
-          await fetchAndActivate(remoteConfig).catch(() => false);
-          return settingsFrom((key) => getValue(remoteConfig, key));
-        })
-        .catch(() => DEFAULT_SETTINGS);
-      return settings;
-    },
-
-    /**
-     * Undoes everything the cloud permission created: the cloud app with its App Check and Remote Config instances,
-     * the debug token on the global object, and what the SDK stored in this browser.
-     * @returns {Promise<void>}
-     */
-    async forgetCloud() {
-      const created = cloud;
-      cloud = null;
-      settings = null;
-      delete (/** @type {Record<string, unknown>} */ (scope).FIREBASE_APPCHECK_DEBUG_TOKEN);
-      const app = await created?.then(({ app }) => app).catch(() => null);
-      if (app) {
-        await (await sdk.app()).deleteApp(app).catch(() => {});
-      }
-      for (const name of SDK_DATABASES) {
-        scope.indexedDB?.deleteDatabase(name);
-      }
-    },
+    preload: () => deviceOnlyAi(gateway).then(
+      () => {},
+      () => {},
+    ),
+    /** @param {ModelSpec} spec */
+    deviceModel: (spec) => deviceModel(gateway, spec),
+    /** @param {ModelSpec} spec @param {CloudRun} run */
+    hybridModel: (spec, run) => hybridModel(gateway, spec, run),
+    /** @param {KeeperConfig} config */
+    remoteSettings: (config) => remoteSettings(gateway, config),
+    forgetCloud: () => forgetCloud(gateway),
   };
 }
 

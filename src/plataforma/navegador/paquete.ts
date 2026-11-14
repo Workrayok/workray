@@ -212,7 +212,7 @@ export async function cargarPaquete(
   }
   if (fallosDeCursos.length > 0) {
     const detalle = `no se han podido cargar los datos de cursos: ${fallosDeCursos.join('; ')}`;
-    console.warn(`Faro: ${detalle}. El motor de ocupaciones funciona; el de cursos queda averiado.`);
+    console.warn(`Lightkeeper: ${detalle}. El motor de ocupaciones funciona; el de cursos queda averiado.`);
     anotarDatosDeCursosAveriados(datos, detalle);
   }
   // Cada archivo ha pasado su huella del manifiesto: es, byte a byte, el que exportó y validó la cadena de datos, y

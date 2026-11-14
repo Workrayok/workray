@@ -223,7 +223,7 @@ test('créditos: colaboradores y marco del proyecto, sin fórmulas de patrocinio
   for (const dic of [es, ca]) {
     const pagina = limpio(documento.childNodes.find((n) => 'tagName' in n) as Elemento, dic);
     assert.doesNotMatch(pagina, /patrocin|ganador|guanyador|premiad/i);
-    assert.match(pagina, /Equip[o]? Faro/);
+    assert.match(pagina, /[Ee]quip[o]? de Lightkeeper/);
     assert.match(limpio(colaboradores, dic), /Compra Pública Innovadora 2026/);
   }
   assert.match(limpio(colaboradores, es), /Fuente de los datos: ODEE y Cambra de Comerç de Barcelona\./);

@@ -62,13 +62,15 @@
   white-space: nowrap;
 }
 
+/* El logotipo del informe, como el de la web: once letras con 0,14 em de espaciado y la luz sobre la L. */
 .informe-breve .ib-marca {
   display: inline-block;
   font-family: var(--fuente-titulo);
   font-weight: 500;
   line-height: 1;
-  letter-spacing: 0.2em;
-  margin-right: -0.2em;
+  letter-spacing: 0.14em;
+  margin-right: -0.14em;
+  white-space: nowrap;
 }
 
 .informe-breve .ib-marca-f {
@@ -348,7 +350,6 @@
 .informe-breve .ib-antetitulo .ib-marca {
   font-size: 1.75cqi;
   color: var(--tinta);
-  letter-spacing: 0.2em;
 }
 
 .informe-breve .ib-antetitulo {
@@ -914,7 +915,7 @@
   }
 
   .informe-breve .ib-titular .ib-marca {
-    font-size: 20px;
+    font-size: 17px;
   }
 
   .informe-breve .ib-antetitulo {

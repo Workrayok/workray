@@ -65,9 +65,23 @@ test('conserva contratos positivos que redondean a cero y provincias sin contrat
 test('el periodo provincial usa el rótulo bilingüe de contratos firmados', () => {
   const observatori = observatoriDePrueba({ Barcelona: 100, Girona: 0, Lleida: 0, Tarragona: 0 });
   const lengua = crearLengua(datosEstadisticos(), 'ca');
-  assert.equal(periodoDelObservatori(observatori, 'es'), 'Periodo castellano');
-  assert.equal(periodoDelObservatori(observatori, 'ca'), 'Període català');
+  assert.equal(periodoDelObservatori(observatori, crearLengua(datosEstadisticos(), 'es')), 'Periodo castellano');
+  assert.equal(periodoDelObservatori(observatori, lengua), 'Període català');
   assert.equal(provinciasDeLaOcupacion(observatori, [contratacionDePrueba()], lengua)?.periodo, 'Període català');
+});
+
+test('en inglés, el periodo se escribe a partir del castellano o se da el original apuntado', () => {
+  const observatori = observatoriDePrueba({ Barcelona: 100, Girona: 0, Lleida: 0, Tarragona: 0 });
+  const ingles = crearLengua(datosEstadisticos(), 'en');
+  // El rótulo de prueba no nombra meses: sale el original y queda apuntado como castellano.
+  assert.equal(periodoDelObservatori(observatori, ingles), 'Periodo castellano');
+  assert.deepEqual(ingles.sinTraducir(), [{ texto: 'Periodo castellano', idioma: 'es' }]);
+  const conMeses = structuredClone(observatori);
+  conMeses.contrato_indefinido.contratos_firmados.periodo.es = 'de julio de 2025 a junio de 2026';
+  assert.equal(
+    periodoDelObservatori(conMeses, crearLengua(datosEstadisticos(), 'en')),
+    'from July 2025 to June 2026',
+  );
 });
 
 test('las lecturas conservan el reparto recibido y cada resultado es independiente', () => {

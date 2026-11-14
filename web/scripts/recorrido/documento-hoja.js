@@ -65,7 +65,7 @@ function hoja(numero, c, cuerpo, composicion = '') {
   const banda = crear(
     'div',
     { className: 'hd-banda' },
-    con('span', 'FARO'),
+    con('span', 'LIGHTKEEPER'),
     con('span', literal(c.idioma, 'doc.folio').replace('{numero}', String(numero)), 'hd-folio-hoja'),
   );
   const pie = crear(

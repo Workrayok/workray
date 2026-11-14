@@ -125,7 +125,7 @@ export const TEXTOS_CREDITOS_DATOS_GLOBALES = {
     'Qué opina la gente en Cataluña sobre si la IA sustituirá a personas en el trabajo (pregunta 26, ponderada).',
   'creditos.fuente.ilostat.conjunto': 'Empleo por sexo y ocupación (ILOSTAT)',
   'creditos.fuente.ilostat.licencia':
-    'Política de acceso abierto de la OIT (https://www.ilo.org/es/derechos-y-autorizaciones; su captura es un original de la fuente `oit`): desde el 3/5/2023, los materiales publicados o puestos a disposición por la OIT, bases de datos incluidas, se reutilizan con la licencia CC BY 4.0, citando a la OIT e indicando los cambios. Faro no traduce sus cifras: calcula porcentajes sobre ellas y lo dice.',
+    'Política de acceso abierto de la OIT (https://www.ilo.org/es/derechos-y-autorizaciones; su captura es un original de la fuente `oit`): desde el 3/5/2023, los materiales publicados o puestos a disposición por la OIT, bases de datos incluidas, se reutilizan con la licencia CC BY 4.0, citando a la OIT e indicando los cambios. Lightkeeper no traduce sus cifras: calcula porcentajes sobre ellas y lo dice.',
   'creditos.fuente.ilostat.uso':
     'El empleo por gran grupo de ocupación y sexo de los países de «El mundo». Son los grandes grupos de la CIUO-08 sin las ocupaciones militares: por eso y por el redondeo, la suma puede no dar 100. En los gráficos, cada grupo lleva un nombre corto; su nombre oficial, el que leen los lectores de pantalla, es: 1, Directores y gerentes; 2, Profesionales científicos e intelectuales; 3, Técnicos y profesionales de nivel medio; 4, Personal de apoyo administrativo; 5, Trabajadores de los servicios y vendedores de comercios y mercados; 6, Agricultores y trabajadores calificados agropecuarios, forestales y pesqueros; 7, Oficiales, operarios y artesanos de artes mecánicas y de otros oficios; 8, Operadores de instalaciones y máquinas y ensambladores; 9, Ocupaciones elementales.',
   'creditos.fuente.abs.conjunto': 'Characteristics of Australian Business 2024–25, tabla BCSDC06',
@@ -176,7 +176,7 @@ export const TEXTOS_CREDITOS_DATOS_GLOBALES = {
   'creditos.fuente.oit-wp140.conjunto':
     'Generative AI and Jobs: A Refined Global Index of Occupational Exposure (WP140)',
   'creditos.fuente.oit-wp140.licencia':
-    'OIT, WP140: CC BY 4.0, citando: {0} Las cifras por país las calcula Faro con los microdatos de cada encuesta, con su licencia y su cita.',
+    'OIT, WP140: CC BY 4.0, citando: {0} Las cifras por país las calcula Lightkeeper con los microdatos de cada encuesta, con su licencia y su cita.',
   'creditos.fuente.oit-wp140.uso':
     'La exposición calculada a la IA generativa de «El mundo»: el gradiente de cada ocupación (tabla A1) aplicado al empleo de la encuesta oficial de cada país. Es la exposición de las ocupaciones por sus tareas, no el uso de la IA ni una predicción. Cada cifra lleva su intervalo de confianza del 95 %; si una parte del empleo no se puede asignar a una ocupación de 4 dígitos, se dan sus cotas.',
   'creditos.fuente.ibge-pnadc.conjunto': 'Pesquisa Nacional por Amostra de Domicílios Contínua',

@@ -110,7 +110,7 @@ async function repararCopia(id, avisar) {
       await dejarConstancia(error.archivo);
     }
     console.warn(
-      'Faro: no se ha podido reparar la copia sin conexión; lo que no se ha repuesto sigue como estaba.',
+      'Lightkeeper: no se ha podido reparar la copia sin conexión; lo que no se ha repuesto sigue como estaba.',
       error,
     );
   } finally {

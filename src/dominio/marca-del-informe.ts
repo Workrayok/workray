@@ -1,7 +1,7 @@
 // La marca legible por máquina de un informe (dominio/marca-ia.ts): qué campos escribió la IA y de dónde sale lo
 // demás. Conserva la procedencia de la nota y frases de estimaciones aportadas, las frases de las tareas oficiales
 // redactadas al preparar los datos y las traducciones usadas (las del paquete y las aportadas al constructor).
-// Lo demás son datos oficiales, reglas y textos fijos de Faro, o lo que confirmó la
+// Lo demás son datos oficiales, reglas y textos fijos de Lightkeeper, o lo que confirmó la
 // persona. Se calcula sin IA a partir del informe ya hecho, así que nunca cambia lo que se ve.
 // Todo campo del informe queda cubierto por alguna entrada de la marca (salvo la propia marca): un apartado entero o,
 // dentro de él, un campo concreto. Si dos entradas cubren el mismo campo, manda la más concreta (dominio/marca-ia.ts):
@@ -140,6 +140,19 @@ function frasesOficiales(tarea: TareaInforme, ruta: string, ambito: AmbitoDeLaMa
   });
 }
 
+/**
+ * La cita de la tarea oficial en el origen de su nota (`origenValor`) lleva su nombre corto en el idioma del informe:
+ * fuera del castellano, ese nombre es una traducción con IA del paquete (en inglés, lo único traducido: el texto de la
+ * tarea y los títulos son los oficiales de la OIT y de ESCO). Un nombre oficial o el original no son traducción.
+ */
+function citaTraducida(tarea: TareaInforme, ruta: string, { datos, idioma }: AmbitoDeLaMarca): FragmentoConIa[] {
+  if (idioma === IDIOMA_DE_LOS_DATOS) {
+    return [];
+  }
+  const corto = textoDeTareaEn(datos, tarea.referencia?.tareaOit ?? '', 'corto', idioma);
+  return corto?.idioma === idioma && !corto.oficial ? [conIaDelPaquete(`${ruta}/origenValor`, 'traducido')] : [];
+}
+
 /** Lo que la IA escribió en una tarea y lo que no: la nota estimada o la publicada, y sus frases. */
 function marcaDeLaTarea(
   tarea: TareaInforme,
@@ -162,7 +175,7 @@ function marcaDeLaTarea(
   }
   sinIa[`${ruta}/valor`] = 'datos-oficiales';
   sinIa[`${ruta}/margen`] = 'datos-oficiales';
-  return { conIa: frasesOficiales(tarea, ruta, ambito), sinIa };
+  return { conIa: [...citaTraducida(tarea, ruta, ambito), ...frasesOficiales(tarea, ruta, ambito)], sinIa };
 }
 
 /**

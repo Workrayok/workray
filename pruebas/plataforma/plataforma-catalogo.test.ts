@@ -11,7 +11,10 @@ const SIN_AGENTES = { mcp: false, a2a: false, socios: false };
 test('sin agentes publica REST con OpenAPI y salud exactos sin anunciar servicios apagados', () => {
   assert.deepEqual(catalogoDeApis(ORIGEN, SIN_AGENTES), {
     linkset: [
-      { anchor: `${ORIGEN}/.well-known/api-catalog`, item: [{ href: `${ORIGEN}/api/`, title: 'API REST de Faro' }] },
+      {
+        anchor: `${ORIGEN}/.well-known/api-catalog`,
+        item: [{ href: `${ORIGEN}/api/`, title: 'API REST de Lightkeeper' }],
+      },
       {
         anchor: `${ORIGEN}/api/`,
         'service-desc': [{ href: `${ORIGEN}/openapi.json`, type: 'application/json' }],

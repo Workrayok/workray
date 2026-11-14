@@ -264,7 +264,7 @@ async function registrarActualizacionPeriodica(registro) {
     if (error instanceof DOMException && error.name === 'NotAllowedError') {
       return;
     }
-    console.warn('Faro no ha podido pedir la actualización en segundo plano; se actualizará al abrirlo.', error);
+    console.warn('Lightkeeper no ha podido pedir la actualización en segundo plano; se actualizará al abrirlo.', error);
   }
 }
 
@@ -497,7 +497,7 @@ async function pedirRegistro() {
     });
   } catch (error) {
     if (!(error instanceof DOMException && error.name === 'SecurityError')) {
-      console.warn('No se pudo preparar Faro para usar sin conexión.', error);
+      console.warn('No se pudo preparar Lightkeeper para usar sin conexión.', error);
       contarElRegistroFallido();
       return null;
     }
@@ -505,7 +505,7 @@ async function pedirRegistro() {
   if (registro instanceof ServiceWorkerRegistration) {
     return registro;
   }
-  console.info('Este navegador no deja guardar Faro para usarlo sin conexión: funciona con conexión.');
+  console.info('Este navegador no deja guardar Lightkeeper para usarlo sin conexión: funciona con conexión.');
   contarElRegistroFallido();
   return null;
 }
@@ -556,7 +556,7 @@ async function constanciaDeQueNoCoincide(desde) {
 async function siNoCoincide(registro, sabido) {
   if (!registro.active && (sabido === true || (await constanciaDeQueNoCoincide(Number(sabido))))) {
     console.warn(
-      'Faro no ha podido guardar su copia para usar sin conexión: uno de sus archivos no es el de esta versión.',
+      'Lightkeeper no ha podido guardar su copia para usar sin conexión: uno de sus archivos no es el de esta versión.',
     );
     contarQueNoCoincide();
   }
@@ -579,7 +579,7 @@ function seguirLaInstalacion(registro, trabajador, alInstalarse) {
     // un archivo que no es el de esta versión). La web sigue funcionando con red, y el navegador vuelve a intentar la
     // copia en la siguiente visita.
     if (trabajador.state === 'redundant' && !instalado) {
-      console.warn('Faro no ha podido guardar su copia para usar sin conexión. Volverá a intentarlo.');
+      console.warn('Lightkeeper no ha podido guardar su copia para usar sin conexión. Volverá a intentarlo.');
       void siNoCoincide(registro, desde);
     }
   });

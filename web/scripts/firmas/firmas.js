@@ -97,7 +97,7 @@ export class FirmaRechazada extends Error {
 function algoritmoDe(id) {
   const algoritmo = Object.hasOwn(ALGORITMOS, id) ? ALGORITMOS[id] : undefined;
   if (!algoritmo) {
-    throw new FirmaRechazada('combinacion', `El algoritmo ${id} no es de ninguna combinación de Faro`);
+    throw new FirmaRechazada('combinacion', `El algoritmo ${id} no es de ninguna combinación de Lightkeeper`);
   }
   return algoritmo;
 }

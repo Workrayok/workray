@@ -357,7 +357,7 @@ test('la barra marca el paso actual y los ya vistos, también para lectores, en 
   const avisos = () => pagina.enlaces.map((enlace) => enlace.children.at(-1));
   assert.deepEqual(vistos(), [true, false, true, false, false, false, false]);
   assert.equal(estado(pagina), lineaDe(es, 2));
-  assert.equal(rotulo(pagina), 'Guía de Faro · 2 de 7');
+  assert.equal(rotulo(pagina), 'Guía de Lightkeeper · 2 de 7');
   assert.deepEqual(
     avisos().map((aviso) => (aviso?.hidden ? null : aviso?.textContent)),
     [es['comun.etapas.vista'], null, es['comun.etapas.vista'], null, null, null, null],
@@ -369,7 +369,7 @@ test('la barra marca el paso actual y los ya vistos, también para lectores, en 
   assert.equal(avisos()[0]?.textContent, ca['comun.etapas.vista']);
   assert.equal(pagina.enlaces[1]?.querySelector('.etapas-nombre')?.textContent, ca['entender-ia.etapa.2']);
   assert.equal(estado(pagina), lineaDe(ca, 2));
-  assert.equal(rotulo(pagina), 'Guia de Faro · 2 de 7');
+  assert.equal(rotulo(pagina), 'Guia de Lightkeeper · 2 de 7');
   fijarIdioma('es');
 });
 

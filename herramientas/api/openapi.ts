@@ -449,10 +449,10 @@ export function documentoOpenApi(): Objeto {
     openapi: '3.1.0',
     jsonSchemaDialect: 'https://json-schema.org/draft/2020-12/schema',
     info: {
-      title: 'API de Faro',
+      title: 'API de Lightkeeper',
       version: VERSION_FARO,
       description:
-        'Consultas factuales e informes de Faro. Las respuestas conservan su procedencia y sus límites. ' +
+        'Consultas factuales e informes de Lightkeeper. Las respuestas conservan su procedencia y sus límites. ' +
         'Los errores siguen Problem Details (RFC 9457), salvo los cuerpos específicos de OAuth y activación. ' +
         `La cabecera ${CABECERA_CONTRATO} declara la versión del contrato; una versión distinta responde 409.`,
       license: { name: 'Apache 2.0', identifier: 'Apache-2.0' },

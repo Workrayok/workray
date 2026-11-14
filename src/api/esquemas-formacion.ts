@@ -51,7 +51,7 @@ export const ESQUEMA_ESPECIALIDAD_RELACIONADA: EsquemaDeSalida = {
     correspondencia: {
       type: ['string', 'null'],
       enum: [...CORRESPONDENCIAS, null],
-      description: 'Correspondencia EURES de una relación oficial; null cuando Faro propone una sugerencia.',
+      description: 'Correspondencia EURES de una relación oficial; null cuando Lightkeeper propone una sugerencia.',
     },
   },
   oneOf: [

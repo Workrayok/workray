@@ -63,7 +63,7 @@
  * @property {(facts: string, options: ReportOptions) => Promise<Answer | Off>} explainReport
  * @property {(question: string, facts: string, options: ReportOptions) => Promise<Answer | Off>} askAboutReport
  * @property {(facts: string, options: ReportOptions) => Promise<Answer | Off>} briefReport
- * @property {(brief: unknown) => string} factsFromReport
+ * @property {(brief: unknown, uiLanguage: string) => string} factsFromReport
  */
 /**
  * What the interface knows right now: the core's state, whether the cloud is allowed, and the model download.

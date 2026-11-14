@@ -9,16 +9,16 @@
     />
     <meta
       name="description"
-      content="Faro: cuéntale a Faro a qué te dedicas, elige tu ocupación, marca tus tareas y recibe tu informe sobre la IA, tarea a tarea."
+      content="Lightkeeper: cuéntale a Lightkeeper a qué te dedicas, elige tu ocupación, marca tus tareas y recibe tu informe sobre la IA, tarea a tarea."
       data-texto-content="recorrido.descripcion"
     />
     <meta name="theme-color" content="#f4f6f8" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#0f1820" media="(prefers-color-scheme: dark)" />
-    <meta name="apple-mobile-web-app-title" content="Faro" />
-    <!-- En iPhone y iPad instalada: barra de estado opaca, del color del papel de Faro (no se puede declarar
+    <meta name="apple-mobile-web-app-title" content="Lightkeeper" />
+    <!-- En iPhone y iPad instalada: barra de estado opaca, del color del papel de Lightkeeper (no se puede declarar
          una por tema; el color oscuro lo ponen los theme-color de arriba donde el sistema los admite). -->
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-    <title data-texto="recorrido.titulo">Tu recorrido · Faro</title>
+    <title data-texto="recorrido.titulo">Tu recorrido · Lightkeeper</title>
     <link rel="icon" href="imagenes/identidad/faro-editorial-icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="imagenes/identidad/icon-180.png" />
     <link rel="manifest" href="manifest.webmanifest" crossorigin="use-credentials" />
@@ -144,12 +144,12 @@
     <a class="salto" href="#contenido" data-texto="comun.saltar" inert>Saltar al contenido</a>
     <div id="faro-aviso-descarga" role="alert">
       <p>
-        No se ha podido comprobar la versión de Faro. Recarga la página con el botón de tu navegador; si sigue igual,
-        revisa la conexión.
+        No se ha podido comprobar la versión de Lightkeeper. Recarga la página con el botón de tu navegador; si sigue
+        igual, revisa la conexión.
       </p>
       <p lang="ca">
-        No s’ha pogut comprovar la versió de Faro. Torna a carregar la pàgina amb el botó del navegador; si continua
-        igual, revisa la connexió.
+        No s’ha pogut comprovar la versió de Lightkeeper. Torna a carregar la pàgina amb el botó del navegador; si
+        continua igual, revisa la connexió.
       </p>
     </div>
     <header class="cabecera" inert>
@@ -164,13 +164,13 @@
         <span></span><span></span><span></span>
       </button>
       <a class="marca" href="inicio.html">
-        <span class="solo-lectores" data-texto="comun.marca.inicio">Faro, inicio</span>
+        <span class="solo-lectores" data-texto="comun.marca.inicio">Lightkeeper, inicio</span>
         <span class="marca-nombre" aria-hidden="true"
           ><span class="marca-inicial"
-            >F<svg class="marca-luz" viewBox="0 0 18 8" focusable="false" aria-hidden="true"
+            >L<svg class="marca-luz" viewBox="0 0 18 8" focusable="false" aria-hidden="true"
               ><path d="M1 4h16" /></svg
             ></span
-          >ARO</span
+          >IGHTKEEPER</span
         >
       </a>
       <div class="cabecera-herramientas">
@@ -258,7 +258,7 @@
           ></li
         >
         <li
-          ><a href="que-es-faro.html"><span class="menu-destino">Faro</span></a></li
+          ><a href="que-es-faro.html"><span class="menu-destino">Lightkeeper</span></a></li
         >
         <li
           ><a href="recorrido.html" aria-current="page"
@@ -292,7 +292,7 @@
     >
 
     <main id="contenido" class="rc-pagina" inert>
-      <h1 class="solo-lectores" data-texto="recorrido.titulo-principal">Tu recorrido con Faro</h1>
+      <h1 class="solo-lectores" data-texto="recorrido.titulo-principal">Tu recorrido con Lightkeeper</h1>
       <div class="rc-espacio">
         <!-- La guía: los cuatro pasos, con el que está en curso (scripts/recorrido/guia.js). En pantallas estrechas se
              abre en un diálogo desde «Paso 1 de 4». -->
@@ -357,11 +357,15 @@
               >
               <a class="rc-icono rc-volver" href="inicio.html"
                 ><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m14 6-6 6 6 6" /></svg
-                ><span class="solo-lectores" data-texto="recorrido.volver-inicio">Volver al inicio de Faro</span></a
+                ><span class="solo-lectores" data-texto="recorrido.volver-inicio"
+                  >Volver al inicio de Lightkeeper</span
+                ></a
               >
-              <span class="rc-monograma" aria-hidden="true">F</span>
+              <span class="rc-monograma" aria-hidden="true">L</span>
               <div class="rc-identidad-textos">
-                <p class="rc-identidad-nombre">Faro <span class="rc-marca-ia">IA</span></p>
+                <p class="rc-identidad-nombre"
+                  >Lightkeeper <span class="rc-marca-ia" data-texto="recorrido.marca.ia">IA</span></p
+                >
                 <p class="rc-identidad-lema" data-texto="recorrido.identidad.lema"
                   >Tu trabajo y la inteligencia artificial</p
                 >
@@ -395,19 +399,20 @@
 
           <noscript
             ><p class="rc-sin-js"
-              >El recorrido necesita JavaScript para hablar con Faro. Actívalo en tu navegador y vuelve a cargar la
-              página. Mientras tanto, puedes leer <a href="que-es-faro.html#como-funciona">cómo funciona Faro</a> y ver
-              un
+              >El recorrido necesita JavaScript para hablar con Lightkeeper. Actívalo en tu navegador y vuelve a cargar
+              la página. Mientras tanto, puedes leer
+              <a href="que-es-faro.html#como-funciona">cómo funciona Lightkeeper</a>
+              y ver un
               <a href="informe-ejemplo.html">informe de ejemplo</a>.</p
             ></noscript
           >
-          <!-- Si no ha llegado ningún diccionario, Faro no tiene con qué hablar: scripts/recorrido.js copia el aviso de
+          <!-- Si no ha llegado ningún diccionario, Lightkeeper no tiene con qué hablar: scripts/recorrido.js copia el aviso de
                la plantilla en la alerta. La alerta está vacía al cargar porque un lector de pantalla anuncia lo que
                entra en ella, no lo que ya estaba (WCAG 4.1.3). -->
           <div id="rc-sin-textos" role="alert"></div>
           <template id="rc-sin-textos-aviso"
             ><p class="rc-sin-js" data-texto="recorrido.sin-textos"
-              >No se han podido cargar los textos de Faro. Comprueba tu conexión y
+              >No se han podido cargar los textos de Lightkeeper. Comprueba tu conexión y
               <a href="recorrido.html" data-texto="recorrido.sin-textos.recargar">vuelve a cargar la página</a>.</p
             ></template
           >
@@ -415,18 +420,18 @@
                cuando no hay nada que decir (scripts/recorrido/pagina.js). -->
           <p class="solo-lectores" id="rc-estado" role="status" aria-live="polite"></p>
 
-          <!-- Una sola superficie: los turnos de Faro y de la persona, y bajo ellos las tarjetas de cada paso. -->
+          <!-- Una sola superficie: los turnos de Lightkeeper y de la persona, y bajo ellos las tarjetas de cada paso. -->
           <!-- biome-ignore lint/a11y/noNoninteractiveTabindex: es lo único que se desplaza; sin foco, el teclado no
                podría volver a los mensajes anteriores (WCAG 2.1.1) -->
           <section class="rc-conversacion" id="rc-conversacion" aria-labelledby="t-conversacion" tabindex="0">
             <h2 class="solo-lectores" id="t-conversacion" data-texto="recorrido.conversacion.titulo"
-              >Conversación con Faro</h2
+              >Conversación con Lightkeeper</h2
             >
-            <!-- El principio de la conversación, como en la maqueta: que Faro es una IA y que no hace falta dar nombres,
+            <!-- El principio de la conversación, como en la maqueta: que Lightkeeper es una IA y que no hace falta dar nombres,
                  y el separador «Hoy». Solo se ven con la conversación empezada: en la bienvenida ya lo dicen la
                  barra de escritura y su línea de privacidad (estilos/recorrido/conversacion.css). -->
             <p class="rc-aviso-inicio" data-texto="recorrido.conversacion.aviso"
-              >Faro es una IA y puede equivocarse. No hace falta que pongas tu nombre ni el de tu empresa.</p
+              >Lightkeeper es una IA y puede equivocarse. No hace falta que pongas tu nombre ni el de tu empresa.</p
             >
             <p class="rc-fecha" data-texto="recorrido.conversacion.hoy">Hoy</p>
             <!-- Solo mensajes: cada uno nuevo se anuncia una vez (scripts/recorrido/conversacion.js). -->
@@ -457,7 +462,7 @@
                     >¿Haces algo más?</h4
                   >
                   <p class="rc-nota" data-texto="recorrido.tareas.algo-mas-nota"
-                    >Pulsa «Añadir otra tarea» y escríbelo con tus palabras. Faro busca la tarea oficial que le
+                    >Pulsa «Añadir otra tarea» y escríbelo con tus palabras. Lightkeeper busca la tarea oficial que le
                     corresponde o, si no hay ninguna, estima su nota.</p
                   >
                   <ol class="rc-tareas" id="lista-tareas"></ol>
@@ -482,7 +487,7 @@
             </section>
           </section>
 
-          <!-- Paso 4 · El informe, pintado por el motor de Faro, a todo el ancho bajo la conversación -->
+          <!-- Paso 4 · El informe, pintado por el motor de Lightkeeper, a todo el ancho bajo la conversación -->
           <div class="rc-informe" id="paso-4" hidden>
             <!-- El informe se escribe en el idioma en que se pidió: cambiar el de la página no lo traduce, y esta nota
                  lo dice mientras no coincidan (scripts/recorrido/paso-informe.js). -->
@@ -522,12 +527,13 @@
                   >Qué hacemos con tu texto</h2
                 >
                 <p data-aviso data-texto="recorrido.privacidad.local"
-                  >Faro es un sistema de IA con modelos propios que funcionan en este dispositivo. Utiliza datos
+                  >Lightkeeper es un sistema de IA con modelos propios que funcionan en este dispositivo. Utiliza datos
                   oficiales para orientarte sobre tu trabajo. Evita escribir tu nombre, el de tu empresa, datos de salud
                   o datos de otras personas.</p
                 >
                 <p data-aviso data-texto="recorrido.privacidad.texto-2"
-                  >Lo que escribes solo vive en esta página: al cerrarla o al borrar tu informe, desaparece de Faro.</p
+                  >Lo que escribes solo vive en esta página: al cerrarla o al borrar tu informe, desaparece de
+                  Lightkeeper.</p
                 >
                 <p class="rc-privacidad-pie"
                   ><a href="informacion-y-creditos.html#t-datos" data-texto="recorrido.privacidad.mas"
@@ -564,7 +570,7 @@
                   for="mensaje"
                   id="etiqueta-mensaje"
                   data-texto="recorrido.compositor.etiqueta"
-                  >Tu mensaje para Faro</label
+                  >Tu mensaje para Lightkeeper</label
                 >
                 <textarea
                   id="mensaje"
@@ -600,7 +606,7 @@
                     <button
                       type="submit"
                       class="rc-enviar"
-                      aria-label="Enviar a Faro"
+                      aria-label="Enviar a Lightkeeper"
                       data-texto-aria-label="recorrido.compositor.enviar"
                       ><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"
                         ><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5" /></svg
@@ -611,7 +617,7 @@
               </div>
               <p class="rc-contador" id="contador-mensaje"></p>
               <p class="rc-compositor-pie" id="ayuda-compositor"
-                ><span data-texto="recorrido.compositor.aviso-ia">Faro es una IA y puede equivocarse.</span
+                ><span data-texto="recorrido.compositor.aviso-ia">Lightkeeper es una IA y puede equivocarse.</span
                 ><span class="rc-sin-nombres solo-lectores" data-texto="recorrido.compositor.sin-nombres"
                   >No hace falta que pongas tu nombre, el de tu empresa, compañeros o clientes.</span
                 ><a
@@ -650,10 +656,10 @@
           ><a href="creditos.html" data-texto="comun.pie.creditos">Créditos</a
           ><a href="informacion-y-creditos.html#t-datos" data-texto="comun.pie.datos">Tus datos</a
           ><a href="accesibilidad.html" data-texto="comun.pie.accesibilidad">Accesibilidad</a
-          ><a href="verificable.html" data-texto="comun.pie.verificable">Faro verificable</a
-          ><a class="pie-doctor" href="doctor.html" data-texto="comun.pie.doctor">Comprobar Faro</a
-          ><a class="pie-instalar" href="instalar.html" data-texto="comun.pie.instalar">Instalar Faro</a></nav
-        ><p class="pie-derechos" data-texto="comun.pie.derechos">© 2026 Equipo Faro</p></div
+          ><a href="verificable.html" data-texto="comun.pie.verificable">Lightkeeper verificable</a
+          ><a class="pie-doctor" href="doctor.html" data-texto="comun.pie.doctor">Comprobar Lightkeeper</a
+          ><a class="pie-instalar" href="instalar.html" data-texto="comun.pie.instalar">Instalar Lightkeeper</a></nav
+        ><p class="pie-derechos" data-texto="comun.pie.derechos">© 2026 equipo de Lightkeeper</p></div
       >
     </footer>
     <!-- «Paso 1 de 4»: el recorrido en un diálogo; sus pasos son una copia de los de la guía
@@ -678,13 +684,16 @@
         ></p
       >
       <p class="rc-dialogo-aviso" data-texto="recorrido.dialogo.aviso"
-        >Las notas vienen de la OIT; las estimaciones de Faro se identifican en el informe.</p
+        >Las notas vienen de la OIT; las estimaciones de Lightkeeper se señalan en el informe.</p
       >
-      <nav class="rc-dialogo-enlaces" aria-label="Más sobre Faro" data-texto-aria-label="recorrido.dialogo.enlaces"
+      <nav
+        class="rc-dialogo-enlaces"
+        aria-label="Más sobre Lightkeeper"
+        data-texto-aria-label="recorrido.dialogo.enlaces"
         ><a href="inicio.html" data-texto="comun.seccion.inicio">Inicio</a
         ><a href="que-es-faro.html#como-funciona" data-texto="comun.seccion.como">Cómo funciona</a
         ><a href="que-es-faro.html#resultados" data-texto="que-es-faro.enlace.informe">Cómo leer el informe</a
-        ><a href="doctor.html" data-texto="comun.pie.doctor">¿Algo no funciona? Comprobar Faro</a
+        ><a href="doctor.html" data-texto="comun.pie.doctor">¿Algo no funciona? Comprobar Lightkeeper</a
         ><a href="creditos.html" data-texto="comun.pie.creditos">Créditos</a
         ><a href="informacion-y-creditos.html#t-datos" data-texto="comun.pie.datos">Tus datos</a
         ><a href="accesibilidad.html" data-texto="comun.pie.accesibilidad">Accesibilidad</a
@@ -750,7 +759,7 @@
       inert
     >
       <form method="dialog">
-        <span class="rc-monograma" aria-hidden="true">F</span>
+        <span class="rc-monograma" aria-hidden="true">L</span>
         <h2 id="t-dialogo-nueva" data-texto="recorrido.nueva.titulo">Nueva conversación</h2>
         <p id="texto-dialogo-nueva" data-texto="recorrido.nueva.texto"
           >Se borrarán esta conversación y todo tu recorrido. Si prefieres, te quedas aquí y sigues cuando quieras.</p

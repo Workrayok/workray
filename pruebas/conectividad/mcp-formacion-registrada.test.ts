@@ -30,7 +30,7 @@ test('sin el motor por su puerta, la consulta y el registro conservan el motivo 
   assert.match(String(consulta.aviso), /\(bloqueado\)\.$/u);
   assert.deepEqual(
     registro.mock.calls.map((llamada) => llamada.arguments),
-    [['Faro: el motor de cursos no está disponible (bloqueado).']],
+    [['Lightkeeper: el motor de cursos no está disponible (bloqueado).']],
   );
   assert.doesNotMatch(JSON.stringify(registro.mock.calls), /la operación no ha terminado/u);
 });
@@ -48,7 +48,7 @@ test('si el motor cargado lanza, la consulta y el registro dicen «averiado» si
   assert.match(String(consulta.aviso), /\(averiado\)\.$/u);
   assert.deepEqual(
     registro.mock.calls.map((llamada) => llamada.arguments),
-    [['Faro: el motor de cursos no está disponible (averiado).']],
+    [['Lightkeeper: el motor de cursos no está disponible (averiado).']],
   );
   assert.doesNotMatch(JSON.stringify(registro.mock.calls), /fallo sintético del motor/u);
 });

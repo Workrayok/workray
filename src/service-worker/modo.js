@@ -86,7 +86,7 @@ async function cambiarMarca(clave, valor) {
       return true;
     });
   } catch (error) {
-    console.warn('Faro: no se ha podido anotar el modo de la instalación o del recorrido.', error);
+    console.warn('Lightkeeper: no se ha podido anotar el modo de la instalación o del recorrido.', error);
     return false;
   }
 }
@@ -212,7 +212,7 @@ async function reponerInicio(copia) {
     await copia.put(inicio(), await respuestaParaLaCopia('inicio.html'));
     anotarEscrituraEnLaCopia();
   } catch (error) {
-    console.warn('Faro: inicio.html no ha vuelto a la copia sin conexión.', error);
+    console.warn('Lightkeeper: inicio.html no ha vuelto a la copia sin conexión.', error);
   }
 }
 

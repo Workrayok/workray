@@ -44,7 +44,7 @@ export const TEXTOS_FORMACION = {
   'formacion.dos.falta': 'Elige un curso de cada grupo.',
 
   'formacion.titulo': 'Tu camino de aprendizaje',
-  'formacion.subtitulo': 'Una propuesta de Faro basada en contenido y oferta acreditados',
+  'formacion.subtitulo': 'Una propuesta de Lightkeeper basada en contenido y oferta acreditados',
   'formacion.introduccion':
     'Elige qué quieres practicar. Las etapas describen un objetivo; no son un diagnóstico de tu nivel ni una acreditación oficial. Tus respuestas se quedan en este dispositivo.',
   'formacion.etapa': 'Qué quieres practicar',
@@ -81,7 +81,7 @@ export const TEXTOS_FORMACION = {
   'formacion.completa':
     'El camino reúne contenidos para todos los criterios de esta etapa. Completar cursos no demuestra por sí solo que domines la tarea.',
   'formacion.sin_oferta':
-    'No hay una propuesta acreditada que cumpla estas condiciones. Los objetivos siguen siendo útiles; Faro no inventa un curso para cubrirlos.',
+    'No hay una propuesta acreditada que cumpla estas condiciones. Los objetivos siguen siendo útiles; Lightkeeper no inventa un curso para cubrirlos.',
   'formacion.huecos': 'Lo que queda por cubrir',
   'formacion.aportes': 'Qué aporta esta formación',
   'formacion.por_que': 'Por qué aparece aquí',
@@ -116,7 +116,7 @@ export const TEXTOS_FORMACION = {
   'formacion.doc.condiciones': 'Acceso y condiciones',
   'formacion.doc.fuentes': 'Fuentes y alcance',
   'formacion.doc.inferencia':
-    'La relación entre el temario y tu objetivo es una revisión de Faro; no es una declaración del centro ni una equivalencia de niveles.',
+    'La relación entre el temario y tu objetivo es una revisión de Lightkeeper; no es una declaración del centro ni una equivalencia de niveles.',
   'formacion.doc.sin_programa':
     'No hay un recurso que pueda proponerse con las comprobaciones actuales. No significa que no exista formación fuera de esta entrega.',
   'formacion.doc.sin_fechas':
@@ -129,7 +129,7 @@ export const TEXTOS_FORMACION = {
     'Formación gratuita según la evidencia publicada. Los costes de certificado y prácticas se comprueban por separado.',
   'formacion.doc.fecha': 'Selección preparada el',
   'formacion.doc.vigencia': 'La oferta puede cambiar: vuelve a comprobarla antes de inscribirte.',
-  'formacion.doc.pie': 'Faro · Formación · Objetivos y comprobaciones',
+  'formacion.doc.pie': 'Lightkeeper · Formación · Objetivos y comprobaciones',
   'formacion.doc.expirada':
     'Una oferta de esta hoja ha llegado a la fecha límite que publicó su proveedor. Vuelve a preparar la hoja para comprobar qué oferta sigue vigente.',
   'formacion.requisitos': 'Requisitos que debes confirmar',

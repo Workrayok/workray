@@ -333,7 +333,7 @@ function motorDe(paquete) {
       const fallidas = lecturas.filter(({ estado }) => estado !== RESPUESTA_BIEN);
       const lentas = [...lecturas].sort((a, b) => b.ms - a.ms).slice(0, LECTURAS_LENTAS);
       console.warn(
-        `Faro: el intento ${intentos} de cargar el motor ha fallado a los ${Math.round(performance.now() - inicio)} ms.`,
+        `Lightkeeper: el intento ${intentos} de cargar el motor ha fallado a los ${Math.round(performance.now() - inicio)} ms.`,
         { lecturas: lecturas.length, fallidas, lentas },
       );
       throw error;
@@ -380,7 +380,7 @@ async function responder({ id, paquete, completo, url, method, headers, body }) 
       completarEnSegundoPlano(creado);
     }
   } catch (error) {
-    console.warn('Faro: el motor del dispositivo no ha podido responder.', error);
+    console.warn('Lightkeeper: el motor del dispositivo no ha podido responder.', error);
     globalThis.postMessage(falloParaLaPagina(id, error));
   }
 }
@@ -393,7 +393,10 @@ async function responder({ id, paquete, completo, url, method, headers, body }) 
  */
 function completarEnSegundoPlano(creado) {
   creado.completar().catch((error) => {
-    console.warn('Faro: el resto del paquete no se ha podido cargar; se intentará otra vez cuando haga falta.', error);
+    console.warn(
+      'Lightkeeper: el resto del paquete no se ha podido cargar; se intentará otra vez cuando haga falta.',
+      error,
+    );
   });
 }
 

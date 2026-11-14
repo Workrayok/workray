@@ -9,10 +9,10 @@ import { ERRORES_RECORRIDO } from './errores-recorrido.js';
 export const TEXTOS_RECORRIDO = {
   // ---------- El recorrido (recorrido.html y scripts/recorrido/) ----------
   'recorrido.abre-en-otra-pestana': 'S’obre en una altra pestanya: la teva conversa continua en aquesta.',
-  'recorrido.autor.faro': 'Faro',
+  'recorrido.autor.faro': 'Lightkeeper',
   'recorrido.autor.persona': 'Tu',
   'recorrido.aviso-del-motor.datos-personales':
-    'Faro ha tret del text processat les dades personals que ha reconegut. Evita incloure dades personals.',
+    'Lightkeeper ha tret del text processat les dades personals que ha reconegut. Evita incloure dades personals.',
   'recorrido.aviso-del-motor.fuera-de-tema':
     'Només et puc ajudar amb la descripció de la teva feina. Explica’m quines tasques fas.',
   'recorrido.ayuda.024':
@@ -32,13 +32,14 @@ export const TEXTOS_RECORRIDO = {
   'recorrido.ayudas.tareas.descripcion': 'Una tasca s’entén millor si diu què fas. Tria un inici i acaba’l.',
   'recorrido.ayudas.titulo': 'Ajuda per començar',
   'recorrido.compositor.ampliar': 'Ampliar',
-  'recorrido.compositor.aviso-ia': 'Faro és una IA i es pot equivocar.',
+  'recorrido.compositor.aviso-ia': 'Lightkeeper és una IA i es pot equivocar.',
+  'recorrido.marca.ia': 'IA',
   'recorrido.compositor.traduccion': 'Títols i tasques traduïts amb IA',
   'recorrido.compositor.contador': '{escritas} de {limite} caràcters',
   'recorrido.compositor.enter': 'Enter per enviar',
   'recorrido.compositor.enter-ampliado': '{tecla} + Enter per enviar',
-  'recorrido.compositor.enviar': 'Enviar a Faro',
-  'recorrido.compositor.etiqueta': 'El teu missatge per a Faro',
+  'recorrido.compositor.enviar': 'Enviar a Lightkeeper',
+  'recorrido.compositor.etiqueta': 'El teu missatge per a Lightkeeper',
   'recorrido.compositor.maximo': 'El teu text ja té el màxim de {maximo} caràcters.',
   'recorrido.compositor.ocupacion.etiqueta': 'A què et dediques',
   'recorrido.compositor.reducir': 'Reduir',
@@ -65,13 +66,13 @@ export const TEXTOS_RECORRIDO = {
   'recorrido.confirmar.tambien': 'També tindré en compte: {titulo}.',
   'recorrido.continuar': 'Continuar',
   'recorrido.conversacion.aviso':
-    'Faro és una IA i es pot equivocar. No cal que posis el teu nom ni el de la teva empresa.',
+    'Lightkeeper és una IA i es pot equivocar. No cal que posis el teu nom ni el de la teva empresa.',
   'recorrido.conversacion.hoy': 'Avui',
-  'recorrido.conversacion.titulo': 'Conversa amb Faro',
+  'recorrido.conversacion.titulo': 'Conversa amb Lightkeeper',
   'recorrido.descripcion':
-    'Faro: explica a Faro a què et dediques, tria la teva ocupació, marca les teves tasques i rep el teu informe sobre la IA, tasca a tasca.',
-  'recorrido.dialogo.aviso': 'Les notes venen de l’OIT; les estimacions de Faro s’identifiquen a l’informe.',
-  'recorrido.dialogo.enlaces': 'Més sobre Faro',
+    'Lightkeeper: explica a Lightkeeper a què et dediques, tria la teva ocupació, marca les teves tasques i rep el teu informe sobre la IA, tasca a tasca.',
+  'recorrido.dialogo.aviso': 'Les notes venen de l’OIT; les estimacions de Lightkeeper s’identifiquen a l’informe.',
+  'recorrido.dialogo.enlaces': 'Més sobre Lightkeeper',
   'recorrido.dialogo.texto': 'Una conversa, quatre passos. Pots tornar enrere quan vulguis.',
   'recorrido.documento.hoja': '1 full',
   'recorrido.documento.hojas': '{numero} fulls',
@@ -124,7 +125,7 @@ export const TEXTOS_RECORRIDO = {
     'Pots tornar-ho a provar ara o continuar amb el teu full de ruta. Al final t’ho tornaré a oferir.',
   'recorrido.agente.listo': 'El teu informe ja és a punt.',
   'recorrido.agente.paralelo': 'Pots continuar amb el teu full de ruta',
-  'recorrido.agente.preparando': 'Faro està preparant el teu informe en aquest moment.',
+  'recorrido.agente.preparando': 'Lightkeeper està preparant el teu informe en aquest moment.',
   'recorrido.agente.si': 'Sí, avancem',
   'recorrido.agente.sin-terminar': 'El teu informe no s’ha pogut acabar.',
   'recorrido.agente.solo-informe': 'Ara no, només l’informe',
@@ -153,7 +154,7 @@ export const TEXTOS_RECORRIDO = {
 
   'recorrido.informe.en-el-dispositivo': 'Preparar-lo en aquest dispositiu',
   'recorrido.informe.fallo-del-servidor':
-    'Faro no ha pogut preparar el teu informe en aquest dispositiu. Pots tornar-ho a provar o preparar un informe amb les tasques oficials que has marcat.',
+    'Lightkeeper no ha pogut preparar el teu informe en aquest dispositiu. Pots tornar-ho a provar o preparar un informe amb les tasques oficials que has marcat.',
   'recorrido.informe.hecho-en-el-dispositivo': 'L’he preparat en aquest dispositiu.',
   'recorrido.informe.hecho-sin-las-tuyas':
     'Aquest informe inclou les tasques oficials que has marcat. Les tasques que has descrit sense una referència oficial no tenen una nota acreditada i no s’inclouen en aquest càlcul.',
@@ -176,26 +177,26 @@ export const TEXTOS_RECORRIDO = {
   'recorrido.informe.sin-estimar-varias':
     '{numero} tasques ({tareas}) no tenen una nota acreditada: {motivo} A l’informe apareixen com a informació insuficient.',
   'recorrido.informe.sin-paso':
-    'No he pogut preparar el teu informe: no ha arribat una part de Faro. Comprova la connexió i torna a prémer «Veure el meu informe». El que has fet continua aquí.',
+    'No he pogut preparar el teu informe: no ha arribat una part de Lightkeeper. Comprova la connexió i torna a prémer «Veure el meu informe». El que has fet continua aquí.',
   'recorrido.informe.version-nueva':
-    'No puc preparar el teu informe en aquesta pàgina: Faro s’ha actualitzat mentre feies el recorregut. Per continuar cal tornar-la a carregar, i això esborra el que has fet: apunta abans el que vulguis conservar.',
+    'No puc preparar el teu informe en aquesta pàgina: Lightkeeper s’ha actualitzat mentre feies el recorregut. Per continuar cal tornar-la a carregar, i això esborra el que has fet: apunta abans el que vulguis conservar.',
   'recorrido.informe.volver-tareas': 'Tornar a les meves tasques',
-  'recorrido.lector.faro': 'Faro: ',
+  'recorrido.lector.faro': 'Lightkeeper: ',
   'recorrido.lector.persona': 'Tu: ',
   'recorrido.lista.y': '{inicio} i {ultimo}',
   'recorrido.borrado-en-otra-pestana':
-    'Has esborrat les teves dades de Faro en una altra pestanya, així que aquí també he tornat a començar.',
+    'Has esborrat les teves dades de Lightkeeper en una altra pestanya, així que aquí també he tornat a començar.',
 
-  'recorrido.motivo.conexion': 'no s’ha pogut connectar amb Faro.',
-  'recorrido.motivo.contenido': 'Faro no pot valorar aquest text.',
-  'recorrido.motivo.otro': 'alguna cosa ha fallat a Faro.',
-  'recorrido.motivo.salida': 'Faro no ha pogut processar aquesta tasca.',
+  'recorrido.motivo.conexion': 'no s’ha pogut connectar amb Lightkeeper.',
+  'recorrido.motivo.contenido': 'Lightkeeper no pot valorar aquest text.',
+  'recorrido.motivo.otro': 'alguna cosa ha fallat a Lightkeeper.',
+  'recorrido.motivo.salida': 'Lightkeeper no ha pogut processar aquesta tasca.',
   'recorrido.motivo.sin-conexion': 'el teu dispositiu no té connexió a internet.',
   'recorrido.motivo.sin-estimacion-acreditada': 'no hi ha una estimació acreditada per a aquesta tasca.',
   'recorrido.motivo.sin-limpieza': 'no he pogut preparar el filtre de dades personals en aquest dispositiu.',
   'recorrido.motivo.sin-referencias':
     'l’OIT no publica tasques de referència per al teu tipus de feina ni per als semblants.',
-  'recorrido.motivo.tarda': 'la resposta de Faro no ha arribat a temps.',
+  'recorrido.motivo.tarda': 'la resposta de Lightkeeper no ha arribat a temps.',
   'recorrido.nueva.borrar': 'Començar de nou',
   'recorrido.nueva.boton': '{0}Nova conversa',
 
@@ -250,7 +251,7 @@ export const TEXTOS_RECORRIDO = {
     'Aquest codi no es pot llegir: pot estar malmès o incomplet. Demana’n un de nou a l’altre dispositiu.',
   'recorrido.pasar.qr': 'Codi QR amb l’enllaç al teu informe. El mateix enllaç és a sota.',
   'recorrido.pasar.recibido':
-    'Aquest és l’informe que has passat des d’un altre dispositiu, refet aquí amb les dades de Faro.',
+    'Aquest és l’informe que has passat des d’un altre dispositiu, refet aquí amb les dades de Lightkeeper.',
   'recorrido.pasar.seleccionado': 'Enllaç seleccionat: copia’l amb el menú del navegador.',
   'recorrido.pasar.sin-viajar':
     'Les tasques que vas explicar amb les teves paraules s’han quedat a l’altre dispositiu: el que escrius no viatja.',
@@ -265,7 +266,7 @@ export const TEXTOS_RECORRIDO = {
   'recorrido.paso.4.nombre': 'El teu informe',
   'recorrido.paso.pastilla': 'Pas {paso} de {total}',
   'recorrido.pasos.titulo': 'El teu recorregut',
-  'recorrido.pensamiento.barra': 'Faro està pensant…',
+  'recorrido.pensamiento.barra': 'Lightkeeper està pensant…',
   'recorrido.pensamiento.paso.analizar': 'Analitzant la teva resposta',
   'recorrido.pensamiento.paso.clasificador': 'Contrastant el tipus de feina',
   'recorrido.pensamiento.paso.comparar': 'Comparant amb les ocupacions oficials',
@@ -282,10 +283,10 @@ export const TEXTOS_RECORRIDO = {
   'recorrido.persona.mi-ocupacion': 'La meva ocupació: {titulo}',
   'recorrido.privacidad.boton': '{0}Privadesa',
   'recorrido.privacidad.local':
-    'Faro és un sistema d’IA amb models propis que funcionen en aquest dispositiu. Utilitza dades oficials per orientar-te sobre la teva feina. Evita escriure el teu nom, el de la teva empresa, dades de salut o dades d’altres persones.',
+    'Lightkeeper és un sistema d’IA amb models propis que funcionen en aquest dispositiu. Utilitza dades oficials per orientar-te sobre la teva feina. Evita escriure el teu nom, el de la teva empresa, dades de salut o dades d’altres persones.',
   'recorrido.privacidad.mas': 'Més sobre les teves dades i els teus drets',
   'recorrido.privacidad.texto-2':
-    'El que escrius només viu en aquesta pàgina: quan la tanques o esborres el teu informe, desapareix de Faro.',
+    'El que escrius només viu en aquesta pàgina: quan la tanques o esborres el teu informe, desapareix de Lightkeeper.',
   'recorrido.privacidad.titulo': 'Què fem amb el teu text',
   'recorrido.reintentar': 'Tornar-ho a provar',
   'recorrido.revision.cambiada-una': 'Has canviat una tasca: revisa’n la tasca oficial abans de demanar l’informe.',
@@ -295,11 +296,11 @@ export const TEXTOS_RECORRIDO = {
   'recorrido.revision.falta-tiempo-una': 'Em falta saber quant de temps dediques a la tasca marcada.',
   'recorrido.revision.sin-tareas':
     'Necessito almenys una tasca per preparar el teu informe. Escriu-la a sota o afegeix-ne una de la llista oficial.',
-  'recorrido.saludo.hola': 'Hola, soc Faro.',
+  'recorrido.saludo.hola': 'Hola, soc Lightkeeper.',
   'recorrido.saludo.pregunta': 'A què et dediques?',
   'recorrido.saludo.tras-borrar': 'He esborrat la nostra conversa i tot el que m’havies explicat. Tornem a començar.',
 
-  'recorrido.sin-textos': 'No s’han pogut carregar els textos de Faro. Comprova la connexió i {0}.',
+  'recorrido.sin-textos': 'No s’han pogut carregar els textos de Lightkeeper. Comprova la connexió i {0}.',
   'recorrido.sin-textos.recargar': 'torna a carregar la pàgina',
   'recorrido.tarea.cambiada':
     'Has canviat la tasca: torna a triar-ne la tasca oficial. Sense una referència, quedarà sense nota.',
@@ -312,7 +313,7 @@ export const TEXTOS_RECORRIDO = {
   'recorrido.tarea.numero': 'Tasca {numero}',
   'recorrido.tarea.oficial-etiqueta': 'Tasca oficial de l’OIT que li correspon',
   'recorrido.tarea.origen.elegida': 'Triada per tu.',
-  'recorrido.tarea.origen.propuesta': 'Proposta de Faro. La pots canviar.',
+  'recorrido.tarea.origen.propuesta': 'Proposta de Lightkeeper. La pots canviar.',
   'recorrido.tarea.origen.sin': 'Sense tasca oficial: es conserva el text sense atribuir-li una nota.',
   'recorrido.tarea.origen.ya-contada':
     'La referència «{oficial}» ja es compta en una altra tasca. Si és la mateixa tasca, retira aquesta per no comptar-la dues vegades; si no, conserva-la sense atribuir-li aquesta referència.',
@@ -329,7 +330,7 @@ export const TEXTOS_RECORRIDO = {
   'recorrido.tareas.algo-mas-abajo':
     'Fas alguna cosa més? Prem «Afegir una altra tasca» i explica-m’ho amb les teves paraules.',
   'recorrido.tareas.algo-mas-nota':
-    'Prem «Afegir una altra tasca» i escriu-ho amb les teves paraules. Faro cerca la tasca oficial que li correspon o, si no n’hi ha cap, n’estima la nota.',
+    'Prem «Afegir una altra tasca» i escriu-ho amb les teves paraules. Lightkeeper cerca la tasca oficial que li correspon o, si no n’hi ha cap, n’estima la nota.',
   'recorrido.tareas.anadida': 'He afegit a la teva llista {tareas}. Quant de temps hi dediques?',
   'recorrido.tareas.anadidas': 'He afegit a la teva llista {tareas}. Quant de temps dediques a cadascuna?',
   'recorrido.tareas.anadir': '{0}Afegir una altra tasca',
@@ -367,7 +368,7 @@ export const TEXTOS_RECORRIDO = {
   'recorrido.tareas.marcada': 'Tasca marcada. Indica a sota quant de temps hi dediques.',
   'recorrido.tareas.mas-detalle':
     'Escriu-me la tasca amb una mica més de detall; millor si comença amb un verb: «Preparar les comandes».',
-  'recorrido.tareas.maximo': 'Faro admet fins a {numero} tasques. Treu-ne alguna si en vols afegir una altra.',
+  'recorrido.tareas.maximo': 'Lightkeeper admet fins a {numero} tasques. Treu-ne alguna si en vols afegir una altra.',
   'recorrido.tareas.ninguna-donde':
     'Encara no hi ha cap tasca. Marca les que facis a la llista oficial o escriu-ne d’altres a sota.',
   'recorrido.tareas.ninguna-escribe': 'Encara no hi ha cap tasca. Escriu la primera a sota.',
@@ -394,10 +395,10 @@ export const TEXTOS_RECORRIDO = {
   'recorrido.tiempo.mucho': 'La major part',
   'recorrido.tiempo.poco': 'Molt poc',
   'recorrido.tiempo.pregunta': 'Quant de temps hi dediques?',
-  'recorrido.titulo': 'El teu recorregut · Faro',
-  'recorrido.titulo-principal': 'El teu recorregut amb Faro',
+  'recorrido.titulo': 'El teu recorregut · Lightkeeper',
+  'recorrido.titulo-principal': 'El teu recorregut amb Lightkeeper',
   'recorrido.volver': 'Tornar',
-  'recorrido.volver-inicio': 'Tornar a l’inici de Faro',
+  'recorrido.volver-inicio': 'Tornar a l’inici de Lightkeeper',
   // Textos del motor local y su preparación.
   'recorrido.local.aclarar.texto': 'M’expliques què fas en un dia normal?',
   'recorrido.local.aclarar.titulo': 'No t’he entès del tot',
@@ -410,7 +411,7 @@ export const TEXTOS_RECORRIDO = {
   'recorrido.local.cortesia.saludo':
     'Hola! Explica’m a què et dediques: el teu lloc de feina o què fas en un dia normal.',
   'recorrido.local.cortesia.sobre-faro':
-    'Soc Faro i no soc un xat: amb el que m’expliquis de la teva feina, busco la teva ocupació i les seves tasques oficials. Explica’m a què et dediques: el teu lloc de feina o què fas en un dia normal.',
+    'Soc Lightkeeper i no soc un xat: amb el que m’expliquis de la teva feina, busco la teva ocupació i les seves tasques oficials. Explica’m a què et dediques: el teu lloc de feina o què fas en un dia normal.',
   'recorrido.local.familias.sin-entender':
     'Encara no ho entenc bé, perdona. Busquem la teva ocupació per famílies: aquí hi són totes.',
   'recorrido.local.familias.tras-rechazos':
@@ -425,16 +426,16 @@ export const TEXTOS_RECORRIDO = {
   'recorrido.local.lo-cuento.ejemplo': 'Per exemple: «Faig les nòmines i els contractes».',
   'recorrido.local.lo-cuento.etiqueta': 'Explica’m què fas, amb les teves paraules',
   'recorrido.local.preparando':
-    'Faro s’està preparant al teu dispositiu per entendre’t sense enviar res. Només passa la primera vegada i pot trigar una mica: continuarà sol quan estigui a punt.',
-  'recorrido.local.preparando.anuncio': 'Preparant Faro: {porcentaje} %.',
-  'recorrido.local.preparando.anuncio-listo': 'Faro està a punt.',
+    'Lightkeeper s’està preparant al teu dispositiu per entendre’t sense enviar res. Només passa la primera vegada i pot trigar una mica: continuarà sol quan estigui a punt.',
+  'recorrido.local.preparando.anuncio': 'Preparant Lightkeeper: {porcentaje} %.',
+  'recorrido.local.preparando.anuncio-listo': 'Lightkeeper està a punt.',
   'recorrido.local.preparando.archivos': '{guardados} de {archivos} arxius',
-  'recorrido.local.preparando.avance': 'Preparant Faro al teu dispositiu: {porcentaje} % ({detalle})',
-  'recorrido.local.preparando.barra': 'Preparació de Faro al teu dispositiu',
+  'recorrido.local.preparando.avance': 'Preparant Lightkeeper al teu dispositiu: {porcentaje} % ({detalle})',
+  'recorrido.local.preparando.barra': 'Preparació de Lightkeeper al teu dispositiu',
   'recorrido.local.preparando.fase.datos': 'carregant les dades',
-  'recorrido.local.preparando.fase.ia': 'carregant la IA de Faro',
+  'recorrido.local.preparando.fase.ia': 'carregant la IA de Lightkeeper',
   'recorrido.local.preparando.fase.listo': 'a punt',
-  'recorrido.local.preparando.fase.motor': 'preparant Faro per respondre',
+  'recorrido.local.preparando.fase.motor': 'preparant Lightkeeper per respondre',
   'recorrido.local.preparando.fase.reintento': 'tornant-ho a provar…',
   'recorrido.local.preparando.megas': '{hechos} de {total} MB',
 };

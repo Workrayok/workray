@@ -12,8 +12,8 @@ import { fileURLToPath } from 'node:url';
 import { cargarDatos } from '../../../src/plataforma/node/datos.ts';
 import { buscarConContexto } from '../src/busqueda/analisis.ts';
 import { formaInglesa, partirEnIngles } from '../src/busqueda/ingles.ts';
-import { comprobarAtributos } from '../src/recorrido/preguntas/atributos.ts';
 import { pasoDePantalla } from '../src/recorrido/pantalla/servicio.ts';
+import { comprobarAtributos } from '../src/recorrido/preguntas/atributos.ts';
 
 const RAIZ = fileURLToPath(new URL('../../../', import.meta.url));
 const datos = cargarDatos(join(RAIZ, 'datos'));
@@ -121,11 +121,15 @@ function medir(): { fallos: string[]; tasa: number } {
 
 /** Tasa mínima de aciertos del banco inglés en la primera candidata. */
 const TASA_MINIMA = 0.9;
+/** Casos distintos, como mínimo, del banco inglés. */
+const CASOS_MINIMOS = 70;
+/** Para escribir la tasa en tanto por ciento. */
+const POR_CIENTO = 100;
 
 test('el banco inglés acierta el grupo en la primera candidata', () => {
-  assert.ok(new Set(BANCO_INGLES.map(([texto]) => texto)).size >= 70);
+  assert.ok(new Set(BANCO_INGLES.map(([texto]) => texto)).size >= CASOS_MINIMOS);
   const { fallos, tasa } = medir();
-  console.log(`banco inglés: ${BANCO_INGLES.length} casos, acierto ${(tasa * 100).toFixed(1)} %`);
+  console.log(`banco inglés: ${BANCO_INGLES.length} casos, acierto ${(tasa * POR_CIENTO).toFixed(1)} %`);
   for (const fallo of fallos) {
     console.log(`  fallo: ${fallo}`);
   }
@@ -184,14 +188,12 @@ test('la pantalla en inglés propone la ocupación de una frase inglesa', () => 
   ] as const) {
     const { paso } = pasoDePantalla(datos, atributos, { texto, idioma: 'en', respuestas: [] });
     assert.notEqual(paso.tipo, 'no_encontrada', texto);
-    const grupos =
-      paso.tipo === 'propuesta'
-        ? [paso.mejor.grupo, ...paso.alternativas.map((a) => a.hipotesis.grupo)]
-        : paso.tipo === 'decidida'
-          ? [paso.grupo]
-          : [];
-    if (paso.tipo !== 'pregunta') {
+    if (paso.tipo === 'propuesta') {
+      const grupos = [paso.mejor.grupo, ...paso.alternativas.map((a) => a.hipotesis.grupo)];
       assert.ok(grupos.includes(grupo), `${texto}: ${grupos.join(', ')}`);
+    }
+    if (paso.tipo === 'decidida') {
+      assert.equal(paso.grupo, grupo, texto);
     }
   }
 });
