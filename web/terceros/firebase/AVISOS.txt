@@ -1,0 +1,20 @@
+Firebase JavaScript SDK in Lightkeeper
+
+Origin: Google LLC, npm package "firebase", version 13.3.0.
+Files: firebase-app.js, firebase-ai.js, firebase-app-check.js and
+firebase-remote-config.js, the ES module builds published at the root of
+that package.
+License: Apache License 2.0; the full text accompanies this notice in LICENSE.
+
+Changes made by Lightkeeper:
+- In firebase-ai.js, firebase-app-check.js and firebase-remote-config.js, the
+  single absolute import of firebase-app.js from www.gstatic.com is replaced by
+  the relative import ./firebase-app.js, so that the browser loads the module
+  from this site.
+- In the four files, the trailing source map reference (sourceMappingURL) is
+  removed, because the source maps are not published.
+Nothing else is changed.
+
+The fingerprints of the original files and of these copies are recorded in
+procedencia.json, next to these files in the source repository, and are
+checked by herramientas/terceros/firebase.ts.

@@ -99,7 +99,7 @@ Los niveles de actividad, digitalización o programa conservan su literal, escal
 ámbito y evidencia; su agrupación para filtrar no equipara escalas oficiales.
 Los seis niveles históricos de Academy identifican el extracto derivado del
 22 de octubre y su limitación: no acreditan una declaración actual del proveedor.
-La orientación de Faro incluye una razón ES/CA y no representa requisitos de
+La orientación de Faro incluye una razón ES/CA/EN y no representa requisitos de
 entrada ni dominio de la persona. Los casos ambiguos siguen en Todos y en
 Por confirmar. Las materias pueden solaparse; no se asigna todo lo ajeno a IA
 a competencias digitales. `temasDelCurso(titulo)` conserva compatibilidad para

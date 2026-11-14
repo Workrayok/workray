@@ -5,6 +5,7 @@ import revisada from '../../src/catalogo-cursos/clasificacion-revisada.json' wit
 import { consultarCatalogo } from '../../src/catalogo-cursos/consulta.ts';
 import { TEMAS_CURSOS } from '../../src/catalogo-cursos/temas.ts';
 import { TEXTOS_CATALOGO_CURSOS as ca } from '../../web/idiomas/ca/catalogo-cursos.js';
+import { TEXTOS_CATALOGO_CURSOS as en } from '../../web/idiomas/en/catalogo-cursos.js';
 import { TEXTOS_CATALOGO_CURSOS as es } from '../../web/idiomas/es/catalogo-cursos.js';
 import {
   CATALOGO_CLASIFICACION as catalogo,
@@ -21,6 +22,8 @@ const ESPERADOS = {
   faro: 262,
   ambiguos: 0,
   historicos: 6,
+  textos: 1474,
+  textosDistintos: 184,
 };
 const NIVELES = { inicial: 500, intermedio: 161, avanzado: 48, 'no-indicado': 0 };
 
@@ -42,8 +45,42 @@ test('el sidecar cubre los 504 programas de la entrega exacta sin rutas privadas
     const metadata = metadatosClasificados(original);
     assert.ok(metadata.temas.length > 0 && !metadata.temas.includes('no-indicado'), original.titulo_programa);
     assert.ok(metadata.temas.every((tema) => TEMAS_CURSOS.includes(tema)));
-    assert.ok(metadata.motivoTemas.es && metadata.motivoTemas.ca);
+    assert.ok(metadata.motivoTemas.es && metadata.motivoTemas.ca && metadata.motivoTemas.en);
   }
+});
+
+/** Recoge los textos { es, ca, en } de la revisión, estén en materias, niveles o complementos de idioma. */
+function textosDeLaRevision(valor: unknown, textos: Record<string, unknown>[] = []): Record<string, unknown>[] {
+  if (Array.isArray(valor)) {
+    for (const parte of valor) {
+      textosDeLaRevision(parte, textos);
+    }
+  } else if (valor && typeof valor === 'object') {
+    if ('es' in valor) {
+      textos.push(valor as Record<string, unknown>);
+    } else {
+      for (const parte of Object.values(valor)) {
+        textosDeLaRevision(parte, textos);
+      }
+    }
+  }
+  return textos;
+}
+
+test('cada razón de la revisión está en castellano, catalán e inglés, con una sola traducción por texto', () => {
+  const textos = textosDeLaRevision(revisada.programas);
+  assert.equal(textos.length, ESPERADOS.textos);
+  const ingles = new Map<string, unknown>();
+  for (const texto of textos) {
+    assert.deepEqual(Object.keys(texto), ['es', 'ca', 'en']);
+    for (const valor of Object.values(texto)) {
+      assert.ok(typeof valor === 'string' && valor.length > 0 && valor.trim() === valor, String(texto.es));
+    }
+    assert.doesNotMatch(String(texto.en), /\bFaro\b/u);
+    assert.equal(ingles.get(String(texto.es)) ?? texto.en, texto.en);
+    ingles.set(String(texto.es), texto.en);
+  }
+  assert.equal(ingles.size, ESPERADOS.textosDistintos);
 });
 
 test('declara procedencia y razones: 236 fuentes primarias, seis extractos históricos y orientación Faro separada', () => {
@@ -61,11 +98,12 @@ test('declara procedencia y razones: 236 fuentes primarias, seis extractos hist�
   assert.equal(historicos.length, ESPERADOS.historicos);
   assert.ok(historicos.every((n) => /extracto.*22 de octubre/u.test(n.motivo.es)));
   for (const nivel of niveles) {
-    assert.ok(nivel.motivo.es && nivel.motivo.ca);
+    assert.ok(nivel.motivo.es && nivel.motivo.ca && nivel.motivo.en);
     assert.equal(nivel.valor === null, nivel.origen === 'por-confirmar');
     if (nivel.origen === 'faro') {
       assert.equal(nivel.literal, null);
       assert.ok(nivel.motivo.es.startsWith('Faro'));
+      assert.ok(nivel.motivo.en.startsWith('Lightkeeper'));
     }
   }
 });
@@ -97,8 +135,8 @@ test('todos los niveles se pueden filtrar conservando las 709 ofertas y su proce
   assert.equal(JSON.stringify(catalogo), original);
 });
 
-test('cada tema y nivel de los controles dispone de rótulos ES/CA', () => {
-  for (const idioma of [es, ca]) {
+test('cada tema y nivel de los controles dispone de rótulos ES/CA/EN', () => {
+  for (const idioma of [es, ca, en]) {
     const diccionario: Readonly<Record<string, string>> = idioma;
     for (const tema of TEMAS_CURSOS) {
       assert.ok(diccionario[`catalogo.tema.${tema}`]);
@@ -121,7 +159,7 @@ test('la búsqueda encuentra materias revisadas y sus nombres traducidos aunque 
   assert.ok(consultarCatalogo(catalogo, { ...filtros, texto: 'ia' }, ahora).ofertas.includes(artificial));
   const oficina = catalogo.ofertas.find((o) => metadatosClasificados(o).temas.includes('ofimatica'));
   assert.ok(oficina);
-  for (const idioma of ['es', 'ca'] as const) {
+  for (const idioma of ['es', 'ca', 'en'] as const) {
     const nombresTemas = new Map([['ofimatica', 'Ofimática']] as const);
     const resultado = consultarCatalogo(catalogo, { ...filtros, texto: 'OFIMATICA' }, ahora, { idioma, nombresTemas });
     assert.ok(resultado.ofertas.includes(oficina));

@@ -5,9 +5,12 @@ import { comprobarCspHtml } from '../../herramientas/web/csp.ts';
 import { comprobarPagina } from '../../herramientas/web/paginas.ts';
 import { leerCatalogo } from '../../src/catalogo-cursos/lectura.ts';
 import { TEXTOS_CATALOGO_CURSOS as CA } from '../../web/idiomas/ca/catalogo-cursos.js';
+import { TEXTOS_CATALOGO_CURSOS as EN } from '../../web/idiomas/en/catalogo-cursos.js';
 import { TEXTOS_CATALOGO_CURSOS as ES } from '../../web/idiomas/es/catalogo-cursos.js';
+import { metadatosClasificados } from '../../web/recursos/catalogo-cursos/lector.js';
 import { pintarOfertas } from '../../web/scripts/catalogo-cursos/pintar.js';
 import { fijarIdioma, registrarDiccionario } from '../../web/scripts/textos.js';
+import { CATALOGO_CLASIFICACION } from '../ayudas/catalogo-clasificacion.ts';
 import { dom } from '../web-datos-globales-comunes/dom.ts';
 
 const bytes = readFileSync(new URL('../fixtures/catalogo-cursos-publico.utf8', import.meta.url));
@@ -161,4 +164,26 @@ test('una incidencia del enlace conserva el curso y su enlace, con un aviso junt
   fijarIdioma('ca');
   pintarOfertas(lista, catalogo, [conIncidencia]);
   assert.match(lista.textContent ?? '', /aquest enllaç no va respondre com s’esperava/u);
+});
+
+test('en inglés, la razón del nivel se lee en inglés y sin marca de otro idioma, con revisión o sin ella', (t) => {
+  const d = dom(t);
+  registrarDiccionario('en', EN);
+  fijarIdioma('en');
+  const lista = document.createElement('ul');
+  const revisada = CATALOGO_CLASIFICACION.ofertas.find((o) => metadatosClasificados(o).nivel.origen === 'faro');
+  assert.ok(revisada);
+  const motivo = metadatosClasificados(revisada).nivel.motivo;
+  pintarOfertas(lista, CATALOGO_CLASIFICACION, [revisada]);
+  assert.equal(lista.querySelector('small')?.textContent, `${EN['catalogo.nivel.origen.faro']}. ${motivo.en}`);
+  assert.ok(!lista.textContent?.includes(motivo.es));
+  const sinRevision = catalogo.ofertas[0];
+  assert.ok(sinRevision);
+  pintarOfertas(lista, catalogo, [sinRevision]);
+  assert.match(
+    lista.querySelector('small')?.textContent ?? '',
+    /Level to be confirmed\. There is no difficulty review/u,
+  );
+  assert.ok(!d.creados.some((nodo) => nodo.lang));
+  fijarIdioma('es');
 });

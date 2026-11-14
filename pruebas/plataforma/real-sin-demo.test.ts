@@ -99,7 +99,7 @@ const CONTRATO_HEREDADO: readonly Admitida[] = [
     motivo: 'Aviso de un modo demo guardado que ya no está instalado.',
   },
   {
-    archivo: /^web\/idiomas\/(?:es|ca)\/panel-recorrido\.js$/u,
+    archivo: /^web\/idiomas\/(?:es|ca|en)\/panel-recorrido\.js$/u,
     linea: /'panel\.recorrido\.demo-retirada':|'El recorr(?:ido|egut) demo (?:ya|ja) no/u,
     motivo: 'Texto del aviso de un modo demo guardado que ya no está instalado.',
   },

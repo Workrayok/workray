@@ -172,7 +172,7 @@
             "noExcessiveLinesPerFile": {
               "level": "error",
               "options": {
-                "maxLines": 450,
+                "maxLines": 451,
                 "skipBlankLines": true
               }
             }
@@ -733,6 +733,22 @@
               "level": "error",
               "options": {
                 "maxLines": 423,
+                "skipBlankLines": true
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["web/scripts/barrera-version.js"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noExcessiveLinesPerFile": {
+              "level": "error",
+              "options": {
+                "maxLines": 410,
                 "skipBlankLines": true
               }
             }

@@ -105,7 +105,7 @@ function openapi(contenido: string, controles: ServiciosConfirmados): string {
   return `${JSON.stringify(documento, null, 2)}\n`;
 }
 function llms(contenido: string, controles: ServiciosConfirmados): string {
-  if (!contenido.startsWith('# Faro\n')) {
+  if (!contenido.startsWith('# Lightkeeper\n')) {
     throw new Error('Descripción no válida');
   }
   const canales: string[] = [];
@@ -129,7 +129,7 @@ function llms(contenido: string, controles: ServiciosConfirmados): string {
   }
   const consultas = HERRAMIENTAS.map(({ name, title }) => `- \`${name}\`: ${title}.`).join('\n');
   const registro =
-    'Faro no guarda el contenido ni los argumentos de las consultas. Conserva recuentos por operación; en MCP, también el nombre técnico declarado y saneado del cliente.\n';
+    'Lightkeeper no guarda el contenido ni los argumentos de las consultas. Conserva recuentos por operación; en MCP, también el nombre técnico declarado y saneado del cliente.\n';
   return `${contenido.trimEnd()}\n\n## Conectividad disponible\n\n${canales.join('\n')}\n\nConsultas factuales disponibles en estos canales:\n\n${consultas}\n\n${registro}`;
 }
 /** El lector solo recibe estas dos rutas del propio despliegue. No se usa información del visitante para elegir un archivo. */

@@ -102,12 +102,14 @@ test('entrada y recarga animan, retorno por menú y atrás no; consume marca', (
     }).clases.has('inicio-permitido'),
   );
 });
+/** Los idiomas de la web: castellano, catalán e inglés, un botón por cada uno en la portada. */
+const IDIOMAS_DE_LA_WEB = 3;
 test('Inicio conserva foto corregida y no incluye buscador', () => {
   const html = leer('inicio.html');
   assert.match(html, /faro-penmon-800\.webp/);
   assert.match(html, /faro-penmon\.webp/);
   assert.doesNotMatch(html, /buscador-(?:franja|secciones|boton)|id="buscador"/);
-  assert.equal((html.match(/data-cambiar-idioma=/g) || []).length, 2);
+  assert.equal((html.match(/data-cambiar-idioma=/g) || []).length, IDIOMAS_DE_LA_WEB);
   assert.doesNotMatch(html, /data-selector-idioma/);
 });
 test('tarjetas sin soporte de observador siguen visibles', () => {

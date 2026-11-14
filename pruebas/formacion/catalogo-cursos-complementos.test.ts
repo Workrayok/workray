@@ -42,7 +42,7 @@ test('313 complementos exactos separan 160 ediciones, 28 normas y 125 orientacio
     assert.ok(idioma);
     assert.equal(oferta.hechos.idiomas_declarados.valor, null);
     assert.equal(oferta.hechos.idiomas_declarados.motivo, 'no_consta_en_evidencia');
-    assert.ok(idioma.motivo.es && idioma.motivo.ca);
+    assert.ok(idioma.motivo.es && idioma.motivo.ca && idioma.motivo.en);
     assert.ok(idioma.evidencias.length > 0);
     for (const evidencia of idioma.evidencias) {
       assert.match(evidencia.url, /^https:\/\//u);
@@ -63,10 +63,12 @@ test('la norma general conserva el reparto de usos sin afirmar observación de m
   assert.deepEqual(idioma.valores, ['ca', 'es']);
   assert.match(idioma.motivo.es, /vídeo en catalán.*subtítulos en castellano/u);
   assert.match(idioma.motivo.es, /no se han observado/u);
-  assert.ok(idioma.resumen?.es && idioma.resumen.ca);
+  assert.match(idioma.motivo.en, /video in Catalan.*subtitles in Spanish/u);
+  assert.match(idioma.motivo.en, /have not been observed/u);
+  assert.ok(idioma.resumen?.es && idioma.resumen.ca && idioma.resumen.en);
 });
 
-test('las 125 inferencias mantienen origen Faro, confianza baja y advertencia bilingüe', () => {
+test('las 125 inferencias mantienen origen Faro, confianza baja y advertencia en los tres idiomas', () => {
   for (const oferta of complementadas) {
     const idioma = idiomaClasificadoDelCurso(oferta);
     if (idioma?.origen !== 'faro') {
@@ -79,7 +81,10 @@ test('las 125 inferencias mantienen origen Faro, confianza baja y advertencia bi
     assert.match(idioma.motivo.ca, /^Faro/u);
     assert.match(idioma.resumen?.es ?? '', /Faro.*confianza baja/u);
     assert.match(idioma.resumen?.ca ?? '', /Faro.*confiança baixa/u);
+    assert.match(idioma.motivo.en, /^Lightkeeper/u);
+    assert.match(idioma.resumen?.en ?? '', /Lightkeeper.*Low-confidence/u);
     assert.match(idioma.motivo.es, /no confirma la lengua/u);
+    assert.match(idioma.motivo.en, /does not confirm the language/u);
   }
 });
 

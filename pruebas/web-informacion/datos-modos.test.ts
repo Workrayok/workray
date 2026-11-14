@@ -112,12 +112,12 @@ test('el castellano escrito en la sección del Keeper es el de su diccionario', 
   ];
   // Un párrafo por cada clave de la sección, salvo el título y la etiqueta del enlace.
   assert.equal(parrafos.length, clavesDelKeeper.length - 2);
-  for (const [, clave, contenido] of parrafos) {
-    const plano = (contenido ?? '')
+  for (const [, clave = '', contenido = ''] of parrafos) {
+    const plano = contenido
       .replace(/<a\b[\s\S]*?<\/a\s*>/g, '{0}')
       .replace(/<[^>]*>/g, '')
       .replace(/\s+/g, ' ')
       .trim();
-    assert.equal(plano.replace(/\{0\} \./, '{0}.'), es[clave ?? ''], clave);
+    assert.equal(plano.replace(/\{0\} \./, '{0}.'), es[clave], clave);
   }
 });

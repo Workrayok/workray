@@ -13,6 +13,18 @@ const AUXILIARES_REALES = new Set([
 ]);
 const DESDE_AUXILIAR =
   /\/web\/scripts\/recorrido\/(?:explicaciones-sin-estimacion|entrega-final|plan-formacion\/registro-acreditacion)\.js(?:\?|$)/u;
+const INTERFAZ_DEL_KEEPER = /^\.{1,2}\/keeper\/ui\/[\w-]+\.js$/u;
+
+/** Lo que el recorrido o el paso importan y nunca se sustituye, porque es parte de lo que se comprueba. */
+function siempreReal(especificador: string, delRecorrido: boolean, delPaso: boolean) {
+  // El filtro de confianza y los errores de la API (qué es una cancelación, qué avisos trae un rechazo) no son límites.
+  const delPasoReal =
+    especificador === '../confianza.js' || especificador === './api/errores.js' || AUXILIARES_REALES.has(especificador);
+  // La interfaz del Keeper: sin su sitio en la página (#keeper-status, #keeper-panel) no monta nada ni carga el núcleo,
+  // y su registro de procedencia decide de verdad si el informe puede declarar `sinIa`.
+  const delKeeper = INTERFAZ_DEL_KEEPER.test(especificador);
+  return (delPaso && delPasoReal) || ((delRecorrido || delPaso) && delKeeper);
+}
 
 registerHooks({
   resolve(especificador, contexto, siguiente) {
@@ -23,14 +35,7 @@ registerHooks({
     if (delRecorrido && especificador === './recorrido/paso-informe.js') {
       return { url: PASO_RETENIDO, shortCircuit: true };
     }
-    // El filtro de confianza y los errores de la API (qué es una cancelación, qué avisos trae un rechazo) son parte de
-    // lo que se comprueba, no límites: nunca se sustituyen.
-    if (
-      delPaso &&
-      (especificador === '../confianza.js' ||
-        especificador === './api/errores.js' ||
-        AUXILIARES_REALES.has(especificador))
-    ) {
+    if (siempreReal(especificador, delRecorrido, delPaso)) {
       return siguiente(especificador, contexto);
     }
     if (

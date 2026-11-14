@@ -86,7 +86,7 @@ export const TEXTOS_CREDITOS = {
     'The country flags in “The world”, except those designed by Lightkeeper, and the British flag in the language selector',
   'creditos.bibliotecas.firebase.uso':
     'The Keeper’s connection to Firebase AI Logic: the on-device model in Chrome and, only with your permission, Gemini in the cloud. These are four modules of the package, copied with the changes described in their record.',
-  'creditos.bibliotecas.firebase.avisos': 'Origin, changes and fingerprints',
+  'creditos.bibliotecas.firebase.avisos': 'Origin and changes',
   'creditos.modelos.gemini.uso':
     'The Keeper’s model in the cloud. It is used only with your permission, through Firebase AI Logic.',
   'creditos.modelos.gemini.condiciones': 'Gemini API terms of service',

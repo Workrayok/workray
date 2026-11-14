@@ -10,6 +10,7 @@ export type NivelCurso = 'inicial' | 'intermedio' | 'avanzado';
 export interface TextoClasificacion {
   readonly es: string;
   readonly ca: string;
+  readonly en: string;
 }
 export interface EvidenciaClasificacion {
   readonly url: string;
@@ -83,6 +84,7 @@ const SIN_REVISION: MetadatosClasificados = congelar({
   motivoTemas: {
     es: 'No hay una revisión de materia vinculada a esta oferta.',
     ca: 'No hi ha una revisió de matèria vinculada a aquesta oferta.',
+    en: 'There is no subject review linked to this offer.',
   },
   nivel: {
     valor: null,
@@ -91,6 +93,7 @@ const SIN_REVISION: MetadatosClasificados = congelar({
     motivo: {
       es: 'No hay una revisión de dificultad vinculada a esta oferta. Consulta el programa y los requisitos.',
       ca: 'No hi ha una revisió de dificultat vinculada a aquesta oferta. Consulta el programa i els requisits.',
+      en: 'There is no difficulty review linked to this offer. Check the course program and its requirements.',
     },
     evidencia: null,
     alcance: null,

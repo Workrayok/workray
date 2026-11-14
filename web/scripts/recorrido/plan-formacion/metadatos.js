@@ -214,8 +214,8 @@ function sesionesEmpezadas(opcion) {
   }
   return h.valor.sesiones.some((p) => p.inicio !== null && Date.parse(p.inicio) < Date.now());
 }
-/** Cada fila con su texto; `idioma` solo aparece cuando el valor está en otro idioma que el del plan.
- * @param {OpcionPlan} opcion @param {IdiomaPlan} idioma @returns {{campo:string,valor:string,idioma?:string}[]} */
+/** Cada fila con su texto, en el idioma del plan.
+ * @param {OpcionPlan} opcion @param {IdiomaPlan} idioma @returns {{campo:string,valor:string}[]} */
 export function metadatosDeOpcion(opcion, idioma) {
   const t = ROTULOS[idioma];
   const h = opcion.oferta.hechos;
@@ -227,7 +227,6 @@ export function metadatosDeOpcion(opcion, idioma) {
     {
       campo: elector(idioma)('Base de la indicación de nivel', 'Base de la indicació de nivell', 'Basis for the level'),
       valor: explicacionDeNivel(opcion, idioma),
-      ...(idiomaDeLaRevision(idioma) === idioma ? {} : { idioma: idiomaDeLaRevision(idioma) }),
     },
     { campo: t.calendario, valor: calendarioPublicado(h.calendario_formacion, idioma) },
     { campo: t.registro, valor: registroPublicado(h.requiere_registro_previo, idioma) },
@@ -299,14 +298,8 @@ export function informacionDeRequisitos(opcion, idioma) {
     .map((a) => a.descripcion ?? '');
 }
 
-/** El idioma en que se da la revisión editorial del catálogo: solo existe en castellano y catalán, así que en inglés
- * se da la castellana y quien la pinta la marca con ese `lang`.
- * @param {IdiomaPlan} idioma @returns {'es'|'ca'} */
-export function idiomaDeLaRevision(idioma) {
-  return idioma === 'en' ? 'es' : idioma;
-}
 /** Conserva las limitaciones de la declaración, incluidas capturas históricas y orientaciones de Lightkeeper.
  * @param {OpcionPlan} opcion @param {IdiomaPlan} idioma */
 export function explicacionDeNivel(opcion, idioma) {
-  return metadatosClasificados(opcion.oferta).nivel.motivo[idiomaDeLaRevision(idioma)];
+  return metadatosClasificados(opcion.oferta).nivel.motivo[idioma];
 }

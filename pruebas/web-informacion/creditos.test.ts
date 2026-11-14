@@ -265,7 +265,7 @@ test('créditos: el código es Apache-2.0 y el Keeper acredita el SDK de Firebas
   const firebase = fichas(google)[0] as Elemento;
   assert.match(limpio(firebase), /firebase 13\.3\.0/);
   const enlaces = todos(firebase, (e) => e.tagName === 'a').map((a) => atributo(a, 'href'));
-  assert.deepEqual(enlaces, ['terceros/firebase/LICENSE', 'terceros/firebase/procedencia.json']);
+  assert.deepEqual(enlaces, ['terceros/firebase/LICENSE', 'terceros/firebase/AVISOS.txt']);
   assert.match(limpio(firebase), /Apache-2\.0/);
   // Las banderas del juego también se usan en el selector de idioma (la británica).
   const banderas = todos(documento, (e) => atributo(e, 'id') === 'f-country-flag-icons')[0] as Elemento;

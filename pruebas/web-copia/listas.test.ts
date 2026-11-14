@@ -147,12 +147,16 @@ test('resuelve dependencias de ejecución declaradas en constantes sin incluir e
   assert.deepEqual(dependenciasEjecutablesJs('import(`./paso.js#reintento-' + '${' + 'intento}`)'), ['./paso.js']);
 });
 
-test('el cargador de idiomas conserva es y ca y solo usa marcas de reintento como fragmento', () => {
+/** Los diccionarios que el cargador pide con dirección calculada: uno por idioma de la web. */
+const DICCIONARIOS_CON_REINTENTO = 3;
+
+test('el cargador de idiomas conserva es, ca y en y solo usa marcas de reintento como fragmento', () => {
   const codigo = leer('idiomas/cargar.js');
   const analisis = analizarEjecutablesDelModulo(codigo);
   assert.ok(analisis.rutas.includes('./es.js'));
   assert.ok(analisis.rutas.includes('./ca.js'));
-  assert.equal(analisis.sinResolver, 2);
+  assert.ok(analisis.rutas.includes('./en.js'));
+  assert.equal(analisis.sinResolver, DICCIONARIOS_CON_REINTENTO);
   assert.match(codigo, /return intentos === undefined \? '' : `#reintento-\$\{intentos\}`;/);
   assert.match(codigo, /DICCIONARIOS\[idioma\]\(marcaDelIntento\(idioma\)\)/);
 });

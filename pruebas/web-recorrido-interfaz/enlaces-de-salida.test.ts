@@ -220,8 +220,9 @@ test('la guía no lleva bloque de pie, y el diálogo «1 / 4» ofrece cada uno d
   const recorrido = sinComentarios(leer('recorrido.html'), '<!--', '-->');
   const guia = /<aside class="rc-guia"[\s\S]*?<\/aside>/.exec(recorrido)?.[0] ?? assert.fail('sin guía');
   assert.doesNotMatch(guia, /<a\b|rc-guia-pie|rc-guia-nota|OIT/);
+  // El formateador parte la etiqueta en líneas cuando no cabe: sus atributos pueden ir en cualquier línea.
   const dialogo =
-    /<nav class="rc-dialogo-enlaces"[\s\S]*?<\/nav\s*>/.exec(recorrido)?.[0] ?? assert.fail('sin diálogo');
+    /<nav\s[^>]*\bclass="rc-dialogo-enlaces"[\s\S]*?<\/nav\s*>/.exec(recorrido)?.[0] ?? assert.fail('sin diálogo');
   for (const destino of [
     'que-es-faro.html#como-funciona',
     'que-es-faro.html#resultados',

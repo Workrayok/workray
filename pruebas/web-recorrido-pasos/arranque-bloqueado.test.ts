@@ -567,16 +567,18 @@ test('al salir del paso con una petición dentro del Worker, solo queda su plazo
 /** Los textos aprobados para el producto, literales. */
 const TEXTOS_APROBADOS = {
   es: {
-    'recorrido.error.sin-datos': 'Faro aún no ha terminado de prepararse. Vuelve a intentarlo dentro de un momento.',
-    'recorrido.error.bloqueo': 'Faro no ha podido prepararse. Vuelve a intentarlo.',
+    'recorrido.error.sin-datos':
+      'Lightkeeper aún no ha terminado de prepararse. Vuelve a intentarlo dentro de un momento.',
+    'recorrido.error.bloqueo': 'Lightkeeper no ha podido prepararse. Vuelve a intentarlo.',
   },
   ca: {
-    'recorrido.error.sin-datos': 'Faro encara no ha acabat de preparar-se. Torna-ho a provar d’aquí a un moment.',
-    'recorrido.error.bloqueo': 'Faro no ha pogut preparar-se. Torna-ho a provar.',
+    'recorrido.error.sin-datos':
+      'Lightkeeper encara no ha acabat de preparar-se. Torna-ho a provar d’aquí a un moment.',
+    'recorrido.error.bloqueo': 'Lightkeeper no ha pogut preparar-se. Torna-ho a provar.',
   },
 } as const;
 
-test('Faro dice exactamente los textos aprobados de la preparación, en castellano y en catalán', async () => {
+test('Lightkeeper dice exactamente los textos aprobados de la preparación, en castellano y en catalán', async () => {
   for (const idioma of ['es', 'ca'] as const) {
     await cargarDiccionario(idioma);
     fijarIdioma(idioma);

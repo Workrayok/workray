@@ -62,6 +62,7 @@ test('una unidad sin revisión conserva los desconocidos en nivel e idioma de pr
   assert.equal(nivel.origen, 'por-confirmar');
   assert.match(nivel.motivo.es, /No hay una revisión/u);
   assert.match(nivel.motivo.ca, /No hi ha una revisió/u);
+  assert.match(nivel.motivo.en, /There is no difficulty review/u);
   for (const idioma of ['es', 'ca', 'en'] as const) {
     assert.deepEqual(presentarIdiomas(nueva, idioma), { valor: null, nota: '', compacto: null });
   }

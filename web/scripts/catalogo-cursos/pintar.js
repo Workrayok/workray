@@ -38,7 +38,7 @@ function resaltar(nodo, titulo, consulta) {
 function conocido(hecho) {
   return hecho.motivo === 'conocido' && hecho.valor !== null;
 }
-/** @param {string} clave @param {string | null} valor @param {string | (string | Node)[]} [nota] */
+/** @param {string} clave @param {string | null} valor @param {string} [nota] */
 function dato(clave, valor, nota) {
   const bloque = document.createElement('div');
   const contenido = elemento('dd', valor === null ? 'cursos-no-indicado' : '', valor ?? texto('catalogo.desconocido'));
@@ -50,10 +50,8 @@ function dato(clave, valor, nota) {
     nivel.append(barras, document.createTextNode(valor ?? texto('catalogo.desconocido')));
     contenido.replaceChildren(nivel);
   }
-  if (nota?.length) {
-    const pie = elemento('small', '');
-    pie.append(...(typeof nota === 'string' ? [nota] : nota));
-    contenido.append(pie);
+  if (nota) {
+    contenido.append(elemento('small', '', nota));
   }
   bloque.append(elemento('dt', '', texto(`catalogo.dato.${clave}`)), contenido);
   return bloque;
@@ -121,14 +119,7 @@ function vistazo(oferta) {
   const idioma = presentarIdiomas(oferta, idiomaActual());
   const nivel = metadatosClasificados(oferta).nivel;
   const etiquetaNivel = nivel.valor ? (nivel.literal ?? texto(`catalogo.nivel.${nivel.valor}`)) : null;
-  // La revisión editorial del nivel solo existe en castellano y catalán: en inglés se da la castellana, marcada.
-  const actual = idiomaActual();
-  const lengua = actual === 'en' ? 'es' : actual;
-  const motivo = elemento('span', '', nivel.motivo[lengua]);
-  if (lengua !== actual) {
-    motivo.lang = lengua;
-  }
-  const notaNivel = [`${texto(`catalogo.nivel.origen.${nivel.origen}`)}. `, motivo];
+  const notaNivel = `${texto(`catalogo.nivel.origen.${nivel.origen}`)}. ${nivel.motivo[idiomaActual()]}`;
   const lista = elemento('dl', 'lecturas-vistazo cursos-vistazo');
   lista.append(
     dato('nivel', etiquetaNivel, notaNivel),

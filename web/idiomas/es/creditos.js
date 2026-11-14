@@ -86,7 +86,7 @@ export const TEXTOS_CREDITOS = {
     'Las banderas de los países de «El mundo», salvo las de diseño propio de Lightkeeper, y la bandera británica del selector de idioma',
   'creditos.bibliotecas.firebase.uso':
     'La conexión del Keeper con Firebase AI Logic: el modelo del dispositivo en Chrome y, solo con tu permiso, Gemini en la nube. Son cuatro módulos del paquete, copiados con los cambios que describe su registro.',
-  'creditos.bibliotecas.firebase.avisos': 'Procedencia, cambios y huellas',
+  'creditos.bibliotecas.firebase.avisos': 'Procedencia y cambios',
   'creditos.modelos.gemini.uso':
     'El modelo del Keeper en la nube. Solo se usa con tu permiso, a través de Firebase AI Logic.',
   'creditos.modelos.gemini.condiciones': 'Condiciones de servicio de la API de Gemini',
