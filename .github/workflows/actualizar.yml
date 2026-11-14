@@ -24,7 +24,8 @@ permissions: {}
 
 jobs:
   candidato:
-    if: ${{ github.run_attempt == '1' || vars.FARO_ACTIVACION_AUTOMATICA == 'si' }}
+    # Sin el origen del servidor de mantenimiento (un clon público o una bifurcación), el job no arranca ni descarga nada.
+    if: ${{ vars.FARO_ACTUALIZACION_ORIGEN != '' && (github.run_attempt == '1' || vars.FARO_ACTIVACION_AUTOMATICA == 'si') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 380
     permissions:

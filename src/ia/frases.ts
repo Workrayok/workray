@@ -20,8 +20,14 @@ export function mayuscula(texto: string): string {
   return texto.charAt(0).toUpperCase() + texto.slice(1);
 }
 
+/**
+ * Las lenguas cuyo infinitivo se reconoce por la terminación. El inglés no tiene ninguna («to» es una palabra aparte y
+ * la forma base coincide con el nombre: «cook»), así que este filtro no puede decidir sobre un texto en inglés.
+ */
+type IdiomaConInfinitivo = Exclude<Idioma, 'en'>;
+
 /** Filtro de forma; no acredita que la primera palabra sea semánticamente un verbo. */
-export function empiezaPorInfinitivo(texto: string, idioma: Idioma = 'es'): boolean {
+export function empiezaPorInfinitivo(texto: string, idioma: IdiomaConInfinitivo = 'es'): boolean {
   if (idioma === 'ca') {
     return empiezaPorInfinitivoCatalan(texto);
   }

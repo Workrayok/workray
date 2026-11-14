@@ -5,7 +5,7 @@
 // textos de Faro, en el idioma del informe (textos-informe.ts). Es el apartado «contexto» del informe
 // (Informe.contexto), del que el informe breve toma sus cifras (informe-breve.ts).
 
-import { lista } from '../comun/formato.ts';
+import { listaEn } from './formato-en-idioma.ts';
 import { frenteAlConjunto } from './frente-al-conjunto.ts';
 import { informacionAdicional } from './informacion-adicional.ts';
 import type { Lengua } from './lengua.ts';
@@ -152,7 +152,7 @@ export function contextoCataluna(datos: Datos, esco: string | null, isco: string
   }
   const cnos = codigosCno(datos, esco, isco);
   if (cnos.length > MAX_GRUPOS) {
-    return contextoVacio(genero, textos.demasiadosGrupos(cnos.length, lista(cnos, lengua.idioma)));
+    return contextoVacio(genero, textos.demasiadosGrupos(cnos.length, listaEn(lengua.idioma, cnos)));
   }
   const ocupados = porTamano(personasOcupadas(datos, cataluna, cnos, lengua));
   const contratacion = porTamano(gruposContratacion(cataluna, cnos, lengua));

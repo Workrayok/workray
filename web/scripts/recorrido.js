@@ -22,6 +22,7 @@ import { cargarDiccionario } from '../idiomas/cargar.js';
 import { escucharBorrado } from './aviso-de-borrado.js';
 import { porId, pulsaFuera } from './dom.js';
 import { escribir } from './idioma.js';
+import { startKeeperUi } from './keeper/ui/start.js';
 import { hayMensajeDeLaPersona } from './marcas-del-recorrido.js';
 import { codigoRecibido, tomarCodigoDelFragmento } from './otro-dispositivo/fragmento.js';
 import { llevarLaOpcionEnfocadaALaVista, seguirAlturaVisible } from './recorrido/altura-visible.js';
@@ -354,6 +355,8 @@ function iniciarRecorrido(codigoDeOtroDispositivo) {
   iniciarAyudas();
   iniciarPasoOcupacion();
   iniciarPasoTareas();
+  // El estado del Keeper, junto a la barra de escritura (keeper/ui/status.js); apagado, el recorrido es el de siempre.
+  startKeeperUi();
   porId('form-tareas').addEventListener('submit', verMiInforme);
   iniciarIdiomaDeLosDatos();
   empezarConversacion();

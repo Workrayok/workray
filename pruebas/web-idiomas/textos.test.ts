@@ -1,12 +1,14 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import ca from '../../web/idiomas/ca.js';
+import en from '../../web/idiomas/en.js';
 import es from '../../web/idiomas/es.js';
 import {
   conVersiones,
   enIdioma,
   fijarIdioma,
   hayDiccionario,
+  IDIOMAS,
   idiomaActual,
   registrarDiccionario,
   resolver,
@@ -22,15 +24,34 @@ test('las claves heredadas no son diccionarios ni textos registrados', () => {
   }
 });
 
-test('ES y CA conservan claves, marcadores y valores no vacíos', () => {
-  assert.deepEqual(Object.keys(es).sort(), Object.keys(ca).sort());
-  const marcas = (valor: string) => [...valor.matchAll(/\{\w+\}/g)].map(([marca]) => marca).sort();
-  for (const [clave, valor] of Object.entries(es)) {
-    const traduccion = ca[clave];
-    assert.equal(typeof traduccion, 'string', clave);
-    assert.ok(valor.trim());
-    assert.ok(traduccion?.trim());
-    assert.deepEqual(marcas(valor), marcas(traduccion ?? ''), clave);
+// Cada traducción frente al castellano, el idioma de partida: las mismas claves, los mismos marcadores y ningún texto
+// vacío. Una clave que solo tiene una lengua se vería en castellano sin que nada fallara.
+for (const [nombre, traducciones] of [
+  ['CA', ca],
+  ['EN', en],
+] as const) {
+  test(`ES y ${nombre} conservan claves, marcadores y valores no vacíos`, () => {
+    assert.deepEqual(Object.keys(traducciones).sort(), Object.keys(es).sort());
+    const marcas = (valor: string) => [...valor.matchAll(/\{\w+\}/g)].map(([marca]) => marca).sort();
+    for (const [clave, valor] of Object.entries(es)) {
+      const traduccion = traducciones[clave];
+      assert.equal(typeof traduccion, 'string', clave);
+      assert.ok(valor.trim(), clave);
+      assert.ok(traduccion?.trim(), clave);
+      assert.deepEqual(marcas(traduccion ?? ''), marcas(valor), clave);
+    }
+  });
+}
+
+test('la web admite castellano, catalán e inglés, en ese orden', () => {
+  assert.deepEqual(IDIOMAS, ['es', 'ca', 'en']);
+});
+
+test('el nombre de cada idioma está en los tres diccionarios', () => {
+  for (const diccionario of [es, ca, en]) {
+    for (const idioma of IDIOMAS) {
+      assert.ok(diccionario[`comun.idioma.nombre.${idioma}`]?.trim(), idioma);
+    }
   }
 });
 

@@ -1,4 +1,5 @@
-// El mismo caso y renderizador publican ES y CA: solo el idioma activo entra en la página y en el PDF.
+// El mismo caso y renderizador publican ES, CA y EN (herramientas/web/informe-ejemplo.ts): solo el idioma activo entra
+// en la página y en el PDF. Cada versión alternativa va en su <template id="informe-ejemplo-<idioma>">.
 // sitio.js prepara primero el selector y el idioma elegido; la versión alternativa permanece inerte.
 
 import './sitio.js';
@@ -19,16 +20,28 @@ function contenidoDelEjemplo() {
   }
   return contenido;
 }
+/** Una versión alternativa, validada: su plantilla tiene que estar en la página y contener el informe.
+ * @param {string} idioma @param {string} nombre
+ * @returns {HTMLElement}
+ */
+function versionAlternativa(idioma, nombre) {
+  const plantilla = document.querySelector(`#informe-ejemplo-${idioma}`);
+  if (!(plantilla instanceof HTMLTemplateElement)) {
+    throw new PaginaIncompleta(`La página no tiene la versión ${nombre} del informe de ejemplo`);
+  }
+  const version = plantilla.content.querySelector('main.informe-breve');
+  if (!(version instanceof HTMLElement)) {
+    throw new PaginaIncompleta(`La versión ${nombre} no contiene el informe de ejemplo`);
+  }
+  return version;
+}
 const informe = contenidoDelEjemplo();
-const plantilla = document.querySelector('#informe-ejemplo-ca');
-if (!(plantilla instanceof HTMLTemplateElement)) {
-  throw new PaginaIncompleta('La página no tiene la versión catalana del informe de ejemplo');
-}
-const catalan = plantilla.content.querySelector('main.informe-breve');
-if (!(catalan instanceof HTMLElement)) {
-  throw new PaginaIncompleta('La versión catalana no contiene el informe de ejemplo');
-}
-const versiones = { es: informe.cloneNode(true), ca: catalan };
+/** @type {Record<Idioma, Node>} */
+const versiones = {
+  es: informe.cloneNode(true),
+  ca: versionAlternativa('ca', 'catalana'),
+  en: versionAlternativa('en', 'inglesa'),
+};
 
 /** Conserva el main que gobierna la disponibilidad de secciones; sustituye su contenido y sus escuchas.
  * @param {Idioma} idioma

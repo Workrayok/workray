@@ -2,8 +2,8 @@
 // índice de la OIT. Hablan solo de las tareas con datos y lo dicen cuando falta alguna. Los textos, en el idioma del
 // informe, están en textos-informe.ts.
 
-import { lista } from '../comun/formato.ts';
 import type { Idioma } from '../comun/idioma.ts';
+import { listaEn } from './formato-en-idioma.ts';
 import type { TextosInforme } from './textos-informe.ts';
 import type { Evidencia, Hallazgo, Informe, TareaInforme } from './tipos-informe.ts';
 
@@ -49,9 +49,9 @@ function segunQuien(tareas: readonly TareaInforme[], textos: TextosHallazgos): s
 
 /** Los nombres de las tareas en minúsculas, unidos con la lista del idioma. */
 function nombresEnMinusculas(tareas: readonly TareaInforme[], idioma: Idioma): string {
-  return lista(
-    tareas.map((tarea) => tarea.nombre.toLowerCase()),
+  return listaEn(
     idioma,
+    tareas.map((tarea) => tarea.nombre.toLowerCase()),
   );
 }
 

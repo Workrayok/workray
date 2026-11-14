@@ -1,9 +1,10 @@
-// Concordancia, interpolación y espacios que usan los consumidores del informe en los dos idiomas.
+// Concordancia, interpolación y espacios que usan los consumidores del informe en los tres idiomas.
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { FUENTE_DE_LA_OCUPACION, TEXTOS_INFORME_ES } from '../../src/dominio/textos-informe.ts';
 import { TEXTOS_INFORME_CA } from '../../src/dominio/textos-informe-ca.ts';
+import { TEXTOS_INFORME_EN } from '../../src/dominio/textos-informe-en.ts';
 
 const GRUPO = { isco08: '7512', tituloIsco: 'Grupo' };
 const SECUNDARIO = { isco08: '5223', tituloIsco: 'Segundo' };
@@ -19,12 +20,14 @@ const NUMERO_PASOS_DEL_PLAN = 3;
 test('una estimación no disponible conserva el texto aprobado en cada idioma', () => {
   assert.equal(TEXTOS_INFORME_ES.origen.estimacionNoDisponible, 'Estimación no disponible');
   assert.equal(TEXTOS_INFORME_CA.origen.estimacionNoDisponible, 'Estimació no disponible');
+  assert.equal(TEXTOS_INFORME_EN.origen.estimacionNoDisponible, 'Estimate not available');
 });
 
-function gruposNombrados(secundario: typeof SECUNDARIO | null): { es: string; ca: string } {
+function gruposNombrados(secundario: typeof SECUNDARIO | null): { es: string; ca: string; en: string } {
   return {
     es: secundario ? 'Grupos 7512 · Grupo y 5223 · Segundo' : 'Grupo 7512 · Grupo',
     ca: secundario ? 'Grups 7512 · Grupo i 5223 · Segundo' : 'Grup 7512 · Grupo',
+    en: secundario ? 'Groups 7512 · Grupo and 5223 · Segundo' : 'Group 7512 · Grupo',
   };
 }
 
@@ -39,6 +42,8 @@ test('la confirmación concuerda con grupo, ocupación o dos grupos', () => {
       `${sujetoEs}, confirmad${finalEs} por ti a partir de «Palabra»`,
     );
     assert.equal(TEXTOS_INFORME_CA.confirmacion(datos), `${sujetoCa}, confirma${finalCa} per tu a partir de «Palabra»`);
+    const sujetoEn = tituloEsco ? `Occupation “Oficio” · ${grupos.en}` : grupos.en;
+    assert.equal(TEXTOS_INFORME_EN.confirmacion(datos), `${sujetoEn}, confirmed by you based on “Palabra”`);
   }
 });
 
@@ -52,11 +57,16 @@ test('la propuesta de IA habla del grupo y conserva la elección de la ocupació
     const datos = { grupo: GRUPO, secundario, tituloEsco, palabra: 'Palabra', propuestoPorIa: true };
     assert.equal(
       TEXTOS_INFORME_ES.confirmacion(datos),
-      `${grupos.es}, propuest${finalIaEs} por la IA de Faro y confirmad${finalIaEs} por ti a partir de «Palabra»${escoEs}`,
+      `${grupos.es}, propuest${finalIaEs} por la IA de Lightkeeper y confirmad${finalIaEs} por ti a partir de «Palabra»${escoEs}`,
     );
     assert.equal(
       TEXTOS_INFORME_CA.confirmacion(datos),
-      `${grupos.ca}, proposa${finalIaCa} per la IA de Faro i confirma${finalIaCa} per tu a partir de «Palabra»${escoCa}`,
+      `${grupos.ca}, proposa${finalIaCa} per la IA de Lightkeeper i confirma${finalIaCa} per tu a partir de «Palabra»${escoCa}`,
+    );
+    const escoEn = tituloEsco ? ' · Occupation “Oficio”, chosen by you' : '';
+    assert.equal(
+      TEXTOS_INFORME_EN.confirmacion(datos),
+      `${grupos.en}, suggested by Lightkeeper’s AI and confirmed by you based on “Palabra”${escoEn}`,
     );
   }
 });
@@ -65,6 +75,11 @@ test('una confirmación sin palabra ni ocupación omite los fragmentos opcionale
   const datos = { grupo: GRUPO, secundario: null, tituloEsco: null, palabra: null, propuestoPorIa: false };
   assert.equal(TEXTOS_INFORME_ES.confirmacion(datos), 'Grupo 7512 · Grupo, confirmado por ti');
   assert.equal(TEXTOS_INFORME_CA.confirmacion(datos), 'Grup 7512 · Grupo, confirmat per tu');
+  assert.equal(TEXTOS_INFORME_EN.confirmacion(datos), 'Group 7512 · Grupo, confirmed by you');
+  assert.equal(
+    TEXTOS_INFORME_EN.confirmacion({ ...datos, palabra: '', tituloEsco: '' }),
+    TEXTOS_INFORME_EN.confirmacion(datos),
+  );
   assert.equal(
     TEXTOS_INFORME_ES.confirmacion({ ...datos, palabra: '', tituloEsco: '' }),
     TEXTOS_INFORME_ES.confirmacion(datos),
@@ -77,28 +92,43 @@ test('una confirmación sin palabra ni ocupación omite los fragmentos opcionale
 
 test('los caminos de cambio distinguen singular, plural y tiempo dedicado en los dos idiomas', () => {
   const casos = [
-    [false, false, 'Tareas tiene un potencial de cambio alto.', 'Tasques té un potencial de canvi alt.'],
+    [
+      false,
+      false,
+      'Tareas tiene un potencial de cambio alto.',
+      'Tasques té un potencial de canvi alt.',
+      'Tasks has a high potential for change.',
+    ],
     [
       false,
       true,
       'Tareas tiene un potencial de cambio alto y le dedicas mucho tiempo.',
       'Tasques té un potencial de canvi alt i hi dediques molt de temps.',
+      'Tasks has a high potential for change and you spend a lot of time on it.',
     ],
-    [true, false, 'Tareas tienen un potencial de cambio alto.', 'Tasques tenen un potencial de canvi alt.'],
+    [
+      true,
+      false,
+      'Tareas tienen un potencial de cambio alto.',
+      'Tasques tenen un potencial de canvi alt.',
+      'Tasks have a high potential for change.',
+    ],
     [
       true,
       true,
       'Tareas tienen un potencial de cambio alto y les dedicas mucho tiempo.',
       'Tasques tenen un potencial de canvi alt i hi dediques molt de temps.',
+      'Tasks have a high potential for change and you spend a lot of time on them.',
     ],
   ] as const;
-  for (const [varias, dedicaMucho, esperadoEs, esperadoCa] of casos) {
+  for (const [varias, dedicaMucho, esperadoEs, esperadoCa, esperadoEn] of casos) {
     assert.equal(TEXTOS_INFORME_ES.caminos.porqueMasCambia('Tareas', varias, dedicaMucho), esperadoEs);
     assert.equal(TEXTOS_INFORME_CA.caminos.porqueMasCambia('Tasques', varias, dedicaMucho), esperadoCa);
+    assert.equal(TEXTOS_INFORME_EN.caminos.porqueMasCambia('Tasks', varias, dedicaMucho), esperadoEn);
   }
 });
 
-test('los caminos de exposición baja conservan singular y plural en los dos idiomas', () => {
+test('los caminos de exposición baja conservan singular y plural en los tres idiomas', () => {
   for (const varias of [false, true]) {
     assert.equal(
       TEXTOS_INFORME_ES.caminos.porqueSigueSiendoTuyo('Tareas', varias),
@@ -107,6 +137,10 @@ test('los caminos de exposición baja conservan singular y plural en los dos idi
     assert.equal(
       TEXTOS_INFORME_CA.caminos.porqueSigueSiendoTuyo('Tasques', varias),
       `Tasques ${varias ? 'estan' : 'està'} a la franja d’exposició baixa a la IA generativa.`,
+    );
+    assert.equal(
+      TEXTOS_INFORME_EN.caminos.porqueSigueSiendoTuyo('Tasks', varias),
+      `Tasks ${varias ? 'are' : 'is'} in the low band of exposure to generative AI.`,
     );
   }
 });
@@ -121,12 +155,29 @@ test('las citas interpolan los datos y conservan los espacios con que tareas y h
     TEXTOS_INFORME_CA.origen.oficialDelGrupo(cita),
     'OIT 2025 · tasca oficial «Texto «citado»», tasca 2 del grup 1234 · Grupo',
   );
-  for (const textos of [TEXTOS_INFORME_ES, TEXTOS_INFORME_CA]) {
+  assert.equal(
+    TEXTOS_INFORME_EN.origen.oficialDelGrupo(cita),
+    'ILO 2025 · official task “Texto «citado»”, task 2 of group 1234 · Grupo',
+  );
+  for (const textos of [TEXTOS_INFORME_ES, TEXTOS_INFORME_CA, TEXTOS_INFORME_EN]) {
     assert.ok(textos.origen.incierta.endsWith('. '));
     assert.ok(textos.hallazgos.deLasQueTienenDatos.startsWith(' '));
     assert.equal(textos.plan.length, NUMERO_PASOS_DEL_PLAN);
+  }
+  for (const textos of [TEXTOS_INFORME_ES, TEXTOS_INFORME_CA]) {
     assert.ok(textos.contexto.avisoCenso.includes('61,2\u00a0%'));
     assert.ok(textos.contexto.avisoCenso.includes('18,8\u00a0%'));
   }
+  // En inglés, la forma de en-US: punto decimal y «%» pegado.
+  assert.ok(TEXTOS_INFORME_EN.contexto.avisoCenso.includes('61.2%'));
+  assert.ok(TEXTOS_INFORME_EN.contexto.avisoCenso.includes('18.8%'));
   assert.deepEqual(FUENTE_DE_LA_OCUPACION, { contratos: 61.2, imputada: 18.8 });
+});
+
+test('los textos del informe nombran el producto como Lightkeeper en los tres idiomas', () => {
+  for (const textos of [TEXTOS_INFORME_ES, TEXTOS_INFORME_CA, TEXTOS_INFORME_EN]) {
+    const todo = JSON.stringify(textos);
+    assert.doesNotMatch(todo, /\bFaro\b/u);
+    assert.match(textos.plan[2]?.paso ?? '', /Lightkeeper/u);
+  }
 });

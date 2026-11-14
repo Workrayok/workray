@@ -46,7 +46,7 @@ import { registerHooks } from 'node:module';
 let cargados = 0;
 registerHooks({
   load(url, contexto, siguiente) {
-    if (/\\/idiomas\\/(?:es|ca)\\/recorrido\\.js$/.test(url)) cargados += 1;
+    if (/\\/idiomas\\/(?:es|ca|en)\\/recorrido\\.js$/.test(url)) cargados += 1;
     return siguiente(url, contexto);
   },
 });
@@ -57,7 +57,9 @@ console.log(JSON.stringify({ alImportar, alGenerar: cargados }));
 `;
   const resultado = spawnSync(process.execPath, ['--input-type=module', '-e', codigo], { encoding: 'utf8' });
   assert.equal(resultado.status, 0, resultado.stderr);
-  assert.deepEqual(JSON.parse(resultado.stdout), { alImportar: 0, alGenerar: 2 * EXTENSIONES.length });
+  // Un archivo de textos por idioma (castellano, catalán e inglés) y por extensión.
+  const idiomas = ['es', 'ca', 'en'].length;
+  assert.deepEqual(JSON.parse(resultado.stdout), { alImportar: 0, alGenerar: idiomas * EXTENSIONES.length });
 });
 
 test('sin el archivo de textos de una extensión, el módulo de variantes lo dice con su ruta', {

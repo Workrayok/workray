@@ -5,7 +5,7 @@
 // misma base: el mismo indicador y el mismo año en todos los territorios; un territorio sin esa cifra no se pone, y se
 // dice en una nota. Lo usan pintar.js, parejas.js, opinion.js y cuadro.js.
 
-import { conVersiones, IDIOMAS, traducible } from '../textos.js';
+import { conVersiones, traducible } from '../textos.js';
 import {
   aniosNoComparables,
   CODIGO_DE_ESPANA,
@@ -86,7 +86,9 @@ export function entero(cifra) {
 export function listaDeNombres(datos, codigos) {
   /** @type {Partial<Record<import('../textos.js').Idioma, string>>} */
   const versiones = {};
-  for (const idioma of IDIOMAS) {
+  // Los nombres de los territorios se publican en castellano y en catalán: en inglés se escribe la lista castellana
+  // entera, con su idioma marcado (textos.js, idiomaDeLaVersion), y no nombres castellanos unidos con «and».
+  for (const idioma of /** @type {const} */ (['es', 'ca'])) {
     const nombres = codigos.map((codigo) => {
       if (codigo === CODIGO_DE_LA_UE) {
         return 'UE-27';

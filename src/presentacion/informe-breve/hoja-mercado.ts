@@ -1,10 +1,11 @@
 // Hoja 2 del informe breve, «El mercado laboral»: cuatro tarjetas (contratación, ofertas, empleo y salario), los
-// contratos por año, dónde se contrata, quién trabaja en la ocupación, qué vigilar, cómo leer el informe y sus fuentes.
+// contratos por año, dónde se contrata, quién trabaja en la ocupación, qué vigilar (que-vigilar.ts), cómo leer el
+// informe y sus fuentes.
 // Cada bloque sale solo si hay datos para la ocupación; las frases salen de las reglas de textos.ts.
 
-import { fechaConBarras, lista, mesEnIdioma, numero, porcentaje } from '../../comun/formato.ts';
 import { IDIOMAS, type Idioma } from '../../comun/idioma.ts';
-import { FUENTES_GENERALES, OFERTAS_QUE_MENCIONAN_IA } from '../../dominio/hechos-del-informe-breve.ts';
+import { fechaEn, listaEn, mesEn, numeroEn, porcentajeEn } from '../../dominio/formato-en-idioma.ts';
+import { FUENTES_GENERALES } from '../../dominio/hechos-del-informe-breve.ts';
 import { mesesDelPeriodoAnual, redondear } from '../../dominio/informe-breve.ts';
 import type {
   AnualBreve,
@@ -17,7 +18,6 @@ import type {
   InformeBreve,
   PerfilBreve,
   SalarioBreve,
-  SenalBreve,
 } from '../../dominio/tipos-informe-breve.ts';
 import { escapar } from '../html.ts';
 import type { LenguaHtml } from '../lengua-html.ts';
@@ -27,17 +27,12 @@ import type { AmbitoDeLaHoja } from './hoja-ia.ts';
 import { type ClaveBreve, texto as t } from './idioma.ts';
 import { finDelPeriodo, periodo } from './periodos.ts';
 import { banda, cierre, confianza, estado, MARCA, sello, tonoDe } from './piezas.ts';
+import { queVigilar } from './que-vigilar.ts';
 import { fraseDeLaMedia, GRANDES_GRUPOS, proximaEaes, titularDelPerfil, variacionEnPalabras } from './textos.ts';
 
 const POR_CIEN = 100;
 /** Por debajo de esta variación (en %) los contratos de un año se dicen «casi los mismos» que los del anterior. */
 const CASI_IGUAL = 0.5;
-/** Meses abreviados de las fechas de «Qué vigilar». */
-const MESES_CORTOS = {
-  es: ['ene.', 'feb.', 'mar.', 'abr.', 'may.', 'jun.', 'jul.', 'ago.', 'sep.', 'oct.', 'nov.', 'dic.'],
-  ca: ['gen.', 'febr.', 'març', 'abr.', 'maig', 'juny', 'jul.', 'ag.', 'set.', 'oct.', 'nov.', 'des.'],
-};
-/** Cómo se llama cada dato del perfil. */
 const NOMBRE_DEL_DATO: Readonly<Record<FilaPerfil['dato'], ClaveBreve>> = Object.freeze({
   mujeres: 'Mujeres',
   menores30: 'Menores de 30 años',
@@ -80,7 +75,7 @@ function deLaContratacion(contratacion: ContratacionBreve, idioma: Idioma): stri
         )
       : t(idioma, 'personas contratadas en');
   return tarjeta('contratacion', t(idioma, 'Contratación'), contratacion.direccion, {
-    cifra: numero(contratacion.personas),
+    cifra: numeroEn(idioma, contratacion.personas),
     texto: t(
       idioma,
       '{0} el último año{1}{2}.',
@@ -97,7 +92,11 @@ function comparadoConElAnioAnterior(comparacion: ComparacionContratacionDemandaB
   if (comparacion.anteriorContratadasPorDemandante === null || comparacion.direccion === 'sin-dato') {
     return '';
   }
-  return t(idioma, ' Hace un año: ≈{0}/100.', numero(comparacion.anteriorContratadasPorDemandante * POR_CIEN));
+  return t(
+    idioma,
+    ' Hace un año: ≈{0}/100.',
+    numeroEn(idioma, comparacion.anteriorContratadasPorDemandante * POR_CIEN),
+  );
 }
 
 /** La relación de dos recuentos distintos, sin presentarla como probabilidad individual. */
@@ -113,14 +112,14 @@ function deLaComparacionContratacionDemanda(comparacion: ComparacionContratacion
     'sin-dato': 'Sin comparación',
   } as const;
   return tarjeta('ofertas', t(idioma, 'Contratación y demanda'), comparacion.direccion, {
-    cifra: `${numero(comparacion.contratadasPorDemandante * POR_CIEN)} / 100 <small>${t(idioma, 'contratadas / demandantes · aprox.')}</small>`,
+    cifra: `${numeroEn(idioma, comparacion.contratadasPorDemandante * POR_CIEN)} / 100 <small>${t(idioma, 'contratadas / demandantes · aprox.')}</small>`,
     etiquetaEstado: t(idioma, etiquetas[comparacion.direccion]),
     texto: t(
       idioma,
       '{0}{1} personas contratadas; {2} demandantes no ocupados ({3}). Grupos distintos: no predice tus opciones de empleo.{4}',
       alcance,
-      numero(comparacion.personasContratadas),
-      numero(comparacion.personasDemandantes),
+      numeroEn(idioma, comparacion.personasContratadas),
+      numeroEn(idioma, comparacion.personasDemandantes),
       periodo(comparacion.periodo, idioma),
       comparadoConElAnioAnterior(comparacion, idioma),
     ),
@@ -147,7 +146,11 @@ function delEmpleo(empleo: EmpleoBreve, lengua: LenguaHtml): string {
           escapar(empleo.hasta),
           comparacion(empleo.variacion, t(idioma, 'un año antes'), idioma),
         );
-  return tarjeta('empleo', t(idioma, 'Empleo'), empleo.direccion, { cifra: numero(empleo.personas), texto, idioma });
+  return tarjeta('empleo', t(idioma, 'Empleo'), empleo.direccion, {
+    cifra: numeroEn(idioma, empleo.personas),
+    texto,
+    idioma,
+  });
 }
 
 /** Lo que cobran las mujeres frente a los hombres, en una frase. */
@@ -156,10 +159,10 @@ function fraseDeLaBrecha(brecha: number | null, idioma: Idioma): string {
     return '';
   }
   if (brecha >= 1) {
-    return t(idioma, ' Las mujeres cobran un {0} menos.', porcentaje(brecha, 0));
+    return t(idioma, ' Las mujeres cobran un {0} menos.', porcentajeEn(idioma, brecha, 0));
   }
   return brecha <= -1
-    ? t(idioma, ' Las mujeres cobran un {0} más.', porcentaje(-brecha, 0))
+    ? t(idioma, ' Las mujeres cobran un {0} más.', porcentajeEn(idioma, -brecha, 0))
     : t(idioma, ' Mujeres y hombres cobran lo mismo de media.');
 }
 
@@ -170,7 +173,7 @@ function delSalario(salario: SalarioBreve, idioma: Idioma): string {
       ? ''
       : t(idioma, ': {0} que en {1}', variacionEnPalabras(salario.variacion, idioma), salario.anioAnterior);
   return tarjeta('salario', t(idioma, 'Salario'), salario.direccion, {
-    cifra: `${numero(salario.euros)} <small>${t(idioma, '€ al año')}</small>`,
+    cifra: `${numeroEn(idioma, salario.euros)} <small>${t(idioma, '€ al año')}</small>`,
     texto: t(
       idioma,
       'España, {0}{1}.{2} Próximo dato: {3}.',
@@ -213,7 +216,7 @@ function fraseDelUltimoAnio(valores: readonly number[], idioma: Idioma): string 
   return t(
     idioma,
     'Contratos: un {0} {1} que el año anterior. No son personas.',
-    porcentaje(Math.abs(variacion), 0),
+    porcentajeEn(idioma, Math.abs(variacion), 0),
     t(idioma, variacion > 0 ? 'más' : 'menos'),
   );
 }
@@ -221,36 +224,38 @@ function fraseDelUltimoAnio(valores: readonly number[], idioma: Idioma): string 
 /** «Contratos por año», con su gráfico y su frase. */
 function contratosPorAnio(anual: AnualBreve, idioma: Idioma): string {
   const [desde, hasta] = (anual.periodo === undefined ? ['julio', 'junio'] : mesesDelPeriodoAnual(anual.periodo)).map(
-    (mes) => mesEnIdioma(mes, idioma),
+    (mes) => mesEn(idioma, mes),
   );
   const meses = t(idioma, 'de {0} a {1}', desde ?? '', hasta ?? '');
   const maximo = Math.max(...anual.valores);
   const ultimo = anual.valores.at(-1) ?? 0;
   const caida = redondear(POR_CIEN * (1 - ultimo / maximo));
-  const rotuloCaida = caida > 0 ? t(idioma, '−{0} desde el máximo', porcentaje(caida, 0)) : null;
+  const rotuloCaida = caida > 0 ? t(idioma, '−{0} desde el máximo', porcentajeEn(idioma, caida, 0)) : null;
   // El rótulo se coloca con su ancho en el idioma en que es más largo: el gráfico es igual en todos.
   const letrasDeLaCaida = Math.max(
-    ...IDIOMAS.map((otro) => [...t(otro, '−{0} desde el máximo', porcentaje(caida, 0))].length),
+    ...IDIOMAS.map((otro) => [...t(otro, '−{0} desde el máximo', porcentajeEn(otro, caida, 0))].length),
   );
-  const lista = anual.etiquetas.map((etiqueta, i) => `${etiqueta} ${numero(anual.valores[i] ?? 0)}`).join(', ');
+  const lista = anual.etiquetas
+    .map((etiqueta, i) => `${etiqueta} ${numeroEn(idioma, anual.valores[i] ?? 0)}`)
+    .join(', ');
   const rotulo = t(
     idioma,
     'Contratos por año, {0}: {1}.{2}',
     meses,
     lista,
-    rotuloCaida ? t(idioma, ' Desde el máximo, {0} menos.', porcentaje(caida, 0)) : '',
+    rotuloCaida ? t(idioma, ' Desde el máximo, {0} menos.', porcentajeEn(idioma, caida, 0)) : '',
   );
   const reconstruidos = anual.publicado.some((publicado) => !publicado)
     ? sello('faro', t(idioma, 'años anteriores'), idioma)
     : '';
   const cabecerasImpresas = anual.etiquetas.map((etiqueta) => `<th scope="col">${escapar(etiqueta)}</th>`).join('');
   const cifrasImpresas = anual.valores
-    .map((valor, i) => `<td>${numero(valor)}${anual.publicado[i] ? '' : '*'}</td>`)
+    .map((valor, i) => `<td>${numeroEn(idioma, valor)}${anual.publicado[i] ? '' : '*'}</td>`)
     .join('');
-  const tablaImpresa = `<div class="ib-serie-papel"><table class="ib-tabla"><thead><tr>${cabecerasImpresas}</tr></thead><tbody><tr>${cifrasImpresas}</tr></tbody></table>${rotuloCaida ? `<p>${escapar(rotuloCaida)}</p>` : ''}${reconstruidos ? `<p>* ${t(idioma, 'Cálculo de Faro')} · ${t(idioma, 'años anteriores')}</p>` : ''}</div>`;
+  const tablaImpresa = `<div class="ib-serie-papel"><table class="ib-tabla"><thead><tr>${cabecerasImpresas}</tr></thead><tbody><tr>${cifrasImpresas}</tr></tbody></table>${rotuloCaida ? `<p>${escapar(rotuloCaida)}</p>` : ''}${reconstruidos ? `<p>* ${t(idioma, 'Cálculo de Lightkeeper')} · ${t(idioma, 'años anteriores')}</p>` : ''}</div>`;
   return `<section aria-label="${t(idioma, 'Contratos por año')}">
     <h2 class="ib-seccion"><span>${t(idioma, 'Contratos por año')}</span><small>${t(idioma, 'De {0} a {1}.', desde ?? '', hasta ?? '')}</small></h2>
-    <figure class="ib-figura-ancha">${columnasPorAnio({ ...anual, caida: rotuloCaida, rotulo, letrasDeLaCaida })}</figure>
+    <figure class="ib-figura-ancha">${columnasPorAnio({ ...anual, caida: rotuloCaida, rotulo, letrasDeLaCaida, idioma })}</figure>
     ${tablaImpresa}
     <p class="ib-texto">${escapar(fraseDelUltimoAnio(anual.valores, idioma))}</p>
     <div class="ib-origen">${sello('oficial', 'Observatori', idioma)}${reconstruidos}</div>
@@ -284,7 +289,7 @@ function filaDelPerfil(fila: FilaPerfil, idioma: Idioma): string {
   const tuya = Math.round(fila.grupo);
   const media = Math.round(fila.conjunto);
   const nombre = t(idioma, NOMBRE_DEL_DATO[fila.dato]);
-  return `<li class="ib-p2"><span class="ib-p2-nombre">${nombre}</span><span class="ib-p2-cifra"><b>${tuya}</b> de cada 100</span><span class="ib-p2-barra" role="img" aria-label="${t(idioma, '{0}: {1} de cada 100; media de Cataluña, {2}', nombre, tuya, media)}"><span class="ib-p2-relleno" data-ancho="${tuya}"></span><span class="ib-p2-media" data-valor="${media}"><i>${t(idioma, 'media {0}', media)}</i></span></span><span class="ib-p2-frase">${fraseDeLaMedia(fila.grupo, fila.conjunto, idioma)}</span></li>`;
+  return `<li class="ib-p2"><span class="ib-p2-nombre">${nombre}</span><span class="ib-p2-cifra">${t(idioma, '<b>{0}</b> de cada 100', tuya)}</span><span class="ib-p2-barra" role="img" aria-label="${t(idioma, '{0}: {1} de cada 100; media de Cataluña, {2}', nombre, tuya, media)}"><span class="ib-p2-relleno" data-ancho="${tuya}"></span><span class="ib-p2-media" data-valor="${media}"><i>${t(idioma, 'media {0}', media)}</i></span></span><span class="ib-p2-frase">${fraseDeLaMedia(fila.grupo, fila.conjunto, idioma)}</span></li>`;
 }
 
 /** «Quién trabaja en tu ocupación»: titular, filas y relevo de edades. */
@@ -306,100 +311,12 @@ function quienTrabaja(perfil: PerfilBreve, idioma: Idioma): string {
   const relevo = perfil.relevo
     ? `<p class="ib-texto">${t(idioma, 'Por cada 10 menores de 30 años hay {0} personas de 55 o más (en todas las ocupaciones, {1}).', perfil.relevo.grupo, perfil.relevo.conjunto)}</p>`
     : '';
-  const anios = lista(perfil.cuando, idioma);
+  const anios = listaEn(idioma, perfil.cuando);
   return `<section aria-label="${t(idioma, 'Quién trabaja en tu ocupación')}">
   <h2 class="ib-seccion"><span>${t(idioma, 'Quién trabaja en tu ocupación')}</span><small>${t(idioma, 'Cataluña.')} ${sello('oficial', t(idioma, 'Idescat e INE, {0}', anios), idioma)}</small></h2>
   <p class="ib-titular-bloque">${escapar(titular)}</p>
   <ol class="ib-perfil2">${perfil.filas.map((fila) => filaDelPerfil(fila, idioma)).join('')}</ol>
   ${relevo}
-</section>`;
-}
-
-/** Una fecha AAAA-MM-DD como «22 oct. 2026». */
-function fechaCorta(iso: string, idioma: Idioma): string {
-  const [anio, mes, dia] = iso.split('-').map(Number);
-  return `${dia} ${MESES_CORTOS[idioma][(mes ?? 1) - 1]} ${anio}`;
-}
-
-/** Una fecha prevista no acredita una publicación; las normas conservan su fecha de aplicación. */
-function proximaFecha(senal: SenalBreve, hoy: string, idioma: Idioma): string {
-  if (senal.proxima === null) {
-    return t(idioma, 'Sin fecha fija');
-  }
-  if (senal.proxima > hoy) {
-    return fechaCorta(senal.proxima, idioma);
-  }
-  return senal.clave === 'normas'
-    ? t(idioma, 'En aplicación desde {0}', fechaCorta(senal.proxima, idioma))
-    : t(idioma, 'Fecha prevista: {0}', fechaCorta(senal.proxima, idioma));
-}
-
-/** Una cifra de empresas conserva su población y periodo: no es una tasa de personas. */
-function filaEmpresarial(empresas: InformeBreve['empresas'], idioma: Idioma): [string, string, string] | null {
-  if (!empresas || empresas.cataluna.total === null) {
-    return null;
-  }
-  return [
-    t(idioma, 'Uso de IA: empresas catalanas con Internet (10 o más personas)'),
-    `<b>${numero(empresas.cataluna.total, 2)}</b> de cada 100 (${escapar(periodoEmpresarial(empresas.vigencia.periodo))})`,
-    t(idioma, empresas.encuesta.ruptura ? 'Ruptura de serie; sin comparación' : 'Sin serie comparable en este paquete'),
-  ];
-}
-
-/** Lo que dice cada señal: qué mirar, la situación hoy y cómo ha ido. */
-function filaDeSenal(senal: SenalBreve, breve: InformeBreve, lengua: LenguaHtml): [string, string, string] | null {
-  const idioma = lengua.idioma;
-  switch (senal.clave) {
-    case 'empresas':
-      return filaEmpresarial(breve.empresas, idioma);
-    case 'personas': {
-      const uso = breve.uso;
-      const gran = uso?.granGrupo ? GRANDES_GRUPOS[uso.granGrupo] : undefined;
-      const grupo = gran ? t(idioma, gran.corto) : (uso?.grupo ?? '');
-      const donde = uso?.ambito === 'espana' ? t(idioma, ', en España') : '';
-      return [
-        lengua.texto(t(idioma, 'Personas de tu grupo ({0}) que usan IA para trabajar{1}', grupo, donde)),
-        `<b>${uso?.deCada100 ?? ''}</b> de cada 100 (${escapar(uso?.anio ?? '')})`,
-        t(idioma, 'Primer año que se mide'),
-      ];
-    }
-    case 'ofertas-ia':
-      return [
-        t(idioma, 'Ofertas de empleo que mencionan la IA, en España'),
-        `<b>${OFERTAS_QUE_MENCIONAN_IA.deCada100}</b> de cada 100 (${OFERTAS_QUE_MENCIONAN_IA.anio})`,
-        '—',
-      ];
-    default:
-      return [
-        t(
-          idioma,
-          'Normas europeas para la IA que selecciona, evalúa o despide personas<small>Antes, la empresa deberá avisar a la plantilla.</small>',
-        ),
-        t(idioma, 'Aprobadas, aún sin aplicar'),
-        t(idioma, 'Aplazadas: iban a aplicarse en agosto de 2026'),
-      ];
-  }
-}
-
-/** «Qué vigilar»: datos y normas con fecha. */
-function queVigilar(breve: InformeBreve, lengua: LenguaHtml): string {
-  const idioma = lengua.idioma;
-  const cabeceras = (['Qué mirar', 'Situación hoy', 'Cómo ha ido', 'Próxima fecha'] as const)
-    .map((cabecera) => `<th scope="col">${t(idioma, cabecera)}</th>`)
-    .join('');
-  const filas = breve.senales
-    .map((senal) => {
-      const fila = filaDeSenal(senal, breve, lengua);
-      if (fila === null) {
-        return '';
-      }
-      const celdas = [...fila, escapar(proximaFecha(senal, breve.fecha, idioma))];
-      return `<tr>${celdas.map((celda) => `<td>${celda}</td>`).join('')}</tr>`;
-    })
-    .join('');
-  return `<section aria-label="${t(idioma, 'Qué vigilar')}">
-  <h2 class="ib-seccion"><span>${t(idioma, 'Qué vigilar')}</span><small>${t(idioma, 'Datos y normas con fecha.')} ${sello('oficial', 'INE', idioma)} ${sello('estudio', 'Indeed', idioma)} ${sello('norma', t(idioma, 'Reglamento de IA'), idioma)}</small></h2>
-  <table class="ib-tabla ib-tabla-tendencias"><thead><tr>${cabeceras}</tr></thead><tbody>${filas}</tbody></table>
 </section>`;
 }
 
@@ -417,10 +334,10 @@ function comoLeer(idioma: Idioma): string {
 </section>`;
 }
 
-/** Un trimestre de la EPA como se escribe en las fuentes: «2026T2» → «2T 2026». */
-function trimestre(codigo: string): string {
-  const [anio, numeroDelTrimestre] = codigo.split('T');
-  return `${numeroDelTrimestre}T ${anio}`;
+/** Un trimestre de la EPA como se escribe en las fuentes: «2026T2» → «2T 2026» (en inglés, «Q2 2026»). */
+function trimestre(codigo: string, idioma: Idioma): string {
+  const [anio = '', numeroDelTrimestre = ''] = codigo.split('T');
+  return t(idioma, '{0}T {1}', numeroDelTrimestre, anio);
 }
 
 /** Las fuentes de los bloques que salen en el informe, y las generales. */
@@ -429,15 +346,15 @@ function fuentes(breve: InformeBreve, lengua: LenguaHtml): string {
   const { mercado } = breve;
   const ine = [
     ...(breve.uso ? [`TIC-H ${breve.uso.anio}`] : []),
-    ...(mercado.empleo?.fuente === 'epa' ? [`EPA ${trimestre(mercado.empleo.hasta)}`] : []),
+    ...(mercado.empleo?.fuente === 'epa' ? [`EPA ${trimestre(mercado.empleo.hasta, idioma)}`] : []),
     ...(mercado.salario ? [`EAES ${mercado.salario.anio}`] : []),
   ];
   const partes = [
-    escapar(FUENTES_GENERALES.oit),
+    escapar(t(idioma, FUENTES_GENERALES.oit)),
     ...(ine.length ? [escapar(`INE: ${ine.join(', ')}`)] : []),
     ...(mercado.perfil || mercado.empleo?.fuente === 'censo' ? [t(idioma, 'Idescat e INE: censos')] : []),
     ...(breve.empresas
-      ? [t(idioma, 'INE ETICCE ({0})', escapar(periodoEmpresarial(breve.empresas.vigencia.periodo)))]
+      ? [t(idioma, 'INE ETICCE ({0})', escapar(periodoEmpresarial(breve.empresas.vigencia.periodo, idioma)))]
       : []),
     escapar(FUENTES_GENERALES.osworld),
     ...(mercado.contratacion || mercado.anual || mercado.comarcas
@@ -467,7 +384,7 @@ function cuerpo(ambito: AmbitoDeLaHoja): string {
   ].join('');
   const sinDatos = `<p class="ib-texto">${t(idioma, 'No hay datos del mercado de trabajo de esta ocupación en Cataluña.')}</p>`;
   return `<header class="ib-cabecera ib-cabecera-2">
-  <div class="ib-titular"><span class="ib-antetitulo">${MARCA}<span>Informe Faro · ${tituloVisto}</span></span><h1>${t(idioma, 'El mercado laboral')}</h1></div>
+  <div class="ib-titular"><span class="ib-antetitulo">${MARCA}<span>${t(idioma, 'Informe Lightkeeper · {0}', tituloVisto)}</span></span><h1>${t(idioma, 'El mercado laboral')}</h1></div>
 </header>
 <section aria-label="${t(idioma, '{0} en Cataluña', tituloTexto)}">
   <h2 class="ib-seccion"><span>${t(idioma, '{0} en Cataluña', tituloVisto)}</span><small>${sello('oficial', t(idioma, 'Observatori del Treball e INE'), idioma)}</small></h2>
@@ -488,5 +405,5 @@ ${comoLeer(idioma)}`;
 export function hojaDelMercado(ambito: AmbitoDeLaHoja): string {
   const { hojas, tituloVisto, lengua, ejemplo } = ambito;
   const idioma = lengua.idioma;
-  return `<section class="hoja ib" aria-label="${t(idioma, 'Hoja 2, el mercado laboral')}">${banda(2, hojas, idioma, ejemplo)}<div class="ib-cuerpo">${cuerpo(ambito)}</div>${cierre(fuentes(ambito.breve, lengua), 2, hojas, t(idioma, 'Faro · Informe de {0} · {1}', tituloVisto, escapar(fechaConBarras(ambito.breve.fecha))))}</section>`;
+  return `<section class="hoja ib" aria-label="${t(idioma, 'Hoja 2, el mercado laboral')}">${banda(2, hojas, idioma, ejemplo)}<div class="ib-cuerpo">${cuerpo(ambito)}</div>${cierre(fuentes(ambito.breve, lengua), 2, hojas, t(idioma, 'Lightkeeper · Informe de {0} · {1}', tituloVisto, escapar(fechaEn(idioma, ambito.breve.fecha))))}</section>`;
 }

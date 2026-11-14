@@ -1,6 +1,7 @@
 // Formato en castellano: números, porcentajes, listas y fechas. En catalán los números se escriben
 // igual (coma decimal, punto de miles y espacio de no separación antes de «%»); cambian la «y» de las listas y los
-// meses de las fechas.
+// meses de las fechas. En inglés se sigue el uso americano (DIRECCION.md): punto decimal y coma de miles, «%» pegado a
+// la cifra, coma antes de la «and» final y fechas «September 27, 2026» o «09/27/2026».
 
 import type { Idioma } from './idioma.ts';
 import { MESES } from './meses.ts';
@@ -20,8 +21,25 @@ const MESES_CA = Object.freeze([
   'novembre',
   'desembre',
 ]);
+/** Los meses en inglés, en el mismo orden: en inglés siempre llevan mayúscula. */
+const MESES_EN = Object.freeze([
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
+]);
+/** El idioma de Intl con que se escriben las cifras: el catalán las escribe como el castellano. */
+const LOCALE_DE_CIFRAS: Readonly<Record<Idioma, string>> = { es: 'es-ES', ca: 'es-ES', en: 'en-US' };
 /** La conjunción antes del último elemento de una lista. */
-const CONJUNCION: Readonly<Record<Idioma, string>> = { es: 'y', ca: 'i' };
+const CONJUNCION: Readonly<Record<Idioma, string>> = { es: 'y', ca: 'i', en: 'and' };
 /** La forma de la «y» castellana ante el sonido /i/ (RAE): «física e informática», «madre e hija». */
 const CONJUNCION_ANTE_I = 'e';
 /** Empieza por el sonido /i/: «i», «í» o «hi», con o sin mayúscula. */
@@ -57,10 +75,11 @@ function conjuncion(siguiente: string, idioma: Idioma): string {
  *
  * @param valor - Número que se escribe; finito.
  * @param decimales - Cifras decimales, entero entre 0 y 20.
- * @returns El número escrito en la forma española.
+ * @param idioma - Idioma del texto: en inglés, «1,234.5».
+ * @returns El número escrito en la forma del idioma.
  */
-export function numero(valor: number, decimales = 0): string {
-  return valor.toLocaleString('es-ES', {
+export function numero(valor: number, decimales = 0, idioma: Idioma = 'es'): string {
+  return valor.toLocaleString(LOCALE_DE_CIFRAS[idioma], {
     minimumFractionDigits: decimales,
     maximumFractionDigits: decimales,
     // Por defecto, es-ES no agrupa los números de 4 cifras («1234»): así todos llevan punto de miles.
@@ -69,14 +88,16 @@ export function numero(valor: number, decimales = 0): string {
 }
 
 /**
- * Escribe un porcentaje con un espacio de no separación antes del signo: «12,5 %».
+ * Escribe un porcentaje con un espacio de no separación antes del signo: «12,5 %». En inglés, sin espacio: «12.5%».
  *
  * @param valor - Porcentaje en puntos (12,5 para el 12,5 %), no en tanto por uno.
  * @param decimales - Cifras decimales, entero entre 0 y 20.
+ * @param idioma - Idioma del texto.
  * @returns La cifra con su signo «%».
  */
-export function porcentaje(valor: number, decimales = 1): string {
-  return `${numero(valor, decimales)}${ESPACIO_ANTES_DEL_PORCENTAJE}%`;
+export function porcentaje(valor: number, decimales = 1, idioma: Idioma = 'es'): string {
+  const espacio = idioma === 'en' ? '' : ESPACIO_ANTES_DEL_PORCENTAJE;
+  return `${numero(valor, decimales, idioma)}${espacio}%`;
 }
 
 /**
@@ -93,7 +114,9 @@ export function lista(partes: readonly string[], idioma: Idioma = 'es'): string 
   }
   // La lista contiene elementos definidos y esta rama tiene al menos dos.
   const ultima = partes[partes.length - 1] as string;
-  return `${partes.slice(0, -1).join(', ')} ${conjuncion(ultima, idioma)} ${ultima}`;
+  // La coma de serie del inglés americano: «a, b, and c», pero «a and b».
+  const comaFinal = idioma === 'en' && partes.length > 2 ? ',' : '';
+  return `${partes.slice(0, -1).join(', ')}${comaFinal} ${conjuncion(ultima, idioma)} ${ultima}`;
 }
 
 /**
@@ -112,17 +135,21 @@ export function frase(partes: readonly string[], idioma: Idioma = 'es'): string 
 }
 
 /**
- * Escribe una fecha AAAA-MM-DD como DD/MM/AAAA, la forma de las citas: «2026-10-07» → «07/10/2026».
+ * Escribe una fecha AAAA-MM-DD como DD/MM/AAAA, la forma de las citas: «2026-10-07» → «07/10/2026». En inglés,
+ * MM/DD/AAAA, la forma americana: «10/07/2026».
  *
  * @param iso - Fecha en la forma AAAA-MM-DD.
- * @returns La misma fecha en la forma DD/MM/AAAA.
+ * @param idioma - Idioma del texto.
+ * @returns La misma fecha con barras, en el orden del idioma.
  */
-export function fechaConBarras(iso: string): string {
-  return iso.split('-').reverse().join('/');
+export function fechaConBarras(iso: string, idioma: Idioma = 'es'): string {
+  const [anio, mes, dia] = iso.split('-');
+  return idioma === 'en' ? `${mes}/${dia}/${anio}` : `${dia}/${mes}/${anio}`;
 }
 
 /**
- * Escribe una fecha AAAA-MM-DD en palabras: «27 de septiembre de 2026» (en catalán, «27 de setembre de 2026»).
+ * Escribe una fecha AAAA-MM-DD en palabras: «27 de septiembre de 2026» (en catalán, «27 de setembre de 2026»; en
+ * inglés, «September 27, 2026»).
  *
  * @param iso - Fecha en la forma AAAA-MM-DD, con un mes entre 01 y 12.
  * @param idioma - Idioma del texto.
@@ -134,6 +161,9 @@ export function fechaLarga(iso: string, idioma: Idioma = 'es'): string {
   if (idioma === 'ca') {
     // El mes 01–12 del contrato selecciona uno de los doce nombres definidos.
     return `${dia} ${deMesCatalan(MESES_CA[mes - 1] as string)} de ${anio}`;
+  }
+  if (idioma === 'en') {
+    return `${MESES_EN[mes - 1]} ${dia}, ${anio}`;
   }
   return `${dia} de ${MESES[mes - 1]} de ${anio}`;
 }
@@ -150,6 +180,6 @@ export function mesEnIdioma(mes: string, idioma: Idioma): string {
   if (idioma === 'es' || posicion < 0) {
     return mes;
   }
-  // indexOf encontró un mes; ambas tablas tienen doce elementos en el mismo orden.
-  return MESES_CA[posicion] as string;
+  // indexOf encontró un mes; las tres tablas tienen doce elementos en el mismo orden.
+  return (idioma === 'en' ? MESES_EN : MESES_CA)[posicion] as string;
 }

@@ -1,5 +1,5 @@
 import { crear } from '../../dom.js';
-import { fechaDelPlan, fechaOficial } from './textos-documento.js';
+import { elector, fechaDelPlan, fechaOficial, regionDelPlan } from './textos-documento.js';
 
 /** @import { PlanElegido } from './contrato.js' */
 /** @typedef {NonNullable<ReturnType<typeof import('./agenda.js').crearAgenda>['cronograma']>} Cronograma */
@@ -41,7 +41,7 @@ function sesionFutura(plan, fecha) {
 /** @param {PlanElegido} plan @param {Cronograma} agenda @returns {FilaInicial[]} */
 function filasOficiales(plan, agenda) {
   const filas = [];
-  const ca = plan.idioma === 'ca';
+  const l = elector(plan.idioma);
   for (const sesion of agenda.sesiones) {
     if (!sesionFutura(plan, sesion.inicio)) {
       continue;
@@ -49,8 +49,8 @@ function filasOficiales(plan, agenda) {
     if (!sesion.inicio) {
       continue;
     }
-    const sinFin = ca ? 'fi per confirmar' : 'fin por confirmar';
-    const tiempo = sesion.fin ? `${ca ? 'fins a' : 'hasta'} ${fechaOficial(sesion.fin, plan.idioma)}` : sinFin;
+    const sinFin = l('fin por confirmar', 'fi per confirmar', 'end to be confirmed');
+    const tiempo = sesion.fin ? `${l('hasta', 'fins a', 'until')} ${fechaOficial(sesion.fin, plan.idioma)}` : sinFin;
     filas.push({
       orden: sesion.inicio,
       diaMadrid: diaEnMadrid(sesion.inicio),
@@ -99,7 +99,7 @@ function filasIniciales(plan, agenda) {
 /** @param {PlanElegido} plan @param {FilaInicial[]} filas @param {string} dia */
 function filaDia(plan, filas, dia) {
   const fecha = new Date(`${dia}T12:00:00Z`);
-  const etiqueta = new Intl.DateTimeFormat(plan.idioma, {
+  const etiqueta = new Intl.DateTimeFormat(regionDelPlan(plan.idioma), {
     weekday: 'short',
     day: 'numeric',
     month: 'short',
@@ -128,7 +128,7 @@ function celdaCurso(plan, filas, indice) {
         crear('span', {
           className: `pe-bloque-agenda pe-bloque-${indice}${fila.oficial ? ' pe-bloque-oficial' : ''}`,
           textContent: fila.oficial
-            ? `${plan.idioma === 'ca' ? 'Sessió oficial' : 'Sesión oficial'} · ${fila.fecha} · ${fila.tiempo}`
+            ? `${elector(plan.idioma)('Sesión oficial', 'Sessió oficial', 'Official session')} · ${fila.fecha} · ${fila.tiempo}`
             : fila.tiempo,
         }),
       ),
@@ -137,7 +137,7 @@ function celdaCurso(plan, filas, indice) {
 /** Cada fecha aparece una sola vez; las celdas conservan el origen y el tiempo de cada reserva.
  * @param {PlanElegido} plan @param {FilaInicial[]} primeras */
 function tablaInicial(plan, primeras) {
-  const ca = plan.idioma === 'ca';
+  const l = elector(plan.idioma);
   const dias = [...new Set(primeras.map((fila) => fila.diaMadrid))];
   return crear(
     'table',
@@ -148,11 +148,11 @@ function tablaInicial(plan, primeras) {
       crear(
         'tr',
         {},
-        crear('th', { scope: 'col', textContent: ca ? 'Data' : 'Fecha' }),
+        crear('th', { scope: 'col', textContent: l('Fecha', 'Data', 'Date') }),
         ...plan.elecciones.map((_, indice) =>
           crear('th', {
             scope: 'col',
-            textContent: `${ca ? 'Curs' : 'Curso'} ${indice + 1}`,
+            textContent: `${l('Curso', 'Curs', 'Course')} ${indice + 1}`,
           }),
         ),
       ),
@@ -162,34 +162,42 @@ function tablaInicial(plan, primeras) {
 }
 /** @param {PlanElegido} plan @param {Cronograma} agenda */
 export function vistaAgendaInicial(plan, agenda) {
-  const ca = plan.idioma === 'ca';
+  const l = elector(plan.idioma);
   const primeras = filasIniciales(plan, agenda);
   const dudosas = agenda.sesiones.some((sesion) => !horaConZonaValida(sesion.inicio));
   const seccion = crear(
     'section',
     { className: 'pe-arranque' },
-    crear('h3', { textContent: ca ? 'Les teves primeres sessions' : 'Tus primeras sesiones' }),
+    crear('h3', { textContent: l('Tus primeras sesiones', 'Les teves primeres sessions', 'Your first sessions') }),
     crear('p', {
       className: 'pe-nota',
-      textContent: ca
-        ? 'Primers set dies de cada curs · A cada data: reserves personals mostrades / disponibilitat. Les sessions oficials s’indiquen a part.'
-        : 'Primeros siete días de cada curso · En cada fecha: reservas personales mostradas / disponibilidad. Las sesiones oficiales se indican aparte.',
+      textContent: l(
+        'Primeros siete días de cada curso · En cada fecha: reservas personales mostradas / disponibilidad. Las sesiones oficiales se indican aparte.',
+        'Primers set dies de cada curs · A cada data: reserves personals mostrades / disponibilitat. Les sessions oficials s’indiquen a part.',
+        'First seven days of each course · For each date: study time shown / time available. Official sessions are listed separately.',
+      ),
     }),
   );
   if (dudosas) {
     seccion.append(
       crear('p', {
         className: 'pe-nota',
-        textContent: ca
-          ? 'Confirma amb el proveïdor les sessions sense hora i zona acreditades.'
-          : 'Confirma con el proveedor las sesiones sin hora y zona acreditadas.',
+        textContent: l(
+          'Confirma con el proveedor las sesiones sin hora y zona acreditadas.',
+          'Confirma amb el proveïdor les sessions sense hora i zona acreditades.',
+          'Confirm with the provider any sessions without a stated time and time zone.',
+        ),
       }),
     );
   }
   if (!primeras.length) {
     seccion.append(
       crear('p', {
-        textContent: ca ? 'Consulta el calendari amb el proveïdor.' : 'Consulta el calendario con el proveedor.',
+        textContent: l(
+          'Consulta el calendario con el proveedor.',
+          'Consulta el calendari amb el proveïdor.',
+          'Check the calendar with the provider.',
+        ),
       }),
     );
     return seccion;
@@ -200,7 +208,7 @@ export function vistaAgendaInicial(plan, agenda) {
 
 /** @param {HTMLElement} seccion @param {PlanElegido} plan @param {Cronograma} agenda @param {FilaInicial[]} primeras */
 function agregarAgenda(seccion, plan, agenda, primeras) {
-  const ca = plan.idioma === 'ca';
+  const l = elector(plan.idioma);
   seccion.append(
     crear(
       'div',
@@ -218,9 +226,11 @@ function agregarAgenda(seccion, plan, agenda, primeras) {
     seccion.append(
       crear('p', {
         className: 'pe-nota',
-        textContent: ca
-          ? 'Aquesta agenda cobreix el començament. Ajusta-la quan consultis el programa i la durada.'
-          : 'Esta agenda cubre el comienzo. Ajústala cuando consultes el programa y la duración.',
+        textContent: l(
+          'Esta agenda cubre el comienzo. Ajústala cuando consultes el programa y la duración.',
+          'Aquesta agenda cobreix el començament. Ajusta-la quan consultis el programa i la durada.',
+          'This schedule covers the start. Adjust it once you have checked the program and the duration.',
+        ),
       }),
     );
   }

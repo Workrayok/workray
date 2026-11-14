@@ -1,5 +1,5 @@
 // POST /api/clasificar: búsqueda local por palabras sobre el texto minimizado.
-// Conserva las candidatas oficiales y las pistas de búsqueda en castellano y catalán.
+// Conserva las candidatas oficiales y las pistas de búsqueda; los textos para la persona, en castellano, catalán o inglés.
 import {
   type BusquedaCompleta,
   buscarConTodo,
@@ -10,7 +10,11 @@ import { ESTADO_HTTP } from '../../comun/estados-http.ts';
 import { IDIOMA_DE_LOS_DATOS, IDIOMA_POR_DEFECTO, type Idioma } from '../../comun/idioma.ts';
 import { marcaIa } from '../../dominio/marca-ia.ts';
 import type { Datos } from '../../dominio/tipos-paquete.ts';
-import { AVISO_BUSQUEDA_POR_PALABRAS, AVISO_BUSQUEDA_POR_PALABRAS_CA } from '../../seguridad/avisos.ts';
+import {
+  AVISO_BUSQUEDA_POR_PALABRAS,
+  AVISO_BUSQUEDA_POR_PALABRAS_CA,
+  AVISO_BUSQUEDA_POR_PALABRAS_EN,
+} from '../../seguridad/avisos.ts';
 import { MAX_BUSQUEDA } from '../../seguridad/limites.ts';
 import { textoParaBuscar } from '../../seguridad/texto-para-buscar.ts';
 import { type ContextoApi, responder, responderUnProblema } from '../contexto-api.ts';
@@ -21,11 +25,20 @@ import { leerCuerpoJson, problema, SolicitudInvalida } from '../http.ts';
 
 const MIN_TEXTO = 2;
 const PIDE_TEXTO = 'escribe a qué te dedicas';
-const PIDE_TEXTO_SEGUN_IDIOMA: Record<Idioma, string> = { es: PIDE_TEXTO, ca: 'escriu a què et dediques' };
-const AVISOS: Record<Idioma, string> = { es: AVISO_BUSQUEDA_POR_PALABRAS, ca: AVISO_BUSQUEDA_POR_PALABRAS_CA };
+const PIDE_TEXTO_SEGUN_IDIOMA: Record<Idioma, string> = {
+  es: PIDE_TEXTO,
+  ca: 'escriu a què et dediques',
+  en: 'write what you do for a living',
+};
+const AVISOS: Record<Idioma, string> = {
+  es: AVISO_BUSQUEDA_POR_PALABRAS,
+  ca: AVISO_BUSQUEDA_POR_PALABRAS_CA,
+  en: AVISO_BUSQUEDA_POR_PALABRAS_EN,
+};
 const SELECCION_NO_DISPONIBLE: Record<Idioma, string> = {
   es: 'La selección de ocupación no está disponible en esta instalación.',
   ca: 'La selecció d’ocupació no està disponible en aquesta instal·lació.',
+  en: 'Occupation selection is not available in this installation.',
 };
 
 /** El texto buscable conserva la misma minimización y el mismo límite que la consulta de ocupaciones. */

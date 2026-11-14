@@ -3,8 +3,11 @@
 
 import type { Idioma } from '../comun/idioma.ts';
 
-/** Un texto oficial en los dos idiomas de Faro; null si la fuente no lo da en ese idioma. */
-type TextoBilingue = Record<Idioma, string | null>;
+/**
+ * Un texto oficial en las dos lenguas en que lo publican las fuentes (el BOE en castellano y el SOC en catalán); null
+ * si la fuente no lo da en esa lengua. No hay versión inglesa oficial.
+ */
+type TextoBilingue = Record<'es' | 'ca', string | null>;
 
 /** Una unidad de competencia de un certificado, como la trae el paquete. */
 export interface UnidadOficial {

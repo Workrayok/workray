@@ -1,12 +1,20 @@
 /** Dos hojas: calendario orientativo y fuentes para organizar la formación. */
 import { TEXTOS_FORMACION as CA } from '../../../idiomas/ca/formacion.js';
+import { TEXTOS_FORMACION as EN } from '../../../idiomas/en/formacion.js';
 import { TEXTOS_FORMACION as ES } from '../../../idiomas/es/formacion.js';
 import { crear } from '../../dom.js';
 import { bloqueDeAcreditacion } from './acreditacion-documento.js';
 import { crearAgenda } from './agenda.js';
 import { contactoDeOpcion } from './contactos-proveedores.js';
 import { objetivosDeOpcion } from './metadatos.js';
-import { fechaDelPlan, textoDocumento } from './textos-documento.js';
+import {
+  elector,
+  fechaDelPlan,
+  NOTA_ORIGINAL_EN,
+  regionDelPlan,
+  segunIdioma,
+  textoDocumento,
+} from './textos-documento.js';
 import { vistaAgendaInicial, vistaCronograma } from './vista-cronograma.js';
 
 /** @import { PlanElegido, OpcionPlan, IdiomaPlan } from './contrato.js' */
@@ -20,7 +28,7 @@ function con(etiqueta, texto, clase = '') {
 }
 /** @param {string} fecha @param {IdiomaPlan} idioma */
 function fechaUtc(fecha, idioma) {
-  const valor = new Intl.DateTimeFormat(idioma, {
+  const valor = new Intl.DateTimeFormat(regionDelPlan(idioma), {
     day: '2-digit',
     month: '2-digit',
     year: 'numeric',
@@ -41,14 +49,16 @@ export function datosDePreferencias(plan) {
   const perfil =
     plan.perfil !== null && ['4110', '5223', '7411'].includes(plan.perfil)
       ? t(/** @type {'perfil4110'|'perfil5223'|'perfil7411'} */ (`perfil${plan.perfil}`))
-      : plan.perfil || (plan.idioma === 'ca' ? 'No indicat' : 'No indicado');
+      : plan.perfil || segunIdioma(plan.idioma, 'No indicado', 'No indicat', 'Not stated');
   return [
     [t('perfil'), perfil],
     [t('nivel'), t(p.nivel)],
     [t('nivelDigital'), t(p.nivelDigital)],
     [
       t('idiomas'),
-      p.idiomas.map((idioma) => new Intl.DisplayNames([plan.idioma], { type: 'language' }).of(idioma)).join(', '),
+      p.idiomas
+        .map((idioma) => new Intl.DisplayNames([regionDelPlan(plan.idioma)], { type: 'language' }).of(idioma))
+        .join(', '),
     ],
     [t('modalidad'), t(p.modalidad)],
     [t('inicio'), fechaDelPlan(p.inicio, plan.idioma)],
@@ -64,7 +74,7 @@ function importe(hecho, idioma) {
   if (typeof valor !== 'number') {
     return textoDocumento(idioma, 'noConsta');
   }
-  return `${new Intl.NumberFormat(idioma).format(valor)}${hecho.moneda ? ` ${hecho.moneda}` : ''}`;
+  return `${new Intl.NumberFormat(regionDelPlan(idioma)).format(valor)}${hecho.moneda ? ` ${hecho.moneda}` : ''}`;
 }
 /** La cifra específica prevalece; una condición general no se transforma en un precio individual de cero.
  * @param {OpcionPlan} opcion @param {IdiomaPlan} idioma */
@@ -94,7 +104,12 @@ function hoja(plan, numero, cuerpo) {
   const pagina = crear(
     'section',
     { className: 'hd-hoja' },
-    crear('div', { className: 'hd-banda' }, con('span', 'FARO'), con('span', `${t('hoja')} ${numero} ${t('de')} 2`)),
+    crear(
+      'div',
+      { className: 'hd-banda' },
+      con('span', 'LIGHTKEEPER'),
+      con('span', `${t('hoja')} ${numero} ${t('de')} 2`),
+    ),
     cuerpo,
     crear('footer', { className: 'hd-pie' }, con('span', `${numero} / 2`)),
   );
@@ -104,26 +119,32 @@ function hoja(plan, numero, cuerpo) {
 }
 /** @param {PlanElegido} plan @param {number} numero */
 function cabecera(plan, numero) {
-  const ca = plan.idioma === 'ca';
-  const titulos =
+  const l = elector(plan.idioma);
+  const titulo = con(
+    'h2',
     numero === 1
-      ? ['Tu plan de formación', 'El teu pla de formació']
-      : ['Tu agenda de estudio', 'La teva agenda d’estudi'];
-  const titulo = con('h2', titulos[ca ? 1 : 0] ?? '');
+      ? l('Tu plan de formación', 'El teu pla de formació', 'Your training plan')
+      : l('Tu agenda de estudio', 'La teva agenda d’estudi', 'Your study schedule'),
+  );
   titulo.id = numero === 1 ? 'hd-titulo' : 'hd-titulo-2';
   return crear(
     'header',
     { className: 'pe-cabecera' },
-    con('p', `FARO / ${ca ? 'PLA PERSONAL' : 'PLAN PERSONAL'}`, 'pe-antetitulo'),
+    con('p', `LIGHTKEEPER / ${l('PLAN PERSONAL', 'PLA PERSONAL', 'PERSONAL PLAN')}`, 'pe-antetitulo'),
     titulo,
     con(
       'p',
-      (numero === 1
-        ? ['Dos cursos, un plan adaptado a tu tiempo.', 'Dos cursos, un pla adaptat al teu temps.']
-        : [
+      numero === 1
+        ? l(
+            'Dos cursos, un plan adaptado a tu tiempo.',
+            'Dos cursos, un pla adaptat al teu temps.',
+            'Two courses, one plan that fits your time.',
+          )
+        : l(
             'Tus primeras sesiones y los datos de cada curso.',
             'Les teves primeres sessions i les dades de cada curs.',
-          ])[ca ? 1 : 0] ?? '',
+            'Your first sessions and the details of each course.',
+          ),
       'pe-entradilla',
     ),
   );
@@ -144,12 +165,16 @@ function enlace(url, etiqueta) {
 }
 /** @param {ReturnType<typeof contactoDeOpcion>} contacto @param {OpcionPlan} opcion @param {IdiomaPlan} idioma */
 function datosContacto(contacto, opcion, idioma) {
-  const ca = idioma === 'ca';
+  const l = elector(idioma);
   if (!contacto) {
     return [
       enlace(
         opcion.oferta.url,
-        ca ? 'Consulta el contacte a la fitxa del curs' : 'Consulta el contacto en la ficha del curso',
+        l(
+          'Consulta el contacto en la ficha del curso',
+          'Consulta el contacte a la fitxa del curs',
+          'Find the contact details on the course page',
+        ),
       ),
     ];
   }
@@ -158,11 +183,13 @@ function datosContacto(contacto, opcion, idioma) {
   if (datos) {
     nodos.push(con('p', datos));
   }
-  nodos.push(enlace(contacto.url, ca ? 'Ajuda del proveïdor' : 'Ayuda del proveedor'));
+  nodos.push(enlace(contacto.url, l('Ayuda del proveedor', 'Ajuda del proveïdor', 'Provider help')));
   if (contacto.fuente !== contacto.url) {
-    nodos.push(enlace(contacto.fuente, ca ? 'Font del contacte' : 'Fuente del contacto'));
+    nodos.push(enlace(contacto.fuente, l('Fuente del contacto', 'Font del contacte', 'Contact source')));
   }
-  nodos.push(con('p', `${ca ? 'Comprovat' : 'Comprobado'}: ${fechaDelPlan(contacto.comprobadoEl, idioma)}`, 'pe-nota'));
+  nodos.push(
+    con('p', `${textoDocumento(idioma, 'comprobado')}: ${fechaDelPlan(contacto.comprobadoEl, idioma)}`, 'pe-nota'),
+  );
   return nodos;
 }
 const ROTULOS_OFERTA = {
@@ -180,12 +207,20 @@ const ROTULOS_OFERTA = {
     sinComprobacion: 'Comprovació de l’oferta no indicada',
     modalidades: { 'en-linea': 'En línia', presencial: 'Presencial', mixta: 'Mixta' },
   },
+  en: {
+    modalidad: 'Format',
+    sinModalidad: 'Format not stated',
+    sinLimite: 'Deadline not stated',
+    sinComprobacion: 'Offering check not stated',
+    modalidades: { 'en-linea': 'Online', presencial: 'In person', mixta: 'Blended' },
+  },
 };
+const DICCIONARIOS = { es: ES, ca: CA, en: EN };
 /** Datos de la oferta y su comprobación, sin convertir un límite en fecha de matrícula.
  * @param {OpcionPlan} opcion @param {IdiomaPlan} idioma @returns {HTMLElement[]} */
 function datosDeOferta(opcion, idioma) {
   const r = ROTULOS_OFERTA[idioma];
-  const diccionario = idioma === 'ca' ? CA : ES;
+  const diccionario = DICCIONARIOS[idioma];
   const { oferta } = opcion;
   const hecho = oferta.hechos.modalidad;
   let modo = r.sinModalidad;
@@ -202,20 +237,20 @@ function datosDeOferta(opcion, idioma) {
 }
 /** @param {OpcionPlan} opcion @param {IdiomaPlan} idioma @param {number} indice */
 function fichaCompacta(opcion, idioma, indice) {
-  const ca = idioma === 'ca';
+  const l = elector(idioma);
   const contacto = contactoDeOpcion(opcion);
   const nodos = [
     con('h4', `${indice + 1} · ${opcion.oferta.titulo_programa}`),
     con('p', opcion.proveedor),
-    con('p', `${ca ? 'Classificació' : 'Clasificación'}: ${opcion.motivo[idioma]}`, 'pe-motivo'),
+    con('p', `${l('Clasificación', 'Classificació', 'Classification')}: ${opcion.motivo[idioma]}`, 'pe-motivo'),
     ...datosDeOferta(opcion, idioma),
-    enlace(opcion.oferta.url, ca ? 'Fitxa oficial del curs' : 'Ficha oficial del curso'),
+    enlace(opcion.oferta.url, l('Ficha oficial del curso', 'Fitxa oficial del curs', 'Official course page')),
     ...(opcion.oferta.incidencia_enlace_el
       ? [
-          con('p', (ca ? CA : ES)['formacion.doc.aviso-enlace'], 'pe-nota'),
+          con('p', DICCIONARIOS[idioma]['formacion.doc.aviso-enlace'], 'pe-nota'),
           con(
             'p',
-            `${ca ? 'Incidència observada' : 'Incidencia observada'}: ${fechaUtc(opcion.oferta.incidencia_enlace_el, idioma)}`,
+            `${l('Incidencia observada', 'Incidència observada', 'Problem found')}: ${fechaUtc(opcion.oferta.incidencia_enlace_el, idioma)}`,
             'pe-nota',
           ),
         ]
@@ -226,7 +261,6 @@ function fichaCompacta(opcion, idioma, indice) {
 }
 /** @param {PlanElegido} plan @param {ReturnType<typeof crearAgenda>['cronograma']} cronograma */
 function segundaHoja(plan, cronograma) {
-  const ca = plan.idioma === 'ca';
   return crear(
     'div',
     { className: 'hd-cuerpo' },
@@ -235,7 +269,7 @@ function segundaHoja(plan, cronograma) {
     crear(
       'section',
       { className: 'pe-contactos' },
-      con('h3', ca ? 'Cursos i contacte' : 'Cursos y contacto'),
+      con('h3', segunIdioma(plan.idioma, 'Cursos y contacto', 'Cursos i contacte', 'Courses and contacts')),
       crear(
         'div',
         { className: 'pe-fichas-compactas' },
@@ -243,12 +277,12 @@ function segundaHoja(plan, cronograma) {
       ),
     ),
     con('p', textoDocumento(plan.idioma, 'alcance'), 'pe-aviso'),
+    ...(plan.idioma === 'en' ? [con('p', NOTA_ORIGINAL_EN, 'pe-nota')] : []),
   );
 }
 /** @param {PlanElegido} plan */
 export function crearDocumentoDelPlan(plan) {
   const agenda = crearAgenda(plan);
-  const ca = plan.idioma === 'ca';
   const cronograma = agenda.cronograma;
   const primera = crear(
     'div',
@@ -267,9 +301,12 @@ export function crearDocumentoDelPlan(plan) {
     primera.append(
       con(
         'p',
-        ca
-          ? 'Tria la disponibilitat per preparar el calendari.'
-          : 'Elige tu disponibilidad para preparar el calendario.',
+        segunIdioma(
+          plan.idioma,
+          'Elige tu disponibilidad para preparar el calendario.',
+          'Tria la disponibilitat per preparar el calendari.',
+          'Choose when you are available to prepare the calendar.',
+        ),
       ),
     );
   }

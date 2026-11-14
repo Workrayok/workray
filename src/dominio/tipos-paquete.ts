@@ -216,6 +216,35 @@ export interface DatosCatalan {
 }
 
 /**
+ * Textos del paquete en inglés, casi todos oficiales: las tareas y los títulos de los grupos de 4 cifras, tal como los
+ * publica la OIT, y las etiquetas inglesas de ESCO. Solo el nombre corto de cada tarea es una traducción con IA del
+ * castellano. Lo compone herramientas/datos-ingles/componer.ts. La CNO-11 no tiene nombres oficiales en inglés y los
+ * grupos ISCO-08 de 1 a 3 cifras no vienen en inglés en la captura de ESCO: no están, y se enseñan en castellano.
+ */
+export interface DatosIngles {
+  idioma: 'en';
+  /** «traducido con IA»: el origen de los nombres cortos de las tareas, lo único traducido. */
+  marca: string;
+  /** Qué es el conjunto («oficial»): todo lo demás es texto oficial, literal. */
+  estado: string;
+  /** Aviso de adaptación que exige la licencia de la OIT, literal (el de `oit.json`). */
+  aviso_traduccion: string;
+  /** Por tarea oficial: `texto`, el oficial de la OIT; `corto`, el nombre corto traducido con IA, si lo hay. */
+  tareas: Record<string, { texto: string; corto?: string | undefined }>;
+  /** Título oficial en inglés de cada grupo ISCO-08 de 4 cifras, el de la OIT, literal. */
+  grupos: Record<string, string>;
+  /** Título oficial de cada ocupación ESCO en inglés (`preferredLabel.en`), literal. */
+  ocupaciones: Record<string, string>;
+  /** Denominaciones alternativas oficiales de cada ocupación ESCO en inglés (`alternativeLabel.en`), si las tiene. */
+  alternativas: Record<string, string[]>;
+  /** Las citas: la de la OIT para grupos y tareas y la de ESCO, con lo que se ha seleccionado de ella. */
+  fuentes: {
+    oit: { cita: string };
+    esco: { cita: string; licencia: string; modificaciones: string; version: string; consultado: string };
+  };
+}
+
+/**
  * Datos cargados para el motor. ESCO puede representar sus relaciones como iterable en memoria.
  * La carga y validación pertenecen a sus consumidores: el tipo no comprueba los valores ni elimina campos extra.
  */
@@ -291,6 +320,8 @@ export interface Datos {
   metodos?: DatosMetodos;
   /** Traducciones de Faro al catalán (opcional): sin ellas, en catalán los datos se muestran en castellano. */
   catalan?: DatosCatalan;
+  /** Textos oficiales en inglés de la OIT y ESCO (opcional): sin ellos, en inglés los datos se muestran en castellano. */
+  ingles?: DatosIngles;
   /**
    * Acreditación de competencias (opcional): certificados profesionales del SOC y las ocupaciones que les relaciona su
    * real decreto: el bloque «Acreditar lo que ya sabes hacer» del informe.

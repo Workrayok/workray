@@ -4,10 +4,10 @@ import type { Idioma } from '../comun/idioma.ts';
 import { recortarEnPalabras } from '../comun/recorte.ts';
 import { MAX_OCUPACION_PERSONA } from '../dominio/ocupacion-confirmada.ts';
 import type { Entrada } from '../dominio/tipos-entrada.ts';
-import { AVISO_DATOS, AVISO_DATOS_CA, type Aviso } from '../seguridad/avisos.ts';
+import { AVISO_DATOS, AVISO_DATOS_CA, AVISO_DATOS_EN, type Aviso } from '../seguridad/avisos.ts';
 import { limpiarDatosPersonales } from '../seguridad/privacidad.ts';
 
-const AVISO_DATOS_SEGUN_IDIOMA: Record<Idioma, string> = { es: AVISO_DATOS, ca: AVISO_DATOS_CA };
+const AVISO_DATOS_SEGUN_IDIOMA: Record<Idioma, string> = { es: AVISO_DATOS, ca: AVISO_DATOS_CA, en: AVISO_DATOS_EN };
 interface Limpieza {
   entrada: Entrada;
   eliminados: number;

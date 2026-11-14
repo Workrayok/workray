@@ -14,6 +14,20 @@
       "Escuchar, tranquilizar y adaptarte a cada situación.": "Escoltar, tranquil·litzar i adaptar-te a cada situació."
     }
   },
+  "ingles": {
+    "tareas": {
+      "t1": "Schedule appointments for patients",
+      "t2": "Answer calls to give information or book appointments",
+      "t3": "Receive and welcome patients",
+      "t4": "Tell each patient where to go",
+      "t5": "Prepare invoices for private consultations",
+      "t6": "Calm patients who are nervous or upset"
+    },
+    "frases": {
+      "Muy poco: la tarea se basa en la empatía.": "Very little: the task relies on empathy.",
+      "Escuchar, tranquilizar y adaptarte a cada situación.": "Listen, reassure and adapt to each situation."
+    }
+  },
   "entrada": {
     "ocupacionEsco": "4226.1.1",
     "fecha": "2026-09-27",

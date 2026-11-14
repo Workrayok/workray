@@ -6,6 +6,8 @@ import { htmlDeConfianza } from '../confianza.js';
 import { crear, porId } from '../dom.js';
 import { alCambiarIdioma, escribir } from '../idioma.js';
 import { prepararInforme, retirarInforme } from '../informe.js';
+import { clearKeeperPanel, mountKeeperPanel } from '../keeper/ui/panel.js';
+import { anySuggestedByKeeper } from '../keeper/ui/provenance.js';
 import { ofrecerPasar, resultadoDelRecorrido, retirarPasar } from '../otro-dispositivo/dialogo.js';
 import { CodigoNoValido, codificar, enlaceConCodigo } from '../otro-dispositivo/formato.js';
 import { informeDelCodigo } from '../otro-dispositivo/recibir.js';
@@ -93,7 +95,7 @@ let idiomaDelInforme = null;
 
 /**
  * Lo que trae el informe: su HTML, y los avisos con que llega, escritos en su idioma.
- * @typedef {{ html: string, avisos: Aviso[], informe?: unknown }} InformeDelMotor
+ * @typedef {{ html: string, avisos: Aviso[], informe?: unknown, breve?: unknown }} InformeDelMotor
  */
 
 /**
@@ -204,6 +206,16 @@ function tareaParaElInforme(tarea, idioma) {
 }
 
 /**
+ * Si el informe carece de aportes de IA: ni inferidos por el motor (hechoSinAporteInferido) ni propuestos por el
+ * Keeper. Una tarea oficial que marcó el Keeper es, para el motor, una tarea marcada más: su procedencia la guarda
+ * keeper/ui/provenance.js, y con ella `sinIa` sigue diciendo la verdad aunque la persona la haya conservado.
+ * @param {Parameters<typeof hechoSinAporteInferido>[0]} ocupacion @param {Tarea[]} tareas @returns {boolean}
+ */
+function sinAportesDeIa(ocupacion, tareas) {
+  return hechoSinAporteInferido(ocupacion, tareas) && !anySuggestedByKeeper(tareas);
+}
+
+/**
  * Lo que recibe /api/informe: la ocupación, la fecha de hoy, las tareas, nombradas en el idioma del informe, y si se
  * carece de aportes inferidos, según su procedencia.
  * @param {Idioma} idioma @returns {EntradaDelInforme}
@@ -211,7 +223,7 @@ function tareaParaElInforme(tarea, idioma) {
 function entradaDelInforme(idioma) {
   const tareas = estado.tareas.map((tarea) => tareaParaElInforme(tarea, idioma));
   const ocupacion = ocupacionElegida();
-  const sinIa = hechoSinAporteInferido(ocupacion, estado.tareas);
+  const sinIa = sinAportesDeIa(ocupacion, estado.tareas);
   return { ocupacion, fecha: fechaLocalDeHoy(), tareas, ...(sinIa ? { sinIa } : {}) };
 }
 
@@ -299,15 +311,19 @@ function marcarIdiomaDelInforme() {
  * Único punto donde la web inserta HTML: el informe que pinta el motor (src/presentacion/informe-breve.ts),
  * que escapa todo texto de la persona y de las fuentes antes de devolverlo. Cualquier otro contenido va con
  * textContent. Las medidas de cada informe llegan como atributos data-* y las aplica informe.js. El informe se
- * marca con el idioma en que lo escribió el motor, que no cambia al cambiar el de la página.
- * @param {HTMLElement} contenedor @param {{ html: string, idioma: Idioma }} informe @param {() => void} alBorrar
+ * marca con el idioma en que lo escribió el motor, que no cambia al cambiar el de la página. Con el informe a la vista
+ * se monta a su lado el panel del Keeper (keeper/ui/panel.js): con `breve`, las cifras del informe, explica esos
+ * hechos; sin él (un informe recibido o hecho solo con el motor del dispositivo), lee el informe pintado.
+ * @param {HTMLElement} contenedor @param {{ html: string, idioma: Idioma, breve?: unknown }} informe
+ * @param {() => void} alBorrar
  */
-function pintarInformeDelMotor(contenedor, { html, idioma }, alBorrar) {
+function pintarInformeDelMotor(contenedor, { html, idioma, breve }, alBorrar) {
   contenedor.innerHTML = htmlDeConfianza(html);
   contenedor.lang = idioma;
   idiomaDelInforme = idioma;
   marcarIdiomaDelInforme();
   prepararInforme(contenedor, { alBorrar });
+  mountKeeperPanel({ brief: breve, report: contenedor });
 }
 
 /**
@@ -318,6 +334,8 @@ function pintarInformeDelMotor(contenedor, { html, idioma }, alBorrar) {
 export function olvidarInforme() {
   olvidarAcreditacion();
   retirarInforme();
+  // El panel del Keeper vive con el informe: sus preguntas y respuestas se borran con él.
+  clearKeeperPanel();
   // El documento de la hoja de ruta vive a su lado (documento-hoja.js): se borra con él.
   document.getElementById('hoja-de-ruta')?.replaceChildren();
   const vista = document.getElementById('paso-4');
@@ -500,7 +518,7 @@ async function informeDelAgente(alBorrar, porEstimar = pendientesDeEstimar) {
     if (signal.aborted) {
       return false;
     }
-    pintarInformeDelMotor(porId('informe'), { html: informe.html, idioma }, alBorrar);
+    pintarInformeDelMotor(porId('informe'), { html: informe.html, idioma, breve: informe.breve }, alBorrar);
     registrarAcreditacion(informe.informe, ocupacion, idioma);
     ofrecerPasarElRecorrido(idioma);
     decirLosAvisos(informe.avisos, idioma);
@@ -686,7 +704,7 @@ function ofrecerPasarElRecorrido(idioma) {
 function resultadoDeEsteRecorrido(idioma) {
   const ocupacion = ocupacionElegida();
   const { tareas } = estado;
-  const sinIa = hechoSinAporteInferido(ocupacion, tareas);
+  const sinIa = sinAportesDeIa(ocupacion, tareas);
   const propuestoPorIa = ocupacion.origen === ORIGENES.IA;
   const { isco08, esco, isco08Secundario } = ocupacion;
   const opciones = { idioma, fecha: fechaLocalDeHoy(), sinIa, propuestoPorIa };

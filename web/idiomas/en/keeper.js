@@ -1,0 +1,60 @@
+// Texts of the Keeper, the generative AI layer of the journey: its status, the cloud permission, what it understood,
+// the tasks it suggests and the panel of the report.
+/** @type {Readonly<Record<string, string>>} */
+export const TEXTOS_KEEPER = {
+  'keeper.status.name': 'Keeper status',
+  'keeper.status.device': 'Keeper ready on this device',
+  'keeper.status.cloud': 'Keeper ready · Gemini in the cloud',
+  'keeper.status.download': 'Get the on-device model',
+  'keeper.status.downloading': 'Getting the on-device model · {percent}%',
+  'keeper.status.download-failed': 'The on-device model could not be downloaded. You can try again.',
+  'keeper.status.allow': 'Keeper is off · allow the cloud',
+  'keeper.status.withdraw': 'Withdraw cloud permission',
+  'keeper.consent.title': 'Allow the Keeper to use the cloud?',
+  'keeper.consent.what':
+    'The Keeper works on this device when your browser offers a model. When it cannot, and for long documents such as the full briefing, it needs the cloud. With your permission, what you write about your work and the facts of your report that you ask about are sent to Gemini, from Google, through Firebase AI Logic.',
+  'keeper.consent.clean':
+    'Before anything is sent, Lightkeeper removes the personal data it recognizes: email addresses, phone numbers, identity documents and similar.',
+  'keeper.consent.rest':
+    'Nothing is sent to Google until you allow it, and nothing is sent to a Lightkeeper server. You can withdraw this permission whenever you want, with “Withdraw cloud permission” next to the Keeper’s status. Without the Keeper, the whole journey still works by hand.',
+  'keeper.consent.allow': 'Allow the cloud',
+  'keeper.consent.decline': 'Not now',
+  'keeper.source.device': 'On this device',
+  'keeper.source.cloud': 'Gemini in the cloud',
+  'keeper.understood.reading': 'The Keeper is reading what you wrote…',
+  'keeper.understood.title': 'What I understood',
+  'keeper.understood.occupation': 'Occupation',
+  'keeper.understood.workplace': 'Workplace',
+  'keeper.understood.tasks': 'Tasks',
+  'keeper.understood.engine': 'Official terms in Spanish, passed to the engine',
+  'keeper.understood.confirm': 'That’s right',
+  'keeper.understood.rephrase': 'Let me rephrase',
+  'keeper.understood.rephrase-reply': 'Tell me again, in your own words.',
+  'keeper.tasks.suggested': 'Suggested by the Keeper',
+  'keeper.tasks.marked-one': 'The Keeper marked one task you mentioned. Keep it if it is yours, or untick it.',
+  'keeper.tasks.marked-many':
+    'The Keeper marked {count} tasks you mentioned. Keep the ones that are yours and untick the rest.',
+  'keeper.panel.title': 'Ask the Keeper',
+  'keeper.panel.lead':
+    'The Keeper explains your report in plain language. It can be wrong: the data in the report comes from official sources, and the Keeper only explains it.',
+  'keeper.panel.explain': 'Explain my report',
+  'keeper.panel.briefing': 'Full briefing',
+  'keeper.panel.briefing.note': 'The full briefing is a long document and is written in the cloud.',
+  'keeper.panel.question.1': 'Which of my tasks are most exposed to AI?',
+  'keeper.panel.question.2': 'What does the job market look like for my occupation?',
+  'keeper.panel.question.3': 'What should I look at first?',
+  'keeper.panel.ask.label': 'Your question about the report',
+  'keeper.panel.ask.placeholder': 'Ask about your report',
+  'keeper.panel.ask.send': 'Ask',
+  'keeper.panel.answers': 'Answers from the Keeper',
+  'keeper.panel.thinking': 'The Keeper is thinking…',
+  'keeper.off.no-model': 'The Keeper’s model is not on this device yet, so it cannot answer here.',
+  'keeper.off.needs-consent': 'This needs the cloud, and the Keeper does not have your permission to use it.',
+  'keeper.off.not-configured':
+    'The cloud is not set up in this copy of Lightkeeper, so the Keeper cannot do this here.',
+  'keeper.off.offline':
+    'There is no connection, so the Keeper cannot reach the cloud. Try again when you are back online.',
+  'keeper.off.disabled': 'The Keeper’s cloud service is switched off for now. Try again later.',
+  'keeper.off.too-long': 'This is too long for the on-device model. It can only be done in the cloud.',
+  'keeper.off.failed': 'The Keeper could not answer. Try again.',
+};

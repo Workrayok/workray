@@ -54,9 +54,12 @@ function empiezaUnaPalabra(nombre, buscado) {
   return false;
 }
 
-/** El nombre de un territorio en el idioma de la página. @param {import('../datos-globales/datos.js').Territorio} territorio */
+/**
+ * El nombre de un territorio en el idioma de la página: se publica en castellano y en catalán, así que en inglés es el
+ * castellano. @param {import('../datos-globales/datos.js').Territorio} territorio
+ */
 function nombreEnLaPagina(territorio) {
-  return territorio.nombre[idiomaActual()];
+  return territorio.nombre[idiomaActual() === 'ca' ? 'ca' : 'es'];
 }
 
 /** La flecha del botón, de adorno. */

@@ -25,12 +25,13 @@
 // si lo comprobado es solo sanitario, el aviso de sanidad se mantiene aunque el SEPE relacione otros.
 
 import { diasEntreFechas } from '../../compartido/utilidades/fechas.ts';
-import { fechaLarga, lista, numero } from '../comun/formato.ts';
 import { IDIOMA_POR_DEFECTO, type Idioma } from '../comun/idioma.ts';
 import { compararPorCodigo } from '../comun/orden.js';
+import { fechaLargaEn, listaEn, numeroEn } from './formato-en-idioma.ts';
 import type { OcupacionConfirmada } from './ocupacion-confirmada.ts';
 import { TEXTOS_ACREDITACION_ES, type TextosAcreditacion } from './textos-acreditacion.ts';
 import { TEXTOS_ACREDITACION_CA } from './textos-acreditacion-ca.ts';
+import { TEXTOS_ACREDITACION_EN } from './textos-acreditacion-en.ts';
 import type {
   BloqueAcreditacion,
   CertificadoAcreditable,
@@ -151,9 +152,13 @@ export function varianteDe(
 
 // ---------- La presentación ----------
 
-/** El nombre de un texto oficial en el idioma pedido o, si la fuente no lo da en él, en el otro. */
-function enIdioma(texto: Record<Idioma, string | null>, idioma: Idioma): string | null {
-  return texto[idioma] ?? texto[idioma === 'es' ? 'ca' : 'es'];
+/**
+ * El nombre de un texto oficial en el idioma pedido o, si la fuente no lo da en él, en la otra lengua oficial. En
+ * inglés no hay nombre oficial: se da el del BOE, en castellano, o si falta el del SOC.
+ */
+function enIdioma(texto: Record<'es' | 'ca', string | null>, idioma: Idioma): string | null {
+  const preferido = idioma === 'ca' ? 'ca' : 'es';
+  return texto[preferido] ?? texto[preferido === 'es' ? 'ca' : 'es'];
 }
 
 /** Conserva cada unidad oficial y presenta sus equivalencias sin modificar horas o módulos. */
@@ -164,7 +169,7 @@ function unidadAcreditable(unidad: UnidadOficial, idioma: Idioma, textos: Textos
     nombre: enIdioma(unidad.nombre, idioma),
     modulo: unidad.modulo,
     horas: unidad.horas,
-    equivalencia: actuales.length ? textos.equivalencia(lista(actuales, idioma)) : null,
+    equivalencia: actuales.length ? textos.equivalencia(listaEn(idioma, actuales)) : null,
   };
 }
 
@@ -302,9 +307,16 @@ function enlacesDe(
   });
 }
 
-/** Los textos del bloque en `idioma`: los catalanes o, en cualquier otro caso, los castellanos. */
+/** Los textos del bloque en cada idioma: con un idioma nuevo, el tipo exige los suyos. */
+const TEXTOS_POR_IDIOMA: Readonly<Record<Idioma, TextosAcreditacion>> = Object.freeze({
+  es: TEXTOS_ACREDITACION_ES,
+  ca: TEXTOS_ACREDITACION_CA,
+  en: TEXTOS_ACREDITACION_EN,
+});
+
+/** Los textos del bloque en `idioma`. */
 function textosEn(idioma: Idioma): TextosAcreditacion {
-  return idioma === 'ca' ? TEXTOS_ACREDITACION_CA : TEXTOS_ACREDITACION_ES;
+  return TEXTOS_POR_IDIOMA[idioma];
 }
 
 /**
@@ -323,16 +335,16 @@ export function comprobacionAntigua(comprobado: string, hoy: string): boolean {
 /** La escala del servicio en una línea con su fuente, o nada si el paquete no trae la memoria. */
 function escalaDelServicio(
   memoria: DatosAcreditacion['memoria_fpcat'],
-  textos: TextosAcreditacion,
+  { textos, idioma }: { textos: TextosAcreditacion; idioma: Idioma },
 ): Pick<BloqueAcreditacion, 'escala'> {
   if (!memoria) {
     return {};
   }
   const [desde = '', hasta = ''] = memoria.periodo.split('-');
   const escala = textos.escala({
-    personas: numero(memoria.personas_con_cualificacion_entera),
-    pendientes: numero(memoria.solicitudes_pendientes),
-    puntos: numero(memoria.puntos_de_orientacion),
+    personas: numeroEn(idioma, memoria.personas_con_cualificacion_entera),
+    pendientes: numeroEn(idioma, memoria.solicitudes_pendientes),
+    puntos: numeroEn(idioma, memoria.puntos_de_orientacion),
     desde,
     hasta,
     pagina: memoria.pagina,
@@ -368,7 +380,7 @@ function presentarBloque(
     horasNivel1: acreditacion.horas_nivel_1,
     comoFunciona: hayCertificados ? textos.comoFunciona : null,
     dondeInformarse: textos.cornella(acreditacion.punto_de_informacion?.telefono ?? null),
-    ...escalaDelServicio(acreditacion.memoria_fpcat, textos),
+    ...escalaDelServicio(acreditacion.memoria_fpcat, { textos, idioma }),
     expedicion: hayCertificados ? textos.expedicion : null,
     enlaces: enlacesDe(acreditacion, hayCertificados, idioma, textos),
     sepe,
@@ -417,7 +429,7 @@ export function bloqueDeAcreditacion(
       ),
     );
   const antigua = comprobacionAntigua(acreditacion.comprobado, hoy);
-  const fecha = fechaLarga(acreditacion.comprobado, idioma);
+  const fecha = fechaLargaEn(idioma, acreditacion.comprobado);
   const fuentesSepe = { acreditacion, perfilesSepe: datos.perfilesSepe };
   const sepe = apartadoDelSepe({ delSepe, delInforme }, fuentesSepe, idioma, textos);
   const comprobada = varianteDe(relacionados, acreditacion);

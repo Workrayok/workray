@@ -69,12 +69,13 @@ export const RUTAS = Object.freeze({
  * además `idioma`, en el que lo escribe el motor (traduccion-api.js, cuerpoDelInforme). Las reglas del informe no
  * gastan IA; con el pase, el motor modera lo que cita de la persona, y en catalán traduce lo que la IA escribió en
  * castellano. Devuelve el HTML y los avisos de lo que se ha hecho con lo escrito (datos personales quitados, la
- * palabra de la persona que la moderación ha dejado fuera), escritos en `idioma`.
+ * palabra de la persona que la moderación ha dejado fuera), escritos en `idioma`, y, si el motor los trae, el informe
+ * entero y su versión breve (`breve`, las cifras que pinta el HTML): de ella saca el Keeper los hechos que explica.
  * Errores propios: 400 con `tareasConFirmaNoValida` si alguna estimación ya no lleva una firma válida (paso-informe.js
  * las vuelve a estimar), o sin ese campo si la entrada no es válida; 422 con `avisos` y `tareasNoAdmitidas` si la
  * moderación no admite alguna tarea, que el informe no puede citar.
  * @param {EntradaDelInforme} entrada @param {Idioma} idioma
- * @returns {Promise<{ html: string, avisos: Aviso[], informe?: unknown }>}
+ * @returns {Promise<{ html: string, avisos: Aviso[], informe?: unknown, breve?: unknown }>}
  */
 export async function informeEnHtml(entrada, idioma) {
   const datos = await pedir(RUTAS.informe, cuerpoDelInforme(entrada, { idioma }));
@@ -83,6 +84,7 @@ export async function informeEnHtml(entrada, idioma) {
     html: textoDe(datos.html),
     avisos: leerAvisos(datos.avisos),
     ...('informe' in datos ? { informe: datos.informe } : {}),
+    ...('breve' in datos ? { breve: datos.breve } : {}),
   };
 }
 

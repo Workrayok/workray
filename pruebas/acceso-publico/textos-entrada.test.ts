@@ -1,5 +1,5 @@
 /**
- * Guardia de los textos de la portada y de la pantalla de acceso, en castellano y en catalán: tuteo, neutralidad,
+ * Guardia de los textos de la portada y de la pantalla de acceso, en castellano, catalán e inglés: tuteo, neutralidad,
  * nombres admitidos, paridad entre idiomas y con el HTML inicial, y el aviso de demasiados intentos atado a la ventana
  * del limitador. Lee los diccionarios exportados y el HTML servido (nodos de texto, título, aria-label, alt y noscript).
  * Cada patrón se prueba también con un caso que debe fallar. El vocabulario vetado se escribe partido para que este
@@ -16,7 +16,7 @@ type Textos = Readonly<Record<string, string>>;
 interface Pantalla {
   readonly nombre: string;
   readonly html: string;
-  readonly textos: Readonly<{ es: Textos; ca: Textos }>;
+  readonly textos: Readonly<{ es: Textos; ca: Textos; en: Textos }>;
   /** Claves que no están en el HTML inicial porque solo aparecen tras una acción (tema alternativo o un error). */
   readonly tardias: readonly string[];
 }
@@ -33,22 +33,47 @@ const PANTALLAS: readonly Pantalla[] = [
 
 /**
  * Textos del HTML inicial que no son del diccionario catalán: el nombre en el título y el logotipo, el icono del tema, y
- * los avisos que se muestran sin guion, que llevan las dos frases porque nadie puede cambiar el idioma.
+ * los avisos que se muestran sin guion, que llevan las tres frases porque nadie puede cambiar el idioma.
  */
 const FIJOS_DEL_HTML = new Set([
   'Faro',
   'FARO',
+  'Lightkeeper',
   '☀',
   AVISO_SIN_JAVASCRIPT.ca,
   AVISO_SIN_JAVASCRIPT.es,
+  AVISO_SIN_JAVASCRIPT.en,
   TEXTOS_ACCESO.es['carga-fallida'],
+  TEXTOS_ACCESO.en['carga-fallida'],
 ]);
 
 /** La línea de derechos de la portada dice, por definición, el año de la obra: es el único texto con año. */
-const CON_ANO: ReadonlySet<string> = new Set([TEXTOS_PORTADA.es.derechos, TEXTOS_PORTADA.ca.derechos]);
+const CON_ANO: ReadonlySet<string> = new Set([
+  TEXTOS_PORTADA.es.derechos,
+  TEXTOS_PORTADA.ca.derechos,
+  TEXTOS_PORTADA.en.derechos,
+]);
 
-/** Únicas palabras con mayúscula admitidas fuera del inicio de una frase: el nombre, siglas y lugares de la foto. */
-const NOMBRES_ADMITIDOS = new Set(['Faro', 'FARO', 'IA', 'JavaScript', 'Trwyn', 'Du', 'Penmon', 'Gales', 'Gal·les']);
+/**
+ * Únicas palabras con mayúscula admitidas fuera del inicio de una frase: el nombre, siglas, lugares de la foto y, en
+ * inglés, los nombres de las lenguas y el del faro de la foto, que se escriben con mayúscula.
+ */
+const NOMBRES_ADMITIDOS = new Set([
+  'Faro',
+  'FARO',
+  'Lightkeeper',
+  'IA',
+  'AI',
+  'JavaScript',
+  'Trwyn',
+  'Du',
+  'Lighthouse',
+  'Penmon',
+  'Gales',
+  'Gal·les',
+  'Wales',
+  'Spanish',
+]);
 
 /** Palabra entera, con límites que entienden las letras con acento: \b solo conoce las letras ASCII. */
 function palabra(cuerpo: string): RegExp {
@@ -152,7 +177,7 @@ function textosDelHtml(html: string): string[] {
 function todosLosTextos(): ReadonlyArray<readonly [string, string]> {
   const textos: Array<readonly [string, string]> = [];
   for (const { nombre, html, textos: diccionario } of PANTALLAS) {
-    for (const idioma of ['es', 'ca'] as const) {
+    for (const idioma of ['es', 'ca', 'en'] as const) {
       for (const [clave, texto] of Object.entries(diccionario[idioma])) {
         textos.push([`${nombre}.${idioma}.${clave}`, texto]);
       }
@@ -178,7 +203,7 @@ test('cada patrón de la guardia rechaza su caso negativo y acepta los textos ap
   assert.deepEqual(incumplidas('Ahora no se puede entrar en Faro.', TUTEO), []);
 });
 
-test('las dos pantallas tratan de tú, en singular, en castellano y en catalán', () => {
+test('las dos pantallas tratan de tú, en singular, en castellano y en catalán (el inglés no distingue)', () => {
   const problemas = todosLosTextos().flatMap(([origen, texto]) =>
     incumplidas(texto, TUTEO).map((motivo) => `${origen}: ${motivo} en «${texto}»`),
   );
@@ -203,10 +228,11 @@ test('fuera del inicio de una frase solo aparecen los nombres admitidos', () => 
 
 /** Problemas de un diccionario: claves distintas por idioma, textos vacíos o que pedirían escapes en el HTML. */
 function problemasDeDiccionario(nombre: string, textos: Pantalla['textos']): string[] {
-  const claves = (idioma: 'es' | 'ca') => Object.keys(textos[idioma]).sort().join(', ');
-  const problemas =
-    claves('es') === claves('ca') ? [] : [`${nombre}: claves distintas (es: ${claves('es')}; ca: ${claves('ca')})`];
-  for (const idioma of ['es', 'ca'] as const) {
+  const claves = (idioma: 'es' | 'ca' | 'en') => Object.keys(textos[idioma]).sort().join(', ');
+  const problemas = (['ca', 'en'] as const)
+    .filter((idioma) => claves(idioma) !== claves('es'))
+    .map((idioma) => `${nombre}: claves distintas (es: ${claves('es')}; ${idioma}: ${claves(idioma)})`);
+  for (const idioma of ['es', 'ca', 'en'] as const) {
     for (const [clave, texto] of Object.entries(textos[idioma])) {
       if (texto.trim() === '' || /[&<>"]/.test(texto)) {
         problemas.push(`${nombre}.${idioma}.${clave} está vacío o pide escapes en el HTML: «${texto}»`);
@@ -239,15 +265,15 @@ function problemasDeParidad(pantalla: Pantalla): string[] {
   return [...problemasDeDiccionario(pantalla.nombre, pantalla.textos), ...problemasDelHtml(pantalla)];
 }
 
-test('castellano y catalán tienen las mismas claves, y el HTML inicial lleva exactamente el catalán', () => {
+test('los tres idiomas tienen las mismas claves, y el HTML inicial lleva exactamente el catalán', () => {
   const problemas = PANTALLAS.flatMap(problemasDeParidad);
-  if (!PORTADA_PUBLICA.includes('<title>Faro</title>')) {
-    problemas.push('portada: el título no es «Faro»');
+  if (!PORTADA_PUBLICA.includes('<title>Lightkeeper</title>')) {
+    problemas.push('portada: el título no es «Lightkeeper»');
   }
   if (!PAGINA_ACCESO_WEB.includes(`<title>${TEXTOS_ACCESO.ca.pestana}</title>`)) {
     problemas.push('acceso: el título inicial no es el del diccionario catalán');
   }
-  for (const idioma of ['ca', 'es'] as const) {
+  for (const idioma of ['ca', 'es', 'en'] as const) {
     const aviso = AVISO_SIN_JAVASCRIPT[idioma];
     if (aviso.trim() === '' || !PAGINA_ACCESO_WEB.includes(`<p lang="${idioma}">${aviso}</p>`)) {
       problemas.push(`acceso: el aviso sin JavaScript no lleva la frase en ${idioma} marcada con su idioma`);
@@ -256,8 +282,11 @@ test('castellano y catalán tienen las mismas claves, y el HTML inicial lleva ex
       problemas.push(`acceso: el aviso de carga fallida no lleva la frase en ${idioma} marcada con su idioma`);
     }
   }
-  if (TEXTOS_PORTADA.es.derechos !== TEXTOS_PORTADA.ca.derechos) {
-    problemas.push('portada: la línea de derechos no es la misma en los dos idiomas');
+  if (
+    TEXTOS_PORTADA.es.derechos !== TEXTOS_PORTADA.ca.derechos ||
+    TEXTOS_PORTADA.es.derechos !== TEXTOS_PORTADA.en.derechos
+  ) {
+    problemas.push('portada: la línea de derechos no es la misma en los tres idiomas');
   }
   if (PAGINA_ACCESO_WEB.includes(TEXTOS_PORTADA.ca.derechos)) {
     problemas.push('acceso: la línea de derechos es solo de la portada');
@@ -269,7 +298,7 @@ test('la paridad rechaza claves distintas, textos vacíos y un HTML inicial que 
   const falsa: Pantalla = {
     nombre: 'falsa',
     html: '<!doctype html><html lang="es"><body><p>Hola</p></body></html>',
-    textos: { es: { saludo: 'Hola' }, ca: { salutacio: '' } },
+    textos: { es: { saludo: 'Hola' }, ca: { salutacio: '' }, en: { saludo: 'Hello' } },
     tardias: [],
   };
   assert.deepEqual(problemasDeParidad(falsa), [
@@ -285,6 +314,7 @@ test('el aviso de credenciales nombra a la vez el usuario y la contraseña: no d
   const nombra = (texto: string, palabras: readonly string[]) => palabras.every((p) => palabra(p).test(texto));
   assert.ok(nombra(TEXTOS_ACCESO.es['error-credenciales'], ['usuario', 'contraseña']));
   assert.ok(nombra(TEXTOS_ACCESO.ca['error-credenciales'], ['usuari', 'contrasenya']));
+  assert.ok(nombra(TEXTOS_ACCESO.en['error-credenciales'], ['username', 'password']));
   assert.equal(nombra('La contraseña no es correcta.', ['usuario', 'contraseña']), false);
 });
 
@@ -292,18 +322,20 @@ const CUARTO_DE_HORA_MS = 900_000;
 const DIEZ_MINUTOS_MS = 600_000;
 
 /** Duración de la ventana del limitador, dicha como la dice el aviso de demasiados intentos. */
-const DURACION_DICHA: ReadonlyMap<number, Readonly<{ es: string; ca: string }>> = new Map([
-  [CUARTO_DE_HORA_MS, { es: 'un cuarto de hora', ca: 'un quart d’hora' }],
+const DURACION_DICHA: ReadonlyMap<number, Readonly<{ es: string; ca: string; en: string }>> = new Map([
+  [CUARTO_DE_HORA_MS, { es: 'un cuarto de hora', ca: 'un quart d’hora', en: 'a quarter of an hour' }],
 ]);
 
 /** Problemas del aviso de demasiados intentos frente a la ventana del limitador. */
-function avisoDeIntentos(ventanaMs: number, textos: Readonly<{ es: Textos; ca: Textos }>): string[] {
+function avisoDeIntentos(ventanaMs: number, textos: Readonly<{ es: Textos; ca: Textos; en?: Textos }>): string[] {
   const dicha = DURACION_DICHA.get(ventanaMs);
   if (!dicha) {
     return [`la ventana del limitador es de ${ventanaMs} ms: hay que decirla en el aviso de demasiados intentos`];
   }
-  return (['es', 'ca'] as const)
-    .filter((idioma) => !(textos[idioma]['error-intentos'] ?? '').includes(dicha[idioma]))
+  return (['es', 'ca', 'en'] as const)
+    .filter(
+      (idioma) => textos[idioma] !== undefined && !(textos[idioma]['error-intentos'] ?? '').includes(dicha[idioma]),
+    )
     .map((idioma) => `el aviso de demasiados intentos en ${idioma} no dice «${dicha[idioma]}»`);
 }
 

@@ -134,12 +134,23 @@
       reenviar: 'Aquesta pàgina ha quedat antiga. Torna a obrir o escanejar l’enllaç des del dispositiu d’origen.',
       reintentar: 'Torna-ho a provar',
     },
+    en: {
+      esperando: 'There is a new version. Wait or try again.',
+      ocupada: 'Another tab has work in progress. Finish it and try again.',
+      sinCanal: 'We cannot check whether other tabs have work in progress. Close them and try again.',
+      error: 'This page could not be prepared. Check your connection and try again.',
+      recargar: 'This page could not be prepared. Check your connection and try again.',
+      antigua: 'This page does not match the offline copy. Open it again to update it.',
+      reenviar: 'This page is out of date. Open or scan the link again from the original device.',
+      reintentar: 'Try again',
+    },
   };
   /** @param {'esperando' | 'error' | 'recargar' | 'antigua' | 'reenviar' | 'ocupada' | 'sinCanal'} clave */
   function mostrarAviso(clave) {
     // El idioma elegido lo marca idioma-inicial.js antes de pintar; lang cambia al traducir, ya con los guiones activos.
     const raiz = document.documentElement;
-    const textos = (raiz.dataset.idioma ?? raiz.lang) === 'ca' ? TEXTOS.ca : TEXTOS.es;
+    const idioma = raiz.dataset.idioma ?? raiz.lang;
+    const textos = idioma === 'ca' || idioma === 'en' ? TEXTOS[idioma] : TEXTOS.es;
     let aviso = document.getElementById('faro-version-aviso');
     if (!(aviso instanceof HTMLElement)) {
       aviso = Object.assign(document.createElement('p'), { id: 'faro-version-aviso' });

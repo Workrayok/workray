@@ -19,6 +19,13 @@ const TEXTOS = {
     navegacion: 'Pàgines de cursos',
     elegido: 'Curs escollit',
   },
+  en: {
+    pagina: 'Page',
+    anterior: 'Previous page',
+    siguiente: 'Next page',
+    navegacion: 'Course pages',
+    elegido: 'Chosen course',
+  },
 };
 
 /** @param {HTMLElement[]} filas @param {HTMLElement} elegida */
@@ -30,7 +37,11 @@ function conectarEleccion(filas, elegida) {
         const titulo = fila.querySelector('label')?.textContent ?? '';
         escribir(
           elegida,
-          conVersiones({ es: `${TEXTOS.es.elegido}: ${titulo}`, ca: `${TEXTOS.ca.elegido}: ${titulo}` }),
+          conVersiones({
+            es: `${TEXTOS.es.elegido}: ${titulo}`,
+            ca: `${TEXTOS.ca.elegido}: ${titulo}`,
+            en: `${TEXTOS.en.elegido}: ${titulo}`,
+          }),
         );
         elegida.hidden = false;
       }
@@ -44,7 +55,7 @@ export function paginarCursos(filas) {
     return null;
   }
   const versiones = (/** @type {keyof typeof TEXTOS.es} */ clave) =>
-    conVersiones({ es: TEXTOS.es[clave], ca: TEXTOS.ca[clave] });
+    conVersiones({ es: TEXTOS.es[clave], ca: TEXTOS.ca[clave], en: TEXTOS.en[clave] });
   const total = Math.ceil(filas.length / POR_PAGINA);
   const nav = crear('nav', { className: 'rc-plan-paginas' });
   escribirAtributo(nav, 'aria-label', versiones('navegacion'));
@@ -66,6 +77,7 @@ export function paginarCursos(filas) {
       conVersiones({
         es: `${TEXTOS.es.pagina} ${pagina + 1} / ${total}`,
         ca: `${TEXTOS.ca.pagina} ${pagina + 1} / ${total}`,
+        en: `${TEXTOS.en.pagina} ${pagina + 1} / ${total}`,
       }),
     );
   }

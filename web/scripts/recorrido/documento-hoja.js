@@ -1,6 +1,7 @@
 /** Documento de formación: objetivo, fundamento y práctica, en dos hojas que en papel ocupan las páginas A4 que
  * necesiten, sin recortar contenido. */
 import { TEXTOS_FORMACION as CA } from '../../idiomas/ca/formacion.js';
+import { TEXTOS_FORMACION as EN } from '../../idiomas/en/formacion.js';
 import { TEXTOS_FORMACION as ES } from '../../idiomas/es/formacion.js';
 import { antesDelLimitePublicado } from '../../recursos/catalogo-cursos/lector.js';
 import { crear, porId } from '../dom.js';
@@ -26,7 +27,7 @@ const CONTENEDOR = 'hoja-de-ruta';
 /** Texto propio fijado al idioma de la hoja; los datos originales conservan su lengua.
  * @param {Idioma} idioma @param {string} clave */
 function literal(idioma, clave) {
-  const diccionario = /** @type {Readonly<Record<string, string>>} */ (idioma === 'ca' ? CA : ES);
+  const diccionario = /** @type {Readonly<Record<string, string>>} */ ({ es: ES, ca: CA, en: EN }[idioma]);
   const valor = diccionario[`formacion.${clave}`];
   if (valor === undefined) {
     throw new Error(`Texto de formación ausente: ${clave}`);
@@ -136,7 +137,11 @@ function curso(recurso, idioma, numero, compacta = false) {
   if (ficha.idioma_ficha) {
     nombre.lang = ficha.idioma_ficha;
   }
-  const justificaciones = recurso.cobertura.map((c) => c.justificacion[idioma]);
+  // La justificación de cada criterio llega del motor en los idiomas que escribe; sin la del idioma de la hoja, la
+  // castellana.
+  const justificaciones = recurso.cobertura.map(
+    (c) => /** @type {Partial<Record<Idioma, string>>} */ (c.justificacion)[idioma] ?? c.justificacion.es,
+  );
   const aportes = objetivosDelRecurso(recurso).map((a) => a.descripcion ?? '');
   const razones = compacta
     ? con('p', justificaciones.join(' '), 'hd-lista')

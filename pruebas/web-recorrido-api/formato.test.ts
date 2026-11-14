@@ -11,10 +11,13 @@ import {
   contarLetras,
   contienePalabra,
   fechaLocalDeHoy,
+  formatearNota,
+  formatearNumero,
   normalizarTexto,
   ordenarPorTitulo,
   recortarEnPalabras,
 } from '../../web/scripts/recorrido/formato.js';
+import { fijarIdioma, resolver } from '../../web/scripts/textos.js';
 
 /** Letras que cuentan en las frases de prueba y límites de recorte (en letras) de las citas. */
 const LETRAS_DE_IR_A_LA_ITV = 8;
@@ -25,10 +28,28 @@ const LIMITE_PARA_TRES_PALABRAS = 8;
 const LIMITE_PARA_UNA_COMA = 9;
 const LIMITE_CON_ESPACIO_INICIAL = 10;
 const LETRAS_DE_UNA_PALABRA_LARGA = 80;
+/** Un número con separador de miles y una nota de la OIT con dos decimales. */
+const CUATRO_MIL = 4000;
+const NOTA_DE_PRUEBA = 0.74;
 /** Plazo del proceso hijo que comprueba el huso horario, para que uno colgado no bloquee npm test. */
 const PLAZO_DEL_PROCESO_MS = 10_000;
 
 const ejecutar = promisify(execFile);
+
+test('números y notas se escriben con la puntuación del idioma en curso, también al cambiarlo', () => {
+  const numero = formatearNumero(CUATRO_MIL);
+  const nota = formatearNota(NOTA_DE_PRUEBA);
+  const vistos = (['es', 'ca', 'en'] as const).map((idioma) => {
+    fijarIdioma(idioma);
+    return [resolver(numero), resolver(nota)];
+  });
+  fijarIdioma('es');
+  assert.deepEqual(vistos, [
+    ['4.000', '0,74'],
+    ['4.000', '0,74'],
+    ['4,000', '0.74'],
+  ]);
+});
 
 test('el orden alfabético es el de un diccionario en castellano', () => {
   const titulos = ['Óptico', 'abogado', 'Ñandú', 'nadador'].map((titulo) => ({ titulo }));

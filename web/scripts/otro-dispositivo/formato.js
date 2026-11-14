@@ -38,8 +38,8 @@ export const TIEMPOS = Object.freeze(/** @type {const} */ (['mucho', 'algo', 'po
  * (un día de margen por los husos horarios); estos límites no acreditan quién hizo el código.
  */
 export const PRIMER_DIA_DEL_FORMATO = '2026-10-01';
-/** Los idiomas del informe que caben en el formato: una bandera dice si es catalán. */
-const IDIOMAS = Object.freeze(/** @type {const} */ (['es', 'ca']));
+/** Los idiomas del informe que caben en el formato: una bandera dice si es catalán y otra, si es inglés. */
+const IDIOMAS = Object.freeze(/** @type {const} */ (['es', 'ca', 'en']));
 /** El año del día 0 de la fecha que viaja. */
 const ANIO_DEL_DIA_CERO = 2020;
 /** El día 0 de la fecha que viaja (días desde entonces, en 16 bits: hasta 2199). */
@@ -58,7 +58,7 @@ const BYTES_MINIMOS_DEL_CODIGO = 3;
 /** Bits de un byte. */
 const BITS_POR_BYTE = 8;
 /** Un bit del byte de banderas por cada dato opcional del resultado. */
-const BANDERA = Object.freeze({ catalan: 1, esco: 2, secundario: 4, propuestoPorIa: 8, sinIa: 16 });
+const BANDERA = Object.freeze({ catalan: 1, esco: 2, secundario: 4, propuestoPorIa: 8, sinIa: 16, ingles: 32 });
 /** La suma de todos los bits de BANDERA: un bit fuera de ella es de otra versión. */
 const BANDERAS_CONOCIDAS = Object.values(BANDERA).reduce((todas, bit) => todas | bit, 0);
 /** Las partes de una ocupación ESCO tras sus cuatro cifras («4226.1.1» tiene dos), como mucho. */
@@ -67,7 +67,7 @@ const MAX_PARTES_ESCO = 4;
 /**
  * El resultado que viaja.
  * @typedef {{ tareaOit: string, tiempo: 'mucho' | 'algo' | 'poco' }} TareaQueViaja
- * @typedef {{ idioma: 'es' | 'ca', isco08: string, ocupacionEsco?: string, isco08Secundario?: string,
+ * @typedef {{ idioma: 'es' | 'ca' | 'en', isco08: string, ocupacionEsco?: string, isco08Secundario?: string,
  *   grupoPropuestoPorIa?: boolean, sinIa?: boolean, fecha: string, tareas: TareaQueViaja[], sinViajar: number }}
  *   Resultado
  */
@@ -190,7 +190,7 @@ function partesTarea(id) {
 
 /** El byte de banderas de un resultado. @param {Resultado} resultado */
 function banderasDe(resultado) {
-  let banderas = resultado.idioma === 'ca' ? BANDERA.catalan : 0;
+  let banderas = { es: 0, ca: BANDERA.catalan, en: BANDERA.ingles }[resultado.idioma];
   if (resultado.ocupacionEsco) {
     banderas |= BANDERA.esco;
   }
@@ -204,6 +204,14 @@ function banderasDe(resultado) {
     banderas |= BANDERA.sinIa;
   }
   return banderas;
+}
+
+/** El idioma según las banderas: sin la del catalán ni la del inglés, castellano. @param {number} banderas */
+function idiomaDeLasBanderas(banderas) {
+  if (banderas & BANDERA.catalan) {
+    return 'ca';
+  }
+  return banderas & BANDERA.ingles ? 'en' : 'es';
 }
 
 /** Emisor y receptor deben aceptar las mismas combinaciones de campos. @param {Resultado} resultado */
@@ -349,9 +357,12 @@ export function decodificar(codigo) {
   if (banderas & ~BANDERAS_CONOCIDAS) {
     rechazar('bandera desconocida');
   }
+  if (banderas & BANDERA.catalan && banderas & BANDERA.ingles) {
+    rechazar('dos idiomas');
+  }
   /** @type {Resultado} */
   const resultado = {
-    idioma: banderas & BANDERA.catalan ? 'ca' : 'es',
+    idioma: idiomaDeLasBanderas(banderas),
     isco08: numeroAGrupo(lector.entre(lector.doble(), 0, MAX_GRUPO)),
     fecha: diasAFecha(lector.doble()),
     tareas: [],

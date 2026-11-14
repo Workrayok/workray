@@ -1,7 +1,10 @@
 // Tipos del motor de preguntas adaptativas del recorrido. Módulo puro: sin red, sin
 // interfaz y determinista. Lo integra la web; aquí solo se decide qué preguntar y cuándo parar.
 
-export type Idioma = 'es' | 'ca';
+import type { Idioma } from '../../../../../src/comun/idioma.ts';
+
+/** El idioma de la interfaz (castellano, catalán o inglés): el del contrato común. */
+export type { Idioma };
 
 /** Una ocupación candidata tal como la devuelve el buscador (POST /api/clasificar → candidatas). */
 export interface CandidataBusqueda {
@@ -14,6 +17,8 @@ export interface CandidataBusqueda {
   readonly titulo?: string;
   /** Título en catalán (el `titulo_ca` de /api/clasificar), para la pregunta «¿Cuál de estos es tu puesto?». */
   readonly tituloCa?: string;
+  /** Título en inglés, solo si los datos lo traen (si no, en inglés se muestra el castellano, dicho). */
+  readonly tituloEn?: string;
   /**
    * Puntuación extra de otra rama para esta candidata (p. ej. los vectores), en la escala que se quiera:
    * se suma a los puntos multiplicada por `pesoExtra` (0 mientras no esté calibrada).
@@ -99,6 +104,7 @@ export interface AreaDeTexto {
     readonly isco08: string;
     readonly titulo?: string;
     readonly tituloCa?: string;
+    readonly tituloEn?: string;
     readonly peso?: number;
   }[];
   /** Sus grupos de más a menos relacionados; si falta, el orden de las ocupaciones. */
@@ -176,6 +182,11 @@ export type TipoPregunta =
 export interface Opcion {
   readonly id: string;
   readonly texto: string;
+  /**
+   * El idioma del texto si no es el pedido: en inglés, un dato que aún no tiene versión inglesa va en castellano y la
+   * interfaz lo marca con lang. Sin él, el texto está en el idioma pedido.
+   */
+  readonly idioma?: Idioma;
 }
 
 /** Una pregunta lista para enseñar: siempre de respuesta cerrada y con «No lo sé» como última opción. */
@@ -194,7 +205,12 @@ export interface Hipotesis {
   readonly grupo: string;
   readonly confianza: number;
   /** La ocupación ESCO del buscador con más puntos dentro del grupo, si la hay. */
-  readonly ocupacion?: { readonly esco: string; readonly titulo?: string; readonly tituloCa?: string };
+  readonly ocupacion?: {
+    readonly esco: string;
+    readonly titulo?: string;
+    readonly tituloCa?: string;
+    readonly tituloEn?: string;
+  };
 }
 
 export interface OcupacionProbable {
@@ -281,8 +297,17 @@ interface AtributosGrupo {
 interface AtributosTarea {
   readonly es: string;
   readonly ca: string;
+  /** El texto corto en inglés o, si aún no lo hay, el texto oficial en inglés de la OIT. */
+  readonly en: string;
   /** Otros grupos con una tarea parecida y cuánto (0-1). */
   readonly ve: readonly (readonly [string, number])[];
+}
+
+/** El título oficial de un grupo: en castellano, en catalán (o el castellano) y en inglés solo si hay fuente inglesa. */
+interface EtiquetaDeGrupo {
+  readonly es: string;
+  readonly ca: string;
+  readonly en?: string;
 }
 
 export interface Atributos {
@@ -290,7 +315,7 @@ export interface Atributos {
   readonly fuentes: Readonly<Record<string, string>>;
   readonly grupos: Readonly<Record<string, AtributosGrupo>>;
   readonly tareas: Readonly<Record<string, AtributosTarea>>;
-  readonly etiquetas3: Readonly<Record<string, { readonly es: string; readonly ca: string }>>;
-  /** Títulos oficiales de los grupos de 4 cifras (CIUO-08; en catalán, Idescat), para la propuesta. */
-  readonly etiquetas4: Readonly<Record<string, { readonly es: string; readonly ca: string }>>;
+  readonly etiquetas3: Readonly<Record<string, EtiquetaDeGrupo>>;
+  /** Títulos oficiales de los grupos de 4 cifras (CIUO-08; en catalán, Idescat; en inglés, OIT), para la propuesta. */
+  readonly etiquetas4: Readonly<Record<string, EtiquetaDeGrupo>>;
 }

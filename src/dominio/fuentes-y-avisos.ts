@@ -2,7 +2,7 @@
 // aquí; sus textos, en el idioma del informe, en textos-informe.ts. Cada cita de una fuente se da tal como la publica
 // la fuente, en su idioma, y en un informe traducido se apunta como dato sin traducir.
 
-import { fechaConBarras } from '../comun/formato.ts';
+import { fechaEn } from './formato-en-idioma.ts';
 import type { Lengua } from './lengua.ts';
 import type { OcupacionConfirmada } from './ocupacion-confirmada.ts';
 import type { Entrada, TareaEntrada } from './tipos-entrada.ts';
@@ -54,7 +54,7 @@ function citaNombresCatalanes(datos: Datos, lengua: Lengua): string[] {
   if (lengua.idioma !== 'ca' || !fuente) {
     return [];
   }
-  return [lengua.textos.fuentes.nombresIdescat(fechaConBarras(fuente.consultado))];
+  return [lengua.textos.fuentes.nombresIdescat(fechaEn(lengua.idioma, fuente.consultado))];
 }
 
 /** Las citas de los datos de Cataluña: el censo del INE, en castellano, y el Observatori del Treball, en catalán. */
@@ -96,10 +96,10 @@ export function citasDelGrupo(
  */
 function citasDeOtraFormacion(
   { citilab, formacionAbierta }: Pick<Informe, 'citilab' | 'formacionAbierta'>,
-  textos: Lengua['textos']['fuentes'],
+  { textos: { fuentes: textos }, idioma }: Pick<Lengua, 'textos' | 'idioma'>,
 ): Informe['fuentes'] {
   return [
-    ...(citilab ? [oficial(textos.citilab(fechaConBarras(citilab.consultado)))] : []),
+    ...(citilab ? [oficial(textos.citilab(fechaEn(idioma, citilab.consultado)))] : []),
     ...(formacionAbierta
       ? [{ texto: textos.formacionAbierta(formacionAbierta.criterio), nivel: 'faro' as const }]
       : []),
@@ -145,7 +145,7 @@ export function fuentesInforme(
     ...(formacionTransversal?.certificacion
       ? [oficial(lengua.original(formacionTransversal.certificacion.fuente, 'es'))]
       : []),
-    ...citasDeOtraFormacion(otraFormacion, textos),
+    ...citasDeOtraFormacion(otraFormacion, lengua),
     { texto: textos.elaboracionFaro, nivel: 'faro' },
   ];
 }

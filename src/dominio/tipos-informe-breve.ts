@@ -2,6 +2,7 @@
 // dominio/informe-breve.ts con reglas fijas, iguales para todas las ocupaciones. Los textos los escribe la
 // presentación (presentacion/informe-breve/). Tipos y versión propia del objeto breve.
 
+import type { Idioma } from '../comun/idioma.ts';
 import type { ContextoSectorial, DatosEmpresas } from './tipos-contexto-empresarial.ts';
 import type { Tiempo } from './tipos-entrada.ts';
 import type { Franja } from './tipos-informe.ts';
@@ -175,7 +176,7 @@ export interface SenalBreve {
 /** El informe breve entero. */
 export interface InformeBreve {
   version: typeof VERSION_INFORME_BREVE;
-  idioma: 'es' | 'ca';
+  idioma: Idioma;
   fecha: string;
   ocupacion: {
     titulo: string;

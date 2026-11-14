@@ -100,7 +100,13 @@ test('Citilab precede a la oferta pública y no pública con relaciones por tram
 });
 
 test('la formación abierta conserva lengua y modalidad de cada ficha, y gratuidad como oyente', () => {
-  const otra = abierta({ publica: [abiertaAprendizaje('ca'), abiertaAprendizaje('es', { idioma: 'es', horas: 0 })] });
+  const otra = abierta({
+    publica: [
+      abiertaAprendizaje('ca'),
+      abiertaAprendizaje('es', { idioma: 'es', horas: 0 }),
+      abiertaAprendizaje('en', { idioma: 'en', horas: 0 }),
+    ],
+  });
   assert.deepEqual(
     opcionesDeOtraFormacion(otra).map(({ idioma, modalidad, horas, coste, aDistancia }) => ({
       idioma,
@@ -112,6 +118,7 @@ test('la formación abierta conserva lengua y modalidad de cada ficha, y gratuid
     [
       { idioma: 'ca', modalidad: 'En línia', horas: '', coste: 0, aDistancia: true },
       { idioma: 'es', modalidad: 'En línea', horas: '0', coste: 0, aDistancia: true },
+      { idioma: 'en', modalidad: 'Online', horas: '0', coste: 0, aDistancia: true },
     ],
   );
 });

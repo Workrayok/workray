@@ -1,0 +1,17 @@
+// What the journey's occupation step needs from the Keeper's intake, in one place: whether stories go through the
+// Keeper, the reading itself, and forgetting everything when the conversation starts again.
+
+import { forgetSuggestions } from './tasks.js';
+import { forgetStory } from './understood.js';
+
+export { keeperReadsStories, understandStory } from './understood.js';
+
+/**
+ * Forgets what the Keeper understood and proposed in this conversation: the card that was waiting for an answer, the
+ * tasks the person mentioned and the tasks already proposed.
+ * @returns {void}
+ */
+export function forgetIntake() {
+  forgetStory();
+  forgetSuggestions();
+}

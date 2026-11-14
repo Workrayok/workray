@@ -81,7 +81,7 @@ test('añadir cabeceras conserva estado, texto y cuerpo y añade HSTS sin mutar 
   assert.equal(original.headers.get('strict-transport-security'), null);
 });
 
-test('la web admite únicamente recursos propios y ningún marco externo', () => {
+test('la web admite únicamente recursos propios, conexiones solo al Keeper y ningún marco externo', () => {
   const directivas = new Map(
     POLITICA_DE_CONTENIDOS.split('; ').map((linea) => {
       const [nombre, ...valores] = linea.split(' ');
@@ -89,7 +89,16 @@ test('la web admite únicamente recursos propios y ningún marco externo', () =>
     }),
   );
   assert.equal(directivas.get('script-src'), "'self'");
-  assert.equal(directivas.get('connect-src'), "'self'");
+  assert.equal(
+    directivas.get('connect-src'),
+    [
+      "'self'",
+      'https://firebasevertexai.googleapis.com',
+      'https://content-firebaseappcheck.googleapis.com',
+      'https://firebaseremoteconfig.googleapis.com',
+      'https://firebaseinstallations.googleapis.com',
+    ].join(' '),
+  );
   assert.equal(directivas.get('frame-src'), "'none'");
 });
 
@@ -113,6 +122,8 @@ test('la activación privada no conserva caché ni hereda emisores de avisos o p
   assert.equal(respuesta.headers.get('pragma'), 'no-cache');
   assert.equal(respuesta.headers.get('referrer-policy'), 'no-referrer');
   assert.doesNotMatch(respuesta.headers.get('content-security-policy') ?? '', /report-to|https?:/);
+  assert.doesNotMatch(locales['content-security-policy'] ?? '', /report-to|https?:/);
+  assert.match(respuesta.headers.get('content-security-policy') ?? '', /; connect-src 'self'; /);
   assert.equal(original.headers.get('cache-control'), 'public, max-age=3600');
   assert.equal(await respuesta.text(), 'activar');
 });

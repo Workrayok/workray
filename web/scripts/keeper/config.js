@@ -1,0 +1,66 @@
+// The Firebase configuration of this deployment, read from `keeper.config.json` on the site's own origin. The file
+// is not versioned (web/keeper.config.example.json is): each deployment brings its own Firebase project. Without it
+// the cloud is "not configured" and the Keeper works on the device only, which needs no Firebase project at all.
+//
+// Reading the file is a same-origin request. Nothing here contacts Google.
+
+/**
+ * The Firebase web app configuration, as the Firebase console gives it. The SDK requires these three fields; the
+ * rest (authDomain, storageBucket…) is passed through untouched.
+ * @typedef {{ apiKey: string, projectId: string, appId: string } & Record<string, unknown>} FirebaseOptions
+ */
+/**
+ * @typedef {Object} KeeperConfig
+ * @property {FirebaseOptions} firebase
+ * @property {string} appCheckDebugToken The App Check debug token registered in the Firebase console.
+ */
+
+const CONFIG_URL = new URL('../../keeper.config.json', import.meta.url);
+
+/** The load in progress or done. A failed load is forgotten, so the next question about the state tries again. */
+/** @type {Promise<KeeperConfig | null> | null} */
+let loading = null;
+
+/**
+ * A real value: a non-empty string that is not one of the `<placeholders>` of the example file.
+ * @param {unknown} value @returns {value is string}
+ */
+function filled(value) {
+  return typeof value === 'string' && value.trim() !== '' && !value.trim().startsWith('<');
+}
+
+/**
+ * The configuration in a parsed file, or null if it cannot reach the cloud. Firebase AI Logic rejects every request
+ * without a valid App Check token, so a project without an App Check token is not a usable configuration either.
+ * @param {unknown} value @returns {KeeperConfig | null}
+ */
+export function parseKeeperConfig(value) {
+  if (typeof value !== 'object' || value === null) {
+    return null;
+  }
+  const { firebase, appCheckDebugToken } = /** @type {Record<string, unknown>} */ (value);
+  if (typeof firebase !== 'object' || firebase === null || !filled(appCheckDebugToken)) {
+    return null;
+  }
+  const options = /** @type {Record<string, unknown>} */ (firebase);
+  const { apiKey, projectId, appId } = options;
+  if (!filled(apiKey) || !filled(projectId) || !filled(appId)) {
+    return null;
+  }
+  return { firebase: { ...options, apiKey, projectId, appId }, appCheckDebugToken: appCheckDebugToken.trim() };
+}
+
+/**
+ * The configuration of this deployment, or null if there is none. A missing file is the normal case, not an error.
+ * @param {(url: URL) => Promise<{ ok: boolean, json: () => Promise<unknown> }>} [request] how the file is fetched
+ * @returns {Promise<KeeperConfig | null>}
+ */
+export function loadKeeperConfig(request = (url) => fetch(url, { credentials: 'same-origin' })) {
+  loading ??= request(CONFIG_URL)
+    .then(async (response) => (response.ok ? parseKeeperConfig(await response.json()) : null))
+    .catch(() => {
+      loading = null;
+      return null;
+    });
+  return loading;
+}

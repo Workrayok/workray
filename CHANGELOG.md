@@ -1,8 +1,32 @@
-# Cambios de Faro
+# Changelog
 
-## 1.0.0 — sin publicar
+## Lightkeeper (unreleased)
 
-Primera versión de Faro, sin fecha de lanzamiento anunciada.
+Lightkeeper is the open release of Faro 1.0.0 for the #BuildHybridAI 2026 challenge. The first commit of the
+repository is the Faro 1.0.0 source; these are the changes since then.
+
+- The Keeper, a generative AI layer built on Firebase AI Logic. It understands the person's own description of their
+  work, proposes the official tasks they mentioned, explains the report and answers questions about it. It runs on
+  the device with Gemini Nano when Chrome offers it and uses Gemini in the cloud only with the person's permission,
+  after removing the personal data it recognizes. Every answer says where it was made.
+- Firebase App Check protects the cloud calls; Firebase Remote Config can change the cloud model, switch the cloud
+  off and tune the on-device text limit.
+- The Firebase SDK (`firebase` 13.3.0) is served from the site itself, with recorded provenance and hashes. The
+  Content Security Policy admits exactly the Firebase origins the Keeper needs, and no request reaches Google before
+  the person allows the cloud.
+- English is a third language of the whole product, next to Spanish and Catalan. Occupational content in English comes
+  from official sources only (ILO task statements and ESCO labels); what exists only in Spanish or Catalan is shown in
+  its original language.
+- The product name visible to people is Lightkeeper. Internal identifiers inherited from Faro keep their names.
+- The source code is licensed under the Apache License 2.0 (`LICENSE`, `NOTICE`), replacing the all-rights-reserved
+  terms of Faro. Third-party materials keep their own terms (`AVISOS-DE-TERCEROS.md`).
+- Public documentation in English: `README.md`, `SECURITY.md`, `docs/README.md` and `docs/hybrid-ai.md`.
+- The maintenance workflow (`.github/workflows/actualizar.yml`) does not start in a repository without the
+  maintenance server configured, such as a public clone or a fork.
+
+## Faro 1.0.0 (not released)
+
+The first version of Faro, without an announced release date. Its notes are kept in Spanish, as written.
 
 - Recorrido en castellano y catalán sobre ocupaciones, tareas, formación y contexto laboral; informes y PDF locales.
 - Aplicación instalable como PWA, con copia sin conexión e integridad de los recursos y datos entregados.

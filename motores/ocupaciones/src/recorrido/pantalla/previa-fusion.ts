@@ -32,8 +32,10 @@ import {
 } from '../fusion/faro-fusion.ts';
 import type { VectoresMovil } from '../fusion/vectores-movil.ts';
 import { CONFIGURACION } from '../preguntas/motor.ts';
+import { idiomaDeEntrada } from '../preguntas/por-idioma.ts';
 import type { Atributos, CandidataBusqueda, Configuracion, PreviaExplicita } from '../preguntas/tipos.ts';
-import { type ContextoDePrevia, type Previa, previaLexica, textoDeBusqueda, tituloOcupacion } from './servicio.ts';
+import { type ContextoDePrevia, type Previa, previaLexica, textoDeBusqueda } from './servicio.ts';
+import { tituloOcupacion, titulosDeCandidata } from './versiones.ts';
 
 /** Los vectores de la consulta, uno por modelo de `modelo.vectores`; null si aún no hay (se usa `sinVectores`). */
 type VectoresDeConsulta = (texto: string, idioma: 'es' | 'ca') => readonly SimilitudesDeConsulta[] | null;
@@ -131,14 +133,11 @@ function configuracion(directa: boolean, ajuste: AjusteDeFusion): Partial<Config
  * Las candidatas que el motor usa para los títulos (propuesta, «¿Cuál de estos es tu puesto?»): las del léxico y las
  * ocupaciones que solo trae la previa (vectores, área), con su título de Faro. Los puntos no cuentan: manda la previa.
  */
-function candidatasConTitulos(datos: Datos, lexicas: readonly CandidataBusqueda[], previa: PreviaDeFusion) {
+function conTitulos(datos: Datos, lexicas: readonly CandidataBusqueda[], previa: PreviaDeFusion, idioma: Idioma) {
   const vistas = new Set(lexicas.map((c) => c.esco));
   const nuevas = previa.ocupaciones
     .filter((o) => !vistas.has(o.esco))
-    .map((o) => {
-      const titulo = tituloOcupacion(datos, o.esco);
-      return { esco: o.esco, isco08: o.isco08, puntos: 0, titulo: titulo.es, tituloCa: titulo.ca };
-    });
+    .map((o) => ({ esco: o.esco, isco08: o.isco08, puntos: 0, ...titulosDeCandidata(datos, o.esco, idioma) }));
   return [...lexicas, ...nuevas];
 }
 
@@ -446,7 +445,7 @@ function proponerSinPreguntar(
 /** El modelo y los vectores de esta consulta: con vectores si ya están y hay texto para ellos; si no, solo léxico. */
 function elegir(opciones: OpcionesDeFusion, texto: string, idioma: Idioma) {
   const v = opciones.conVectores;
-  const vectores = texto ? v?.vectores(texto, idioma) : null;
+  const vectores = texto ? v?.vectores(texto, idiomaDeEntrada(idioma)) : null;
   const elegido = v && vectores ? { ...v, vectores } : { ...opciones.sinVectores, vectores: [] };
   return clasificador ? elegido : { ...elegido, modelo: elegido.modeloSinClasificador ?? elegido.modelo };
 }
@@ -464,7 +463,7 @@ function decidir(
       vectores: elegido.vectores,
       pistas: busqueda.pistasDeSector,
       necesitaPrecision: busqueda.necesitaPrecision,
-      idioma: contexto.idioma,
+      idioma: idiomaDeEntrada(contexto.idioma),
       texto: textoDeBusqueda(contexto.texto),
       oficioVacio: oficioVacio(datos, contexto.texto, busqueda),
     },
@@ -515,7 +514,7 @@ function previaDeFusion(opciones: OpcionesDeFusion): Previa {
     const base = consenso ? conGrupoEnCabeza(conAreaYa, consenso) : conAreaYa;
     const previa = conSueloDelClasificador(base, contexto);
     return {
-      candidatas: candidatasConTitulos(datos, lexica.candidatas, previa),
+      candidatas: conTitulos(datos, lexica.candidatas, previa, contexto.idioma),
       previa: { ...previa, fondo: Math.max(previa.fondo, elegido.ajuste.fondoMinimo) },
       configuracion: configuracion(directa, elegido.ajuste),
       // Los 30 del clasificador, para completar la última lista.

@@ -14,7 +14,11 @@ import { crear, porId } from './dom.js';
 import { alCambiarIdioma } from './idioma.js';
 import { idiomaActual, texto } from './textos.js';
 
+/** @import { Idioma } from './textos.js' */
 /** @import { Resultado } from './doctor/comprobaciones.js' */
+
+/** La región con que se escriben la fecha y la hora en cada idioma de la web. @type {Record<Idioma, string>} */
+const REGION_DEL_IDIOMA = { es: 'es-ES', ca: 'ca-ES', en: 'en-US' };
 
 const lista = porId('doctor-lista', HTMLUListElement);
 const estado = porId('doctor-estado');
@@ -48,7 +52,7 @@ const FORMATEADORES_DE_FECHA = new Map();
  * @returns {string} La fecha larga y la hora corta.
  */
 function fechaEscrita(cuando) {
-  const region = idiomaActual() === 'ca' ? 'ca-ES' : 'es-ES';
+  const region = REGION_DEL_IDIOMA[idiomaActual()];
   let formateador = FORMATEADORES_DE_FECHA.get(region);
   if (!formateador) {
     formateador = new Intl.DateTimeFormat(region, { dateStyle: 'long', timeStyle: 'short' });

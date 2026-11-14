@@ -12,6 +12,7 @@ export async function preguntarAcreditacion(opciones, idioma, signal, vigente) {
       conVersiones({
         es: 'No he encontrado una acreditación comprobada para esta ocupación.',
         ca: 'No he trobat cap acreditació comprovada per a aquesta ocupació.',
+        en: 'I have not found a verified accreditation for this occupation.',
       }),
     );
     return null;
@@ -22,7 +23,9 @@ export async function preguntarAcreditacion(opciones, idioma, signal, vigente) {
   eleccion.titulo.focus({ preventScroll: true });
   const elegida = await eleccion.respuesta;
   if (!signal.aborted && vigente() && idiomaActual() === idioma) {
-    decirPersona(elegida ? `${elegida.nombre} (${elegida.codigo})` : conVersiones({ es: 'Ahora no', ca: 'Ara no' }));
+    decirPersona(
+      elegida ? `${elegida.nombre} (${elegida.codigo})` : conVersiones({ es: 'Ahora no', ca: 'Ara no', en: 'Not now' }),
+    );
   }
   return elegida;
 }

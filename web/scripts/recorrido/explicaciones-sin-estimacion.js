@@ -40,11 +40,14 @@ function numeroEnLaLista(tarea) {
  * @param {Tarea[]} tareas @returns {Parte}
  */
 export function numerosEnLaLista(tareas) {
-  const numeros = tareas.map((tarea) => formatearNumero(numeroEnLaLista(tarea)));
+  const numeros = tareas.map(numeroEnLaLista);
+  const ultimo = numeros.at(-1) ?? 0;
   if (numeros.length === 1) {
-    return numeros[0];
+    return formatearNumero(ultimo);
   }
-  return traducible('recorrido.lista.y', { inicio: numeros.slice(0, -1).join(', '), ultimo: numeros.at(-1) });
+  // Los primeros se juntan en una sola cadena: el número de una tarea en su lista no llega a mil, y por debajo de mil
+  // se escribe igual en los tres idiomas.
+  return traducible('recorrido.lista.y', { inicio: numeros.slice(0, -1).join(', '), ultimo: formatearNumero(ultimo) });
 }
 
 /**

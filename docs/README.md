@@ -1,53 +1,73 @@
-# Documentación de Faro
+# Lightkeeper documentation
 
-## Instalar, configurar y operar
+[`hybrid-ai.md`](hybrid-ai.md) describes the Keeper, the hybrid AI layer added for #BuildHybridAI, and is written in
+English. The other manuals were written for Faro 1.0.0, the app Lightkeeper derives from, and are in Spanish, like the
+code they document; they still apply to Lightkeeper. Each entry below says what the manual covers.
 
-- [Inicio e instalación](../README.md): requisitos, dependencias y comprobaciones.
-- [Configuración](configuracion.md): variables, secretos, enlaces del entorno y autoridad de cada ajuste.
-- [Operación local](operacion-local.md): arranque y funcionamiento del recorrido local.
-- [Construcción web](construccion-web.md): generación y comprobación de la salida publicable.
-- [Portabilidad y transferencia](portabilidad.md): código, entradas operativas e instalación independiente.
-- [Despliegue](despliegue.md): entrega, publicación y activación del mantenimiento.
-- [Cloudflare](../config/cloudflare/README.md): adaptación al alojamiento y requisitos de despliegue.
-- [Comprobaciones de navegador](../pruebas/navegadores/README.md): recorridos, salida y límites del ensayo.
-- [Presupuesto de rendimiento](presupuesto-rendimiento.md): JavaScript, tiempos y tráfico medidos por escenario.
+## The Keeper
 
-## Administrar el servicio
+- [Hybrid AI](hybrid-ai.md): how the Keeper uses Firebase AI Logic, the routing between Gemini Nano and the cloud,
+  consent, App Check and Remote Config.
 
-- [Panel administrativo](administracion.md): autorización, sesión única y operaciones permitidas.
-- [Motores locales](motores-locales.md): ejecución del recorrido y servicios de consulta.
-- [Conexiones administradas](conexiones-administradas.md): autoridad, seguridad y conectividad del servicio.
-- [Actualización remota](actualizacion-remota.md): programación, activación y recuperación de trabajos.
-- [Comprobaciones periódicas](comprobaciones-periodicas.md): qué se consulta, qué se reconstruye y qué requiere revisión.
+## Install, configure and run
 
-## Datos y contratos
+- [Getting started](../README.md): requirements, local run, Firebase setup and tests (English).
+- [Configuración](configuracion.md): every variable and secret, the environment bindings and which component reads
+  each setting.
+- [Operación local](operacion-local.md): the local server, its address and port, and the optional services.
+- [Construcción web](construccion-web.md): how the site and the browser engine are built and checked.
+- [Portabilidad](portabilidad.md): what a clone of the code contains, which operational inputs travel apart, and how
+  to set up an independent installation.
+- [Despliegue](despliegue.md): building, publishing and activating a deployment on Cloudflare.
+- [Migración de Workers](migracion-workers.md): the prepared procedure to rename the production Cloudflare Workers.
+- [Cloudflare](../config/cloudflare/README.md): the hosting adapter and its deployment requirements.
+- [Comprobaciones de navegador](../pruebas/navegadores/README.md): the browser journeys in Chromium, Firefox and
+  WebKit, their output and their limits.
+- [Presupuesto de rendimiento](presupuesto-rendimiento.md): JavaScript size, times and traffic measured per scenario.
 
-- [Paquete oficial](../datos/README.md): función, procedencia y condiciones de los datos utilizados.
-- [Cadena de actualización](../plataforma_datos/orquestacion/README.md): módulos, entradas y reconstrucción.
-- [Almacenamiento y recuperación](almacenamiento-datos.md): conservación y traslado de entradas operativas.
-- [API y OpenAPI](api/README.md): contrato público y generación de su documentación.
-- [Acceso a datos](api/socios.md): consultas, credenciales y límites.
-- [Conectividad e invitaciones](conectividad.md): encender servicios, conceder acceso y consultar su uso.
-- [MCP y A2A](mcp.md): herramientas, descubrimiento y permisos.
-- [Formación abierta](criterio-formacion-abierta.md): condiciones de inclusión de la oferta.
-- [Regla de acreditación](regla-de-la-acreditacion.md): documento fijado por huella que respalda las relaciones admitidas.
+## Administer the service
 
-Las listas de acreditación se suministran como entradas operativas en
-`var/actualizacion/revisiones/acreditacion/`. Su reconstrucción a partir de nuevos juicios no forma parte
-de la cadena entregada; la [guía periódica](comprobaciones-periodicas.md) delimita esa revisión.
-El documento de la regla conserva su identidad criptográfica; no debe editarse como una guía de instalación.
+- [Administración](administracion.md): the administration panel, its authorization, single session and allowed
+  operations.
+- [Motores locales](motores-locales.md): how the journey runs on the device and how it relates to the data services.
+- [Conexiones administradas](conexiones-administradas.md): the panel's authority, security and service connectivity.
+- [Actualización remota](actualizacion-remota.md): scheduling, activation and recovery of data update jobs, and the
+  GitHub workflow that runs them.
+- [Comprobaciones periódicas](comprobaciones-periodicas.md): what is checked on each source, what is rebuilt and what
+  needs a human review.
 
-## Mantenimiento del código y condiciones
+## Data and contracts
 
-- [Guía de comentarios](guia-de-comentarios.md): contratos, decisiones y documentación útil del código.
-- [Seguridad](../SECURITY.md): comunicación de incidencias y límites de responsabilidad operativa.
-- [Confianza TLS](confianza-tls.md): certificados, dependencias y comprobaciones de las conexiones de mantenimiento.
-- [Licencia del código](../LICENSE): condiciones vigentes de distribución.
+- [Paquete oficial](../datos/README.md): purpose, provenance and terms of each official data set.
+- [Cadena de actualización](../plataforma_datos/orquestacion/README.md): the modules, inputs and rebuild of the data.
+- [Catálogo de datos](catalogo-de-datos.md): the metadata inventory that traces each source to its files and readers.
+- [Operaciones manuales de datos](operacion-manual-datos.md): data operations run by hand on chosen inputs.
+- [Almacenamiento](almacenamiento-datos.md): keeping and moving the private operational inputs and builds.
+- [API y OpenAPI](api/README.md): the public API contract and how its OpenAPI description is generated.
+- [Acceso a datos](api/socios.md): partner queries, credentials and limits.
+- [Conectividad](conectividad.md): switching services on, inviting an institution and reviewing its use.
+- [MCP y A2A](mcp.md): tools, discovery and permissions for agents.
+- [Formación abierta](criterio-formacion-abierta.md): the criterion for including open training.
+- [Regla de la acreditación](regla-de-la-acreditacion.md): how the hash-pinned rule behind the accreditation
+  relations is used; the rule itself is [`acreditacion/norma-fijada.md`](acreditacion/norma-fijada.md) and must not be
+  edited, because its SHA-256 hash identifies it.
 
-`src/` contiene el dominio de la aplicación, los servicios y los adaptadores de plataforma; `motores/`,
-los motores de ocupaciones y cursos con sus contratos y pruebas. `web/` contiene los recursos de la interfaz.
-`scripts/` reúne las comprobaciones generales y `herramientas/`, las órdenes de construcción y operación.
-`plataforma_datos/` organiza fuentes, contratos y actualización por temas; `datos/` es la entrega que consume la app.
-Las pruebas Node están en `pruebas/` y `motores/<motor>/pruebas/`; las de Python acompañan a cada tema en
-`plataforma_datos/<tema>/pruebas/`, incluida la orquestación común.
-La plantilla de entorno y las del adaptador Cloudflare se describen en la guía de configuración.
+The accreditation lists are supplied as operational inputs in `var/actualizacion/revisiones/acreditacion/`. Rebuilding
+them from new judgments is not part of the delivered data chain; the
+[periodic checks guide](comprobaciones-periodicas.md) defines that review.
+
+## Code maintenance and terms
+
+- [Guía de comentarios](guia-de-comentarios.md): how comments document contracts and decisions in the code.
+- [Security](../SECURITY.md): reporting vulnerabilities and the scope of security (English).
+- [Confianza TLS](confianza-tls.md): certificates, dependencies and checks of the maintenance connections.
+- [License](../LICENSE): Apache License 2.0 for the original code; [NOTICE](../NOTICE) and the
+  [third-party notices](../AVISOS-DE-TERCEROS.md) cover the materials it does not.
+
+## Where the code lives
+
+`src/` holds the application domain, the services and the platform adapters; `motores/`, the occupation and training
+engines with their contracts and tests. `web/` holds the interface, including the Keeper in `web/scripts/keeper/`.
+`scripts/` gathers the general checks and `herramientas/`, the build and operation commands. `plataforma_datos/`
+organizes sources, contracts and updates by topic; `datos/` is the package the app reads. Node tests are in
+`pruebas/` and `motores/<engine>/pruebas/`; Python tests sit next to each topic in `plataforma_datos/<topic>/pruebas/`.

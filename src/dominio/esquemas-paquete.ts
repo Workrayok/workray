@@ -12,7 +12,15 @@ import {
   type Guarda,
 } from '../comun/json.ts';
 import type { VectoresGuardados } from '../comun/vectores.ts';
-import type { Datos, DatosCatalan, DatosEsco, DatosOit, DatosTextos, EstadoTexto } from './tipos-paquete.ts';
+import type {
+  Datos,
+  DatosCatalan,
+  DatosEsco,
+  DatosIngles,
+  DatosOit,
+  DatosTextos,
+  EstadoTexto,
+} from './tipos-paquete.ts';
 
 /** Elementos de un par: un margen o un intervalo [desde, hasta]. */
 const ELEMENTOS_DEL_PAR = 2;
@@ -124,6 +132,28 @@ export const esDatosCatalan: Guarda<DatosCatalan> = esFormaDe({
   ocupaciones: esRegistroDe(esTexto),
   grupos_cno11: esRegistroDe(esTexto),
   fuente_grupos: esFormaDe({ cita: esTexto, licencia: esTexto, consultado: esTexto }),
+});
+
+/** Textos oficiales en inglés (OIT y ESCO), los nombres cortos traducidos que haya y sus citas. */
+export const esDatosIngles: Guarda<DatosIngles> = esFormaDe({
+  idioma: (valor: unknown): valor is 'en' => valor === 'en',
+  marca: esTexto,
+  estado: esTexto,
+  aviso_traduccion: esTexto,
+  tareas: esRegistroDe(esFormaDe({ texto: esTexto, corto: esOpcional(esTexto) })),
+  grupos: esRegistroDe(esTexto),
+  ocupaciones: esRegistroDe(esTexto),
+  alternativas: esRegistroDe(esListaDe(esTexto)),
+  fuentes: esFormaDe({
+    oit: esFormaDe({ cita: esTexto }),
+    esco: esFormaDe({
+      cita: esTexto,
+      licencia: esTexto,
+      modificaciones: esTexto,
+      version: esTexto,
+      consultado: esTexto,
+    }),
+  }),
 });
 
 /**

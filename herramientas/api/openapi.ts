@@ -454,7 +454,7 @@ export function documentoOpenApi(): Objeto {
         'Consultas factuales e informes de Faro. Las respuestas conservan su procedencia y sus límites. ' +
         'Los errores siguen Problem Details (RFC 9457), salvo los cuerpos específicos de OAuth y activación. ' +
         `La cabecera ${CABECERA_CONTRATO} declara la versión del contrato; una versión distinta responde 409.`,
-      license: { name: 'Todos los derechos reservados.' },
+      license: { name: 'Apache 2.0', identifier: 'Apache-2.0' },
       ...(CONTACTO_PUBLICO.responsable || CONTACTO_PUBLICO.correo
         ? {
             contact: {

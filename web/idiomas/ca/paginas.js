@@ -26,10 +26,11 @@ export const TEXTOS_PAGINAS = {
   'comun.etapas.vista': ', ja vista',
   'comun.idioma.aviso-nombre': 'Avís sobre l’idioma',
   'comun.idioma.boton': 'Idioma: Català',
-  'comun.idioma.no-cargado': 'No s’ha pogut carregar el {idioma}. Comprova la connexió i torna’l a triar.',
+  'comun.idioma.no-cargado': 'No s’ha pogut carregar la versió en {idioma}. Comprova la connexió i torna-la a triar.',
   'comun.idioma.no-cargado-version':
-    'No s’ha pogut carregar el {idioma}: Faro s’ha actualitzat des que vas obrir aquesta pàgina. Torna-la a carregar per canviar d’idioma; en recarregar s’esborra el que hi has fet.',
+    'No s’ha pogut carregar la versió en {idioma}: Faro s’ha actualitzat des que vas obrir aquesta pàgina. Torna-la a carregar per canviar d’idioma; en recarregar s’esborra el que hi has fet.',
   'comun.idioma.nombre.ca': 'català',
+  'comun.idioma.nombre.en': 'anglès',
   'comun.idioma.nombre.es': 'castellà',
   'comun.idioma.titulo': 'Idioma',
   'comun.marca.inicio': 'Faro, inici',

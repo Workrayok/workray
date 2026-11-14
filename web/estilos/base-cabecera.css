@@ -174,7 +174,9 @@
 }
 
 :root[data-idioma="ca"] .idioma-boton .idioma-bandera-es,
-:root:not([data-idioma="ca"]) .idioma-boton .idioma-bandera-ca {
+:root[data-idioma="en"] .idioma-boton .idioma-bandera-es,
+:root:not([data-idioma="ca"]) .idioma-boton .idioma-bandera-ca,
+:root:not([data-idioma="en"]) .idioma-boton .idioma-bandera-en {
   display: none;
 }
 

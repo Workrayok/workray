@@ -1,21 +1,21 @@
 // Carga el diccionario de un idioma, solo cuando se usa: una página en castellano no tiene por qué descargar el
-// catalán, y al revés. El idioma inicial lo decide
-// scripts/idioma-inicial.js, que además precarga el módulo de entrada de ese idioma (idiomas/<idioma>.js, con
-// modulepreload) mientras se pinta la página; las partes que ese módulo importa (es/*.js, ca/*.js) las descubre
-// el navegador al analizarlo, así que la primera carga puede esperar a la red por ellas.
+// catalán ni el inglés, y al revés. El idioma inicial lo decide scripts/idioma-inicial.js, que además precarga el
+// módulo de entrada de ese idioma (idiomas/<idioma>.js, con modulepreload) mientras se pinta la página; las partes que
+// ese módulo importa (es/*.js, ca/*.js, en/*.js) las descubre el navegador al analizarlo, así que la primera carga
+// puede esperar a la red por ellas.
 // Cargado una vez, se queda apuntado en scripts/textos.js: cambiar de idioma y volver no pide nada más a la red.
 //
 // Si un diccionario no llega (sin red), el navegador puede recordar el fallo de esa dirección y no volver a pedirla: un
 // segundo import() con la misma dirección falla aunque la red ya haya vuelto. Por eso cada nuevo intento pide el
-// módulo de entrada del idioma (es.js, ca.js) con otra marca (#reintento-1, #reintento-2…): para el navegador es otro
-// módulo, pero el fragmento no llega al servidor ni cambia lo que sirve la copia sin conexión. La marca no alcanza a
-// las partes que ese módulo importa de forma estática (es/*.js, ca/*.js): si la que falló es una parte, el reintento
-// depende de que el navegador vuelva a pedirla.
+// módulo de entrada del idioma (es.js, ca.js, en.js) con otra marca (#reintento-1, #reintento-2…): para el navegador es
+// otro módulo, pero el fragmento no llega al servidor ni cambia lo que sirve la copia sin conexión. La marca no alcanza
+// a las partes que ese módulo importa de forma estática (es/*.js, ca/*.js, en/*.js): si la que falló es una parte, el
+// reintento depende de que el navegador vuelva a pedirla.
 //
 // El primer intento de cada idioma es un import() literal: el empaquetado de la web lo resuelve y publica cada
-// diccionario en su dirección estable (idiomas/es.js, idiomas/ca.js). Solo el nuevo intento calcula la dirección, desde
-// la de este módulo y con la marca, porque la marca es la única forma de pedir otro módulo con el mismo archivo: lleva
-// el mismo archivo escrito aquí y es una de las importaciones calculadas que admite el empaquetado.
+// diccionario en su dirección estable (idiomas/es.js, idiomas/ca.js, idiomas/en.js). Solo el nuevo intento calcula la
+// dirección, desde la de este módulo y con la marca, porque la marca es la única forma de pedir otro módulo con el
+// mismo archivo: lleva el mismo archivo escrito aquí y es una de las importaciones calculadas que admite el empaquetado.
 
 import { esIdioma, hayDiccionario, registrarDiccionario } from '../scripts/textos.js';
 
@@ -30,6 +30,7 @@ import { esIdioma, hayDiccionario, registrarDiccionario } from '../scripts/texto
 const DICCIONARIOS = {
   es: (marca) => (marca ? import(new URL(`./es.js${marca}`, import.meta.url).href) : import('./es.js')),
   ca: (marca) => (marca ? import(new URL(`./ca.js${marca}`, import.meta.url).href) : import('./ca.js')),
+  en: (marca) => (marca ? import(new URL(`./en.js${marca}`, import.meta.url).href) : import('./en.js')),
 };
 
 /**

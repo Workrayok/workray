@@ -35,7 +35,7 @@ function textoConfirmacion({ grupo, secundario, tituloEsco, palabra, propuestoPo
     const esco = tituloEsco ? ` · Ocupació «${tituloEsco}», triada per tu` : '';
     const propuesto = participio('proposa', secundario, null);
     const confirmado = participio('confirma', secundario, null);
-    return `${grupos}, ${propuesto} per la IA de Faro i ${confirmado} per tu${origen}${esco}`;
+    return `${grupos}, ${propuesto} per la IA de Lightkeeper i ${confirmado} per tu${origen}${esco}`;
   }
   const sujeto = tituloEsco ? `Ocupació «${tituloEsco}» · ${grupos}` : grupos;
   return `${sujeto}, ${participio('confirma', secundario, tituloEsco)} per tu${origen}`;
@@ -65,14 +65,14 @@ export const TEXTOS_INFORME_CA: TextosInforme = {
     },
     {
       cuando: 'D’aquí a 6 mesos',
-      paso: 'Torna a consultar Faro',
+      paso: 'Torna a consultar Lightkeeper',
       detalle: 'Les fonts s’actualitzen i les teves tasques poden canviar.',
     },
   ],
   limites: [
     'No prediu si perdràs la feina ni quan.',
     'No avalua la teva capacitat, el teu rendiment ni el que et falta.',
-    'No decideix què has d’aprendre: mostra la formació que les fonts oficials relacionen amb la teva ocupació; els suggeriments de Faro van marcats i tries tu.',
+    'No decideix què has d’aprendre: mostra la formació que les fonts oficials relacionen amb la teva ocupació; els suggeriments de Lightkeeper van marcats i tries tu.',
     'No sap com es treballa al teu centre concret ni si ja hi fan servir la IA.',
     'Les notes descriuen exposició potencial a IA generativa en tasques genèriques. No demostren que una eina concreta les executi bé ni que el teu centre l’adopti.',
     'El rang descriptiu no és un interval de confiança individual. Una nota estable entre repeticions pot ser errònia.',
@@ -81,30 +81,30 @@ export const TEXTOS_INFORME_CA: TextosInforme = {
   fuentes: {
     notasPorTarea:
       'Notes per tasca que l’OIT publica amb el seu document de treball núm. 140 (Working Paper 140), al repositori de l’autor principal. Reutilitzables citant l’OIT segons la seva política d’accés obert.',
-    esco: '© Unió Europea. ESCO v1.2.1, classificació europea de capacitats, competències, qualificacions i ocupacions. Faro selecciona i adapta aquestes dades.',
+    esco: '© Unió Europea. ESCO v1.2.1, classificació europea de capacitats, competències, qualificacions i ocupacions. Lightkeeper selecciona i adapta aquestes dades.',
     ine: 'INE, CNO-11 i correspondència amb la CIUO-08.',
     cifrasVerificadas: 'Xifres verificades amb el PDF publicat.',
-    elaboracionFaro: 'Traduccions, resums, franges i repartiment del temps: elaboració de Faro.',
+    elaboracionFaro: 'Traduccions, resums, franges i repartiment del temps: elaboració de Lightkeeper.',
     citilab: (fecha) =>
-      `Citilab (citilab.eu): fitxes de formació consultades el ${fecha}. Faro només mostra fets de cada fitxa, amb el seu enllaç.`,
+      `Citilab (citilab.eu): fitxes de formació consultades el ${fecha}. Lightkeeper només mostra fets de cada fitxa, amb el seu enllaç.`,
     nombresIdescat: (fecha) =>
       `Font: elaboració pròpia a partir de dades de l'Idescat. Noms oficials en català dels grups d’ocupació (CIUO-2008 (ca), CCO-2011 (ca) i la seva correspondència amb la CNO-2011), consultats el ${fecha} a www.idescat.cat.`,
     formacionAbierta: (criterio) =>
-      `Formació oberta en línia: selecció de Faro amb el seu criteri publicat (${criterio}) i fitxes redactades per Faro amb l’enllaç a cada curs. Faro no rep res per aquests enllaços.`,
+      `Formació oberta en línia: selecció de Lightkeeper amb el seu criteri publicat (${criterio}) i fitxes redactades per Lightkeeper amb l’enllaç a cada curs. Lightkeeper no rep res per aquests enllaços.`,
   },
   avisos: {
-    ejemplo: 'Inclou una estimació d’exemple, que no ha calculat Faro.',
+    ejemplo: 'Inclou una estimació d’exemple, que no ha calculat Lightkeeper.',
     sinValidar:
-      'Inclou estimacions de Faro amb un rang provisional: encara no se n’ha mesurat l’error respecte a l’OIT.',
+      'Inclou estimacions de Lightkeeper amb un rang provisional: encara no se n’ha mesurat l’error respecte a l’OIT.',
     textosConIa: 'Alguns textos de les tasques oficials estan traduïts o redactats amb IA.',
-    sinCataluna: 'Aquesta versió de Faro no té dades de Catalunya per ocupació.',
-    sinFormacion: 'Encara no hi ha dades de formació en aquesta versió de Faro.',
+    sinCataluna: 'Aquesta versió de Lightkeeper no té dades de Catalunya per ocupació.',
+    sinFormacion: 'Encara no hi ha dades de formació en aquesta versió de Lightkeeper.',
     inciertas:
-      'Algunes estimacions de Faro són incertes: en repetir-les, la IA va donar notes molt diferents. Es mostren amb tot el seu rang.',
+      'Algunes estimacions de Lightkeeper són incertes: en repetir-les, la IA va donar notes molt diferents. Es mostren amb tot el seu rang.',
     insuficientes:
       'Algunes tasques no tenen nota publicada ni estimació: apareixen marcades com a informació insuficient.',
     sinReferencias:
-      'L’OIT no publica notes de les tasques del teu grup d’ocupacions i Faro no té tasques de referència per estimar-les: apareixen marcades com a informació insuficient.',
+      'L’OIT no publica notes de les tasques del teu grup d’ocupacions i Lightkeeper no té tasques de referència per estimar-les: apareixen marcades com a informació insuficient.',
     grupoSinEsco:
       'Vas confirmar el teu grup d’ocupacions a la classificació internacional (CIUO-08), però no una ocupació concreta del catàleg europeu ESCO. Per això les dades de Catalunya i la formació es refereixen a tot el grup.',
     competenciasSinOcupacion:
@@ -113,46 +113,47 @@ export const TEXTOS_INFORME_CA: TextosInforme = {
   traduccion: {
     deFaro: 'Títols de les ocupacions, tasques oficials i frases de la IA traduïts al català amb IA.',
     sinTraducir:
-      'Algunes dades oficials encara no tenen traducció al català: es mostren en castellà o en anglès, la llengua en què les tenen les fonts o Faro.',
+      'Algunes dades oficials encara no tenen traducció al català: es mostren en castellà o en anglès, la llengua en què les tenen les fonts o Lightkeeper.',
   },
   confirmacion: textoConfirmacion,
   origen: {
     incierta:
       'Estimació incerta: en repetir-la, la IA va donar notes molt diferents; es mostra la mediana amb tot el seu rang. ',
-    ejemplo: 'Valor d’exemple, fix en el cas d’aquesta pàgina: no l’ha calculat Faro',
+    ejemplo: 'Valor d’exemple, fix en el cas d’aquesta pàgina: no l’ha calculat Lightkeeper',
     margenMedido:
       'el seu rang és la nota més i menys l’error mitjà més gran mesurat respecte a notes publicades de l’OIT',
     margenProvisional: 'rang provisional: encara no s’ha comparat amb l’OIT',
     metodoOit: (margen) =>
-      `Estimació de Faro amb el mètode de l’OIT (les tasques oficials més semblants i els extrems de l’escala); ${margen}`,
+      `Estimació de Lightkeeper amb el mètode de l’OIT (les tasques oficials més semblants i els extrems de l’escala); ${margen}`,
     subgrupo:
-      'Estimació de Faro amb els criteris de puntuació de l’OIT i tasques de referència d’ocupacions properes (mateix subgrup CIUO-08), perquè l’OIT no publica tasques d’aquesta ocupació; rang provisional',
-    rubrica: (margen) => `Estimació de Faro amb els criteris de puntuació de l’OIT; ${margen}`,
+      'Estimació de Lightkeeper amb els criteris de puntuació de l’OIT i tasques de referència d’ocupacions properes (mateix subgrup CIUO-08), perquè l’OIT no publica tasques d’aquesta ocupació; rang provisional',
+    rubrica: (margen) => `Estimació de Lightkeeper amb els criteris de puntuació de l’OIT; ${margen}`,
     oficialEquivalente: ({ cita, isco08, indice }) =>
       `OIT 2025 · tasca oficial equivalent «${cita}», d’una altra ocupació (CIUO-08 ${isco08}, tasca ${indice})`,
     oficialDelGrupo: ({ cita, indice, isco08, titulo }) =>
       `OIT 2025 · tasca oficial «${cita}», tasca ${indice} del grup ${isco08} · ${titulo}`,
     oficialPropia: ({ cita, indice, isco08 }) =>
       `OIT 2025 · tasca oficial «${cita}», tasca ${indice} de la teva ocupació (CIUO-08 ${isco08})`,
-    insuficiente: 'Informació insuficient: no hi ha nota publicada de l’OIT ni estimació de Faro per a aquesta tasca',
+    insuficiente:
+      'Informació insuficient: no hi ha nota publicada de l’OIT ni estimació de Lightkeeper per a aquesta tasca',
     estimacionNoDisponible: 'Estimació no disponible',
     sinReferencias:
-      'Informació insuficient: l’OIT no publica notes de les tasques del teu grup d’ocupacions i Faro no té tasques de referència per estimar la d’aquesta tasca',
+      'Informació insuficient: l’OIT no publica notes de les tasques del teu grup d’ocupacions i Lightkeeper no té tasques de referència per estimar la d’aquesta tasca',
   },
   hallazgos: {
     sinDatos: {
-      titulo: 'Faro no té prou dades sobre les teves tasques.',
+      titulo: 'Lightkeeper no té prou dades sobre les teves tasques.',
       texto:
-        'No hi ha notes publicades de l’OIT ni estimacions de Faro per a les tasques que has confirmat. Apareixen igualment a l’informe, marcades com a informació insuficient.',
+        'No hi ha notes publicades de l’OIT ni estimacions de Lightkeeper per a les tasques que has confirmat. Apareixen igualment a l’informe, marcades com a informació insuficient.',
       sinReferencias:
-        'L’OIT no publica notes de les tasques del teu grup d’ocupacions i Faro no té tasques de referència per estimar-les. Apareixen igualment a l’informe, marcades com a informació insuficient.',
+        'L’OIT no publica notes de les tasques del teu grup d’ocupacions i Lightkeeper no té tasques de referència per estimar-les. Apareixen igualment a l’informe, marcades com a informació insuficient.',
       detalle: 'Informació insuficient',
     },
     deLasQueTienenDatos: ' de les que tenen dades',
     detalleOit: 'Estimació de l’OIT · amb el seu rang',
-    detalleOitYFaro: 'Estimació de l’OIT i de Faro',
+    detalleOitYFaro: 'Estimació de l’OIT i de Lightkeeper',
     segunOit: 'Segons l’OIT',
-    segunOitYFaro: 'Segons l’OIT i l’estimació de Faro',
+    segunOitYFaro: 'Segons l’OIT i l’estimació de Lightkeeper',
     ningunaAlta: (deLas) => `Cap de les teves tasques${deLas} no té la nota a la franja alta.`,
     ningunaAltaTexto: 'El seu rang pot arribar a altres franges; consulta cada tasca.',
     loQueMasCambia: (tareas) => `El que més pot canviar: ${tareas}.`,
@@ -185,7 +186,7 @@ export const TEXTOS_INFORME_CA: TextosInforme = {
       `Comparar una resposta d’IA per a «${texto}» amb fonts contrastables i explicar-ne els errors i límits.`,
   },
   contexto: {
-    sinDatosCataluna: 'Aquesta versió de Faro no té dades de Catalunya per ocupació.',
+    sinDatosCataluna: 'Aquesta versió de Lightkeeper no té dades de Catalunya per ocupació.',
     sinDatosOcupacion: 'No hi ha dades oficials de Catalunya per a aquesta ocupació.',
     demasiadosGrupos: (cantidad, codigos) =>
       `La teva ocupació es reparteix en ${cantidad} grups de l’estadística catalana (CNO-11 ${codigos}): són massa perquè una xifra la descrigui bé.`,

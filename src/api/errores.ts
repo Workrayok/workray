@@ -52,7 +52,7 @@ const RESPUESTAS_DE_PROCESAMIENTO: Readonly<
   Record<CodigoErrorDeProcesamiento, { readonly estado: number; readonly detalle: string }>
 > = {
   no_configurado: { estado: 503, detalle: 'La configuración necesaria no está disponible en este servidor.' },
-  salida_invalida: { estado: 502, detalle: 'Faro no ha podido procesar el texto. Vuelve a intentarlo.' },
+  salida_invalida: { estado: 502, detalle: 'Lightkeeper no ha podido procesar el texto. Vuelve a intentarlo.' },
 };
 
 /** El nombre corto de un problema: el final de su `type`. */
@@ -110,7 +110,7 @@ const RESPUESTAS_FIJAS: readonly (readonly [new (...argumentos: never[]) => Erro
     problema(
       ESTADO_HTTP.demasiadasPeticiones,
       'demasiadas_peticiones',
-      'Faro está recibiendo muchas consultas desde esta red. Vuelve a intentarlo más tarde.',
+      'Lightkeeper está recibiendo muchas consultas desde esta red. Vuelve a intentarlo más tarde.',
       { error: 'demasiadas peticiones' },
     ),
   ],
@@ -132,7 +132,7 @@ const RESPUESTAS_FIJAS: readonly (readonly [new (...argumentos: never[]) => Erro
     problema(
       ESTADO_HTTP.tiempoAgotado,
       'tiempo',
-      'Faro está tardando demasiado en responder. Vuelve a intentarlo en unos minutos.',
+      'Lightkeeper está tardando demasiado en responder. Vuelve a intentarlo en unos minutos.',
     ),
   ],
   [
@@ -140,7 +140,7 @@ const RESPUESTAS_FIJAS: readonly (readonly [new (...argumentos: never[]) => Erro
     problema(
       ESTADO_HTTP.conflicto,
       'contrato',
-      'Esta página de Faro es de una versión anterior: recárgala para seguir.',
+      'Esta página de Lightkeeper es de una versión anterior: recárgala para seguir.',
     ),
   ],
 ];
@@ -195,7 +195,7 @@ export function contenidoNoAdmitido(extensiones: Record<string, unknown>): Probl
   return problema(
     ESTADO_HTTP.contenidoNoProcesable,
     'contenido_no_admitido',
-    'Faro no puede tratar este texto: revisa los avisos.',
+    'Lightkeeper no puede tratar este texto: revisa los avisos.',
     {
       ...extensiones,
       error: CONTENIDO_NO_ADMITIDO,
@@ -240,9 +240,14 @@ export function respuestaDeError(error: unknown): RespuestaDeError {
     );
   }
   return respuestaDeProblema(
-    problema(ESTADO_HTTP.errorInterno, 'error_interno', 'Faro ha tenido un fallo interno. Vuelve a intentarlo.', {
-      error: 'error interno',
-    }),
+    problema(
+      ESTADO_HTTP.errorInterno,
+      'error_interno',
+      'Lightkeeper ha tenido un fallo interno. Vuelve a intentarlo.',
+      {
+        error: 'error interno',
+      },
+    ),
   );
 }
 

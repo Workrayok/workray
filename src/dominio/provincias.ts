@@ -5,8 +5,8 @@
 // misma fila. Describe dónde se contrata al grupo, nunca dónde le iría mejor a la persona: no ordena opciones para
 // nadie.
 
-import type { Idioma } from '../comun/idioma.ts';
 import { compararPorCodigo } from '../comun/orden.js';
+import { mesEn } from './formato-en-idioma.ts';
 import type { Lengua } from './lengua.ts';
 import type { GrupoContratacion } from './tipos-informe.ts';
 import type { DatosObservatori, Provincia, ProvinciasDeLaOcupacion } from './tipos-provincias.ts';
@@ -14,17 +14,34 @@ import type { DatosObservatori, Provincia, ProvinciasDeLaOcupacion } from './tip
 /** El total que se reparte: «de cada 100 contratos». */
 const DE_CADA = 100;
 
+/** El periodo castellano del Observatori, «de julio de 2025 a junio de 2026», en sus cuatro partes. */
+const PERIODO_DE_MESES = /^de (\p{L}+) de (\d{4}) a (\p{L}+) de (\d{4})$/u;
+
 /**
  * El rótulo de los 12 meses de los indicadores del Observatori (contratos firmados, personas demandantes y contratos por
- * provincia), en un idioma. Todos salen de la misma ventana de 12 meses de la fuente, la de los contratos firmados; la
- * otra medida del contrato indefinido, la del censo, tiene su propio periodo y no se usa aquí.
+ * provincia), en el idioma del informe. Todos salen de la misma ventana de 12 meses de la fuente, la de los contratos
+ * firmados; la otra medida del contrato indefinido, la del censo, tiene su propio periodo y no se usa aquí. La fuente
+ * lo publica en castellano y en catalán; en inglés se escribe a partir del castellano, que solo nombra meses y años, y
+ * si no tiene esa forma se da el original, apuntado como castellano.
  *
  * @param observatori - Paquete del Observatori del Treball.
- * @param idioma - Idioma del rótulo.
- * @returns El periodo, como «de julio de 2025 a junio de 2026».
+ * @param lengua - La lengua del informe.
+ * @returns El periodo, como «de julio de 2025 a junio de 2026» o «from July 2025 to June 2026».
  */
-export function periodoDelObservatori(observatori: DatosObservatori, idioma: Idioma): string {
-  return observatori.contrato_indefinido.contratos_firmados.periodo[idioma];
+export function periodoDelObservatori(
+  observatori: DatosObservatori,
+  lengua: Pick<Lengua, 'idioma' | 'original'>,
+): string {
+  const { periodo } = observatori.contrato_indefinido.contratos_firmados;
+  if (lengua.idioma !== 'en') {
+    return periodo[lengua.idioma];
+  }
+  const [, desde, anioDesde, hasta, anioHasta] = PERIODO_DE_MESES.exec(periodo.es) ?? [];
+  const meses = [desde, hasta].map((mes) => (mes ? mesEn('en', mes) : ''));
+  if (!desde || !hasta || meses.includes(desde) || meses.includes(hasta)) {
+    return lengua.original(periodo.es, 'es');
+  }
+  return `from ${meses[0]} ${anioDesde} to ${meses[1]} ${anioHasta}`;
 }
 
 /**
@@ -90,6 +107,6 @@ export function provinciasDeLaOcupacion(
     // El reparto recibe una entrada por provincia y devuelve una cuota en cada posición.
     deCada100: deCada100[posicion] as number,
   }));
-  const periodo = periodoDelObservatori(observatori, lengua.idioma);
+  const periodo = periodoDelObservatori(observatori, lengua);
   return { cno11, grupo, periodo, total, provincias };
 }

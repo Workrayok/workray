@@ -86,6 +86,8 @@ export const TEXTOS_INSTALACION = {
   'doctor.idioma.castellano.accion': 'Puedes cambiar de idioma con el botón de la bandera, arriba.',
   'doctor.idioma.catalan.detalle': 'Faro está en catalán; tu navegador prefiere «{navegador}».',
   'doctor.idioma.catalan.accion': 'Puedes cambiar de idioma con el botón de la bandera, arriba.',
+  'doctor.idioma.ingles.detalle': 'Lightkeeper está en inglés; tu navegador prefiere «{navegador}».',
+  'doctor.idioma.ingles.accion': 'Puedes cambiar de idioma con el botón de la bandera, arriba.',
   'doctor.verificable':
     'Para comprobar que el motor y los datos que descarga Faro son los que se publicaron, abre {0}.',
 

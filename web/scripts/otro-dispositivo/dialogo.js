@@ -179,7 +179,7 @@ function iniciarPasar() {
  * su tiempo. Las que la persona contó con sus palabras sin tarea oficial no viajan: solo cuántas son.
  * @param {Pick<Ocupacion, 'isco08' | 'esco' | 'isco08Secundario'>} ocupacion
  * @param {Tarea[]} tareas
- * @param {{ idioma: 'es' | 'ca', fecha: string, sinIa?: boolean, propuestoPorIa?: boolean }} opciones
+ * @param {{ idioma: 'es' | 'ca' | 'en', fecha: string, sinIa?: boolean, propuestoPorIa?: boolean }} opciones
  * @returns {Resultado}
  */
 export function resultadoDelRecorrido(ocupacion, tareas, { idioma, fecha, sinIa, propuestoPorIa }) {

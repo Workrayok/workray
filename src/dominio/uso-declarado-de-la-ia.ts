@@ -9,7 +9,7 @@
 // la del grupo; y, si no llega a las respuestas mínimas, la de su gran grupo. Así la cifra siempre describe a la
 // gente que nombra.
 
-import { lista } from '../comun/formato.ts';
+import { listaEn } from './formato-en-idioma.ts';
 import type { Lengua } from './lengua.ts';
 import type { AlcanceDelUso, DatosTich, UsoDeclaradoDeLaIa, UsoEnLaEncuesta } from './tipos-contexto.ts';
 import type { Datos } from './tipos-paquete.ts';
@@ -64,7 +64,7 @@ function tituloDe(tich: DatosTich, codigo: string, lengua: Pick<Lengua, 'tituloI
     const titulo = lengua.tituloIsco(isco2);
     return i === 0 ? titulo : titulo.charAt(0).toLowerCase() + titulo.slice(1);
   });
-  return lista(titulos, lengua.idioma);
+  return listaEn(lengua.idioma, titulos);
 }
 
 /**

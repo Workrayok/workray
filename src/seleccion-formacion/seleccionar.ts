@@ -230,10 +230,12 @@ function opcionDeOferta(oferta: OfertaCatalogo, contexto: ContextoOpciones): Opc
       ? {
           es: 'La materia está clasificada como inteligencia artificial.',
           ca: 'La matèria està classificada com a intel·ligència artificial.',
+          en: 'The subject is classified as artificial intelligence.',
         }
       : {
           es: 'La materia está clasificada como herramientas o competencias digitales.',
           ca: 'La matèria està classificada com a eines o competències digitals.',
+          en: 'The subject is classified as digital tools or digital skills.',
         };
   return { bloque, oferta, aprendizaje, proveedor, motivo };
 }

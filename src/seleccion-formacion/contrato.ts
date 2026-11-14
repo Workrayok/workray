@@ -1,5 +1,6 @@
 /** Contrato propio del camino: sus etapas no son niveles oficiales ni acreditan dominio. */
 import type { OfertaCatalogo, ReferenciaEntregaCatalogo } from '../catalogo-cursos/contrato.ts';
+import type { Idioma } from '../comun/idioma.ts';
 import type { Aprendizaje, ReferenciaRegistro, RevisionAprendizaje } from './aprendizaje.ts';
 
 export const ETAPAS = ['inicial', 'intermedio', 'avanzado'] as const;
@@ -10,7 +11,10 @@ export const CRITERIOS = {
   avanzado: ['procedimiento_verificable', 'fuentes_y_limites', 'caso_complejo'],
 } as const;
 export type Criterio = (typeof CRITERIOS)[Etapa][number];
+/** Texto del compañero de aprendizaje: llega sellado en castellano y catalán, sin versión inglesa. */
 export type TextoRevisado = Readonly<Record<'es' | 'ca', string>>;
+/** Texto propio del camino, escrito aquí en los tres idiomas de la interfaz. */
+export type TextoPropio = Readonly<Record<Idioma, string>>;
 export type ViaAvanzada = 'verificacion_rigurosa' | 'automatizacion_supervisada';
 export interface CoberturaRevisada {
   readonly criterio: Criterio;
@@ -84,7 +88,7 @@ export interface OpcionPlan {
   readonly oferta: OfertaCatalogo;
   readonly aprendizaje: FichaAprendizaje | null;
   readonly proveedor: string;
-  readonly motivo: TextoRevisado;
+  readonly motivo: TextoPropio;
 }
 export interface OpcionesPlan {
   readonly ia: readonly OpcionPlan[];

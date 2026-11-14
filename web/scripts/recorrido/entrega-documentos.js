@@ -4,8 +4,8 @@ import { escribir } from '../idioma.js';
 import { conVersiones } from '../textos.js';
 
 const EDICION = {
-  informe: conVersiones({ es: 'Trabajo e IA', ca: 'Feina i IA' }),
-  plan: conVersiones({ es: 'Aprendizaje', ca: 'Aprenentatge' }),
+  informe: conVersiones({ es: 'Trabajo e IA', ca: 'Feina i IA', en: 'Work and AI' }),
+  plan: conVersiones({ es: 'Aprendizaje', ca: 'Aprenentatge', en: 'Learning' }),
 };
 
 /** Añade una portada decorativa a una tarjeta del documento real.

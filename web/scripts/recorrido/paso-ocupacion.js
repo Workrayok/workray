@@ -7,6 +7,7 @@
 
 import { crear, porId } from '../dom.js';
 import { escribir } from '../idioma.js';
+import { forgetIntake, keeperReadsStories, understandStory } from '../keeper/ui/intake.js';
 import { traducible } from '../textos.js';
 import { tituloDoble } from '../titulo-breve.js';
 import { sePuedeReintentar } from './api/errores.js';
@@ -396,6 +397,21 @@ async function responder(texto) {
     decirFaro(traducible('recorrido.ocupacion.cuentame-mas'));
     return enfocarCompositor();
   }
+  // En inglés y con el Keeper en marcha, el relato pasa antes por él (keeper/ui/understood.js): la persona ve lo que ha
+  // entendido y, si lo confirma, al motor le llegan los términos oficiales en castellano. Con el Keeper apagado o si
+  // falla, lo escrito sigue su camino tal cual, sin esperar a nada; null es que la persona lo va a contar de otra forma.
+  const paraElMotor = keeperReadsStories() ? await understandStory(texto, botonDeLaBarra()) : texto;
+  if (paraElMotor === null) {
+    return enfocarCompositor();
+  }
+  await clasificarLoDicho(paraElMotor);
+}
+
+/**
+ * Lo dicho llega al motor: empieza la clasificación o, en mitad de sus preguntas, se suma a lo ya contado.
+ * @param {string} texto
+ */
+async function clasificarLoDicho(texto) {
   ultimaRespuesta = texto;
   if (flujo.fase === FASES.CLASIFICANDO) {
     // Escribir en mitad de las preguntas del motor es «Lo cuento con mis palabras»: se suma a lo dicho y se conservan
@@ -763,6 +779,7 @@ export function empezarConversacion({ borrado = false, motivo } = {}) {
   huellaLocal = '';
   retirarTarjetas();
   ultimaRespuesta = '';
+  forgetIntake();
   irA(PASO_RELATO);
   modoRespuesta();
   saludar({ borrado, ...(motivo ? { motivo } : {}) });

@@ -41,6 +41,7 @@ const ARCHIVOS = [
   'sectores.json',
   'metodos.json',
   'catalan.json',
+  'ingles.json',
   'acreditacion.json',
   'perfiles-sepe.json',
   'certificados-sepe-2016.json',

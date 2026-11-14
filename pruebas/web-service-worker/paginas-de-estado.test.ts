@@ -1,5 +1,5 @@
-// Las páginas de estado que el service worker sirve por sí mismo (H2): una por estado, en castellano y en catalán, con
-// los textos de los diccionarios y el estilo mínimo en línea, sin recursos externos.
+// Las páginas de estado que el service worker sirve por sí mismo (H2): una por estado, en castellano, en catalán y en
+// inglés, con los textos de los diccionarios y el estilo mínimo en línea, sin recursos externos.
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
@@ -15,13 +15,17 @@ import {
 import { politicaSeccionesInicial } from '../../src/administracion/secciones-web.js';
 import { TEXTOS_INSTALACION as INSTALACION_CA } from '../../web/idiomas/ca/instalacion.js';
 import { TEXTOS_SECCIONES as SECCIONES_CA } from '../../web/idiomas/ca/secciones.js';
+import { TEXTOS_INSTALACION as INSTALACION_EN } from '../../web/idiomas/en/instalacion.js';
+import { TEXTOS_SECCIONES as SECCIONES_EN } from '../../web/idiomas/en/secciones.js';
 import { TEXTOS_INSTALACION as INSTALACION_ES } from '../../web/idiomas/es/instalacion.js';
 import { TEXTOS_SECCIONES as SECCIONES_ES } from '../../web/idiomas/es/secciones.js';
 import { BASES, servicio } from './ayudas.ts';
 
-const DICCIONARIOS: Record<'es' | 'ca', Record<string, string>> = {
+type IdiomaDeLaPagina = 'es' | 'ca' | 'en';
+const DICCIONARIOS: Record<IdiomaDeLaPagina, Record<string, string>> = {
   es: { ...INSTALACION_ES, ...SECCIONES_ES },
   ca: { ...INSTALACION_CA, ...SECCIONES_CA },
+  en: { ...INSTALACION_EN, ...SECCIONES_EN },
 };
 const NO_DISPONIBLE = 503;
 const RETIRADA = 404;
@@ -56,42 +60,48 @@ const CLAVES_ESPERADAS: Record<EstadoDelServicio, string> = {
   'acceso-sin-conexion': 'servicio.acceso-sin-conexion',
 };
 
-/** El texto aprobado de cada estado, byte a byte, en los dos idiomas: un cambio en los diccionarios lo pone en rojo. */
-const TEXTOS_APROBADOS: Record<EstadoDelServicio, Record<'es' | 'ca', string>> = {
+/** El texto aprobado de cada estado, byte a byte, en cada idioma: un cambio en los diccionarios lo pone en rojo. */
+const TEXTOS_APROBADOS: Record<EstadoDelServicio, Record<IdiomaDeLaPagina, string>> = {
   'sin-conexion': {
     es: 'Faro sin conexión: esta página no está disponible ahora. Vuelve a intentarlo cuando tengas conexión.',
     ca: 'Faro sense connexió: aquesta pàgina no està disponible ara. Torna-ho a provar quan tinguis connexió.',
+    en: 'Lightkeeper offline: this page is not available right now. Try again when you have a connection.',
   },
   'no-comprobada': {
     es: 'No se ha podido comprobar si esta sección está disponible. Vuelve a intentarlo dentro de un rato.',
     ca: 'No s’ha pogut comprovar si aquesta secció està disponible. Torna-ho a provar d’aquí a una estona.',
+    en: 'It was not possible to check whether this section is available. Try again in a little while.',
   },
   retirada: {
     es: 'Esta sección está desactivada. Puedes volver al inicio para seguir usando Faro.',
     ca: 'Aquesta secció està desactivada. Pots tornar a l’inici per continuar fent servir Faro.',
+    en: 'This section is turned off. You can go back to home to keep using Lightkeeper.',
   },
   'otra-version': {
     es: 'Esta página es de otra versión de Faro. Vuelve al inicio para cargar la versión actual.',
     ca: 'Aquesta pàgina és d’una altra versió de Faro. Torna a l’inici per carregar la versió actual.',
+    en: 'This page belongs to another version of Lightkeeper. Go back to home to load the current version.',
   },
   'acceso-sin-conexion': {
     es: 'Para comprobar tu acceso hace falta conexión. Vuelve a intentarlo cuando tengas conexión.',
     ca: 'Per comprovar el teu accés cal connexió. Torna-ho a provar quan tinguis connexió.',
+    en: 'Checking your access requires a connection. Try again when you have a connection.',
   },
 };
 
-/** La entradilla aprobada de sin-conexion.html, en los dos idiomas. */
-const ENTRADILLA_APROBADA: Record<'es' | 'ca', string> = {
+/** La entradilla aprobada de sin-conexion.html, en los tres idiomas. */
+const ENTRADILLA_APROBADA: Record<IdiomaDeLaPagina, string> = {
   es: 'Puedes leer las secciones guardadas o volver a intentarlo con conexión. Para hacer el recorrido, su descarga para uso sin conexión debe haber terminado.',
   ca: 'Pots llegir les seccions desades o tornar-ho a provar amb connexió. Per fer el recorregut, la descàrrega per fer-lo servir sense connexió ha d’haver acabat.',
+  en: 'You can read the saved sections or try again with a connection. To do the journey, its download for offline use must have finished.',
 };
 
 const ESTADOS = Object.keys(CLAVES_ESPERADAS) as EstadoDelServicio[];
-const IDIOMAS = ['es', 'ca'] as const;
+const IDIOMAS = ['es', 'ca', 'en'] as const;
 const escaparComoLaPagina = (texto: string) => texto.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 
 /** La parte de la página en `idioma` y sus textos visibles, sin entidades. */
-function parteDe(html: string, idioma: 'es' | 'ca') {
+function parteDe(html: string, idioma: IdiomaDeLaPagina) {
   const parte = html.match(new RegExp(`<section lang="${idioma}">(.*?)</section>`))?.[1];
   assert.ok(parte, `la página lleva su parte en ${idioma}`);
   return { parte, textos: [...parte.matchAll(/>([^<]+)</g)].map(([, texto]) => sinEntidades(texto)) };
@@ -101,7 +111,7 @@ test('cada estado del service worker lleva la clave de texto que le corresponde'
   assert.deepEqual({ ...ESTADOS_DEL_SERVICIO }, CLAVES_ESPERADAS);
 });
 
-test('el texto de cada estado es el aprobado, en castellano y en catalán, y ninguno se repite', () => {
+test('el texto de cada estado es el aprobado, en castellano, en catalán y en inglés, y ninguno se repite', () => {
   for (const estado of ESTADOS) {
     for (const idioma of IDIOMAS) {
       assert.equal(DICCIONARIOS[idioma][CLAVES_ESPERADAS[estado]], TEXTOS_APROBADOS[estado][idioma], estado);
@@ -119,12 +129,13 @@ test('la página de cada estado muestra su texto en la sección de su idioma y n
     for (const idioma of IDIOMAS) {
       const { parte, textos } = parteDe(html, idioma);
       const propio = TEXTOS_APROBADOS[estado][idioma];
-      const otroIdioma = idioma === 'es' ? 'ca' : 'es';
       assert.ok(parte.includes(`<p>${escaparComoLaPagina(propio)}</p>`), `${estado}: su texto en ${idioma}`);
-      assert.ok(
-        !textos.includes(TEXTOS_APROBADOS[estado][otroIdioma]),
-        `${estado}: en ${idioma}, nada del otro idioma`,
-      );
+      for (const otroIdioma of IDIOMAS.filter((otro) => otro !== idioma)) {
+        assert.ok(
+          !textos.includes(TEXTOS_APROBADOS[estado][otroIdioma]),
+          `${estado}: en ${idioma}, nada en ${otroIdioma}`,
+        );
+      }
     }
     const visibles = IDIOMAS.flatMap((idioma) => parteDe(html, idioma).textos);
     for (const otro of ESTADOS.filter((nombre) => nombre !== estado)) {
@@ -162,7 +173,7 @@ test('sin-conexion.html lleva su entradilla aprobada, con su clave, entre el tí
 
 const ICONO_VACIO = '<link rel="icon" href="data:,">';
 
-/** Comprueba una página de estado: los dos idiomas con el texto de su estado, el enlace al inicio y nada externo. */
+/** Comprueba una página de estado: los tres idiomas con el texto de su estado, el enlace al inicio y nada externo. */
 function comprobarPagina(html: string, csp: string | null, estado: EstadoDelServicio, inicio: string) {
   assert.match(html, /^<!doctype html><html lang="es">/);
   for (const idioma of IDIOMAS) {
@@ -196,7 +207,7 @@ function comprobarPagina(html: string, csp: string | null, estado: EstadoDelServ
 }
 
 for (const base of BASES) {
-  test(`sin red ni página de sin conexión que cuadre, la navegación recibe la página bilingüe: ${base}`, async () => {
+  test(`sin red ni página de sin conexión que cuadre, la navegación recibe la página trilingüe: ${base}`, async () => {
     const sw = servicio(base, { cuerpoDe: (ruta) => ruta });
     sw.guardadas.set(
       sw.nombreCopia,
@@ -231,7 +242,7 @@ for (const base of BASES) {
     // Con red: la página que llega es de otra publicación. No es «sin conexión».
     ['con su página de otra publicación', false, () => documento(1, true), 'OTRA', NO_DISPONIBLE, 'otra-version'],
   ] as const) {
-    test(`una sección ${caso} recibe la página bilingüe de su estado: ${base}`, async () => {
+    test(`una sección ${caso} recibe la página trilingüe de su estado: ${base}`, async () => {
       const sw = servicio(base, {
         politica: textoPoliticaCache(),
         archivos: ['inicio.html', 'sin-conexion.html', 'biblioteca.html'],
@@ -259,19 +270,19 @@ for (const base of BASES) {
   }
 }
 
-test('cada texto visible de las páginas de estado está en los dos diccionarios', () => {
+test('cada texto visible de las páginas de estado está en los tres diccionarios', () => {
   for (const clave of [...Object.values(ESTADOS_DEL_SERVICIO), ...CLAVES_COMUNES_DEL_SERVICIO]) {
-    for (const idioma of ['es', 'ca'] as const) {
+    for (const idioma of IDIOMAS) {
       assert.equal(typeof DICCIONARIOS[idioma][clave], 'string', `${clave} en ${idioma}`);
     }
   }
   for (const [clave, html] of Object.entries(paginasDelServicio())) {
     const titulo = sinEntidades(html.match(/<title>(.*?)<\/title>/)?.[1] ?? '');
-    assert.equal(titulo, `${DICCIONARIOS.es['sin-conexion.titulo-principal']} · Faro`, `título de ${clave}`);
+    assert.equal(titulo, `${DICCIONARIOS.es['sin-conexion.titulo-principal']} · Lightkeeper`, `título de ${clave}`);
     const visibles = [...html.replace(/<(title|style)>.*?<\/\1>/g, '').matchAll(/>([^<]+)</g)].map(([, t]) =>
       sinEntidades(t),
     );
-    const conocidos = new Set([...Object.values(DICCIONARIOS.es), ...Object.values(DICCIONARIOS.ca)]);
+    const conocidos = new Set(IDIOMAS.flatMap((idioma) => Object.values(DICCIONARIOS[idioma])));
     assert.ok(visibles.length > 0 && visibles.every((t) => conocidos.has(t)), `textos de ${clave}: ${visibles}`);
   }
 });

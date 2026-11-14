@@ -13,6 +13,8 @@ import { presentarIdiomas } from './idiomas.js';
 const MAX_CIFRAS_SIGNIFICATIVAS = 21;
 const NUMERO_BARRAS = 3;
 const SESIONES_EN_FICHA = 2;
+/** Las cifras siguen la convención del idioma; el inglés, la de Estados Unidos, como su ortografía. */
+const region = () => (idiomaActual() === 'en' ? 'en-US' : idiomaActual());
 /** @param {string} etiqueta @param {string} clase @param {string} [contenido] */
 function elemento(etiqueta, clase, contenido = '') {
   const nodo = document.createElement(etiqueta);
@@ -36,7 +38,7 @@ function resaltar(nodo, titulo, consulta) {
 function conocido(hecho) {
   return hecho.motivo === 'conocido' && hecho.valor !== null;
 }
-/** @param {string} clave @param {string | null} valor @param {string} [nota] */
+/** @param {string} clave @param {string | null} valor @param {string | (string | Node)[]} [nota] */
 function dato(clave, valor, nota) {
   const bloque = document.createElement('div');
   const contenido = elemento('dd', valor === null ? 'cursos-no-indicado' : '', valor ?? texto('catalogo.desconocido'));
@@ -48,8 +50,10 @@ function dato(clave, valor, nota) {
     nivel.append(barras, document.createTextNode(valor ?? texto('catalogo.desconocido')));
     contenido.replaceChildren(nivel);
   }
-  if (nota) {
-    contenido.append(elemento('small', '', nota));
+  if (nota?.length) {
+    const pie = elemento('small', '');
+    pie.append(...(typeof nota === 'string' ? [nota] : nota));
+    contenido.append(pie);
   }
   bloque.append(elemento('dt', '', texto(`catalogo.dato.${clave}`)), contenido);
   return bloque;
@@ -104,7 +108,7 @@ function vistazo(oferta) {
   const duracion =
     conocido(horas) && typeof horas.valor === 'number'
       ? texto(horas.valor === 1 ? 'catalogo.hora' : 'catalogo.horas', {
-          n: new Intl.NumberFormat(idiomaActual(), { maximumSignificantDigits: MAX_CIFRAS_SIGNIFICATIVAS }).format(
+          n: new Intl.NumberFormat(region(), { maximumSignificantDigits: MAX_CIFRAS_SIGNIFICATIVAS }).format(
             horas.valor,
           ),
         })
@@ -117,7 +121,14 @@ function vistazo(oferta) {
   const idioma = presentarIdiomas(oferta, idiomaActual());
   const nivel = metadatosClasificados(oferta).nivel;
   const etiquetaNivel = nivel.valor ? (nivel.literal ?? texto(`catalogo.nivel.${nivel.valor}`)) : null;
-  const notaNivel = `${texto(`catalogo.nivel.origen.${nivel.origen}`)}. ${nivel.motivo[idiomaActual()]}`;
+  // La revisión editorial del nivel solo existe en castellano y catalán: en inglés se da la castellana, marcada.
+  const actual = idiomaActual();
+  const lengua = actual === 'en' ? 'es' : actual;
+  const motivo = elemento('span', '', nivel.motivo[lengua]);
+  if (lengua !== actual) {
+    motivo.lang = lengua;
+  }
+  const notaNivel = [`${texto(`catalogo.nivel.origen.${nivel.origen}`)}. `, motivo];
   const lista = elemento('dl', 'lecturas-vistazo cursos-vistazo');
   lista.append(
     dato('nivel', etiquetaNivel, notaNivel),
@@ -145,7 +156,7 @@ function etiquetas(oferta) {
   }
   const precio = oferta.hechos.coste_certificado;
   if (conocido(precio) && typeof precio.valor === 'number' && precio.valor > 0 && precio.moneda) {
-    const importe = new Intl.NumberFormat(idiomaActual(), { style: 'currency', currency: precio.moneda }).format(
+    const importe = new Intl.NumberFormat(region(), { style: 'currency', currency: precio.moneda }).format(
       precio.valor,
     );
     lista.append(elemento('li', 'cursos-etiqueta', texto('catalogo.certificado-pago', { importe })));

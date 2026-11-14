@@ -110,7 +110,7 @@ export function responderSinMotorDeCursos(
     type: `${RAIZ_DE_LOS_PROBLEMAS}${MOTIVO_SIN_MOTOR}`,
     title: 'Motor de cursos no disponible',
     status: ESTADO_HTTP.noDisponible,
-    detail: `${que} no está disponible ahora mismo. El resto de Faro sigue funcionando; vuelve a intentarlo más tarde.`,
+    detail: `${que} no está disponible ahora mismo. El resto de Lightkeeper sigue funcionando; vuelve a intentarlo más tarde.`,
     error: MOTIVO_SIN_MOTOR,
     motivo: sin.motivo,
   });

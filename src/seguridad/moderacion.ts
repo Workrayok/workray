@@ -8,7 +8,15 @@
 
 import { BLOQUEAN_SI_ALTA, BLOQUEAN_SIEMPRE, PIDEN_AYUDA } from '../comun/categorias-moderacion.ts';
 import type { Idioma } from '../comun/idioma.ts';
-import { AVISO_AYUDA, AVISO_AYUDA_CA, AVISO_FUERA_DE_TEMA, AVISO_FUERA_DE_TEMA_CA, type Aviso } from './avisos.ts';
+import {
+  AVISO_AYUDA,
+  AVISO_AYUDA_CA,
+  AVISO_AYUDA_EN,
+  AVISO_FUERA_DE_TEMA,
+  AVISO_FUERA_DE_TEMA_CA,
+  AVISO_FUERA_DE_TEMA_EN,
+  type Aviso,
+} from './avisos.ts';
 
 /** Qué se hace con un texto: seguir, parar y ofrecer ayuda (024) o parar con el aviso de fuera de tema. */
 export type DecisionModeracion = 'seguir' | 'ayuda' | 'bloquear';
@@ -29,6 +37,10 @@ const AVISOS_DE_PARADA: Record<Idioma, Record<Exclude<DecisionModeracion, 'segui
   ca: {
     ayuda: { tipo: 'ayuda', texto: AVISO_AYUDA_CA },
     bloquear: { tipo: 'fuera-de-tema', texto: AVISO_FUERA_DE_TEMA_CA },
+  },
+  en: {
+    ayuda: { tipo: 'ayuda', texto: AVISO_AYUDA_EN },
+    bloquear: { tipo: 'fuera-de-tema', texto: AVISO_FUERA_DE_TEMA_EN },
   },
 };
 

@@ -49,18 +49,25 @@ function inicial(idiomas: string[], guardado: string | null = null, bloqueado = 
 
 test('el idioma inicial respeta navegador, preferencia válida y almacenamiento bloqueado', () => {
   for (const idioma of ['ca', 'ca-ES', 'ca-ES-valencia', 'CA']) {
-    assert.equal(inicial([idioma]).dataset.idioma, 'ca');
+    assert.equal(inicial([idioma]).dataset.idioma, 'ca', idioma);
   }
-  for (const idiomas of [[], ['es', 'ca'], ['en'], ['cak']]) {
-    assert.equal(inicial(idiomas).dataset.idioma, 'es');
+  for (const idiomas of [['es'], ['es-ES'], ['es-419'], ['ES'], ['es', 'ca']]) {
+    assert.equal(inicial(idiomas).dataset.idioma, 'es', String(idiomas));
+  }
+  // Cualquier otro primer idioma, o ninguno, lleva al inglés; solo cuenta el primero de la lista.
+  for (const idiomas of [[], ['en'], ['en-US'], ['fr', 'es'], ['cak'], ['est'], ['eu', 'ca']]) {
+    assert.equal(inicial(idiomas).dataset.idioma, 'en', String(idiomas));
   }
   assert.equal(inicial(['ca'], 'es').dataset.idioma, 'es');
   assert.equal(inicial(['es'], 'ca').dataset.idioma, 'ca');
+  assert.equal(inicial(['es'], 'en').dataset.idioma, 'en');
+  assert.equal(inicial(['en'], 'es').dataset.idioma, 'es');
   assert.equal(inicial(['ca'], 'fr').dataset.idioma, 'ca');
   assert.equal(inicial(['ca'], 'es', true).dataset.idioma, 'ca');
+  assert.equal(inicial(['de'], 'es', true).dataset.idioma, 'en');
 });
 
-test('precarga solo el idioma elegido, con huella disponible y ocultación temporal en CA', () => {
+test('precarga solo el idioma elegido, con huella disponible y ocultación temporal en CA y EN', () => {
   const mapa = JSON.stringify({ integrity: { './idiomas/ca.js': 'sha384-ejemplo' } });
   const resultado = inicial(['ca'], null, false, mapa);
   assert.deepEqual(resultado.precargas, [
@@ -76,6 +83,12 @@ test('precarga solo el idioma elegido, con huella disponible y ocultación tempo
   assert.equal(castellano.manifiesto, 'https://faro.invalid/manifest.webmanifest');
   assert.equal(castellano.dataset.traduciendo, undefined);
   assert.equal(inicial(['ca'], null, false, '{').precargas.length, 0);
+  const ingles = inicial(['en-US'], null, false, JSON.stringify({ integrity: { './idiomas/en.js': 'sha384-en' } }));
+  assert.deepEqual(ingles.precargas, [
+    { rel: 'modulepreload', href: 'https://faro.invalid/idiomas/en.js', integrity: 'sha384-en' },
+  ]);
+  assert.equal(ingles.manifiesto, 'https://faro.invalid/manifest-en.webmanifest');
+  assert.ok('traduciendo' in ingles.dataset);
 });
 
 test('la versión cambia solo al sustituirse o perderse un controlador que existía al abrir', () => {
@@ -96,6 +109,12 @@ test('la versión cambia solo al sustituirse o perderse un controlador que exist
   assert.equal(sinSoporte(), false);
 });
 
+/** El manifiesto que se espera para cada idioma, fijado aquí y no tomado del guion. */
+const MANIFIESTOS: Record<string, string> = {
+  es: 'manifest.webmanifest',
+  ca: 'manifest-ca.webmanifest',
+  en: 'manifest-en.webmanifest',
+};
 const DIGITOS_SHA256 = 64;
 /** El guion como lo cita la página construida: con la huella de sus bytes en el nombre (guiones-con-huella.ts). */
 const PUBLICADO = `scripts/idioma-inicial-${'0'.repeat(DIGITOS_SHA256)}.js`;
@@ -145,7 +164,7 @@ test('idiomas y manifiestos iniciales resuelven la raíz y el mapa de cada insta
     { base, guion: PUBLICADO },
   ]);
   for (const instalacion of instalaciones) {
-    for (const idioma of ['es', 'ca']) {
+    for (const idioma of ['es', 'ca', 'en']) {
       for (const [pagina, rutaMapa] of [
         ['inicio.html', `./idiomas/${idioma}.js`],
         ['administracion/index.html', `../idiomas/${idioma}.js`],
@@ -155,10 +174,7 @@ test('idiomas y manifiestos iniciales resuelven la raíz y el mapa de cada insta
         const resultado = inicialEnPagina(instalacion, pagina, idioma, { [rutaMapa]: 'sha384-test' });
         assert.equal(resultado.precargas[0]?.href, new URL(rutaMapa, new URL(pagina, instalacion.base)).href);
         assert.equal(resultado.precargas[0]?.integrity, 'sha384-test');
-        assert.equal(
-          resultado.manifiesto,
-          new URL(idioma === 'ca' ? 'manifest-ca.webmanifest' : 'manifest.webmanifest', instalacion.base).href,
-        );
+        assert.equal(resultado.manifiesto, new URL(MANIFIESTOS[idioma] ?? '', instalacion.base).href);
       }
     }
   }

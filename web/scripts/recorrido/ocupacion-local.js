@@ -49,8 +49,8 @@ const PASOS_ANTES_DE_CONCLUIR = 4;
 let ultimoPaso = null;
 
 /**
- * Un título del motor, en castellano y en catalán.
- * @typedef {{ es: string, ca?: string }} Versiones
+ * Un título del motor, en castellano y, si los tiene, en catalán y en inglés.
+ * @typedef {{ es: string, ca?: string, en?: string }} Versiones
  */
 /**
  * Una hipótesis del motor: el grupo, su título y, si la hay, la ocupación ESCO.
@@ -211,9 +211,9 @@ function conMinusculaInicial(texto, idioma) {
   return texto.charAt(0).toLocaleLowerCase(idioma) + texto.slice(1);
 }
 
-/** El título de una ocupación en `idioma`, como lo guarda el motor (sin el catalán, el castellano). */
+/** El título de una ocupación en `idioma`, como lo guarda el motor (sin el de ese idioma, el castellano). */
 function version(/** @type {OcupacionConTitulo} */ o, /** @type {Idioma} */ idioma) {
-  return idioma === 'ca' ? o.titulo.ca || o.titulo.es : o.titulo.es;
+  return o.titulo[idioma] || o.titulo.es;
 }
 
 /**
@@ -294,7 +294,8 @@ export function esAviso(valor) {
  * @param {Versiones} v @param {((version: string, idioma: Idioma) => string) | null} [forma] @returns {Parte}
  */
 function dato(v, forma = null) {
-  return conVersiones({ es: v.es, ca: v.ca || v.es }, forma);
+  // Sin la versión inglesa, el castellano se escribe marcado como castellano (textos.js, idiomaDeLaVersion).
+  return conVersiones({ es: v.es, ca: v.ca || v.es, en: v.en || null }, forma);
 }
 
 /**

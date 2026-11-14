@@ -1,7 +1,6 @@
 // Contratos de la formación oficial del paquete y del informe: EURES, SEPE, SOC, Consorci y ACTIC.
 // Las reglas de selección y vigencia dependen de estos tipos; los contratos no importan esas reglas.
 
-import type { Idioma } from './idioma.ts';
 import type { Correspondencia, CorrespondenciasEures } from './tipos-eures.ts';
 
 export type { Correspondencia } from './tipos-eures.ts';
@@ -344,8 +343,11 @@ export interface FormacionTransversal extends TramoTransversal {
  */
 export type NivelActic = 'basico' | 'medio' | 'avanzado';
 
-/** Un nivel de la ACTIC en el paquete: su número, su nombre y la duración máxima de su prueba (Ordre EMT/48/2026). */
-interface NivelActicOficial extends Record<Idioma, string> {
+/**
+ * Un nivel de la ACTIC en el paquete: su número, su nombre y la duración máxima de su prueba (Ordre EMT/48/2026). El
+ * nombre oficial solo existe en catalán y castellano; en inglés se muestra el original, marcado con su idioma.
+ */
+interface NivelActicOficial extends Readonly<Record<'es' | 'ca', string>> {
   nivel: number;
   clave: NivelActic;
   minutos: number;

@@ -17,7 +17,14 @@ export function detalleDeFicha(ficha) {
   }
   const detalle = crear('details', { className: 'rc-ficha-curso' });
   detalle.append(
-    escribir(crear('summary'), conVersiones({ es: 'Ver objetivos de la ficha', ca: 'Veure objectius de la fitxa' })),
+    escribir(
+      crear('summary'),
+      conVersiones({
+        es: 'Ver objetivos de la ficha',
+        ca: 'Veure objectius de la fitxa',
+        en: 'See the course objectives',
+      }),
+    ),
   );
   const lista = crear('ul', {}, ...objetivos.map((a) => crear('li', { textContent: a.descripcion ?? '' })));
   if (ficha.idioma_ficha) {

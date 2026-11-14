@@ -2,19 +2,25 @@
 // La fecha de la última confirmación se enseña siempre: su edad solo avisa a quien mantiene los datos.
 // Un enlace que falló en la última revisión sigue abierto, con un aviso: el fallo es del enlace, no del documento.
 import { alCambiarIdioma, escribir } from './idioma.js';
-import { idiomaActual, traducible } from './textos.js';
+import { IDIOMA_DE_PARTIDA, idiomaActual, traducible } from './textos.js';
 
 /** @import { Idioma } from './textos.js' */
 
-/** La URL y su confirmación son independientes para cada idioma.
+/** La región con que se escribe la fecha de la última confirmación en cada idioma. @type {Record<Idioma, string>} */
+const REGION_DEL_IDIOMA = { es: 'es-ES', ca: 'ca-ES', en: 'en-US' };
+
+/** La URL y su confirmación son independientes para cada idioma. Un idioma sin enlace propio (el inglés: las lecturas
+ * se publican en castellano y en catalán) usa el del castellano, con su confirmación.
  * @param {HTMLElement} enlace @param {Idioma} idioma
  */
 function decision(enlace, idioma) {
-  const url = enlace.getAttribute(`data-enlace-${idioma}`) ?? enlace.getAttribute('data-enlace-es');
-  const abrir = url !== null && enlace.getAttribute(`data-abrir-${idioma}`) === 'true';
-  const captura = Date.parse(enlace.getAttribute(`data-comprobado-${idioma}`) ?? '');
+  const propio = enlace.hasAttribute(`data-enlace-${idioma}`) || enlace.hasAttribute(`data-abrir-${idioma}`);
+  const de = propio ? idioma : IDIOMA_DE_PARTIDA;
+  const url = enlace.getAttribute(`data-enlace-${de}`) ?? enlace.getAttribute('data-enlace-es');
+  const abrir = url !== null && enlace.getAttribute(`data-abrir-${de}`) === 'true';
+  const captura = Date.parse(enlace.getAttribute(`data-comprobado-${de}`) ?? '');
   const comprobado = abrir && Number.isFinite(captura);
-  const incidencia = abrir && enlace.hasAttribute(`data-incidencia-${idioma}`);
+  const incidencia = abrir && enlace.hasAttribute(`data-incidencia-${de}`);
   return { url, abrir, captura, comprobado, incidencia };
 }
 
@@ -35,7 +41,7 @@ function mostrarDecision(enlace, aviso, idioma, dato) {
     return;
   }
   const fecha = dato.comprobado
-    ? new Intl.DateTimeFormat(idioma === 'ca' ? 'ca-ES' : 'es-ES', {
+    ? new Intl.DateTimeFormat(REGION_DEL_IDIOMA[idioma], {
         day: '2-digit',
         month: '2-digit',
         year: 'numeric',

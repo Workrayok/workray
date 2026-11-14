@@ -8,6 +8,7 @@ export interface TareaTexto {
   palabras: string[];
   es: string;
   ca: string;
+  en: string;
 }
 
 /** Tareas típicas que se guardan por grupo (las primeras del orden oficial, sin repetir casi lo mismo). */

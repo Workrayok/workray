@@ -4,6 +4,11 @@ import { porId } from './dom.js';
 import { alCambiarIdioma } from './idioma.js';
 import { idiomaActual, texto } from './textos.js';
 
+/** @import { Idioma } from './textos.js' */
+
+/** La región con que se escriben la fecha y la hora en cada idioma de la web. @type {Record<Idioma, string>} */
+const REGION_DEL_IDIOMA = { es: 'es-ES', ca: 'ca-ES', en: 'en-US' };
+
 /** @typedef {import('./conectividad/estado.js').EstadoConsulta} EstadoConsulta */
 const estado = porId('conectividad-estado');
 const fecha = porId('conectividad-fecha', HTMLTimeElement);
@@ -44,7 +49,7 @@ function pintar(consulta) {
     const cuando = new Date(consulta.lectura.comprobadoEn);
     fecha.dateTime = consulta.lectura.comprobadoEn;
     fecha.textContent = texto('conectividad.comprobado', {
-      hora: new Intl.DateTimeFormat(idiomaActual() === 'ca' ? 'ca-ES' : 'es-ES', {
+      hora: new Intl.DateTimeFormat(REGION_DEL_IDIOMA[idiomaActual()], {
         hour: '2-digit',
         minute: '2-digit',
       }).format(cuando),

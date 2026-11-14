@@ -60,7 +60,7 @@ function falloDelMotor(error) {
   throw error;
 }
 
-/** La ficha de un grupo en el idioma del informe. @param {string} isco08 @param {'es' | 'ca'} idioma @param {AbortSignal} signal */
+/** La ficha de un grupo en el idioma del informe. @param {string} isco08 @param {'es' | 'ca' | 'en'} idioma @param {AbortSignal} signal */
 function fichaDe(isco08, idioma, signal) {
   return alMotor(
     `/grupos/${encodeURIComponent(isco08)}${idioma === 'es' ? '' : `?idioma=${idioma}`}`,
@@ -82,7 +82,7 @@ function objetos(valor) {
 /**
  * El nombre de una tarea oficial en `idioma`, el mismo que le da el recorrido (paso-tareas.js y datos-traducidos.js):
  * el corto o, sin él, el texto entero, en su traducción si la ficha la trae.
- * @param {Record<string, unknown> | undefined} oficial @param {'es' | 'ca'} idioma @returns {unknown}
+ * @param {Record<string, unknown> | undefined} oficial @param {'es' | 'ca' | 'en'} idioma @returns {unknown}
  */
 function nombreOficial(oficial, idioma) {
   if (oficial?.corto) {
@@ -93,7 +93,7 @@ function nombreOficial(oficial, idioma) {
 
 /**
  * Comprueba el resultado con el paquete de este dispositivo y devuelve el cuerpo de /api/informe que lo rehace.
- * @param {Resultado} resultado @param {AbortSignal} signal @returns {Promise<Entrada & { idioma: 'es' | 'ca' }>}
+ * @param {Resultado} resultado @param {AbortSignal} signal @returns {Promise<Entrada & { idioma: 'es' | 'ca' | 'en' }>}
  */
 async function cuerpoComprobado(resultado, signal) {
   signal.throwIfAborted();
@@ -127,7 +127,7 @@ export function tareasComprobadas(resultado, fichas) {
 /**
  * El cuerpo de /api/informe que rehace el resultado, comprobado con las fichas de sus grupos en este paquete: la
  * ocupación ESCO es del grupo principal y cada tarea existe. Si no, el código no vale.
- * @param {Resultado} resultado @param {Map<string, unknown>} fichas @returns {Entrada & { idioma: 'es' | 'ca' }}
+ * @param {Resultado} resultado @param {Map<string, unknown>} fichas @returns {Entrada & { idioma: 'es' | 'ca' | 'en' }}
  * @throws {CodigoNoValido} Si la ocupación ESCO no es del grupo principal o una tarea no existe en su ficha.
  */
 export function cuerpoDelResultado(resultado, fichas) {

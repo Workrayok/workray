@@ -3,6 +3,7 @@
 // (× factorRechazo), sin descartarla: la persona pudo equivocarse al leer.
 
 import { tituloEnGenero } from './ocupaciones.ts';
+import { datoEnIdioma, tituloEnIdioma } from './por-idioma.ts';
 import { BUSCAR_YO, PROPUESTA } from './textos.ts';
 import type { Atributos, Hipotesis, Idioma, Opcion, Paso, Respuesta } from './tipos.ts';
 
@@ -122,12 +123,12 @@ export function leerPropuestas(respuestas: readonly Respuesta[]): LecturaDePropu
 
 function titulo(a: Atributos, h: Hipotesis, d: DatosDePropuesta): { texto: string; esOcupacion: boolean } {
   const { idioma } = d;
-  const o = h.ocupacion;
-  const deOcupacion = idioma === 'ca' ? (o?.tituloCa ?? o?.titulo) : o?.titulo;
+  const deOcupacion = tituloEnIdioma(h.ocupacion, idioma);
   if (deOcupacion) {
-    return { texto: tituloEnGenero(deOcupacion, d.genero, idioma), esOcupacion: true };
+    return { texto: tituloEnGenero(deOcupacion.texto, d.genero, deOcupacion.idioma ?? idioma), esOcupacion: true };
   }
-  return { texto: a.etiquetas4[h.grupo]?.[idioma] ?? h.grupo, esOcupacion: false };
+  const etiqueta = a.etiquetas4[h.grupo];
+  return { texto: etiqueta ? datoEnIdioma(etiqueta, idioma).texto : h.grupo, esOcupacion: false };
 }
 
 interface DatosDePropuesta {

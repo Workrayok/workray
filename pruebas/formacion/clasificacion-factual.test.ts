@@ -15,10 +15,11 @@ const NO_DISPONIBLE = 503;
 const CONTRATO_ANTERIOR = 6;
 const TEXTO = 'recepcionista';
 const AVISO = {
-  es: 'Faro busca por palabras las ocupaciones que encajan con lo que cuentas, y tú eliges la tuya.',
-  ca: 'Faro cerca per paraules les ocupacions que encaixen amb el que expliques, i tu tries la teva.',
+  es: 'Lightkeeper busca por palabras las ocupaciones que encajan con lo que cuentas, y tú eliges la tuya.',
+  ca: 'Lightkeeper cerca per paraules les ocupacions que encaixen amb el que expliques, i tu tries la teva.',
+  en: 'Lightkeeper searches by words for the occupations that match what you describe, and you choose yours.',
 };
-function peticion(idioma: 'es' | 'ca', contrato: number | null = CONTRATO_API) {
+function peticion(idioma: 'es' | 'ca' | 'en', contrato: number | null = CONTRATO_API) {
   return new Request('https://factual.example/api/clasificar', {
     method: 'POST',
     headers: {
@@ -29,7 +30,7 @@ function peticion(idioma: 'es' | 'ca', contrato: number | null = CONTRATO_API) {
   });
 }
 
-for (const idioma of ['es', 'ca'] as const) {
+for (const idioma of ['es', 'ca', 'en'] as const) {
   test(`la búsqueda factual ${idioma} devuelve candidatas con su aviso`, async (t) => {
     t.mock.method(globalThis, 'fetch', () => assert.fail('La prueba no admite red'));
     const api = await crearApi({ datos: DATOS, origenesPermitidos: [] });

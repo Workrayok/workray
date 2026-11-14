@@ -8,10 +8,12 @@ export const REVISION_AMPLIADA = Object.freeze({
     resumen: {
       es: 'Tener una cuenta de Claude en cualquiera de sus planes, incluido el gratuito.',
       ca: 'Tenir un compte de Claude en qualsevol dels seus plans, inclòs el gratuït.',
+      en: 'Have a Claude account on any of its plans, including the free one.',
     },
     razon: {
       es: 'Condición específica publicada; el resumen conserva su alcance.',
       ca: 'Condició específica publicada; el resum en conserva l’abast.',
+      en: 'A specific published condition; the summary keeps its scope.',
     },
   },
   '["claude-academy:claude-101","claude-101-requisito-2"]': {
@@ -21,6 +23,7 @@ export const REVISION_AMPLIADA = Object.freeze({
     razon: {
       es: 'Información de acceso, descripción o recomendación; no añade una barrera obligatoria al curso.',
       ca: 'Informació d’accés, descripció o recomanació; no afegeix una barrera obligatòria al curs.',
+      en: 'Access information, a description or a recommendation; it does not add a mandatory barrier to the course.',
     },
   },
   '["claude-academy:claude-101","claude-101-requisito-3"]': {
@@ -31,6 +34,7 @@ export const REVISION_AMPLIADA = Object.freeze({
     razon: {
       es: 'Información de acceso, descripción o recomendación; no añade una barrera obligatoria al curso.',
       ca: 'Informació d’accés, descripció o recomanació; no afegeix una barrera obligatòria al curs.',
+      en: 'Access information, a description or a recommendation; it does not add a mandatory barrier to the course.',
     },
   },
   '["claude-academy:claude-101","academy-inscripcion-progreso-1"]': {
@@ -41,6 +45,7 @@ export const REVISION_AMPLIADA = Object.freeze({
     razon: {
       es: 'Información de acceso, descripción o recomendación; no añade una barrera obligatoria al curso.',
       ca: 'Informació d’accés, descripció o recomanació; no afegeix una barrera obligatòria al curs.',
+      en: 'Access information, a description or a recommendation; it does not add a mandatory barrier to the course.',
     },
   },
   '["claude-academy:introduction-to-claude-tag","introduction-to-claude-tag-requisito-1"]': {
@@ -50,10 +55,12 @@ export const REVISION_AMPLIADA = Object.freeze({
     resumen: {
       es: 'Claude Tag debe estar instalado en el espacio de trabajo de tu equipo.',
       ca: 'Claude Tag ha d’estar instal·lat a l’espai de treball del teu equip.',
+      en: 'Claude Tag must be installed in your team’s workspace.',
     },
     razon: {
       es: 'Condición específica publicada; el resumen conserva su alcance.',
       ca: 'Condició específica publicada; el resum en conserva l’abast.',
+      en: 'A specific published condition; the summary keeps its scope.',
     },
   },
   '["claude-academy:introduction-to-claude-tag","introduction-to-claude-tag-requisito-2"]': {
@@ -64,10 +71,12 @@ export const REVISION_AMPLIADA = Object.freeze({
     resumen: {
       es: 'Tener acceso a Claude Tag en uno o más canales; puede depender del permiso de tu organización.',
       ca: 'Tenir accés a Claude Tag en un o més canals; pot dependre del permís de la teva organització.',
+      en: 'Have access to Claude Tag in one or more channels; this may depend on your organization’s permission.',
     },
     razon: {
       es: 'Condición específica publicada; el resumen conserva su alcance.',
       ca: 'Condició específica publicada; el resum en conserva l’abast.',
+      en: 'A specific published condition; the summary keeps its scope.',
     },
   },
   '["claude-academy:introduction-to-claude-tag","introduction-to-claude-tag-requisito-3"]': {
@@ -77,6 +86,7 @@ export const REVISION_AMPLIADA = Object.freeze({
     razon: {
       es: 'Información de acceso, descripción o recomendación; no añade una barrera obligatoria al curso.',
       ca: 'Informació d’accés, descripció o recomanació; no afegeix una barrera obligatòria al curs.',
+      en: 'Access information, a description or a recommendation; it does not add a mandatory barrier to the course.',
     },
   },
   '["claude-academy:introduction-to-claude-tag","academy-inscripcion-progreso-1"]': {
@@ -87,6 +97,7 @@ export const REVISION_AMPLIADA = Object.freeze({
     razon: {
       es: 'Información de acceso, descripción o recomendación; no añade una barrera obligatoria al curso.',
       ca: 'Informació d’accés, descripció o recomanació; no afegeix una barrera obligatòria al curs.',
+      en: 'Access information, a description or a recommendation; it does not add a mandatory barrier to the course.',
     },
   },
   '["claude-academy:ai-capabilities-and-limitations","claude-academy-ai-capabilities-and-limitations-requisito-1"]': {
@@ -97,6 +108,7 @@ export const REVISION_AMPLIADA = Object.freeze({
     razon: {
       es: 'Información de acceso, descripción o recomendación; no añade una barrera obligatoria al curso.',
       ca: 'Informació d’accés, descripció o recomanació; no afegeix una barrera obligatòria al curs.',
+      en: 'Access information, a description or a recommendation; it does not add a mandatory barrier to the course.',
     },
   },
   '["claude-academy:ai-capabilities-and-limitations","academy-inscripcion-progreso-1"]': {
@@ -107,6 +119,7 @@ export const REVISION_AMPLIADA = Object.freeze({
     razon: {
       es: 'Información de acceso, descripción o recomendación; no añade una barrera obligatoria al curso.',
       ca: 'Informació d’accés, descripció o recomanació; no afegeix una barrera obligatòria al curs.',
+      en: 'Access information, a description or a recommendation; it does not add a mandatory barrier to the course.',
     },
   },
   '["claude-academy:ai-native-sdlc-playbook","claude-academy-ai-native-sdlc-playbook-requisito-1"]': {
@@ -117,10 +130,12 @@ export const REVISION_AMPLIADA = Object.freeze({
     resumen: {
       es: 'Para ejecutar las prácticas: manejar Claude Code habitualmente y disponer de un repositorio Git y un entorno de integración continua que puedas modificar. Cada práctica concreta sus condiciones.',
       ca: 'Per executar les pràctiques: fer servir Claude Code habitualment i disposar d’un repositori Git i un entorn d’integració contínua que puguis modificar. Cada pràctica concreta les condicions.',
+      en: 'To do the exercises: use Claude Code regularly and have a Git repository and a continuous integration setup that you can change. Each exercise states its own conditions.',
     },
     razon: {
       es: 'Condición específica publicada; el resumen conserva su alcance.',
       ca: 'Condició específica publicada; el resum en conserva l’abast.',
+      en: 'A specific published condition; the summary keeps its scope.',
     },
   },
   '["claude-academy:ai-native-sdlc-playbook","academy-inscripcion-progreso-1"]': {
@@ -131,6 +146,7 @@ export const REVISION_AMPLIADA = Object.freeze({
     razon: {
       es: 'Información de acceso, descripción o recomendación; no añade una barrera obligatoria al curso.',
       ca: 'Informació d’accés, descripció o recomanació; no afegeix una barrera obligatòria al curs.',
+      en: 'Access information, a description or a recommendation; it does not add a mandatory barrier to the course.',
     },
   },
   '["claude-academy:claude-code-101","claude-academy-claude-code-101-requisito-1"]': {
@@ -141,10 +157,12 @@ export const REVISION_AMPLIADA = Object.freeze({
     resumen: {
       es: 'Conocer un editor de código y la línea de comandos. Para las prácticas, tener una cuenta de Claude Pro, Max, Team o Enterprise, o una clave de API. No exige experiencia previa con IA.',
       ca: 'Conèixer un editor de codi i la línia d’ordres. Per a les pràctiques, tenir un compte de Claude Pro, Max, Team o Enterprise, o una clau d’API. No exigeix experiència prèvia amb IA.',
+      en: 'Know how to use a code editor and the command line. For the exercises, have a Claude Pro, Max, Team or Enterprise account, or an API key. No previous experience with AI is required.',
     },
     razon: {
       es: 'Condición específica publicada; el resumen conserva su alcance.',
       ca: 'Condició específica publicada; el resum en conserva l’abast.',
+      en: 'A specific published condition; the summary keeps its scope.',
     },
   },
   '["claude-academy:claude-code-101","academy-inscripcion-progreso-1"]': {
@@ -155,6 +173,7 @@ export const REVISION_AMPLIADA = Object.freeze({
     razon: {
       es: 'Información de acceso, descripción o recomendación; no añade una barrera obligatoria al curso.',
       ca: 'Informació d’accés, descripció o recomanació; no afegeix una barrera obligatòria al curs.',
+      en: 'Access information, a description or a recommendation; it does not add a mandatory barrier to the course.',
     },
   },
   '["claude-academy:claude-platform-101","claude-academy-claude-platform-101-requisito-1"]': {
@@ -165,10 +184,12 @@ export const REVISION_AMPLIADA = Object.freeze({
     resumen: {
       es: 'Poder leer, escribir y ejecutar código y usar la línea de comandos. Para practicar, tener una cuenta de Claude Console y una clave de API; tras el crédito inicial, la API puede tener coste.',
       ca: 'Poder llegir, escriure i executar codi i fer servir la línia d’ordres. Per practicar, tenir un compte de Claude Console i una clau d’API; després del crèdit inicial, l’API pot tenir cost.',
+      en: 'Be able to read, write and run code and use the command line. To practice, have a Claude Console account and an API key; after the starting credit, the API may have a cost.',
     },
     razon: {
       es: 'Condición específica publicada; el resumen conserva su alcance.',
       ca: 'Condició específica publicada; el resum en conserva l’abast.',
+      en: 'A specific published condition; the summary keeps its scope.',
     },
   },
   '["claude-academy:claude-platform-101","academy-inscripcion-progreso-1"]': {
@@ -179,6 +200,7 @@ export const REVISION_AMPLIADA = Object.freeze({
     razon: {
       es: 'Información de acceso, descripción o recomendación; no añade una barrera obligatoria al curso.',
       ca: 'Informació d’accés, descripció o recomanació; no afegeix una barrera obligatòria al curs.',
+      en: 'Access information, a description or a recommendation; it does not add a mandatory barrier to the course.',
     },
   },
   '["cibervoluntarios:material:9927659354","cibervoluntarios-material-9927659354-requisito-1"]': {
@@ -189,6 +211,7 @@ export const REVISION_AMPLIADA = Object.freeze({
     razon: {
       es: 'Información de acceso, descripción o recomendación; no añade una barrera obligatoria al curso.',
       ca: 'Informació d’accés, descripció o recomanació; no afegeix una barrera obligatòria al curs.',
+      en: 'Access information, a description or a recommendation; it does not add a mandatory barrier to the course.',
     },
   },
   '["cibervoluntarios:material:9927659354","cibervoluntarios-material-9927659354-requisito-2"]': {
@@ -199,6 +222,7 @@ export const REVISION_AMPLIADA = Object.freeze({
     razon: {
       es: 'Información de acceso, descripción o recomendación; no añade una barrera obligatoria al curso.',
       ca: 'Informació d’accés, descripció o recomanació; no afegeix una barrera obligatòria al curs.',
+      en: 'Access information, a description or a recommendation; it does not add a mandatory barrier to the course.',
     },
   },
   '["cibervoluntarios:material:10059787763","cibervoluntarios-material-10059787763-requisito-1"]': {
@@ -208,10 +232,12 @@ export const REVISION_AMPLIADA = Object.freeze({
     resumen: {
       es: 'Haber usado ChatGPT o Gemini de forma puntual.',
       ca: 'Haver fet servir ChatGPT o Gemini puntualment.',
+      en: 'Have used ChatGPT or Gemini now and then.',
     },
     razon: {
       es: 'Condición específica publicada; el resumen conserva su alcance.',
       ca: 'Condició específica publicada; el resum en conserva l’abast.',
+      en: 'A specific published condition; the summary keeps its scope.',
     },
   },
   '["cibervoluntarios:material:10059787763","cibervoluntarios-material-10059787763-requisito-2"]': {
@@ -222,6 +248,7 @@ export const REVISION_AMPLIADA = Object.freeze({
     razon: {
       es: 'Información de acceso, descripción o recomendación; no añade una barrera obligatoria al curso.',
       ca: 'Informació d’accés, descripció o recomanació; no afegeix una barrera obligatòria al curs.',
+      en: 'Access information, a description or a recommendation; it does not add a mandatory barrier to the course.',
     },
   },
   '["cibervoluntarios:material:10059787295","cibervoluntarios-material-10059787295-requisito-1"]': {
@@ -232,6 +259,7 @@ export const REVISION_AMPLIADA = Object.freeze({
     razon: {
       es: 'Información de acceso, descripción o recomendación; no añade una barrera obligatoria al curso.',
       ca: 'Informació d’accés, descripció o recomanació; no afegeix una barrera obligatòria al curs.',
+      en: 'Access information, a description or a recommendation; it does not add a mandatory barrier to the course.',
     },
   },
   '["cibervoluntarios:material:10059787708","cibervoluntarios-material-10059787708-requisito-1"]': {
@@ -241,10 +269,12 @@ export const REVISION_AMPLIADA = Object.freeze({
     resumen: {
       es: 'Conocer las bases de la desinformación antes de pasar al análisis técnico.',
       ca: 'Conèixer les bases de la desinformació abans de passar a l’anàlisi tècnica.',
+      en: 'Know the basics of disinformation before moving on to technical analysis.',
     },
     razon: {
       es: 'Condición específica publicada; el resumen conserva su alcance.',
       ca: 'Condició específica publicada; el resum en conserva l’abast.',
+      en: 'A specific published condition; the summary keeps its scope.',
     },
   },
   '["cibervoluntarios:material:10059787708","cibervoluntarios-material-10059787708-requisito-2"]': {
@@ -255,6 +285,7 @@ export const REVISION_AMPLIADA = Object.freeze({
     razon: {
       es: 'Información de acceso, descripción o recomendación; no añade una barrera obligatoria al curso.',
       ca: 'Informació d’accés, descripció o recomanació; no afegeix una barrera obligatòria al curs.',
+      en: 'Access information, a description or a recommendation; it does not add a mandatory barrier to the course.',
     },
   },
 });

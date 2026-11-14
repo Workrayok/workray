@@ -186,6 +186,7 @@ const MS_POR_SEGUNDO = 1000;
 const IDIOMAS = [
   ['es', 'es-ES,es;q=0.9'],
   ['ca', 'ca-ES,es;q=0.8'],
+  ['en', 'en-US,en;q=0.9'],
 ] as const;
 const fallaLaAutoridad = async () => {
   throw new Error('no disponible');
@@ -206,7 +207,7 @@ const enviarDesdeElFormulario = (preferencia: string, clave = CLAVE) =>
   });
 
 /** Una página propia, no una página en blanco: con su idioma, su aviso y las cabeceras de seguridad, sin guardarse. */
-async function comprobarPagina(respuesta: Response, idioma: 'es' | 'ca', aviso: string, caso: string) {
+async function comprobarPagina(respuesta: Response, idioma: 'es' | 'ca' | 'en', aviso: string, caso: string) {
   assert.equal(respuesta.headers.get('content-type'), 'text/html; charset=utf-8', caso);
   assert.equal(respuesta.headers.get('cache-control'), 'no-store', caso);
   assert.equal(respuesta.headers.get('x-content-type-options'), 'nosniff', caso);

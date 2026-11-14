@@ -304,5 +304,14 @@
       "datos/fuentes/hoja-de-ruta/procedencia.json": "13075929798143e3dc3234a209fc33559812760136471f5c1f2dbfa4ef2471f5"
     },
     "sha256": "5f4ed24a58c4b0697d64e3cb5ba723b5eaf2c8ded1f330ae380314e1893e1507"
+  },
+  "ingles.json": {
+    "origenes": {
+      "datos/oit.json": "5441d245f1d919bb35427db62157f8d2cbafd436c6ce88889cd6c1617a9b4451",
+      "datos/esco.json": "1847fb2f7bca798d0d8c78a82c3300e9db9863cf6358fd9c740fb8d16176d6d4",
+      "herramientas/datos-ingles/fuentes/tareas-corto.json": "cd72014512837c4a7b2beb14814a4d637f55e7c3807185a56f93369f91aea3f0",
+      "var/actualizacion/originales/esco/biblioteca-api.zip": "4ffdb9f87b9ffc3debed7e8d824791f77de8798ac11e27b50425236e93f4dffc"
+    },
+    "sha256": "fcc723db4209ccffb4da761eddb2cb9e841abb88f14d9b4a9dc10b38cfc1b73f"
   }
 }

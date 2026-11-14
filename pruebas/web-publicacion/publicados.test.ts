@@ -5,10 +5,12 @@ import { exclusionesDeArchivos } from '../../src/comun/exclusiones-de-archivos.t
 import { webAislada } from './web-aislada.ts';
 
 const EXCLUSIONES = leer('.assetsignore');
-test('excluye documentación, tipos, procedencia y temporales, pero conserva recursos y licencias', () => {
+test('excluye documentación, tipos, procedencia, temporales y el ejemplo del Keeper; conserva recursos, licencias y su configuración', () => {
   const archivos = {
     '.assetsignore': EXCLUSIONES,
     'README.md': 'documentación',
+    'keeper.config.example.json': '{}',
+    'keeper.config.json': '{}',
     'terceros/noble/procedencia.json': '{}',
     'terceros/noble/a.d.ts': 'declare const x: number;',
     'scripts/a.js': 'export const x = 1;',
@@ -26,7 +28,12 @@ test('excluye documentación, tipos, procedencia y temporales, pero conserva rec
       "import { archivosPublicados } from './publicados.ts'; process.stdout.write(JSON.stringify(archivosPublicados()));",
     ),
   );
-  assert.deepEqual(publicados, ['scripts/a.js', 'scripts/secciones-publicas.js', 'terceros/noble/LICENSE']);
+  assert.deepEqual(publicados, [
+    'keeper.config.json',
+    'scripts/a.js',
+    'scripts/secciones-publicas.js',
+    'terceros/noble/LICENSE',
+  ]);
 });
 
 test('la sintaxis de exclusiones no admitida falla explícitamente', () => {

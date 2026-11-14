@@ -67,6 +67,9 @@
     <template data-faro-carga><link rel="stylesheet" href="estilos/recorrido/plan-formacion.css" /></template>
     <template data-faro-carga><link rel="stylesheet" href="estilos/recorrido/pantallas.css" /></template>
     <template data-faro-carga><link rel="stylesheet" href="estilos/recorrido/paleta-recorrido.css" /></template>
+    <!-- El Keeper (scripts/keeper/ui/): su estado, la tarjeta de lo que ha entendido y el panel del informe. Va detrás
+         de la paleta porque se viste con sus variables. -->
+    <template data-faro-carga><link rel="stylesheet" href="estilos/keeper.css" /></template>
     <!-- El primer módulo: saca de la dirección el código de un resultado pasado desde otro dispositivo (#pasar=…) sin
          esperar a nada, antes que sitio.js, que espera al diccionario. -->
     <template data-faro-carga><script type="module" src="scripts/otro-dispositivo/fragmento.js"></script></template>
@@ -86,6 +89,15 @@
     <template data-faro-carga><link rel="modulepreload" href="scripts/idioma.js" /></template>
     <template data-faro-carga><link rel="modulepreload" href="scripts/instalacion.js" /></template>
     <template data-faro-carga><link rel="modulepreload" href="scripts/json.js" /></template>
+    <template data-faro-carga><link rel="modulepreload" href="scripts/keeper/ui/badge.js" /></template>
+    <template data-faro-carga><link rel="modulepreload" href="scripts/keeper/ui/consent.js" /></template>
+    <template data-faro-carga><link rel="modulepreload" href="scripts/keeper/ui/core.js" /></template>
+    <template data-faro-carga><link rel="modulepreload" href="scripts/keeper/ui/intake.js" /></template>
+    <template data-faro-carga><link rel="modulepreload" href="scripts/keeper/ui/provenance.js" /></template>
+    <template data-faro-carga><link rel="modulepreload" href="scripts/keeper/ui/start.js" /></template>
+    <template data-faro-carga><link rel="modulepreload" href="scripts/keeper/ui/status.js" /></template>
+    <template data-faro-carga><link rel="modulepreload" href="scripts/keeper/ui/tasks.js" /></template>
+    <template data-faro-carga><link rel="modulepreload" href="scripts/keeper/ui/understood.js" /></template>
     <template data-faro-carga><link rel="modulepreload" href="scripts/protocolo-web.js" /></template>
     <template data-faro-carga><link rel="modulepreload" href="scripts/menu.js" /></template>
     <template data-faro-carga><link rel="modulepreload" href="scripts/motor-local/cliente.js" /></template>
@@ -187,6 +199,13 @@
               width="24"
               height="16"
             />
+            <img
+              class="idioma-bandera idioma-bandera-en"
+              src="imagenes/banderas/gbr.svg"
+              alt=""
+              width="24"
+              height="16"
+            />
           </button>
           <div class="idioma-opciones" id="idioma-opciones" role="menu" aria-labelledby="idioma-boton" hidden>
             <button type="button" role="menuitemradio" aria-checked="true" data-cambiar-idioma="es" lang="es"
@@ -201,6 +220,10 @@
                 width="24"
                 height="16"
               /><span>Català</span></button
+            >
+            <button type="button" role="menuitemradio" aria-checked="false" data-cambiar-idioma="en" lang="en"
+              ><img class="idioma-bandera" src="imagenes/banderas/gbr.svg" alt="" width="24" height="16" />
+              <span>English</span></button
             >
           </div>
         </div>
@@ -471,6 +494,9 @@
               >Tu informe está escrito en el idioma en que lo pediste: cambiar el de la página no lo traduce. Vuelve a
               tus tareas y pídelo otra vez para leerlo en este idioma.</p
             >
+            <!-- «Ask the Keeper» (scripts/keeper/ui/panel.js): se monta con el informe y se vacía al olvidarlo. Sin
+                 nada que ofrecer, se queda oculto. -->
+            <section class="kp-panel" id="keeper-panel" hidden></section>
             <div id="informe" lang="es"></div>
             <!-- El documento de la hoja de ruta (scripts/recorrido/documento-hoja.js): se pinta al entregar la carpeta y
                  se ve en lugar del informe con data-vista="hoja" en #paso-4. -->
@@ -610,6 +636,8 @@
                   >Privacidad</button
                 ></p
               >
+              <!-- El estado del Keeper (scripts/keeper/ui/status.js): oculto mientras no hay nada que decir ni ofrecer. -->
+              <div class="kp-status" id="keeper-status" hidden></div>
             </div>
           </form>
         </div>
@@ -671,6 +699,10 @@
         <button type="button" data-cambiar-idioma="ca" lang="ca" aria-pressed="false"
           ><img class="idioma-bandera" src="imagenes/identidad/bandera-catalunya.svg" alt="" width="24" height="16" />
           <span>Català</span></button
+        >
+        <button type="button" data-cambiar-idioma="en" lang="en" aria-pressed="false"
+          ><img class="idioma-bandera" src="imagenes/banderas/gbr.svg" alt="" width="24" height="16" />
+          <span>English</span></button
         >
       </fieldset>
     </dialog>

@@ -29,6 +29,13 @@ test('bolsa: las seis fuentes, una ficha por identificador y ningún programa de
   }
 });
 
+/** El aviso de un curso empezado sin inscripción confirmada, en los tres idiomas de la interfaz. */
+const AVISO_EMPEZADO = {
+  es: 'Ya ha empezado. Consulta con el centro si aún admite inscripciones.',
+  ca: 'Ja ha començat. Consulta amb el centre si encara admet inscripcions.',
+  en: 'It has already started. Ask the center whether it still accepts enrollments.',
+};
+
 test('bolsa: el momento sale del calendario y la inscripción, de su evidencia; lo terminado, fuera', () => {
   const propias = [...deLaFuente('soc'), ...deLaFuente('consorci'), ...deLaFuente('citilab')];
   for (const c of propias) {
@@ -47,14 +54,7 @@ test('bolsa: el momento sale del calendario y la inscripción, de su evidencia; 
     assert.ok(c.inicio && c.inicio <= HOY, c.id);
     assert.equal(c.conFecha, false, c.id);
     assert.equal(c.plazo, null, c.id);
-    assert.deepEqual(
-      c.aviso,
-      {
-        es: 'Ya ha empezado. Consulta con el centro si aún admite inscripciones.',
-        ca: 'Ja ha començat. Consulta amb el centre si encara admet inscripcions.',
-      },
-      c.id,
-    );
+    assert.deepEqual(c.aviso, AVISO_EMPEZADO, c.id);
   }
   assert.ok(BOLSA.filter((c) => c.momento !== 'iniciado').every((c) => c.aviso === undefined));
   // Un curso del SOC empezado con «en inscripció» en su estado no queda confirmado: esa etiqueta no es evidencia.
@@ -72,8 +72,7 @@ test('bolsa: el momento sale del calendario y la inscripción, de su evidencia; 
   const ficha = BOLSA.find((c) => c.id === `soc:${empezado.id}`);
   assert.equal(ficha?.momento, 'iniciado');
   assert.equal(ficha?.inscripcion, 'sin-verificar');
-  assert.equal(ficha?.aviso?.es, 'Ya ha empezado. Consulta con el centro si aún admite inscripciones.');
-  assert.equal(ficha?.aviso?.ca, 'Ja ha començat. Consulta amb el centre si encara admet inscripcions.');
+  assert.deepEqual(ficha?.aviso, AVISO_EMPEZADO);
   assert.ok(!bolsaDeCursos(DATOS, '2099-01-01').some((c) => c.id === `soc:${empezado.id}`));
 });
 

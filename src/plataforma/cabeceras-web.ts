@@ -2,7 +2,8 @@
 // nombran: la portada a la que los dos redirigen la raíz del sitio, el catálogo de las API, las reglas de preprocesado
 // de la navegación y el punto que recibe los avisos técnicos del navegador. Viven con las cabeceras que las citan;
 // los módulos que las sirven las importan de aquí. Este archivo no depende de la API.
-// La política admite recursos del propio sitio, imágenes data: y el mapa de módulos en línea por su huella.
+// La política admite recursos del propio sitio, imágenes data: y el mapa de módulos en línea por su huella, y
+// conexiones solo al propio sitio y a los orígenes declarados del Keeper (ORIGENES_DEL_KEEPER).
 // La activación de credenciales excluye caché, precarga e informes del navegador para proteger sus secretos. Lo que
 // lleva la huella de su contenido en el nombre se guarda un año sin volver a preguntar (conHuellaEnElNombre).
 
@@ -24,7 +25,9 @@ const VIGENCIA_DEL_HSTS_S = DIAS_DE_UN_ANO * SEGUNDOS_POR_DIA;
  * nombres que conoce: Chromium, todos los de la lista; WebKit y Firefox, solo una parte (hid, serial, usb, bluetooth,
  * idle-detection, local-fonts, screen-wake-lock o xr-spatial-tracking pueden no conocerlos) y pueden dejar un aviso en
  * la consola por cada uno que ignoran. Ninguno impide cargar la página. browsing-topics no está: en Brave era un error
- * en la consola de cada página.
+ * en la consola de cada página. language-model no está: es el permiso de la Prompt API de Chrome (LanguageModel), con
+ * la que el Keeper usa Gemini Nano en el dispositivo; sin nombrarlo, el navegador lo concede al propio sitio y a nadie
+ * más.
  */
 const PERMISOS_DENEGADOS = [
   'accelerometer',
@@ -87,16 +90,42 @@ export const VIGENCIA_DE_LOS_AVISOS_S: number = DIAS_DE_UNA_SEMANA * SEGUNDOS_PO
 export const POLITICAS_DE_CONFIANZA = ['faro-guiones', 'faro-informe'] as const;
 
 /**
+ * Los únicos orígenes ajenos a los que la web puede conectarse (connect-src), todos del Keeper y todos de Google: el
+ * SDK de Firebase (web/terceros/firebase/) solo los llama cuando la persona ha permitido la nube; sin ese permiso, la
+ * web no pide nada a otro origen. Son conexiones (fetch con CORS), no guiones ni marcos: script-src y frame-src no
+ * cambian, porque App Check va con su token de depuración y un proveedor propio que no carga reCAPTCHA.
+ * - firebasevertexai: la puerta de Firebase AI Logic, que lleva el texto ya limpio de datos personales a Gemini y
+ *   devuelve su respuesta.
+ * - content-firebaseappcheck: App Check cambia el token de depuración por el token que esa puerta exige en cada
+ *   petición, para que nadie más use el proyecto.
+ * - firebaseremoteconfig: Remote Config da el modelo de la nube, si la nube está encendida y el tamaño que cabe en el
+ *   dispositivo, sin publicar otra versión de la web.
+ * - firebaseinstallations: Remote Config pide antes la identidad de instalación con la que se lee su configuración.
+ * No entra firebaseremoteconfigrealtime: solo lo usa la escucha de cambios en directo (onConfigUpdate), que la web no
+ * emplea.
+ */
+export const ORIGENES_DEL_KEEPER: readonly string[] = Object.freeze([
+  'https://firebasevertexai.googleapis.com',
+  'https://content-firebaseappcheck.googleapis.com',
+  'https://firebaseremoteconfig.googleapis.com',
+  'https://firebaseinstallations.googleapis.com',
+]);
+
+/**
  * Política de seguridad de contenidos (CSP): recursos propios e imágenes data:, con el mapa de módulos en línea
- * admitido por su huella (herramientas/web/integridad.ts). Niega objetos incrustados, etiquetas base y que Faro se
- * cargue dentro de un marco. Con Trusted Types exige las políticas de POLITICAS_DE_CONFIANZA para HTML y guiones.
- * report-to pide avisos de bloqueo al punto propio, que conserva solo los campos técnicos definidos
- * en avisos-del-navegador.ts.
+ * admitido por su huella (herramientas/web/integridad.ts), y conexiones al propio sitio y a los ORIGENES_DEL_KEEPER.
+ * Niega objetos incrustados, etiquetas base y que Faro se cargue dentro de un marco. Con Trusted Types exige las
+ * políticas de POLITICAS_DE_CONFIANZA para HTML y guiones. report-to pide avisos de bloqueo al punto propio, que
+ * conserva solo los campos técnicos definidos en avisos-del-navegador.ts.
  *
  * @param huellaDelMapa - Las huellas SHA-256 de los mapas de módulos en línea, separadas por espacios.
+ * @param conexiones - Los orígenes ajenos admitidos en connect-src: los del Keeper; ninguno en la activación privada.
  * @returns La política de contenidos.
  */
-export function politicaDeContenidos(huellaDelMapa: string): string {
+export function politicaDeContenidos(
+  huellaDelMapa: string,
+  conexiones: readonly string[] = ORIGENES_DEL_KEEPER,
+): string {
   return [
     "default-src 'self'",
     ['script-src', "'self'", huellaDelMapa].filter((parte) => parte !== '').join(' '),
@@ -104,7 +133,7 @@ export function politicaDeContenidos(huellaDelMapa: string): string {
     "style-src 'self'",
     "img-src 'self' data:",
     "font-src 'self'",
-    "connect-src 'self'",
+    ['connect-src', "'self'", ...conexiones].join(' '),
     "manifest-src 'self'",
     "worker-src 'self'",
     "object-src 'none'",
@@ -278,12 +307,14 @@ export interface CabecerasDeLaWeb {
  * @returns Las cabeceras de toda respuesta y las de cada ruta.
  */
 export function cabecerasDeLaWeb(huellaDelMapa: string): CabecerasDeLaWeb {
-  const politica = politicaDeContenidos(huellaDelMapa);
-  const web = huellaDelMapa === HUELLA_DEL_MAPA_DE_MODULOS ? CABECERAS_WEB : cabecerasWeb(politica);
+  const web =
+    huellaDelMapa === HUELLA_DEL_MAPA_DE_MODULOS ? CABECERAS_WEB : cabecerasWeb(politicaDeContenidos(huellaDelMapa));
+  // La activación de credenciales no carga el Keeper: su CSP no admite ningún origen ajeno ni el punto de avisos.
+  const privada = politicaDeContenidos(huellaDelMapa, []).replace(`; report-to ${PUNTO_DE_AVISOS}`, '');
   // Lo que lleva cada página .html y lo que lleva un guion con la huella de su contenido en el nombre (inmutable).
   const deLaPagina: Readonly<Record<string, string>> = { ...web, ...cabecerasDePagina('.html') };
   const conHuella: Readonly<Record<string, string>> = { ...web, 'cache-control': CACHE_DEL_PAQUETE };
-  return { web, paraRuta: (ruta) => cabecerasDeRuta(ruta, { politica, web, deLaPagina, conHuella }) };
+  return { web, paraRuta: (ruta) => cabecerasDeRuta(ruta, { privada, web, deLaPagina, conHuella }) };
 }
 
 /**
@@ -293,13 +324,13 @@ export function cabecerasDeLaWeb(huellaDelMapa: string): CabecerasDeLaWeb {
 function cabecerasDeRuta(
   ruta: string,
   de: {
-    readonly politica: string;
+    readonly privada: string;
     readonly web: Readonly<Record<string, string>>;
     readonly deLaPagina: Readonly<Record<string, string>>;
     readonly conHuella: Readonly<Record<string, string>>;
   },
 ): Readonly<Record<string, string>> {
-  const { politica, web, deLaPagina, conHuella } = de;
+  const { privada, web, deLaPagina, conHuella } = de;
   if (conHuellaEnElNombre(ruta)) {
     return conHuella;
   }
@@ -317,7 +348,7 @@ function cabecerasDeRuta(
   ]) {
     delete privadas[nombre];
   }
-  privadas['content-security-policy'] = politica.replace(`; report-to ${PUNTO_DE_AVISOS}`, '');
+  privadas['content-security-policy'] = privada;
   return privadas;
 }
 

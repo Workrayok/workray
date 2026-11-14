@@ -315,7 +315,11 @@ function iniciarEjemplo() {
   let abierto = false;
   /** @param {number} indice */
   const mostrar = (indice) => {
-    const ejemplo = (EJEMPLOS[idiomaActual()] ?? EJEMPLOS.es)[indice];
+    // Solo hay medidas en castellano y en catalán: en inglés se enseñan las del castellano, con su idioma marcado.
+    const idioma = idiomaActual();
+    const medido = idioma === 'ca' || idioma === 'es' ? idioma : 'es';
+    const ejemplo = EJEMPLOS[medido][indice];
+    lista.lang = medido;
     if (!ejemplo) {
       throw new PaginaIncompleta('No existe el ejemplo de IA solicitado');
     }

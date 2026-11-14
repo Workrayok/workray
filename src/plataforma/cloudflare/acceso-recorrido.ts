@@ -1,10 +1,11 @@
 /** Acceso temporal al recorrido inactivo; la autoridad de modo y de intentos es externa y durable. */
 import { aBase64Url, deBase64Url } from '../../comun/base64url.js';
 import { ESTADO_HTTP } from '../../comun/estados-http.ts';
+import type { Idioma } from '../../comun/idioma.ts';
 import { VENTANA_MS } from '../acceso-publico/limite-continuo-sqlite.ts';
 import { rutaDeVariante, type VarianteRecorrido, varianteInstalada } from '../variantes-recorrido.ts';
 import { esNavegacion } from './sin-sesion.ts';
-import { TEXTOS_ACCESO } from './textos-acceso.ts';
+import { TEXTOS_ACCESO, TEXTOS_ACCESO_RECORRIDO } from './textos-acceso.ts';
 
 export interface ModoRecorrido {
   readonly version: 1;
@@ -105,27 +106,23 @@ formulario.addEventListener('submit', async (evento) => {
 });`;
 }
 
+/**
+ * El idioma de la página según el primero que prefiere el navegador, con la regla de toda la interfaz: catalán si
+ * empieza por «ca», castellano si empieza por «es» e inglés en cualquier otro caso. La página no puede leer el idioma
+ * guardado en el navegador: no lleva más guion que el del formulario.
+ */
+function idiomaDelNavegador(cabecera: string): Idioma {
+  const primero = cabecera.split(',')[0]?.split(';')[0]?.trim() ?? '';
+  if (/^ca(?:-|$)/i.test(primero)) {
+    return 'ca';
+  }
+  return /^es(?:-|$)/i.test(primero) ? 'es' : 'en';
+}
+
 /** Los textos de la página en el idioma preferido del navegador; los avisos de intentos y servicio, los del acceso. */
 function textosDe(peticion: Request) {
-  const idioma = /^ca(?:-|$)/i.test(
-    (peticion.headers.get('accept-language') ?? '').split(',')[0]?.split(';')[0]?.trim() ?? '',
-  )
-    ? 'ca'
-    : 'es';
-  const propios =
-    idioma === 'ca'
-      ? {
-          titulo: 'Accés al recorregut',
-          clave: 'Contrasenya',
-          entrar: 'Entrar',
-          rechazo: 'No s’ha pogut accedir. Torna-ho a provar.',
-        }
-      : {
-          titulo: 'Acceso al recorrido',
-          clave: 'Contraseña',
-          entrar: 'Entrar',
-          rechazo: 'No se ha podido acceder. Vuelve a intentarlo.',
-        };
+  const idioma = idiomaDelNavegador(peticion.headers.get('accept-language') ?? '');
+  const propios = TEXTOS_ACCESO_RECORRIDO[idioma];
   const avisos: Readonly<Record<Aviso, string>> = {
     rechazo: propios.rechazo,
     intentos: TEXTOS_ACCESO[idioma]['error-intentos'],

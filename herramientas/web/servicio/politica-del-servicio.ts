@@ -1,11 +1,13 @@
 // La política de caché del service worker no tiene copia en src/service-worker/: la construcción sirve en memoria
 // el módulo politica.js desde su fuente única (textoPoliticaCache), con la parte del registro de extensiones como
 // literal congelado, y le añade las exportaciones que importan los módulos del service worker y las páginas de estado
-// que el service worker sirve por sí mismo, en castellano y en catalán, con sus textos de los diccionarios.
+// que el service worker sirve por sí mismo, en castellano, en catalán y en inglés, con sus textos de los diccionarios.
 
 import { createHash } from 'node:crypto';
 import { TEXTOS_INSTALACION as INSTALACION_CA } from '../../../web/idiomas/ca/instalacion.js';
 import { TEXTOS_SECCIONES as SECCIONES_CA } from '../../../web/idiomas/ca/secciones.js';
+import { TEXTOS_INSTALACION as INSTALACION_EN } from '../../../web/idiomas/en/instalacion.js';
+import { TEXTOS_SECCIONES as SECCIONES_EN } from '../../../web/idiomas/en/secciones.js';
 import { TEXTOS_INSTALACION as INSTALACION_ES } from '../../../web/idiomas/es/instalacion.js';
 import { TEXTOS_SECCIONES as SECCIONES_ES } from '../../../web/idiomas/es/secciones.js';
 import { textoPoliticaCache } from '../politica-cache.ts';
@@ -32,11 +34,12 @@ export const EXPORTACIONES_DE_LAS_PAGINAS = Object.freeze(['CSP_DE_LAS_PAGINAS',
 const DICCIONARIOS = Object.freeze({
   es: { ...INSTALACION_ES, ...SECCIONES_ES },
   ca: { ...INSTALACION_CA, ...SECCIONES_CA },
+  en: { ...INSTALACION_EN, ...SECCIONES_EN },
 });
 
 /**
  * Los estados que el service worker cuenta con una página propia, con la clave del texto de cada uno. Cambiar el texto
- * de un estado es cambiar aquí su clave, que tiene que estar en los dos diccionarios. Cada página lleva el título, el
+ * de un estado es cambiar aquí su clave, que tiene que estar en los tres diccionarios. Cada página lleva el título, el
  * texto de su estado y el enlace al inicio: sin conexión y sin una página guardada que cuadre; una sección que no se ha
  * podido comprobar (sin red o con un fallo del servidor); una sección desactivada; una página de otra versión; y una
  * página detrás de un portal cuando hace falta conexión para comprobar el acceso.
@@ -94,7 +97,7 @@ function texto(idioma: keyof typeof DICCIONARIOS, clave: string): string {
   return escapar(valor);
 }
 
-/** La página bilingüe de un estado: primero en castellano y después en catalán, cada parte con su idioma. */
+/** La página trilingüe de un estado: castellano, catalán e inglés, en ese orden, cada parte con su idioma. */
 function paginaDelEstado(clave: string): string {
   const parte = (idioma: keyof typeof DICCIONARIOS) =>
     [
@@ -108,9 +111,9 @@ function paginaDelEstado(clave: string): string {
     '<!doctype html><html lang="es"><head><meta charset="utf-8">',
     '<meta name="viewport" content="width=device-width, initial-scale=1">',
     '<link rel="icon" href="data:,">',
-    `<title>${texto('es', 'sin-conexion.titulo-principal')} · Faro</title>`,
+    `<title>${texto('es', 'sin-conexion.titulo-principal')} · Lightkeeper</title>`,
     `<style>${ESTILO_DE_LAS_PAGINAS}</style></head>`,
-    `<body><main>${parte('es')}${parte('ca')}</main></body></html>`,
+    `<body><main>${parte('es')}${parte('ca')}${parte('en')}</main></body></html>`,
   ].join('');
 }
 

@@ -7,6 +7,7 @@ import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import ca from '../../web/idiomas/ca.js';
+import en from '../../web/idiomas/en.js';
 import es from '../../web/idiomas/es.js';
 import {
   comprobarCopia,
@@ -220,17 +221,17 @@ test('«Comprobación»: solo pide /api/salud y service-worker.js, sin caché', 
   );
 });
 
-test('«Comprobación»: cada caso tiene nombre, detalle y qué hacer en castellano y en catalán', () => {
+test('«Comprobación»: cada caso tiene nombre, detalle y qué hacer en castellano, en catalán y en inglés', () => {
   const casos = {
     navegador: ['completo', 'sin-copia', 'viejo'],
     conexion: ['con-red', 'sin-red', 'sin-servidor'],
     servidor: ['responde', 'sin-respuesta', 'error'],
     copia: ['no-admite', 'sin-copia', 'anterior', 'al-dia', 'sin-comparar'],
     espacio: ['holgado', 'justo', 'sin-dato'],
-    idioma: ['castellano', 'catalan'],
+    idioma: ['castellano', 'catalan', 'ingles'],
   };
   const todos = Object.entries(casos).flatMap(([id, deLaComprobacion]) => deLaComprobacion.map((caso) => [id, caso]));
-  for (const diccionario of [es, ca]) {
+  for (const diccionario of [es, ca, en]) {
     for (const [id, caso] of todos) {
       for (const clave of [`doctor.${id}.nombre`, `doctor.${id}.${caso}.detalle`, `doctor.${id}.${caso}.accion`]) {
         assert.ok(typeof diccionario[clave] === 'string' && diccionario[clave].trim() !== '', `falta ${clave}`);

@@ -16,6 +16,7 @@ export const REVISION_REQUISITOS = Object.freeze({
     razon: {
       es: 'Describe la propuesta del curso y declara que no se necesita experiencia previa. El dispositivo y la conexión son información de acceso, no una condición excluyente añadida.',
       ca: 'Descriu la proposta del curs i declara que no cal experiència prèvia. El dispositiu i la connexió són informació d’accés, no una condició excloent afegida.',
+      en: 'It describes what the course offers and states that no previous experience is needed. The device and the connection are access information, not an added condition that rules anyone out.',
     },
   },
   '["cibervoluntarios:material:9927659354","cibervoluntarios-material-9927659354-requisito-2"]': {
@@ -24,6 +25,7 @@ export const REVISION_REQUISITOS = Object.freeze({
     razon: {
       es: 'Texto general de motivación y acceso por Internet; no define una condición específica del curso.',
       ca: 'Text general de motivació i accés per Internet; no defineix una condició específica del curs.',
+      en: 'General text about motivation and internet access; it does not set a specific condition for the course.',
     },
   },
   '["cibervoluntarios:material:10059787763","cibervoluntarios-material-10059787763-requisito-1"]': {
@@ -33,10 +35,12 @@ export const REVISION_REQUISITOS = Object.freeze({
     resumen: {
       es: 'Haber usado ChatGPT o Gemini de forma puntual.',
       ca: 'Haver fet servir ChatGPT o Gemini puntualment.',
+      en: 'Have used ChatGPT or Gemini now and then.',
     },
     razon: {
       es: 'La ficha se dirige expresamente a personas con uso puntual previo. El resumen conserva esa condición, sin añadir dominio, cuenta de pago ni admisión.',
       ca: 'La fitxa s’adreça expressament a persones amb ús puntual previ. El resum conserva aquesta condició, sense afegir domini, compte de pagament ni admissió.',
+      en: 'The course page is aimed explicitly at people who have used these tools now and then. The summary keeps that condition, without adding expertise, a paid account or admission.',
     },
   },
   '["cibervoluntarios:material:10059787763","cibervoluntarios-material-10059787763-requisito-2"]': {
@@ -45,6 +49,7 @@ export const REVISION_REQUISITOS = Object.freeze({
     razon: {
       es: 'Texto general de motivación y acceso por Internet; no define una condición específica del curso.',
       ca: 'Text general de motivació i accés per Internet; no defineix una condició específica del curs.',
+      en: 'General text about motivation and internet access; it does not set a specific condition for the course.',
     },
   },
 });

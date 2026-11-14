@@ -94,7 +94,7 @@ function contrato(
   }
   // La comprobación anterior exige una lista densa de un único grupo producido por contexto.
   const { cno11, grupo } = contratacion[0] as GrupoContratacion;
-  const periodo = { periodo: periodoDelObservatori(observatori, lengua.idioma) };
+  const periodo = { periodo: periodoDelObservatori(observatori, lengua) };
   const indefinidos = observatori.cataluna.cno4[cno11]?.pct_indefinidos;
   const firmados = fila('indefinidosFirmados', periodo, indefinidos, observatori.cataluna.total.pct_indefinidos);
   return [...filas, ...delGrupo(firmados, cno11, grupo, perfil.cno11)];
@@ -123,7 +123,7 @@ function crece(
   }
   // Los mismos 12 meses que los contratos del Observatori, que los publica en los dos idiomas; sin ese paquete, el
   // rótulo de cataluna.json, que solo está en castellano.
-  const enSuIdioma = datos.observatori && periodoDelObservatori(datos.observatori, lengua.idioma);
+  const enSuIdioma = datos.observatori && periodoDelObservatori(datos.observatori, lengua);
   const periodo = { periodo: enSuIdioma ?? lengua.original(datos.cataluna.periodo_contratacion, 'es') };
   // La comprobación anterior exige un único grupo de contratación.
   const { cno11, grupo: nombre, variacion: contratadas } = grupo.contratacion[0] as GrupoContratacion;

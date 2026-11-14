@@ -36,6 +36,8 @@ if (documentoAntes) {
 const FECHA = '2026-10-14';
 const CRC_VECTOR_CCITT_FALSE = 0x29b1;
 const BANDERA_AJENA = 0x80;
+/** Las banderas del catalán (1) y del inglés (32) a la vez: un informe no está en dos idiomas. */
+const DOS_IDIOMAS = 0x21;
 const BASE: Resultado = {
   idioma: 'ca',
   isco08: '4226',
@@ -82,7 +84,8 @@ test('base64url conserva bytes de vistas y rechaza alfabeto/longitud incorrectos
 
 test('resultado mínimo/completo/máximo conserva campos y límites binarios, con CRC conocido independiente', () => {
   assert.equal(crc16(new TextEncoder().encode('123456789')), CRC_VECTOR_CCITT_FALSE);
-  for (const original of [BASE, MAXIMO, { ...BASE, tareas: [], sinViajar: 1 }]) {
+  const enCadaIdioma = (['es', 'en'] as const).map((idioma) => ({ ...BASE, idioma }));
+  for (const original of [BASE, MAXIMO, { ...BASE, tareas: [], sinViajar: 1 }, ...enCadaIdioma]) {
     const codigo = codificar(original);
     assert.ok(codigo.length < MAX_LETRAS_DEL_CODIGO);
     assert.deepEqual(decodificar(codigo), original);
@@ -101,6 +104,8 @@ test('rechaza cada corte, CRC dañado, versión/banderas ajenas y bytes sobrante
     assert.throws(() => decodificar(conSuma(ajeno)), CodigoNoValido);
   }
   cuerpo[1] = BANDERA_AJENA;
+  assert.throws(() => decodificar(conSuma(cuerpo)), CodigoNoValido);
+  cuerpo[1] = DOS_IDIOMAS;
   assert.throws(() => decodificar(conSuma(cuerpo)), CodigoNoValido);
   assert.throws(() => decodificar(aBase64Url(Uint8Array.from([...bytes, 0]))), CodigoNoValido);
 });

@@ -1,6 +1,8 @@
 // Traducciones completas y explícitas de la presentación breve. La clave es el texto castellano de partida;
-// los marcadores numerados solo interpolan valores, nunca traducen datos ni alteran sus cifras.
+// los marcadores numerados solo interpolan valores, nunca traducen datos ni alteran sus cifras. El catalán está aquí y
+// el inglés en idioma-en.ts, con las mismas claves.
 import type { Idioma } from '../../comun/idioma.ts';
+import { TEXTOS_BREVES_EN } from './idioma-en.ts';
 
 export const TEXTOS_BREVES_CA = {
   'Ejemplo ficticio': 'Exemple fictici',
@@ -102,10 +104,10 @@ export const TEXTOS_BREVES_CA = {
   'entre las más expuestas': 'entre les més exposades',
   'en la zona media': 'a la zona mitjana',
   'entre las menos expuestas': 'entre les menys exposades',
-  'Los {0} métodos de medida que Faro ha comprobado sitúan tu ocupación {1}.':
-    'Els {0} mètodes de mesura que Faro ha comprovat situen la teva ocupació {1}.',
-  '{0} de los {1} métodos de medida que Faro ha comprobado sitúan tu ocupación {2}, como la OIT.':
-    '{0} dels {1} mètodes de mesura que Faro ha comprovat situen la teva ocupació {2}, com l’OIT.',
+  'Los {0} métodos de medida que Lightkeeper ha comprobado sitúan tu ocupación {1}.':
+    'Els {0} mètodes de mesura que Lightkeeper ha comprovat situen la teva ocupació {1}.',
+  '{0} de los {1} métodos de medida que Lightkeeper ha comprobado sitúan tu ocupación {2}, como la OIT.':
+    '{0} dels {1} mètodes de mesura que Lightkeeper ha comprovat situen la teva ocupació {2}, com l’OIT.',
   'es un grupo amplio': 'és un grup ampli',
   'es todo el grupo de {0}': 'és tot el grup de {0}',
   'tu ocupación': 'la teva ocupació',
@@ -162,7 +164,7 @@ export const TEXTOS_BREVES_CA = {
   'Dato oficial': 'Dada oficial',
   Estudio: 'Estudi',
   Norma: 'Norma',
-  'Cálculo de Faro': 'Càlcul de Faro',
+  'Cálculo de Lightkeeper': 'Càlcul de Lightkeeper',
   IA: 'IA',
   'Confianza {0}': 'Confiança {0}',
   'Uso personal': 'Ús personal',
@@ -174,7 +176,7 @@ export const TEXTOS_BREVES_CA = {
   'La IA y tu trabajo · {0}': 'La IA i la teva feina · {0}',
   'Grupo {0}': 'Grup {0}',
   'datos hasta {0}': 'dades fins {0}',
-  'Informe Faro': 'Informe Faro',
+  'Informe Lightkeeper': 'Informe Lightkeeper',
   'Tu trabajo y la IA': 'La teva feina i la IA',
   Ocupación: 'Ocupació',
   Ámbito: 'Àmbit',
@@ -221,7 +223,7 @@ export const TEXTOS_BREVES_CA = {
   'redactado con IA': 'redactat amb IA',
   Conclusiones: 'Conclusions',
   'Hoja 1, tu trabajo y la IA': 'Full 1, la teva feina i la IA',
-  'Faro · Informe de {0} · Las fuentes, en la hoja 2': 'Faro · Informe de {0} · Les fonts, al full 2',
+  'Lightkeeper · Informe de {0} · Las fuentes, en la hoja 2': 'Lightkeeper · Informe de {0} · Les fonts, al full 2',
   ': las mismas que {0}': ': les mateixes que {0}',
   ': {0} que {1}': ': {0} que {1}',
   ', hasta {0}': ', fins {0}',
@@ -323,7 +325,16 @@ export const TEXTOS_BREVES_CA = {
   '{0} en Cataluña': '{0} a Catalunya',
   'Observatori del Treball e INE': 'Observatori del Treball i INE',
   'Hoja 2, el mercado laboral': 'Full 2, el mercat laboral',
-  'Faro · Informe de {0} · {1}': 'Faro · Informe de {0} · {1}',
+  'Lightkeeper · Informe de {0} · {1}': 'Lightkeeper · Informe de {0} · {1}',
+  'Informe Lightkeeper · {0}': 'Informe Lightkeeper · {0}',
+  'OIT, 2025': 'OIT, 2025',
+  'OIT/NASK 2025': 'OIT/NASK 2025',
+  '{0} de 100': '{0} de 100',
+  '{0} de cada 100 {1}': '{0} de cada 100 {1}',
+  '<b>{0}</b> de cada 100': '<b>{0}</b> de cada 100',
+  '<b>{0}</b> de cada 100 ({1})': '<b>{0}</b> de cada 100 ({1})',
+  '{0}T {1}': '{0}T {1}',
+  'N.º': 'Núm.',
 } as const;
 
 export type ClaveBreve = keyof typeof TEXTOS_BREVES_CA;
@@ -351,7 +362,13 @@ function interpolar(plantilla: string, valores: readonly (string | number)[]): s
   }
 }
 
+/** Las tablas de cada idioma traducido; el castellano es la propia clave. */
+const TABLAS: Readonly<Record<Exclude<Idioma, 'es'>, Readonly<Record<ClaveBreve, string>>>> = Object.freeze({
+  ca: TEXTOS_BREVES_CA,
+  en: TEXTOS_BREVES_EN,
+});
+
 /** Selección explícita del idioma de un texto propio. Los nombres oficiales no son claves de este catálogo. */
 export function texto(idioma: Idioma, clave: ClaveBreve, ...valores: readonly (string | number)[]): string {
-  return interpolar(idioma === 'ca' ? TEXTOS_BREVES_CA[clave] : clave, valores);
+  return interpolar(idioma === 'es' ? clave : TABLAS[idioma][clave], valores);
 }

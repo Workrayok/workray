@@ -20,8 +20,12 @@ const ID_DEL_BOTON = 'escuchar';
 const ID_DE_PARAR = 'parar-lectura';
 const ID_DE_LA_AYUDA = 'escuchar-ayuda';
 const ID_DE_SIN_VOZ = 'escuchar-sin-voz';
-/** Entre varias voces locales de una lengua se prefiere la de España (es-ES, ca-ES). */
-const REGION_PREFERIDA = 'es';
+/**
+ * Entre varias voces locales de una lengua se prefiere la de su región en Lightkeeper: España en castellano y en catalán
+ * (es-ES, ca-ES) y Estados Unidos en inglés (en-US), que es la ortografía de su inglés.
+ * @type {Readonly<Record<string, string>>}
+ */
+const REGION_PREFERIDA = Object.freeze({ es: 'es', ca: 'es', en: 'us' });
 /** Lo que dice el error de una frase callada a propósito (cancel()): no es un fallo de la voz. */
 const CALLADA_A_PROPOSITO = new Set(['canceled', 'interrupted']);
 /** El punto medio entre palabras separa (se dice como una pausa) y entre cifras escribe una fecha (27·09·2026). */
@@ -65,7 +69,7 @@ function partesDeLaEtiqueta(etiqueta) {
 }
 
 /**
- * La voz del dispositivo para leer en `lengua`: solo voces locales (localService); entre ellas, la de España, después
+ * La voz del dispositivo para leer en `lengua`: solo voces locales (localService); entre ellas, la de su región, después
  * la que el sistema tiene por defecto y, si no, la primera. null si no hay ninguna local en esa lengua.
  * @param {readonly SpeechSynthesisVoice[]} voces Las voces que da el sistema.
  * @param {string} lengua La lengua en que se lee.
@@ -76,8 +80,9 @@ function vozDelDispositivo(voces, lengua) {
   const locales = voces
     .map((voz) => ({ voz, partes: partesDeLaEtiqueta(voz.lang) }))
     .filter(({ voz, partes }) => voz.localService && partes[0] === buscada);
-  const deEspana = locales.find(({ partes }) => partes[1] === REGION_PREFERIDA);
-  return (deEspana ?? locales.find(({ voz }) => voz.default) ?? locales[0])?.voz ?? null;
+  const region = buscada ? REGION_PREFERIDA[buscada] : undefined;
+  const deLaRegion = locales.find(({ partes }) => partes[1] === region);
+  return (deLaRegion ?? locales.find(({ voz }) => voz.default) ?? locales[0])?.voz ?? null;
 }
 
 /** El texto de un fragmento tal como se dice. @param {string} texto */

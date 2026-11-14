@@ -2,7 +2,7 @@
 // «¿Cuál de estos es tu puesto?» con sus ocupaciones ESCO (los títulos oficiales que ya enseña el recorrido).
 
 import type { Especificacion } from './preguntas.ts';
-import type { CandidataBusqueda, Configuracion, Entrada, Respuesta } from './tipos.ts';
+import type { CandidataBusqueda, Configuracion, Entrada, Idioma, Respuesta } from './tipos.ts';
 
 export const PREFIJO_OCUPACION = 'ocupacion:';
 const OTRA = 'otra';
@@ -15,6 +15,7 @@ export interface OcupacionDelGrupo {
   readonly grupo: string;
   readonly titulo?: string;
   readonly tituloCa?: string;
+  readonly tituloEn?: string;
   /** P(o | g), suma 1 dentro del grupo. */
   readonly peso: number;
 }
@@ -92,6 +93,7 @@ export function ocupacionesPorGrupo(entrada: Entrada, c: Configuracion, conRespu
         peso: w / total,
         ...(cand.titulo ? { titulo: cand.titulo } : {}),
         ...(cand.tituloCa ? { tituloCa: cand.tituloCa } : {}),
+        ...(cand.tituloEn ? { tituloEn: cand.tituloEn } : {}),
       }))
       .sort((a, b) => b.peso - a.peso || (a.esco < b.esco ? -1 : 1));
   });
@@ -172,8 +174,14 @@ export function generoDeTexto(texto: string, titulos: readonly string[]): 'f' | 
   return undefined;
 }
 
-/** Un título doble de ESCO («maestro/maestra») en el género de la persona; sin género, los dos («maestro o maestra»). */
-export function tituloEnGenero(titulo: string, genero: 'f' | 'm' | undefined, idioma: 'es' | 'ca'): string {
+/** La conjunción de los títulos dobles en cada idioma («maestro o maestra»). */
+const O: Readonly<Record<Idioma, string>> = { es: 'o', ca: 'o', en: 'or' };
+
+/**
+ * Un título doble de ESCO («maestro/maestra») en el género de la persona; sin género, los dos («maestro o maestra»).
+ * `idioma` es el del título: un título en castellano de respaldo se une con «o» también en inglés.
+ */
+export function tituloEnGenero(titulo: string, genero: 'f' | 'm' | undefined, idioma: Idioma): string {
   const [masculino = titulo, femenino] = titulo.split('/');
   if (!femenino) {
     return titulo;
@@ -181,5 +189,5 @@ export function tituloEnGenero(titulo: string, genero: 'f' | 'm' | undefined, id
   if (genero) {
     return (genero === 'f' ? femenino : masculino).trim();
   }
-  return `${masculino.trim()} ${idioma === 'ca' ? 'o' : 'o'} ${femenino.trim()}`;
+  return `${masculino.trim()} ${O[idioma]} ${femenino.trim()}`;
 }

@@ -93,7 +93,7 @@ export const CASOS_POR_COMPROBACION = Object.freeze({
   servidor: Object.freeze(['responde', 'sin-respuesta', 'error']),
   copia: Object.freeze(['no-admite', 'sin-copia', 'anterior', 'al-dia', 'sin-comparar']),
   espacio: Object.freeze(['holgado', 'justo', 'sin-dato']),
-  idioma: Object.freeze(['castellano', 'catalan']),
+  idioma: Object.freeze(['castellano', 'catalan', 'ingles']),
 });
 
 /** Lo que se escribe cuando el servidor no indica su versión. */
@@ -284,7 +284,9 @@ export function comprobarEspacio(estimacion) {
  * @param {string} pagina @param {string} navegador @returns {Resultado}
  */
 export function comprobarIdioma(pagina, navegador) {
-  return resultado('idioma', 'bien', pagina === 'ca' ? 'catalan' : 'castellano', { navegador: navegador || '?' });
+  const casos = /** @type {Record<string, string>} */ ({ es: 'castellano', ca: 'catalan', en: 'ingles' });
+  const caso = casos[pagina] ?? 'castellano';
+  return resultado('idioma', 'bien', caso, { navegador: navegador || '?' });
 }
 
 /** Lo que estas comprobaciones necesitan del navegador. @returns {Entorno} */

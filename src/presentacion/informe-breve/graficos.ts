@@ -2,7 +2,8 @@
 // cuadrícula de 100, la barra única, las columnas de contratos por año y los iconos de las tarjetas. Los colores son los
 // azules de Faro (estilos/informe-breve.css usa los mismos). Todo texto pasa por escapar().
 
-import { numero } from '../../comun/formato.ts';
+import type { Idioma } from '../../comun/idioma.ts';
+import { numeroEn } from '../../dominio/formato-en-idioma.ts';
 import { escapar } from '../html.ts';
 
 /** Azules de Faro y tintas del informe breve. */
@@ -160,14 +161,14 @@ function columna(x: number, altura: number, publicada: boolean): string {
 function rotulosDeColumna(
   x: number,
   altura: number,
-  { valor, etiqueta, fuerte }: { valor: number; etiqueta: string; fuerte: boolean },
+  { valor, etiqueta, fuerte, idioma }: { valor: number; etiqueta: string; fuerte: boolean; idioma: Idioma },
 ): string {
   const { base, ancho, separacionCifra, yEtiqueta } = COLUMNAS;
   const tamano = fuerte ? COLUMNAS.tamanoFuerte : COLUMNAS.tamanoNormal;
   const peso = fuerte ? COLUMNAS.pesoFuerte : COLUMNAS.pesoNormal;
   const color = fuerte ? COLOR.tinta : COLOR.tenue;
   const centro = x + ancho / 2;
-  return `<text x="${centro}" y="${(base - altura - separacionCifra).toFixed(1)}" text-anchor="middle" font-size="${tamano}" font-weight="${peso}" fill="${color}">${numero(valor)}</text><text x="${centro}" y="${base + yEtiqueta}" text-anchor="middle" font-size="${COLUMNAS.tamanoEtiqueta}" fill="${COLOR.tenue}">${escapar(etiqueta)}</text>`;
+  return `<text x="${centro}" y="${(base - altura - separacionCifra).toFixed(1)}" text-anchor="middle" font-size="${tamano}" font-weight="${peso}" fill="${color}">${numeroEn(idioma, valor)}</text><text x="${centro}" y="${base + yEtiqueta}" text-anchor="middle" font-size="${COLUMNAS.tamanoEtiqueta}" fill="${COLOR.tenue}">${escapar(etiqueta)}</text>`;
 }
 
 /** El ancho del rótulo de la caída al imprimir, por arriba (ROTULO_IMPRESO). */
@@ -203,6 +204,8 @@ export interface DatosDeColumnas {
   /** Los caracteres de ese rótulo en el idioma en que es más largo: su ancho al imprimir (ROTULO_IMPRESO). */
   letrasDeLaCaida: number;
   rotulo: string;
+  /** El idioma del informe: el de las cifras sobre las columnas. */
+  idioma: Idioma;
 }
 
 /**
@@ -229,7 +232,7 @@ export function columnasPorAnio(datos: DatosDeColumnas): string {
   const partes = datos.valores.map((valor, i) => {
     const altura = alturas[i] ?? 0;
     const fuerte = i === pico || i === ultimo;
-    return `${columna(xDe(i), altura, datos.publicado[i] ?? false)}${rotulosDeColumna(xDe(i), altura, { valor, etiqueta: datos.etiquetas[i] ?? '', fuerte })}`;
+    return `${columna(xDe(i), altura, datos.publicado[i] ?? false)}${rotulosDeColumna(xDe(i), altura, { valor, etiqueta: datos.etiquetas[i] ?? '', fuerte, idioma: datos.idioma })}`;
   });
   if (conCorchete && datos.caida !== null) {
     const medida = { maximo: alturas[pico] ?? 0, ultimo: alturas[ultimo] ?? 0 };

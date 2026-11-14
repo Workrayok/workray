@@ -4,6 +4,7 @@
 // empezado sin inscripción confirmada va detrás del resto; se conserva el orden por momento, fecha y nombre. La selección personal acreditada pertenece a src/seleccion-formacion/.
 
 import { FUENTES_DE_CURSOS } from '../../../compartido/contratos/filtros-de-cursos.ts';
+import type { Idioma } from '../../../compartido/contratos/idioma.ts';
 import type { EdicionCibernarium } from '../../../compartido/contratos/tipos-barcelona-activa.ts';
 import type { CursoCitilabOficial, MomentoCitilab } from '../../../compartido/contratos/tipos-citilab.ts';
 import type { DestinatariosCurso, MomentoCurso } from '../../../compartido/contratos/tipos-formacion.ts';
@@ -22,7 +23,7 @@ import { momentoDelCurso } from './vigencia-cursos.ts';
 // Las fuentes viven en compartido/contratos/filtros-de-cursos.ts: la app las usa sin cargar este motor.
 export { FUENTES_DE_CURSOS };
 
-/** Nivel de cualificación del catálogo; no expresa una etapa de aprendizaje de Faro. */
+/** Nivel de cualificación del catálogo; no expresa una etapa de aprendizaje de Lightkeeper. */
 type Nivel = 1 | 2 | 3;
 
 /**
@@ -32,9 +33,10 @@ type Nivel = 1 | 2 | 3;
 type InscripcionDeLaBolsa = 'confirmada' | 'sin-verificar';
 
 /** El aviso de un curso empezado cuya inscripción no está confirmada. */
-const AVISO_EMPEZADO_SIN_CONFIRMAR: Readonly<Record<'es' | 'ca', string>> = Object.freeze({
+const AVISO_EMPEZADO_SIN_CONFIRMAR: Readonly<Record<Idioma, string>> = Object.freeze({
   es: 'Ya ha empezado. Consulta con el centro si aún admite inscripciones.',
   ca: 'Ja ha començat. Consulta amb el centre si encara admet inscripcions.',
+  en: 'It has already started. Ask the center whether it still accepts enrollments.',
 });
 
 /** Una ficha de la bolsa: un curso (con fecha o sin ella) o una acción prevista. */
@@ -63,8 +65,8 @@ export interface CursoDeLaBolsa {
   momento: MomentoCurso;
   /** El estado de la inscripción que respalda la evidencia de la fuente. */
   inscripcion: InscripcionDeLaBolsa;
-  /** Solo si ya ha empezado y la inscripción no está confirmada: qué hacer, en castellano y catalán. */
-  aviso?: Readonly<Record<'es' | 'ca', string>>;
+  /** Solo si ya ha empezado y la inscripción no está confirmada: qué hacer, en cada idioma de la interfaz. */
+  aviso?: Readonly<Record<Idioma, string>>;
   /**
    * «Con fecha», como en la rúbrica de los jueces: tiene un inicio anunciado o la inscripción confirmada (a tu ritmo
    * dentro de su ventana, con la inscripción abierta o con la preinscripción abierta). Haber empezado no basta.

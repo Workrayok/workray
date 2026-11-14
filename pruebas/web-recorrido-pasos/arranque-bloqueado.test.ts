@@ -564,7 +564,7 @@ test('al salir del paso con una petición dentro del Worker, solo queda su plazo
   assert.equal(reloj.pendientes(), 0);
 });
 
-/** Los textos que ha aprobado Manu, literales. */
+/** Los textos aprobados para el producto, literales. */
 const TEXTOS_APROBADOS = {
   es: {
     'recorrido.error.sin-datos': 'Faro aún no ha terminado de prepararse. Vuelve a intentarlo dentro de un momento.',

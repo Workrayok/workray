@@ -1,6 +1,7 @@
 # Avisos de terceros
 
-Faro — Equipo Faro. El código propio conserva la [licencia del producto](LICENSE).
+Lightkeeper — Equipo Faro. El código propio, derivado de Faro, se distribuye con la
+[licencia Apache 2.0](LICENSE) y su [aviso](NOTICE); esa licencia no se extiende a los materiales de terceros.
 Este índice reúne los avisos locales de los materiales incluidos; no los sustituye ni concede derechos
 adicionales. Las versiones identifican las copias documentadas, no todas las dependencias de npm.
 Los avisos, las atribuciones y las condiciones originales deben acompañar a sus materiales.
@@ -11,6 +12,7 @@ Los avisos, las atribuciones y las condiciones originales deben acompañar a sus
 | --- | --- | --- |
 | Noble: `@noble/curves` 2.4.0, `@noble/hashes` 2.4.0 y `@noble/post-quantum` 0.7.1 | Cierre de módulos de firmas del navegador, adaptado a imports relativos; MIT. | [Descripción](web/terceros/noble/README.md), [procedencia y huellas](web/terceros/noble/procedencia.json), licencias de [curves](web/terceros/noble/curves/LICENSE), [hashes](web/terceros/noble/hashes/LICENSE) y [post-quantum](web/terceros/noble/post-quantum/LICENSE). |
 | qrcode-generator 2.0.4 | Generación local de códigos QR; MIT. | [Licencia](web/terceros/qrcode-generator/LICENSE) y [procedencia](web/terceros/qrcode-generator/procedencia.json). |
+| SDK de Firebase: paquete `firebase` 13.3.0 | Cuatro módulos ESM del navegador (`firebase-app.js`, `firebase-ai.js`, `firebase-app-check.js` y `firebase-remote-config.js`) para el Keeper, copiados de la raíz del paquete con su importación de gstatic cambiada a relativa (`./firebase-app.js`) y sin la referencia final al mapa de código, que no se publica; Apache-2.0. | [Licencia](web/terceros/firebase/LICENSE) y [procedencia, modificaciones y huellas](web/terceros/firebase/procedencia.json). |
 | Certificados de certifi 2026.10.23 | Copia de confianza TLS para mantenimiento, no biblioteca del navegador; aviso MPL-2.0 registrado. | [Licencia conservada](plataforma_datos/comun/confianza_tls/LICENSE) y [procedencia de la rueda y del conjunto de certificados](plataforma_datos/comun/confianza_tls/procedencia.json). |
 
 ## Tipografías, imágenes y cartografía
@@ -26,7 +28,7 @@ Los avisos, las atribuciones y las condiciones originales deben acompañar a sus
 
 | Componente | Qué se distribuye y qué no debe confundirse | Referencia canónica |
 | --- | --- | --- |
-| Motores de ocupaciones y cursos | Código propio de Faro, distinto de los modelos, vocabularios y datos que consume. Las licencias de esos materiales no se extienden al motor. | [Motores](motores/README.md) y [licencia del código](LICENSE). |
+| Motores de ocupaciones y cursos | Código propio, heredado de Faro y distribuido con la licencia Apache-2.0 del repositorio; distinto de los modelos, vocabularios y datos que consume. Las licencias de esos materiales no se extienden al motor, ni la del motor a ellos. | [Motores](motores/README.md) y [licencia del código](LICENSE). |
 | Vectores derivados de EmbeddingGemma 2 | Tabla estática y vectores ajustados por Faro a partir de `google/embeddinggemma-2`, revisión `914f7f89142e33e77833254d9c9b90c3cef7303b`. La copia documenta Apache-2.0 y condiciones adicionales de uso del modelo. No se distribuye el modelo completo de Google en el navegador. | [Licencia y alcance de los derivados](datos/vectores-movil/LICENCIA.md), [avisos de atribución y modificación](web/terceros/embeddinggemma/AVISOS.txt), [texto de licencia](web/terceros/embeddinggemma/LICENSE) y [procedencia](web/terceros/embeddinggemma/procedencia.json). |
 | Procedencia de bancos de formación | Referencias históricas a modelos y valoraciones; no se distribuyen sus pesos ni se ejecutan esos modelos en el banco. Los vectores compartidos conservan sus avisos propios. | [Fuente y alcance del banco](pruebas/datos/banco-necesidades/FUENTE.md). |
 | Vocabularios del buscador | Tablas auxiliares y correspondencias con procedencia propia. Algunas entradas automáticas conservan explícitamente referencias de memoria no verificadas y revisión pendiente; no son diccionarios oficiales. | [Buscador](motores/ocupaciones/src/busqueda/README.md), [tablas y procedencias](motores/ocupaciones/src/busqueda/) y metadatos de [americanismos](motores/ocupaciones/src/busqueda/americanismos-anglicismos.json), [siglas](motores/ocupaciones/src/busqueda/siglas.json) y [vocabulario](motores/ocupaciones/src/busqueda/vocabulario-calle.json). |

@@ -5,9 +5,14 @@ import type { DatabaseSync } from 'node:sqlite';
 
 /** Las partes del paquete que usa el generador (solo los campos leídos). */
 export interface Tablas {
-  oit: { ocupaciones: Record<string, unknown>; tareas: Record<string, { isco08: string; indice: number }> };
+  oit: {
+    ocupaciones: Record<string, { titulo_en?: string }>;
+    tareas: Record<string, { isco08: string; indice: number; texto_en?: string }>;
+  };
   textos: { tareas: Record<string, { corto: string; texto_es: string }> };
   catalan: { tareas: Record<string, { corto: string }>; grupos: Record<string, string> };
+  /** Los textos en inglés (datos/ingles.json), si ya están en el paquete: el corto de cada tarea puede faltar. */
+  ingles?: { tareas?: Record<string, { corto?: string }>; grupos?: Record<string, string> };
   clasificaciones: {
     cno11: Record<string, { titulo: string }>;
     isco08_es: Record<string, string>;

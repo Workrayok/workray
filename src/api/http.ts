@@ -185,12 +185,12 @@ export function comprobarPeticionPost(peticion: Request, origenesPermitidos: rea
 }
 
 /**
- * El idioma que pide una consulta GET con `?idioma=`: sin él, el castellano; un idioma que Faro no
+ * El idioma que pide una consulta GET con `?idioma=`: sin él, el castellano; un idioma que la API no
  * tiene es una petición mal hecha (400), no un castellano en silencio.
  *
  * @param url - La dirección de la consulta.
  * @returns El idioma pedido, o el castellano si no se pide ninguno.
- * @throws {Error} SolicitudInvalida si pide un idioma que Faro no tiene.
+ * @throws {Error} SolicitudInvalida si pide un idioma que la API no tiene.
  */
 export function idiomaDeLaConsulta(url: URL): Idioma {
   const pedido = url.searchParams.get('idioma');
@@ -198,7 +198,7 @@ export function idiomaDeLaConsulta(url: URL): Idioma {
     return IDIOMA_POR_DEFECTO;
   }
   if (!esIdioma(pedido)) {
-    throw new SolicitudInvalida(`el idioma tiene que ser ${IDIOMAS.join(' o ')}`);
+    throw new SolicitudInvalida(`el idioma tiene que ser ${IDIOMAS.slice(0, -1).join(', ')} o ${IDIOMAS.at(-1)}`);
   }
   return pedido;
 }

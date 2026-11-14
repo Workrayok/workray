@@ -77,6 +77,9 @@ export const ARCHIVO_DE_CADA_PARTE = {
   metodos: 'metodos.json',
   // Traducciones de Faro al catalán: lo que no traen se muestra en castellano, marcado.
   catalan: 'catalan.json',
+  // Textos oficiales en inglés (OIT y ESCO) y los nombres cortos de las tareas traducidos: lo que no traen se muestra
+  // en castellano, marcado. Lo compone herramientas/datos-ingles/componer.ts.
+  ingles: 'ingles.json',
   // Acreditación de competencias.
   acreditacion: 'acreditacion.json',
   // Certificados que el SEPE relaciona con cada ocupación en sus perfiles de la oferta de empleo.
@@ -133,6 +136,7 @@ export const PARTES_DEL_RECORRIDO: readonly (keyof Datos)[] = [
   'esco',
   'clasificaciones',
   'catalan',
+  'ingles',
   'eures',
   'oit',
   'textos',

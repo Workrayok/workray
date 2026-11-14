@@ -212,7 +212,7 @@ test('el plan confirmado muestra dos elecciones, motivos y agenda en ambos idiom
       aprendizaje: null,
       bloque: 'ia' as const,
       proveedor: 'Entidad de prueba',
-      motivo: { es: 'Motivo acreditado de la elección', ca: 'Motiu acreditat de la tria' },
+      motivo: { es: 'Motivo acreditado de la elección', ca: 'Motiu acreditat de la tria', en: 'Accredited reason' },
     };
     const digital = { ...opcion, bloque: 'digital' as const };
     const plan = {

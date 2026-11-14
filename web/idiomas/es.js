@@ -17,6 +17,7 @@ import { TEXTOS_DATOS_GLOBALES } from './es/datos-globales.js';
 import { TEXTOS_FARO } from './es/faro.js';
 import { TEXTOS_GUIA_IA } from './es/guia-ia.js';
 import { TEXTOS_INSTALACION } from './es/instalacion.js';
+import { TEXTOS_KEEPER } from './es/keeper.js';
 import { TEXTOS_LECTURAS } from './es/lecturas.js';
 import { TEXTOS_PAGINAS } from './es/paginas.js';
 import { TEXTOS_RECORRIDO } from './es/recorrido.js';
@@ -44,4 +45,5 @@ export default {
   ...TEXTOS_INSTALACION,
   ...TEXTOS_RECORRIDO,
   ...TEXTOS_LECTURAS,
+  ...TEXTOS_KEEPER,
 };

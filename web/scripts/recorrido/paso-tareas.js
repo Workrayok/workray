@@ -9,6 +9,7 @@
 
 import { crear, porId } from '../dom.js';
 import { escribir } from '../idioma.js';
+import { labelSuggestedTasks, suggestMentionedTasks } from '../keeper/ui/tasks.js';
 import { MAX_TAREAS_INFORME } from '../protocolo-web.js';
 import { traducible } from '../textos.js';
 import { tituloDoble } from '../titulo-breve.js';
@@ -23,7 +24,15 @@ import {
   llevarALaVista,
 } from './conversacion.js';
 import { datoOficial } from './datos-traducidos.js';
-import { estado, MIN_LETRAS_TAREA, nuevaTarea, ocupacionElegida, oficialesDe, oficialesDeLosGrupos } from './estado.js';
+import {
+  estado,
+  MIN_LETRAS_TAREA,
+  nuevaTarea,
+  ocupacionElegida,
+  oficialesDe,
+  oficialesDeLosGrupos,
+  quienCuenta,
+} from './estado.js';
 import { crearFilaDeTarea, MAX_LETRAS_TAREA, nombreEnCastellano } from './fila-tarea.js';
 import { contarLetras, formatearNumero } from './formato.js';
 import { completarDatosEnIdioma } from './idioma-de-los-datos.js';
@@ -254,6 +263,28 @@ function pintarBloquesOficiales() {
     bloques.push(crearListaOficial({ titulo: leyenda, explicacion, tareas: oficialesDe(secundario), ...comunes }));
   }
   porId('bloques-oficiales').replaceChildren(...bloques);
+  // Las que propuso el Keeper llevan su etiqueta y dónde trabajó (keeper/ui/tasks.js); sin propuestas, no hace nada.
+  labelSuggestedTasks(porId('bloques-oficiales'), estado.tareas);
+}
+
+/**
+ * El Keeper propone las tareas oficiales que la persona mencionó en su relato (keeper/ui/tasks.js): quedan marcadas
+ * como las que marca ella, con su etiqueta y con procedencia de IA, y la persona las conserva o las desmarca. No se
+ * propone la que ya cuenta otra tarea ni la que no cabe. Con el Keeper apagado o sin tareas mencionadas, no hace nada.
+ */
+function proponerLasMencionadas() {
+  void suggestMentionedTasks(oficialesDeLosGrupos(), {
+    mark: (tareaOficial) => {
+      if (quienCuenta(tareaOficial.id) || !hayHuecoParaOtraTarea()) {
+        return null;
+      }
+      const tarea = nuevaTarea(textoDeTareaOficial(tareaOficial), tareaOficial.id);
+      tarea.marcada = true;
+      estado.tareas.push(tarea);
+      return tarea;
+    },
+    done: repintarConservandoElFoco,
+  });
 }
 
 // ---------- Tareas contadas con sus palabras ----------
@@ -549,6 +580,7 @@ export function mostrarPasoTareas({ retiradas }, { empezado = null } = {}) {
   presentarTarjeta(mensaje);
   // Sin esperar: pide sin IA las traducciones que falten, cuyos fallos no se cuentan, y reescribe la página al llegar.
   void completarDatosEnIdioma();
+  proponerLasMencionadas();
 }
 
 /**

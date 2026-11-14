@@ -1,0 +1,438 @@
+/* El Keeper en el recorrido (scripts/keeper/ui/): su estado junto a la barra de escritura, la insignia de origen de
+   cada respuesta, la tarjeta «What I understood» de la conversación, la etiqueta de las tareas que propone y el panel
+   «Ask the Keeper» del informe. Se viste con las variables del recorrido (tokens.css y recorrido/paleta-recorrido.css)
+   y con sus botones y diálogos: esta hoja no escribe ningún color.
+   Movimiento: solo de una vez. La línea de «pensando» se llena una sola vez y se queda (scripts/keeper/ui/answer.js);
+   la de la descarga sigue el avance real. Con prefers-reduced-motion, nada se mueve. */
+
+/* ---------- Estado: una línea discreta bajo la barra de escritura y en la cabecera del panel ---------- */
+
+.kp-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 12px;
+  margin: 0 2px;
+  color: var(--rc-tenue);
+  font-size: var(--texto-minimo);
+  line-height: 1.5;
+}
+
+.kp-status[hidden] {
+  display: none;
+}
+
+/* La marca dice si el Keeper está en marcha: llena, en marcha; hueca, apagado. Lo dice también la frase. */
+.kp-status-mark,
+.kp-badge-mark {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border: 1px solid var(--rc-linea-campo);
+  border-radius: 50%;
+}
+
+.kp-status-mark {
+  margin-right: -5px;
+}
+
+.kp-status[data-keeper="on"] .kp-status-mark {
+  background: var(--color-semaforo-bien);
+  border-color: var(--color-semaforo-bien);
+}
+
+.kp-status-label {
+  font-family: var(--fuente-mono);
+  letter-spacing: 0.01em;
+}
+
+.kp-status-action {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 2px;
+  color: var(--rc-tinta);
+  font: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--rc-linea-campo);
+  text-underline-offset: 3px;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.kp-status-action:hover {
+  text-decoration-color: currentcolor;
+}
+
+/* La descarga del modelo: una línea fina que sigue el avance real (--kp-progress, de 0 a 1). */
+.kp-progress {
+  display: inline-block;
+  inline-size: 96px;
+  block-size: 3px;
+  overflow: hidden;
+  background: var(--rc-linea);
+  border-radius: 2px;
+}
+
+.kp-progress-fill {
+  display: block;
+  block-size: 100%;
+  background: var(--rc-acento);
+  transform: scaleX(var(--kp-progress, 0));
+  transform-origin: left center;
+}
+
+/* ---------- Insignia de origen: dónde se hizo cada respuesta ---------- */
+
+.kp-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin: 12px 0 0;
+}
+
+.kp-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 1px 7px;
+  color: var(--rc-tenue);
+  font-family: var(--fuente-mono);
+  font-size: var(--texto-minimo);
+  line-height: 1.6;
+  white-space: nowrap;
+  border: 1px solid var(--rc-linea);
+  border-radius: 3px;
+}
+
+/* En el dispositivo, la marca llena; en la nube, hueca. El rótulo lo dice con palabras. */
+.kp-badge[data-source="device"] .kp-badge-mark {
+  background: var(--color-semaforo-bien);
+  border-color: var(--color-semaforo-bien);
+}
+
+.kp-note {
+  color: var(--rc-tenue);
+  font-size: var(--texto-minimo);
+  line-height: 1.5;
+}
+
+/* ---------- «What I understood»: una tarjeta dentro del mensaje de la conversación ---------- */
+
+.rc-texto:has(> .kp-card) {
+  width: min(82%, 460px);
+}
+
+.kp-card-title {
+  font-family: var(--fuente-marca);
+  font-size: 1.0625rem;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+
+.kp-understood-rows {
+  display: grid;
+  gap: 8px;
+  margin: 10px 0 0;
+}
+
+.kp-understood-row {
+  display: grid;
+  grid-template-columns: minmax(84px, 0.34fr) minmax(0, 1fr);
+  gap: 12px;
+}
+
+.kp-understood-row dt {
+  color: var(--rc-tenue);
+  font-size: 0.875rem;
+  line-height: 1.75;
+}
+
+.kp-understood-row dd {
+  margin: 0;
+}
+
+.kp-understood-row ul {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Debajo y más pequeño, lo que recibe el motor: los términos oficiales, en latón como los códigos oficiales. */
+.rc-texto .kp-understood-engine {
+  display: grid;
+  gap: 2px;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--rc-linea);
+}
+
+.kp-understood-engine-name {
+  color: var(--rc-tenue);
+  font-size: var(--texto-minimo);
+}
+
+.kp-understood-engine-text {
+  color: var(--rc-laton);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+}
+
+.kp-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 14px 0 2px;
+}
+
+.kp-card-actions button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+/* ---------- Tareas propuestas por el Keeper, en la lista oficial ---------- */
+
+.rc-opcion small.kp-suggested {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin-top: 2px;
+  font-size: var(--texto-minimo);
+}
+
+.kp-suggested-name {
+  padding: 1px 7px;
+  color: var(--rc-sugerida-tinta);
+  font-weight: 500;
+  line-height: 1.6;
+  background: var(--rc-sugerida-fondo);
+  border-radius: 4px;
+}
+
+.kp-suggested-source {
+  font-family: var(--fuente-mono);
+}
+
+/* ---------- «Ask the Keeper»: el panel sobre el informe ---------- */
+
+.kp-panel {
+  width: min(100% - 2 * var(--sangria-informe), var(--ancho-lectura));
+  margin: 14px auto 22px;
+  padding: 22px 24px 24px;
+  color: var(--rc-tinta);
+  background: var(--rc-superficie);
+  border: 1px solid var(--rc-linea);
+  border-radius: 14px;
+  box-shadow: var(--rc-sombra);
+}
+
+.kp-panel[hidden] {
+  display: none;
+}
+
+.kp-panel-head h2 {
+  margin: 0;
+  font-family: var(--fuente-marca);
+  font-size: 1.375rem;
+  font-weight: 400;
+  letter-spacing: -0.03em;
+}
+
+.kp-panel-lead {
+  max-width: 62ch;
+  margin: 6px 0 0;
+  color: var(--rc-tenue);
+  font-size: 0.9375rem;
+  line-height: 1.6;
+}
+
+.kp-panel-head .kp-status {
+  margin: 2px 0 0;
+}
+
+.kp-panel-requests,
+.kp-panel-questions,
+.kp-panel-ask {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.kp-panel-briefing-note {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--rc-tenue);
+  font-size: var(--texto-minimo);
+  line-height: 1.5;
+}
+
+.kp-panel-ask input {
+  flex: 1 1 220px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 10px 14px;
+  color: var(--rc-tinta);
+  font: inherit;
+  font-size: 1rem;
+  background: var(--rc-superficie);
+  border: 1px solid var(--rc-linea-campo);
+  border-radius: 22px;
+}
+
+.kp-panel-ask input:focus-visible {
+  outline: var(--foco);
+  outline-offset: 2px;
+}
+
+.kp-panel [data-keeper-request]:disabled {
+  opacity: 0.55;
+  cursor: progress;
+}
+
+.kp-panel-answers {
+  display: grid;
+  gap: 18px;
+  margin-top: 20px;
+  padding-top: 18px;
+  border-top: 1px solid var(--rc-linea);
+}
+
+.kp-panel-answers:empty {
+  display: none;
+}
+
+.kp-answer {
+  padding-left: 14px;
+  border-left: 2px solid var(--rc-linea-campo);
+}
+
+.kp-answer-title {
+  margin: 0 0 6px;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.kp-answer-text {
+  max-width: 68ch;
+  font-size: 1rem;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.kp-answer-text p,
+.kp-answer-text ul {
+  margin: 0 0 8px;
+}
+
+.kp-answer-text ul {
+  padding-left: 20px;
+}
+
+.kp-answer-text .kp-answer-heading {
+  margin-top: 14px;
+  font-weight: 600;
+}
+
+.kp-answer-text .kp-answer-off {
+  color: var(--rc-tenue);
+}
+
+/* Pensando: la frase y una línea que se llena una sola vez y se queda, hasta que llegan las primeras palabras. */
+.kp-thinking {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  color: var(--rc-tenue);
+  font-size: 0.9375rem;
+}
+
+.kp-thinking-track {
+  display: block;
+  inline-size: min(220px, 100%);
+  block-size: 3px;
+  overflow: hidden;
+  background: var(--rc-linea);
+  border-radius: 2px;
+}
+
+.kp-thinking-fill {
+  display: block;
+  block-size: 100%;
+  background: var(--rc-acento);
+  transform: scaleX(0);
+  transform-origin: left center;
+}
+
+.kp-answer:not([data-state="thinking"]) .kp-thinking {
+  display: none;
+}
+
+/* ---------- El permiso de nube: el diálogo del recorrido, sin monograma ---------- */
+
+.kp-consent h2 {
+  margin-top: 0;
+}
+
+.kp-consent p + p {
+  margin-top: 10px;
+}
+
+/* ---------- Movimiento, de una sola vez ---------- */
+
+@media (prefers-reduced-motion: no-preference) {
+  .kp-progress-fill {
+    transition: transform 300ms ease-out;
+  }
+
+  .kp-answer {
+    animation: rc-entra 200ms ease-out 1 both;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* Sin la línea que se llena: la frase ya dice que el Keeper está pensando. */
+  .kp-thinking-track {
+    display: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .kp-progress-fill,
+  .kp-thinking-fill {
+    background: Highlight;
+  }
+
+  .kp-status[data-keeper="on"] .kp-status-mark,
+  .kp-badge[data-source="device"] .kp-badge-mark {
+    background: CanvasText;
+    border-color: CanvasText;
+  }
+}
+
+@media (max-width: 759px) {
+  .kp-panel {
+    padding: 18px 16px 20px;
+  }
+
+  .kp-understood-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+}
+
+/* El informe impreso o guardado en PDF no lleva el panel ni el estado: son de la pantalla. */
+@media print {
+  .kp-panel,
+  .kp-status,
+  .kp-consent {
+    display: none;
+  }
+}

@@ -4,10 +4,18 @@ import { escribir } from '../idioma.js';
 import { conVersiones } from '../textos.js';
 import { EVENTO_PENSANDO, faroEstaPensando } from './conversacion.js';
 
-const TITULO = conVersiones({ es: 'Tus documentos', ca: 'Els teus documents' });
-const VOLVER = conVersiones({ es: 'Volver a mis documentos', ca: 'Tornar als meus documents' });
-const TAREAS = conVersiones({ es: 'Volver a las tareas', ca: 'Tornar a les tasques' });
-const REPETIR = conVersiones({ es: 'Volver a realizar el recorrido', ca: 'Tornar a fer el recorregut' });
+const TITULO = conVersiones({ es: 'Tus documentos', ca: 'Els teus documents', en: 'Your documents' });
+const VOLVER = conVersiones({
+  es: 'Volver a mis documentos',
+  ca: 'Tornar als meus documents',
+  en: 'Back to my documents',
+});
+const TAREAS = conVersiones({ es: 'Volver a las tareas', ca: 'Tornar a les tasques', en: 'Back to the tasks' });
+const REPETIR = conVersiones({
+  es: 'Volver a realizar el recorrido',
+  ca: 'Tornar a fer el recorregut',
+  en: 'Start the journey again',
+});
 
 /** Restablece el recorrido al volver a editar o al comenzar de nuevo. */
 export function limpiarEntregaFinal() {

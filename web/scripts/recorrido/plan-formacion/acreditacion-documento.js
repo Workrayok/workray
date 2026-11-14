@@ -18,7 +18,14 @@ export function bloqueDeAcreditacion(plan) {
       'section',
       { className: 'pe-acreditacion', lang: plan.idioma },
       crear('h3', { textContent: t('acreditacion') }),
-      crear('p', { textContent: `${opcion.codigo} · ${opcion.nombre}. ${relacion}.` }),
+      crear(
+        'p',
+        {},
+        `${opcion.codigo} · `,
+        // El nombre del certificado es oficial y en inglés se queda en castellano, marcado como tal.
+        crear('span', { lang: plan.idioma === 'en' ? 'es' : plan.idioma, textContent: opcion.nombre }),
+        `. ${relacion}.`,
+      ),
       crear('p', {}, enlace(opcion.tramite, t('acreditacionPaso'))),
       crear(
         'small',

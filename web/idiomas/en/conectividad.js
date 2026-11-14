@@ -1,0 +1,37 @@
+// Texts for public connectivity and its confirmed status.
+/** @type {Readonly<Record<string,string>>} */
+export const TEXTOS_CONECTIVIDAD = {
+  'conectividad.mcp.activo': 'The connector is active.',
+  'conectividad.mcp.sin-comprobar': 'The status has not been checked yet.',
+  'conectividad.titulo': 'Connectivity · Lightkeeper',
+  'conectividad.descripcion': 'Check which Lightkeeper lookup services are active.',
+  'conectividad.volver': 'Back to Connectivity',
+  'conectividad.encabezado': 'Status of Lightkeeper services',
+  'conectividad.intro': 'The status is checked when you open this page and each time you check it again.',
+  'conectividad.mcp': 'AI assistants (MCP)',
+  'conectividad.api': 'Institutions (API)',
+  'conectividad.a2a': 'AI agents (A2A)',
+  'conectividad.activo': 'Active',
+  'conectividad.inactivo': 'Not active',
+  'conectividad.sin-comprobar': 'Not checked',
+  'conectividad.estado.consultando': 'Checking the services…',
+  'conectividad.estado.confirmado': 'Status confirmed by Lightkeeper.',
+  'conectividad.estado.sin-conexion': 'The status cannot be checked while you are offline.',
+  'conectividad.estado.no-disponible': 'We could not check the status. Please try again.',
+  'conectividad.comprobado': 'Checked at {hora}',
+  'conectividad.repetir': 'Check again',
+  'conectividad.sin-script':
+    'Turn on JavaScript to check the current status. This page does not assume that a service is off.',
+  'conectividad.asistente.direccion': 'Lightkeeper address for your assistant',
+  'conectividad.copiar': 'Copy address',
+  'conectividad.copiado': 'Address copied.',
+  'conectividad.copia-manual': 'Select the address and copy it.',
+  'conectividad.mcp.consultando': 'Checking whether the connector is active…',
+  'conectividad.mcp.inactivo': 'It is not active right now.',
+  'conectividad.paso-1': 'Copy the Lightkeeper address when it is active.',
+  'conectividad.paso-2': 'Add a custom connector. The steps and permissions depend on your account or organization:',
+  'conectividad.paso-3': 'Paste the address, connect without authentication and look up Lightkeeper data.',
+  'conectividad.privacidad':
+    'Lightkeeper returns public data. It does not store the content or the arguments of queries. It records the tool used and a daily count, along with the name the assistant declares; that name is not a verified identity.',
+  'conectividad.ver-estado': 'Check connectivity',
+};

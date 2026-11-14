@@ -10,6 +10,8 @@ procedencia.json
 *~
 # La barrera se publica con su huella en el nombre (scripts/barrera-<sha256>.js); su fuente no la usa ninguna página.
 /scripts/barrera-version.js
+# El ejemplo de configuración del Keeper es para quien instala; la configuración real (keeper.config.json) sí se publica.
+/keeper.config.example.json
 # El código de servidor, las pruebas y la configuración de tipos de cada carpeta se quedan en el repositorio.
 servidor/
 pruebas/

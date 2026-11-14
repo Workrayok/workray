@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { BLOQUEAN_SI_ALTA, BLOQUEAN_SIEMPRE, PIDEN_AYUDA } from '../../src/comun/categorias-moderacion.ts';
-import { AVISO_AYUDA, AVISO_AYUDA_CA } from '../../src/seguridad/avisos.ts';
+import { AVISO_AYUDA, AVISO_AYUDA_CA, AVISO_AYUDA_EN } from '../../src/seguridad/avisos.ts';
 import { decidirModeracion, type Moderador, moderarAntesDelModelo } from '../../src/seguridad/moderacion.ts';
 import { TEXTOS_RECORRIDO as RECORRIDO_CA } from '../../web/idiomas/ca/recorrido.js';
 import { TEXTOS_RECORRIDO as RECORRIDO_ES } from '../../web/idiomas/es/recorrido.js';
@@ -195,6 +195,7 @@ describe('La llamada al moderador', () => {
     for (const [idioma, aviso] of [
       ['es', AVISO_AYUDA],
       ['ca', AVISO_AYUDA_CA],
+      ['en', AVISO_AYUDA_EN],
     ] as const) {
       const recibidos: string[] = [];
       const moderador: Moderador = {

@@ -18,10 +18,10 @@
 
 /**
  * Un idioma de la web.
- * @typedef {'es' | 'ca'} Idioma
+ * @typedef {'es' | 'ca' | 'en'} Idioma
  */
 /**
- * Un diccionario: cada clave con su plantilla (idiomas/es.js e idiomas/ca.js).
+ * Un diccionario: cada clave con su plantilla (idiomas/es.js, idiomas/ca.js e idiomas/en.js).
  * @typedef {Record<string, string>} Diccionario
  */
 /**
@@ -52,12 +52,12 @@
  * Los idiomas de la web, el de partida primero: es el del HTML y el que completa lo que le falte a otro.
  * @type {readonly Idioma[]}
  */
-export const IDIOMAS = Object.freeze(['es', 'ca']);
+export const IDIOMAS = Object.freeze(['es', 'ca', 'en']);
 /** @type {Idioma} */
 export const IDIOMA_DE_PARTIDA = 'es';
 /**
  * Los diccionarios que ya están cargados, por idioma: un registro mutable que llena `registrarDiccionario`. Solo se
- * carga el que se usa (idiomas/cargar.js), así que una página en castellano no tiene por qué descargar el catalán.
+ * carga el que se usa (idiomas/cargar.js), así que una página en castellano no tiene por qué descargar los demás.
  * @type {Partial<Record<Idioma, Diccionario>>}
  */
 const diccionarios = {};

@@ -2,9 +2,10 @@
  * el objetivo y la agenda son una propuesta personal, no una acreditación de aprendizaje. */
 /** @import { OfertaCatalogo } from '../../../../src/catalogo-cursos/contrato.ts' */
 /** @import { FichaAprendizaje } from '../../../../src/seleccion-formacion/contrato.ts' */
-/** @typedef {'es'|'ca'} IdiomaPlan */
+/** @typedef {'es'|'ca'|'en'} IdiomaPlan */
 /** @typedef {'ia'|'digital'} BloquePlan */
-/** @typedef {{es:string,ca:string}} TextoPlan */
+/** Texto propio en los tres idiomas: ninguno puede faltar, así que el inglés no cae en otro idioma por descuido.
+ * @typedef {{es:string,ca:string,en:string}} TextoPlan */
 /** @typedef {{nivel:'inicial'|'intermedio'|'avanzado',nivelDigital:'inicial'|'intermedio'|'avanzado',idiomas:string[],modalidad:'cualquiera'|'en-linea'|'presencial',aceptaRegistro:boolean|null,inicio:string}} PreferenciasPlan */
 /** @typedef {{oferta:OfertaCatalogo,aprendizaje:FichaAprendizaje|null,bloque:BloquePlan,proveedor:string,motivo:TextoPlan}} OpcionPlan */
 /** @typedef {{ruta:string,sha256:string,revision:string}} FuentePlan */

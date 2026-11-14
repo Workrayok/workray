@@ -123,7 +123,8 @@ export function comprobarObservacion(
   assert.deepEqual(fixture.errores, [], 'El transporte no debe ocultar errores del Worker ni del panel');
   assert(fixture.peticiones.length > 0, 'Deben existir peticiones HTTP reales');
   assert(fixture.peticiones.every((peticion) => peticion.ua === IDENTIDAD_WEB['User-Agent']));
-  assert.deepEqual(registro.externas, [], 'La aplicación pidió recursos externos');
+  // Ningún caso del ensayo da permiso de nube al Keeper: sin él, tampoco se admiten sus orígenes (ORIGENES_DEL_KEEPER).
+  assert.deepEqual(registro.externas, [], 'La aplicación pidió recursos externos sin permiso de nube');
   assert.deepEqual(registro.apiPost, [], 'El recorrido local no debe enviar sus textos al servidor');
   assert.deepEqual(registro.eventosDom, [], 'Excepción DOM o promesa sin manejar');
   const vistos = registro.csp.filter((evento) => !esAvisoSelectWebKit(evento, registro.entorno));

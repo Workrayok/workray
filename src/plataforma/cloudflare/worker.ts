@@ -344,7 +344,7 @@ function respuestaNoConfigurado(peticion: Request, error: unknown): Response {
 
 /** El 503 de la API sin configurar, sin registrar nada: quien lo usa ya ha dejado el motivo en el registro. */
 function problemaNoConfigurado(peticion: Request): Response {
-  const detalle = 'La API de Faro no está disponible en este servidor.';
+  const detalle = 'La API de Lightkeeper no está disponible en este servidor.';
   return respuestaConProblema(
     peticion,
     [],

@@ -3,7 +3,6 @@
 
 import type { Idioma } from '../../../../../src/comun/idioma.ts';
 import { normalizar } from '../../../../../src/comun/texto.ts';
-import { textoDeTareaEn, tituloCnoEn, tituloEscoEn, tituloIscoEn } from '../../../../../src/dominio/datos-en-idioma.ts';
 import { ocupacionesDelGrupo } from '../../../../../src/dominio/grupos.ts';
 import type { Datos } from '../../../../../src/dominio/tipos-paquete.ts';
 import { MAX_BUSQUEDA, MAX_RELATO } from '../../../../../src/seguridad/limites.ts';
@@ -16,6 +15,7 @@ import { palabrasDe } from '../../busqueda/palabras.ts';
 import sectores from '../../busqueda/sectores.json' with { type: 'json' };
 import { siguientePasoConPropuestas } from '../preguntas/motor.ts';
 import { generoDeTexto, tituloEnGenero } from '../preguntas/ocupaciones.ts';
+import { datoEnIdioma, idiomaDeEntrada } from '../preguntas/por-idioma.ts';
 import { PROPUESTA } from '../preguntas/textos.ts';
 import type {
   AreaDeTexto,
@@ -31,6 +31,18 @@ import type {
   Respuesta,
 } from '../preguntas/tipos.ts';
 import { quitarCortesia, type TipoDeCortesia } from './cortesia.ts';
+import {
+  conTituloEnIngles,
+  type TareaDelGrupo,
+  tareaConTextos,
+  tituloFamilia,
+  tituloGrupo,
+  tituloOcupacion,
+  type Versiones,
+} from './versiones.ts';
+
+export { tituloEnIngles, tituloGrupo, tituloOcupacion, type Versiones } from './versiones.ts';
+
 import { previaCalibrada } from './previa-fusion.ts';
 import {
   aparece,
@@ -40,12 +52,6 @@ import {
   similitudLexica,
   type TareaComparable,
 } from './tareas.ts';
-
-/** Un texto en los dos idiomas de la web; en catalán, el castellano si Faro aún no lo tiene traducido. */
-export interface Versiones {
-  readonly es: string;
-  readonly ca: string;
-}
 
 /** Candidatas del buscador que se piden: las que caben en «Prefiero buscarla yo» y dan base al motor de preguntas. */
 const LIMITE_CANDIDATAS = 12;
@@ -60,47 +66,9 @@ const UMBRAL_PREMARCAR = 1.2;
 const UMBRAL_ENLAZAR = 1.2;
 
 // ---------------------------------------------------------------------------------------------------------------
-// Textos de los datos en los dos idiomas
-
-function versiones(dato: (idioma: Idioma) => string | null | undefined): Versiones {
-  const es = dato('es') ?? '';
-  return { es, ca: dato('ca') ?? es };
-}
-
-export function tituloGrupo(datos: Datos, isco08: string): Versiones {
-  return versiones((idioma) => tituloIscoEn(datos, isco08, idioma)?.texto);
-}
-
-export function tituloOcupacion(datos: Datos, esco: string): Versiones {
-  return datos.esco.ocupaciones[esco]
-    ? versiones((idioma) => tituloEscoEn(datos, esco, idioma).texto)
-    : { es: '', ca: '' };
-}
-
-function textoTarea(datos: Datos, id: string, campo: 'corto' | 'texto'): Versiones {
-  return versiones((idioma) => textoDeTareaEn(datos, id, campo, idioma)?.texto);
-}
-
-// ---------------------------------------------------------------------------------------------------------------
 // Tareas oficiales de un grupo
 
-interface TareaDelGrupo {
-  readonly id: string;
-  readonly corto: Versiones;
-  readonly texto: Versiones;
-}
-
 const tareasPorDatos = new WeakMap<Datos, Map<string, TareaDelGrupo[]>>();
-
-/** Una tarea oficial con sus textos de Faro, o null si no tiene ninguno. */
-function tareaConTextos(datos: Datos, id: string): TareaDelGrupo | null {
-  const corto = textoTarea(datos, id, 'corto');
-  const texto = textoTarea(datos, id, 'texto');
-  if (!(corto.es || texto.es)) {
-    return null;
-  }
-  return { id, corto: corto.es ? corto : texto, texto: texto.es ? texto : corto };
-}
 
 function indiceDeTareas(datos: Datos): Map<string, TareaDelGrupo[]> {
   const porGrupo = new Map<string, { indice: number; tarea: TareaDelGrupo }[]>();
@@ -194,7 +162,10 @@ function conOficiosDelSector(datos: Datos, busqueda: ResultadoDeBusqueda, sector
 }
 
 export function buscar(datos: Datos, texto: string, idioma: Idioma): ResultadoDeBusqueda {
-  const busqueda = buscarConContexto(datos, textoDeBusqueda(texto), { idioma, limite: LIMITE_CANDIDATAS });
+  const busqueda = buscarConContexto(datos, textoDeBusqueda(texto), {
+    idioma: idiomaDeEntrada(idioma),
+    limite: LIMITE_CANDIDATAS,
+  });
   const sector = sectorSolo(texto);
   return sector ? conOficiosDelSector(datos, busqueda, sector) : busqueda;
 }
@@ -325,10 +296,17 @@ function sumarTareasContadas(
 /**
  * Candidatas del léxico y, si el nombre del puesto no da ninguna, grupos cuyas tareas se parecen a lo contado.
  */
-export const previaLexica: Previa = (datos, busqueda, { texto, anadido }) => {
+export const previaLexica: Previa = (datos, busqueda, { texto, anadido, idioma }) => {
   const candidatas: CandidataBusqueda[] = busqueda.candidatas.map((c) => {
     const ca = tituloOcupacion(datos, c.esco).ca;
-    return { esco: c.esco, isco08: c.isco08, puntos: c.puntos, titulo: c.titulo, ...(ca ? { tituloCa: ca } : {}) };
+    return {
+      esco: c.esco,
+      isco08: c.isco08,
+      puntos: c.puntos,
+      titulo: c.titulo,
+      ...(ca ? { tituloCa: ca } : {}),
+      ...conTituloEnIngles(datos, c.esco, idioma),
+    };
   });
   if (candidatas.length === 0) {
     for (const { grupo, parecido } of gruposPorTareas(datos, texto)) {
@@ -533,6 +511,12 @@ function conGenero(paso: PasoDePantalla, texto: string): PasoDePantalla {
             titulo: {
               es: tituloEnGenero(h.ocupacion.titulo.es, genero, 'es'),
               ca: tituloEnGenero(h.ocupacion.titulo.ca, genero, 'ca'),
+              // Igual al castellano: es el castellano de respaldo y se une con «o».
+              en: tituloEnGenero(
+                h.ocupacion.titulo.en,
+                genero,
+                h.ocupacion.titulo.en === h.ocupacion.titulo.es ? 'es' : 'en',
+              ),
             },
           },
         }
@@ -581,8 +565,12 @@ function conEtiquetasDeGrupo(paso: PasoDePantalla, datos: Datos, atributos: Atri
   const cuantas = ocupacionesDePrimerNivel(datos);
   const opciones = paso.pregunta.opciones.map((o) => {
     const heterogeneo = (cuantas.get(o.id) ?? 0) >= OCUPACIONES_DE_UN_GRUPO_HETEROGENEO;
-    const etiqueta = heterogeneo ? atributos.etiquetas4[o.id]?.[idioma] : undefined;
-    return etiqueta ? { ...o, texto: etiqueta } : o;
+    const etiqueta = heterogeneo ? atributos.etiquetas4[o.id] : undefined;
+    if (!etiqueta) {
+      return o;
+    }
+    const { idioma: _idioma, ...sinIdioma } = o;
+    return { ...sinIdioma, ...datoEnIdioma(etiqueta, idioma) };
   });
   return { ...paso, pregunta: { ...paso.pregunta, opciones } };
 }
@@ -700,12 +688,14 @@ function finDelArea(palabras: readonly string[], inicio: number, delArea: readon
 function areaConTitulos(datos: Datos, area: Area, texto: string, idioma: Idioma): AreaDeTexto {
   const frase = fraseDelArea(texto, area);
   const deSiempre = { es: `en ${area.texto}`, ca: `a ${area.texto}` };
+  // La frase es la de lo escrito: en inglés, el castellano al que llega pasado (la pregunta inglesa no la usa).
+  const escrito = idiomaDeEntrada(idioma);
   return {
     ...area,
-    ...(frase ? { frase: { ...deSiempre, [idioma]: frase } } : {}),
+    ...(frase ? { frase: { ...deSiempre, [escrito]: frase } } : {}),
     ocupaciones: area.ocupaciones.map((o) => {
       const titulo = tituloOcupacion(datos, o.esco);
-      return { ...o, titulo: titulo.es, tituloCa: titulo.ca };
+      return { ...o, titulo: titulo.es, tituloCa: titulo.ca, ...conTituloEnIngles(datos, o.esco, idioma) };
     }),
   };
 }
@@ -726,6 +716,7 @@ function areaDelMotor(
       isco08: c.isco08,
       titulo: c.titulo,
       tituloCa: tituloOcupacion(datos, c.esco).ca,
+      ...conTituloEnIngles(datos, c.esco, idioma),
     }));
     return {
       area: {
@@ -905,7 +896,7 @@ export function familias(datos: Datos): readonly Familia[] {
     .map(([codigo, v]) => ({
       codigo,
       gran: v.padre,
-      oficial: versiones((idioma) => tituloCnoEn(datos, codigo, idioma)?.texto),
+      oficial: tituloFamilia(datos, codigo),
       grupos: [...(porFamilia.get(codigo) ?? [])].sort(),
     }))
     .sort((a, b) => ordenDeFamilia(a.codigo).localeCompare(ordenDeFamilia(b.codigo)));

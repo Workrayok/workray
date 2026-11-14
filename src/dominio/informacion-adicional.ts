@@ -116,7 +116,7 @@ function delObservatori(
   if (!busca && !firmados) {
     return null;
   }
-  const periodo = periodoDelObservatori(observatori, lengua.idioma);
+  const periodo = periodoDelObservatori(observatori, lengua);
   return { cno11, grupo, periodo, demandantes: busca, contratos: firmados };
 }
 

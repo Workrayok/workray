@@ -15,6 +15,7 @@ import {
 } from './datos-en-idioma.ts';
 import { TEXTOS_INFORME_ES, type TextosInforme } from './textos-informe.ts';
 import { TEXTOS_INFORME_CA } from './textos-informe-ca.ts';
+import { TEXTOS_INFORME_EN } from './textos-informe-en.ts';
 import type { TextoSinTraducir } from './tipos-informe.ts';
 import type { Datos } from './tipos-paquete.ts';
 
@@ -24,7 +25,7 @@ export interface Lengua {
   readonly textos: TextosInforme;
   /** El texto de un dato; si no está en el idioma del informe, se apunta. */
   usar(dato: DatoEnIdioma): string;
-  /** Un texto de una fuente que Faro no traduce (CNO-11, competencias ESCO, SEPE…), en `idioma`. */
+  /** Un texto de una fuente que Lightkeeper no traduce (CNO-11, competencias ESCO, SEPE…), en `idioma`. */
   original(texto: string, idioma: IdiomaDeDato): string;
   /** El título de un grupo ISCO-08 o, si no existe, su código. */
   tituloIsco(codigo: string): string;
@@ -41,18 +42,25 @@ export interface Lengua {
   fraseDeIa(frase: DatoEnIdioma): DatoEnIdioma;
   /** Los textos usados que no están en el idioma del informe, en el orden en que aparecieron y sin repetir. */
   sinTraducir(): TextoSinTraducir[];
-  /** Si el informe usa alguna traducción de Faro. */
+  /** Si el informe usa alguna traducción de Lightkeeper. */
   hayTraducciones(): boolean;
 }
 
+/** Los textos fijos de cada idioma: con un idioma nuevo, el tipo exige sus textos. */
+const TEXTOS_POR_IDIOMA: Readonly<Record<Idioma, TextosInforme>> = Object.freeze({
+  es: TEXTOS_INFORME_ES,
+  ca: TEXTOS_INFORME_CA,
+  en: TEXTOS_INFORME_EN,
+});
+
 /**
- * Los textos fijos del informe en `idioma`: los catalanes o, en cualquier otro caso, los castellanos.
+ * Los textos fijos del informe en `idioma`.
  *
  * @param idioma - El idioma del informe.
  * @returns Los textos fijos de ese idioma.
  */
 export function textosDelInforme(idioma: Idioma): TextosInforme {
-  return idioma === 'ca' ? TEXTOS_INFORME_CA : TEXTOS_INFORME_ES;
+  return TEXTOS_POR_IDIOMA[idioma];
 }
 
 /**
@@ -73,7 +81,7 @@ export function crearLengua(
   // posición de la primera vez.
   const apuntados = new Map<string, IdiomaDeDato>();
   let traducciones = 0;
-  // Un nombre oficial en el idioma del informe no es una traducción de Faro: no lleva su aviso.
+  // Un nombre oficial en el idioma del informe no es una traducción de Lightkeeper: no lleva su aviso.
   const usar = ({ texto, idioma: delDato, oficial }: DatoEnIdioma): string => {
     if (delDato !== idioma) {
       apuntados.set(texto, delDato);

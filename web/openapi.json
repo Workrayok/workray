@@ -6,7 +6,8 @@
     "version": "1.0.0",
     "description": "Consultas factuales e informes de Faro. Las respuestas conservan su procedencia y sus límites. Los errores siguen Problem Details (RFC 9457), salvo los cuerpos específicos de OAuth y activación. La cabecera x-faro-contrato declara la versión del contrato; una versión distinta responde 409.",
     "license": {
-      "name": "Todos los derechos reservados."
+      "name": "Apache 2.0",
+      "identifier": "Apache-2.0"
     }
   },
   "paths": {
@@ -177,7 +178,7 @@
             "description": "Idioma de los textos. Sin él, castellano; otro que no sea uno de estos, 400.",
             "schema": {
               "type": "string",
-              "enum": ["es", "ca"]
+              "enum": ["es", "ca", "en"]
             }
           }
         ],
@@ -241,7 +242,7 @@
             "description": "Idioma de los textos. Sin él, castellano; otro que no sea uno de estos, 400.",
             "schema": {
               "type": "string",
-              "enum": ["es", "ca"]
+              "enum": ["es", "ca", "en"]
             }
           }
         ],
@@ -314,7 +315,7 @@
             "description": "Idioma de los textos. Sin él, castellano; otro que no sea uno de estos, 400.",
             "schema": {
               "type": "string",
-              "enum": ["es", "ca"]
+              "enum": ["es", "ca", "en"]
             }
           }
         ],
@@ -563,7 +564,7 @@
                   },
                   "idioma": {
                     "type": "string",
-                    "enum": ["es", "ca"]
+                    "enum": ["es", "ca", "en"]
                   },
                   "fecha": {
                     "type": "string",
@@ -1017,7 +1018,7 @@
                   },
                   "idioma": {
                     "type": "string",
-                    "enum": ["es", "ca"]
+                    "enum": ["es", "ca", "en"]
                   }
                 }
               },

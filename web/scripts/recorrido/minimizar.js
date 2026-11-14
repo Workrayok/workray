@@ -23,7 +23,8 @@ const LIMITES = new URL('../../motor/src/seguridad/limites.js', import.meta.url)
  * fuente (src/seguridad/privacidad.ts, avisos.ts y limites.ts). Esos archivos los genera la construcción y no
  * existen para la comprobación de tipos: lo que se importa llega sin tipo y se comprueba al cargarlo (limpiadorDe).
  * @typedef {{ texto: string, eliminados: number }} Limpieza
- * @typedef {{ limpiar: (texto: string) => Limpieza, avisoEs: string, avisoCa: string, maxTarea: number }} Limpiador
+ * @typedef {{ limpiar: (texto: string) => Limpieza, avisoEs: string, avisoCa: string, avisoEn: string,
+ *   maxTarea: number }} Limpiador
  */
 /** @typedef {Record<string, unknown>} Cuerpo */
 /** @typedef {(texto: unknown, maximo: number) => unknown} Limpiar */
@@ -76,26 +77,26 @@ function esMaximo(valor) {
 
 /**
  * La limpieza que usa la web, comprobada pieza a pieza en lo importado (que llega sin tipo): una función de limpiar,
- * los dos avisos como texto y el máximo de una tarea como entero positivo.
+ * los tres avisos como texto y el máximo de una tarea como entero positivo.
  * @param {Record<string, unknown>} privacidad @param {Record<string, unknown>} avisos
  * @param {Record<string, unknown>} limites @returns {Limpiador}
  * @throws {LimpiezaDistinta} si a lo importado le falta una pieza o no tiene su tipo
  */
 function limpiadorDe(privacidad, avisos, limites) {
   const { limpiarDatosPersonales: limpiar } = privacidad;
-  const { AVISO_DATOS: avisoEs, AVISO_DATOS_CA: avisoCa } = avisos;
+  const { AVISO_DATOS: avisoEs, AVISO_DATOS_CA: avisoCa, AVISO_DATOS_EN: avisoEn } = avisos;
   const { MAX_TAREA: maxTarea } = limites;
   if (typeof limpiar !== 'function') {
     throw new LimpiezaDistinta('limpiarDatosPersonales');
   }
-  if (typeof avisoEs !== 'string' || typeof avisoCa !== 'string') {
-    throw new LimpiezaDistinta('AVISO_DATOS y AVISO_DATOS_CA');
+  if (typeof avisoEs !== 'string' || typeof avisoCa !== 'string' || typeof avisoEn !== 'string') {
+    throw new LimpiezaDistinta('AVISO_DATOS, AVISO_DATOS_CA y AVISO_DATOS_EN');
   }
   if (!esMaximo(maxTarea)) {
     throw new LimpiezaDistinta('MAX_TAREA');
   }
   // Comprobado que es una función, su firma es la de la fuente (privacidad.ts), que no se puede leer aquí.
-  return { limpiar: /** @type {Limpiador['limpiar']} */ (limpiar), avisoEs, avisoCa, maxTarea };
+  return { limpiar: /** @type {Limpiador['limpiar']} */ (limpiar), avisoEs, avisoCa, avisoEn, maxTarea };
 }
 
 /**
@@ -218,7 +219,8 @@ export function conAvisoDeDatos(limpiador, datos, eliminados, idioma) {
   if (avisos.some((aviso) => camposDe(aviso).tipo === 'datos-personales')) {
     return datos;
   }
-  const texto = idioma === 'ca' ? limpiador.avisoCa : limpiador.avisoEs;
+  const segunIdioma = /** @type {Record<string, string>} */ ({ ca: limpiador.avisoCa, en: limpiador.avisoEn });
+  const texto = (typeof idioma === 'string' ? segunIdioma[idioma] : undefined) ?? limpiador.avisoEs;
   /** @type {Record<string, unknown>} */
   const conAviso = { ...respuesta, avisos: [...avisos, { tipo: 'datos-personales', texto }] };
   if (typeof respuesta.datosEliminados === 'number') {

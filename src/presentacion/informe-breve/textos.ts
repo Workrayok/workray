@@ -3,8 +3,8 @@
 // IA cambios que los datos no permiten atribuirle. Las frases reciben números ya decididos por el dominio
 // (dominio/informe-breve.ts) y devuelven texto sin escapar: lo escapa quien lo pinta.
 
-import { lista, porcentaje } from '../../comun/formato.ts';
 import type { Idioma } from '../../comun/idioma.ts';
+import { listaEn, porcentajeEn } from '../../dominio/formato-en-idioma.ts';
 import type { Franja } from '../../dominio/tipos-informe.ts';
 import type { Confianza, Direccion, ExposicionBreve, UsoBreve } from '../../dominio/tipos-informe-breve.ts';
 import type { Tercio } from '../../dominio/tipos-metodos.ts';
@@ -164,8 +164,8 @@ const ZONA: Readonly<Record<Tercio, ClaveBreve>> = Object.freeze({
 });
 
 /**
- * La frase de los métodos publicados en la conclusión 01: «Los 5 métodos de medida que Faro ha comprobado sitúan tu
- * ocupación entre las más expuestas.» o «3 de los 5 … la sitúan en la zona media, como la OIT.»; vacía sin métodos.
+ * La frase de los métodos publicados en la conclusión 01: «Los 5 métodos de medida que Lightkeeper ha comprobado
+ * sitúan tu ocupación entre las más expuestas.» o «3 de los 5 … la sitúan en la zona media, como la OIT.»; vacía sin métodos.
  */
 export function fraseDeLosMetodos(exposicion: ExposicionBreve, idioma: Idioma = 'es'): string {
   const metodos = exposicion.metodos;
@@ -176,14 +176,14 @@ export function fraseDeLosMetodos(exposicion: ExposicionBreve, idioma: Idioma = 
   if (metodos.coinciden === metodos.total) {
     return texto(
       idioma,
-      'Los {0} métodos de medida que Faro ha comprobado sitúan tu ocupación {1}.',
+      'Los {0} métodos de medida que Lightkeeper ha comprobado sitúan tu ocupación {1}.',
       metodos.total,
       zona,
     );
   }
   return texto(
     idioma,
-    '{0} de los {1} métodos de medida que Faro ha comprobado sitúan tu ocupación {2}, como la OIT.',
+    '{0} de los {1} métodos de medida que Lightkeeper ha comprobado sitúan tu ocupación {2}, como la OIT.',
     metodos.coinciden,
     metodos.total,
     zona,
@@ -231,7 +231,12 @@ export function variacionEnPalabras(variacion: number, idioma: Idioma = 'es'): s
     return texto(idioma, 'lo mismo');
   }
   const decimales = absoluta < VARIACION_CON_DOS_DECIMALES ? 2 : 1;
-  return texto(idioma, 'un {0} {1}', porcentaje(absoluta, decimales), texto(idioma, variacion > 0 ? 'más' : 'menos'));
+  return texto(
+    idioma,
+    'un {0} {1}',
+    porcentajeEn(idioma, absoluta, decimales),
+    texto(idioma, variacion > 0 ? 'más' : 'menos'),
+  );
 }
 
 /** La comparación de un dato del perfil con la media de Cataluña, en palabras. */
@@ -295,7 +300,7 @@ export function titularDelPerfil(
       ]),
     );
   }
-  const frase = lista(partes, idioma);
+  const frase = listaEn(idioma, partes);
   return `${frase.charAt(0).toUpperCase()}${frase.slice(1)}${partes.length > 1 ? texto(idioma, ' que la media de Cataluña') : ''}.`;
 }
 
@@ -326,9 +331,9 @@ export function fraseDelMercado(
     if (!nombres.length) {
       return [];
     }
-    return [`${lista(nombres, idioma)} ${texto(idioma, VERBOS[direccion][nombres.length > 1 ? 1 : 0])}`];
+    return [`${listaEn(idioma, nombres)} ${texto(idioma, VERBOS[direccion][nombres.length > 1 ? 1 : 0])}`];
   });
-  return partes.length ? texto(idioma, 'En el último año, {0}.', lista(partes, idioma)) : null;
+  return partes.length ? texto(idioma, 'En el último año, {0}.', listaEn(idioma, partes)) : null;
 }
 
 /** La frase de «En pocas palabras» sobre la exposición. */

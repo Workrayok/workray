@@ -5,6 +5,7 @@
 // solo existen si el informe las trae: apagada la formación abierta, el plan es el de siempre.
 
 import { itinerarioCitilab } from '../../compartido/utilidades/orden-de-convocatorias.ts';
+import { esIdioma, type Idioma } from '../comun/idioma.ts';
 import type { CursoAbierto, CursoCitilab, NivelAbierto, TramoCitilab } from '../../motores/cursos/src/index.ts';
 import { AMBITO_TRANSVERSAL, RELACION_PARA_IR_MAS_ALLA, RELACION_TRANSVERSAL } from './aprendizaje.ts';
 import type { OpcionAprendizaje, OtraFormacion } from './tipos-informe.ts';
@@ -21,22 +22,24 @@ const SIN_CONTACTO_NI_PREVISTA = {
 } as const;
 
 /**
- * La modalidad de una opción, como dato de su curso: en la lengua de la ficha (catalán para lo que se publica en
- * catalán; si no, castellano), igual que las modalidades del SOC y del Consorci se dan como las publica la fuente.
+ * La modalidad de una opción, como dato de su curso: en la lengua de la ficha (catalán, inglés o castellano; una
+ * lengua que no es de la interfaz, en castellano), igual que las modalidades del SOC y del Consorci se dan como las
+ * publica la fuente.
  */
-const MODALIDAD: Readonly<Record<'ca' | 'es', { enLinea: string; presencial: string }>> = Object.freeze({
+const MODALIDAD: Readonly<Record<Idioma, { enLinea: string; presencial: string }>> = Object.freeze({
   ca: { enLinea: 'En línia', presencial: 'Presencial' },
   es: { enLinea: 'En línea', presencial: 'Presencial' },
+  en: { enLinea: 'Online', presencial: 'In person' },
 });
 
 /**
  * Los rótulos de modalidad en la lengua de una ficha.
  *
  * @param idioma - Idioma de la ficha del curso.
- * @returns Los rótulos en catalán si la ficha es catalana; si no, en castellano.
+ * @returns Los rótulos en la lengua de la ficha; en castellano si no es una lengua de la interfaz.
  */
 function modalidadEn(idioma: string): (typeof MODALIDAD)['es'] {
-  return idioma === 'ca' ? MODALIDAD.ca : MODALIDAD.es;
+  return esIdioma(idioma) ? MODALIDAD[idioma] : MODALIDAD.es;
 }
 
 /** Una cifra de horas como texto, con coma decimal si la lleva («18,75»). */

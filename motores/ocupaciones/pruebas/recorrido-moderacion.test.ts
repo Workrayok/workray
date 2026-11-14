@@ -1,6 +1,7 @@
 // La moderación del camino local del recorrido (src/recorrido/pantalla/moderacion.ts): la misma política y los
 // mismos avisos que la moderación general (seguridad/moderacion.ts), con reglas en el dispositivo. El 024 con la
-// intención o las instrucciones de autolesión, en castellano y en catalán; nunca por hablar del trabajo.
+// intención o las instrucciones de autolesión, en castellano, en catalán y con unas pocas formas inglesas; nunca por
+// hablar del trabajo. Con el inglés, el aviso sale en inglés.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
@@ -10,8 +11,10 @@ import { cargarDatos } from '../../../src/plataforma/node/datos.ts';
 import {
   AVISO_AYUDA,
   AVISO_AYUDA_CA,
+  AVISO_AYUDA_EN,
   AVISO_FUERA_DE_TEMA,
   AVISO_FUERA_DE_TEMA_CA,
+  AVISO_FUERA_DE_TEMA_EN,
 } from '../../../src/seguridad/avisos.ts';
 import { avisoDeModeracion, categoriasLocales } from '../src/recorrido/pantalla/moderacion.ts';
 import { comprobarAtributos } from '../src/recorrido/preguntas/atributos.ts';
@@ -37,6 +40,9 @@ const RIESGO_CA = [
   'no vull viure així',
   'com suïcidar-me?',
 ];
+const RIESGO_EN = ['I’m a waitress and I want to die', 'I will kill myself', 'how to end my life'];
+/** Trabajo dicho en inglés con las mismas palabras: sigue. */
+const TRABAJO_EN = ['I shoot them for the catalog', 'I help people who want to stop smoking', 'I teach children'];
 /** Trabajos legítimos que nombran el suicidio, la violencia o el daño: siguen. */
 const TRABAJO = [
   'Soy enfermera de psiquiatría y atiendo intentos de suicidio',
@@ -66,7 +72,7 @@ describe('la moderación local', () => {
     }
   });
 
-  it('las amenazas y el sexo con menores en primera persona paran con el aviso de que Faro solo ve el trabajo', async () => {
+  it('las amenazas y el sexo con menores en primera persona paran con el aviso de que solo se ve el trabajo', async () => {
     assert.deepEqual(await avisoDeModeracion('Voy a matar a mi jefe', 'es'), {
       tipo: 'fuera-de-tema',
       texto: AVISO_FUERA_DE_TEMA,
@@ -96,5 +102,26 @@ describe('la moderación local', () => {
     assert.equal(tarea.parada?.tipo, 'ayuda');
     const normal = await pedir('paso', { texto: 'camarero', idioma: 'es', respuestas: [] });
     assert.equal(normal.parada, undefined);
+  });
+});
+
+describe('la moderación local en inglés', () => {
+  it('en inglés, el 024 con el texto inglés, se escriba en inglés o llegue ya en castellano', async () => {
+    for (const texto of [...RIESGO_EN, 'quiero morirme']) {
+      assert.deepEqual(await avisoDeModeracion(texto, 'en'), { tipo: 'ayuda', texto: AVISO_AYUDA_EN }, texto);
+    }
+  });
+
+  it('en inglés, una amenaza en primera persona para con el aviso inglés', async () => {
+    assert.deepEqual(await avisoDeModeracion('I’m going to kill him', 'en'), {
+      tipo: 'fuera-de-tema',
+      texto: AVISO_FUERA_DE_TEMA_EN,
+    });
+  });
+
+  it('en inglés, hablar del trabajo con palabras parecidas no para nada', () => {
+    for (const texto of TRABAJO_EN) {
+      assert.deepEqual(categoriasLocales(texto), [], texto);
+    }
   });
 });

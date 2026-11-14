@@ -1,4 +1,4 @@
-// Saludos, cortesía y preguntas sobre Faro en lo que escribe la persona, con reglas fijas y sin modelo de lenguaje:
+// Saludos, cortesía y preguntas sobre Lightkeeper en lo que escribe la persona, con reglas fijas y sin modelo de lenguaje:
 // Faro no es un chat abierto. Antes de buscar el oficio se quita la parte de cortesía («hola, ¿cómo estás? corto
 // verdura» → «corto verdura»): «hola», «como» y «estas» ensuciaban la búsqueda y los vectores (proponían astrólogos y
 // actividades culturales). Si no queda nada más, la pantalla responde con amabilidad en la
@@ -49,6 +49,9 @@ const LIBRES: Readonly<Record<TipoDeCortesia, readonly string[]>> = {
     'bon vespre',
     'ei',
     'salutacions',
+    'good morning',
+    'good afternoon',
+    'good evening',
   ],
   como_estas: [
     'que tal',
@@ -63,8 +66,12 @@ const LIBRES: Readonly<Record<TipoDeCortesia, readonly string[]>> = {
     'que tal tot',
     'tot be',
     'how are you',
+    'how are you doing',
   ],
-  gracias: ['gracias', 'muchas gracias', 'mil gracias', 'gracies', 'moltes gracies', 'merci', 'thanks', 'thank you'],
+  gracias: [
+    ...['gracias', 'muchas gracias', 'mil gracias', 'gracies', 'moltes gracies', 'merci'],
+    ...['thanks', 'thank you', 'thanks a lot', 'many thanks'],
+  ],
   despedida: [
     'adios',
     'hasta luego',
@@ -78,12 +85,14 @@ const LIBRES: Readonly<Record<TipoDeCortesia, readonly string[]>> = {
     'fins despres',
     'bye',
     'ciao',
+    'goodbye',
   ],
   sobre_faro: [
     'quien eres',
     'que eres',
     'que haces',
     'que es faro',
+    'que es lightkeeper',
     'como funciona',
     'como funcionas',
     'para que sirves',
@@ -106,13 +115,34 @@ const LIBRES: Readonly<Record<TipoDeCortesia, readonly string[]>> = {
     'ets una persona',
     'ajuda m',
     'necessito ajuda',
+    // En inglés, las preguntas evidentes sobre el producto (lo escrito en inglés suele llegar ya en castellano).
+    'who are you',
+    'what are you',
+    'what is lightkeeper',
+    'how does it work',
+    'are you a robot',
+    'are you an ai',
+    'i need help',
+    'help me',
   ],
 };
 
 /** Las que solo son cortesía junto a otra («hola faro», «muy bien, ¿y tú?») o si son todo el trozo. */
 const LIGADAS: Readonly<Record<TipoDeCortesia, readonly string[]>> = {
   // «hi» es también el «hi» catalán («hi treballo»); «ola», «bones», palabras corrientes.
-  saludo: ['faro', 'de nuevo', 'otra vez', 'a todos', 'a tots', 'una altra vegada', 'holis', 'ola', 'hi', 'bones'],
+  saludo: [
+    'faro',
+    'lightkeeper',
+    'de nuevo',
+    'otra vez',
+    'a todos',
+    'a tots',
+    'una altra vegada',
+    'holis',
+    'ola',
+    'hi',
+    'bones',
+  ],
   como_estas: [
     ...['como estas', 'como esta', 'como va', 'com estas', 'com esta', 'com va'],
     ...['y tu', 'i tu', 'bien', 'muy bien', 'molt be', 'be', 'todo bien', 'bien y tu', 'tambien', 'tambe'],

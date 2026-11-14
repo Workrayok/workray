@@ -1,7 +1,7 @@
 import './ayudas.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { AVISO_DATOS, AVISO_DATOS_CA } from '../../src/seguridad/avisos.ts';
+import { AVISO_DATOS, AVISO_DATOS_CA, AVISO_DATOS_EN } from '../../src/seguridad/avisos.ts';
 import { MAX_TAREA } from '../../src/seguridad/limites.ts';
 import { limpiarDatosPersonales } from '../../src/seguridad/privacidad.ts';
 import {
@@ -16,6 +16,7 @@ const limpiador = {
   limpiar: limpiarDatosPersonales,
   avisoEs: AVISO_DATOS,
   avisoCa: AVISO_DATOS_CA,
+  avisoEn: AVISO_DATOS_EN,
   maxTarea: MAX_TAREA,
 };
 const RELATO = 'Me llamo Rocío Benítez, mi móvil es 654 321 098 y soy cajera en un supermercado.';
@@ -53,10 +54,11 @@ test('no cambia texto sin detecciones, y una ruta fuera de la lista no se da por
   assert.throws(() => limpiarCuerpo(limpiador, '/hoja-de-ruta', { texto: RELATO }), RutaSinFiltro);
 });
 
-test('avisa una vez en ES/CA y conserva avisos/cuenta de la respuesta', () => {
+test('avisa una vez en ES/CA/EN y conserva avisos/cuenta de la respuesta', () => {
   for (const [idioma, texto] of [
     ['es', AVISO_DATOS],
     ['ca', AVISO_DATOS_CA],
+    ['en', AVISO_DATOS_EN],
   ]) {
     assert.deepEqual(conAvisoDeDatos(limpiador, { tareas: [], avisos: [], datosEliminados: 0 }, 2, idioma), {
       tareas: [],

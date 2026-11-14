@@ -1,10 +1,10 @@
 {
-  "name": "faro",
+  "name": "lightkeeper",
   "version": "1.0.0",
   "private": true,
-  "description": "Faro: aplicación y herramientas propias de mantenimiento.",
+  "description": "Lightkeeper: see how generative AI affects your occupation, task by task, with official data and on-device engines, plus the Keeper, a hybrid AI layer built on Firebase AI Logic.",
   "author": "Equipo Faro",
-  "license": "SEE LICENSE IN LICENSE",
+  "license": "Apache-2.0",
   "type": "module",
   "engines": {
     "node": ">=24.22.1 <25"
@@ -48,6 +48,8 @@
     "datos:catalogo": ".venv/bin/python -B -m plataforma_datos.orquestacion.catalogo_de_datos",
     "datos:estado": ".venv/bin/python -m plataforma_datos.orquestacion.estado_de_los_datos",
     "datos:reconstruir": ".venv/bin/python -m plataforma_datos.orquestacion.reconstruir",
+    "datos:ingles": "node herramientas/datos-ingles/componer.ts",
+    "datos:comprobar-ingles": "node herramientas/datos-ingles/componer.ts --comprobar",
     "comunes:generar": "node herramientas/web/comunes.ts",
     "comunes:comprobar": "node herramientas/web/comunes.ts --comprobar",
     "globales:generar": "node herramientas/web/datos-globales.ts",
@@ -58,7 +60,8 @@
     "web:preparar": "node herramientas/web/construir.ts --local",
     "web:comprobar": "node herramientas/web/preparar.ts --comprobar",
     "informe:ejemplo": "node herramientas/web/informe-ejemplo.ts",
-    "informe:comprobar": "node herramientas/web/informe-ejemplo.ts --comprobar"
+    "informe:comprobar": "node herramientas/web/informe-ejemplo.ts --comprobar",
+    "terceros:firebase": "node herramientas/terceros/firebase.ts"
   },
   "devDependencies": {
     "@biomejs/biome": "2.5.14",
@@ -66,6 +69,7 @@
     "acorn": "8.19.0",
     "esbuild": "0.28.2",
     "fast-check": "4.10.2",
+    "firebase": "13.3.0",
     "parse5": "8.0.1",
     "playwright-core": "1.64.0",
     "typescript": "7.0.2",

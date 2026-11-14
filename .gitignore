@@ -17,3 +17,4 @@ dist.grafo-emitido.json
 .dist.promocion/
 .web-local/
 .web-local.etapa-*/
+web/keeper.config.json

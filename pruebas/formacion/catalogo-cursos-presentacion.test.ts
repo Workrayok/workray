@@ -8,13 +8,13 @@ test('las estimaciones conservan el aviso en fichas y en su texto compacto', () 
   const estimadas = catalogo.ofertas.filter((o) => idiomaClasificadoDelCurso(o)?.origen === 'faro');
   assert.ok(estimadas.length > 0);
   for (const oferta of estimadas) {
-    for (const idioma of ['es', 'ca'] as const) {
+    for (const idioma of ['es', 'ca', 'en'] as const) {
       const vista = presentarIdiomas(oferta, idioma);
       assert.ok(vista.valor);
-      assert.match(vista.nota, /Faro/u);
-      assert.match(vista.nota, idioma === 'es' ? /Confianza baja/u : /Confiança baixa/u);
-      assert.match(vista.compacto ?? '', /orientaci[oó]/u);
-      assert.match(vista.compacto ?? '', /confirma/u);
+      assert.match(vista.nota, /Lightkeeper/u);
+      assert.match(vista.nota, { es: /Confianza baja/u, ca: /Confiança baixa/u, en: /Low confidence/u }[idioma]);
+      assert.match(vista.compacto ?? '', idioma === 'en' ? /estimated by Lightkeeper/u : /orientaci[oó]/u);
+      assert.match(vista.compacto ?? '', /confirm/u);
     }
   }
 });
@@ -31,6 +31,11 @@ test('una norma de subtítulos no se presenta como voz castellana confirmada en 
       assert.match(vista.compacto ?? '', /norma general/u);
       assert.doesNotMatch(vista.nota, /esta edici[oó]/u);
     }
+    const vista = presentarIdiomas(oferta, 'en');
+    assert.equal(vista.valor, 'Video in Catalan; subtitles in Spanish');
+    assert.match(vista.nota, /general terms/u);
+    assert.match(vista.compacto ?? '', /general terms/u);
+    assert.doesNotMatch(vista.nota, /course run/u);
   }
 });
 
@@ -45,6 +50,7 @@ test('una declaración nueva prevalece sobre la estimación y desaparece su etiq
     },
   };
   assert.deepEqual(presentarIdiomas(corregida, 'es'), { valor: 'Inglés', nota: '', compacto: 'Inglés' });
+  assert.deepEqual(presentarIdiomas(corregida, 'en'), { valor: 'English', nota: '', compacto: 'English' });
 });
 
 test('una unidad sin revisión conserva los desconocidos en nivel e idioma de presentación', () => {
@@ -56,7 +62,7 @@ test('una unidad sin revisión conserva los desconocidos en nivel e idioma de pr
   assert.equal(nivel.origen, 'por-confirmar');
   assert.match(nivel.motivo.es, /No hay una revisión/u);
   assert.match(nivel.motivo.ca, /No hi ha una revisió/u);
-  for (const idioma of ['es', 'ca'] as const) {
+  for (const idioma of ['es', 'ca', 'en'] as const) {
     assert.deepEqual(presentarIdiomas(nueva, idioma), { valor: null, nota: '', compacto: null });
   }
 });
@@ -67,6 +73,9 @@ test('los nombres de idioma de producción conservan las lenguas y los códigos 
   assert.equal(nombreIdioma('es', 'ca'), 'Castellà');
   assert.equal(nombreIdioma('en', 'es'), 'Inglés');
   assert.equal(nombreIdioma('en', 'ca'), 'Anglès');
+  assert.equal(nombreIdioma('es', 'en'), 'Spanish');
+  assert.equal(nombreIdioma('ca', 'en'), 'Catalan');
+  assert.equal(nombreIdioma('fr', 'en'), 'French');
   assert.equal(nombreIdioma('código no válido', 'es'), 'código no válido');
   assert.equal(nombreIdioma('código no válido', 'ca'), 'código no válido');
 });

@@ -379,6 +379,7 @@ test('al imprimir, el texto del gráfico de columnas sube a la letra mínima de 
     caida: '−8 % desde el máximo',
     letrasDeLaCaida: 0,
     rotulo: 'Contratos por año',
+    idioma: 'es',
   });
   const altoDelViewBox = Number(/viewBox="0 0 [\d.]+ ([\d.]+)"/u.exec(svg)?.[1]);
   const deLaPantalla = [...svg.matchAll(/font-size="([\d.]+)"/gu)].map(([, tamano]) => Number(tamano));
@@ -450,7 +451,7 @@ test('el rótulo de la caída va encima del corchete: no tapa su línea ni sus p
     .at(-1)
     ?.declaraciones.get('font-size');
   assert.equal(impresa, `${ROTULO_IMPRESO.tamano}px`);
-  const idiomas = ['es', 'ca'] as const;
+  const idiomas = ['es', 'ca', 'en'] as const;
   // Caídas de una, dos y tres cifras.
   for (const pico of ANIOS_DEL_MAXIMO) {
     for (const caida of ['8 %', '23 %', '100 %']) {
@@ -465,6 +466,7 @@ test('el rótulo de la caída va encima del corchete: no tapa su línea ni sus p
           caida: texto(idioma, '−{0} desde el máximo', caida),
           letrasDeLaCaida,
           rotulo: 'Contratos por año',
+          idioma,
         });
         const c = corcheteDe(svg);
         const donde = `${idioma}, máximo en ${pico}, −${caida}`;
@@ -492,6 +494,7 @@ test('con dos o tres años de datos, el rótulo de la caída cabe en el gráfico
         caida: rotulo,
         letrasDeLaCaida: [...texto('es', '−{0} desde el máximo', '100 %')].length,
         rotulo: 'Contratos por año',
+        idioma: 'es',
       });
       const c = corcheteDe(svg);
       const mitad = ([...rotulo].length * ROTULO_IMPRESO.anchoPorLetra * ROTULO_IMPRESO.tamano) / 2;

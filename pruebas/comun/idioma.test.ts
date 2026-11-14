@@ -13,17 +13,21 @@ import {
 
 const CODIGOS_AJENOS: readonly unknown[] = Object.freeze([
   '',
-  'en',
   'fr',
   'ES',
   'CA',
+  'EN',
   'es-ES',
   'ca-ES',
+  'en-US',
+  'en-GB',
   ' es',
   'es ',
   'ca\n',
   'castellano',
   'catalán',
+  'inglés',
+  'english',
 ]);
 const VALORES_AJENOS: readonly unknown[] = Object.freeze([
   null,
@@ -41,14 +45,14 @@ const VALORES_AJENOS: readonly unknown[] = Object.freeze([
   1n,
 ]);
 
-test('la lista admite castellano y catalán en ese orden y conserva el castellano por defecto y de los datos', () => {
+test('la lista admite castellano, catalán e inglés en ese orden, con el castellano por defecto y de los datos', () => {
   const defecto: 'es' = IDIOMA_POR_DEFECTO;
   const datos: 'es' = IDIOMA_DE_LOS_DATOS;
-  assert.deepEqual({ idiomas: IDIOMAS, defecto, datos }, { idiomas: ['es', 'ca'], defecto: 'es', datos: 'es' });
+  assert.deepEqual({ idiomas: IDIOMAS, defecto, datos }, { idiomas: ['es', 'ca', 'en'], defecto: 'es', datos: 'es' });
 });
 
-test('la guarda admite los dos códigos exactos y estrecha una entrada externa al tipo Idioma', () => {
-  for (const valor of ['es', 'ca']) {
+test('la guarda admite los tres códigos exactos y estrecha una entrada externa al tipo Idioma', () => {
+  for (const valor of ['es', 'ca', 'en']) {
     assert.equal(esIdioma(valor), true);
     if (esIdioma(valor)) {
       const idioma: Idioma = valor;
@@ -57,9 +61,10 @@ test('la guarda admite los dos códigos exactos y estrecha una entrada externa a
   }
 });
 
-test('los datos admiten inglés sin admitirlo como idioma de respuesta', () => {
+test('el idioma de un dato usa los códigos de la interfaz: el inglés de la OIT es el de la respuesta', () => {
   const idiomaDeDato: IdiomaDeDato = 'en';
-  assert.equal(esIdioma(idiomaDeDato), false);
+  const comoRespuesta: Idioma = idiomaDeDato;
+  assert.equal(esIdioma(comoRespuesta), true);
 });
 
 test('la guarda rechaza códigos ajenos sin cambiar mayúsculas, espacios ni variantes regionales', () => {

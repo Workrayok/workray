@@ -165,6 +165,18 @@ test('manda el último idioma pedido y los ya cargados no se piden otra vez', as
   assert.equal(idiomaActual(), 'es');
 });
 
+test('el inglés es un idioma de la web: cambia la página y apunta su manifiesto', async () => {
+  // Un diccionario ya registrado no se pide: la prueba fija el cambio y el manifiesto, no la carga de en.js.
+  registrarDiccionario('en', { ...es });
+  await cambiarIdioma('en');
+  assert.equal(idiomaActual(), 'en');
+  assert.equal(raiz.lang, 'en');
+  assert.equal(raiz.dataset.idioma, 'en');
+  assert.equal(manifiesto.getAttribute('href'), 'https://faro.invalid/subcarpeta/manifest-en.webmanifest');
+  await cambiarIdioma('es');
+  assert.equal(manifiesto.getAttribute('href'), 'https://faro.invalid/subcarpeta/manifest.webmanifest');
+});
+
 test('reescribe contenido, atributos y datos con versiones usando solo nodos de texto', async () => {
   const ataque = '<img src=x onerror=alert(1)>';
   registrarDiccionario('es', { ...es, prueba: 'Inicio {0} {valor}' });

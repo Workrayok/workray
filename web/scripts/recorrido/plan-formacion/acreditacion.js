@@ -5,17 +5,28 @@ import { conVersiones } from '../../textos.js';
 
 /** @import { AcreditacionPlan, IdiomaPlan } from './contrato.js' */
 const TEXTOS = {
-  titulo: { es: '¿Quieres incluir una acreditación relacionada?', ca: 'Vols incloure una acreditació relacionada?' },
+  titulo: {
+    es: '¿Quieres incluir una acreditación relacionada?',
+    ca: 'Vols incloure una acreditació relacionada?',
+    en: 'Do you want to include a related accreditation?',
+  },
   ayuda: {
     es: 'Consulta los requisitos y solicita orientación. La agencia evalúa las competencias.',
     ca: 'Consulta els requisits i demana orientació. L’agència avalua les competències.',
+    en: 'Check the requirements and ask for guidance. The agency assesses the skills.',
   },
-  ocupacion: { es: 'Relacionada con tu ocupación', ca: 'Relacionada amb la teva ocupació' },
-  grupo: { es: 'Relacionada con tu grupo', ca: 'Relacionada amb el teu grup' },
-  codigo: { es: 'Código', ca: 'Codi' },
-  omitir: { es: 'Ahora no', ca: 'Ara no' },
-  tramite: { es: 'Consultar el trámite oficial', ca: 'Consultar el tràmit oficial' },
+  ocupacion: {
+    es: 'Relacionada con tu ocupación',
+    ca: 'Relacionada amb la teva ocupació',
+    en: 'Related to your occupation',
+  },
+  grupo: { es: 'Relacionada con tu grupo', ca: 'Relacionada amb el teu grup', en: 'Related to your group' },
+  codigo: { es: 'Código', ca: 'Codi', en: 'Code' },
+  omitir: { es: 'Ahora no', ca: 'Ara no', en: 'Not now' },
+  tramite: { es: 'Consultar el trámite oficial', ca: 'Consultar el tràmit oficial', en: 'See the official procedure' },
 };
+/** Los nombres de los certificados son oficiales y no tienen versión inglesa: en inglés llegan en castellano. */
+const IDIOMA_DEL_NOMBRE = { es: 'es', ca: 'ca', en: 'es' };
 /** @param {keyof typeof TEXTOS} clave */
 const t = (clave) => conVersiones(TEXTOS[clave]);
 /** @param {string} direccion */
@@ -37,12 +48,20 @@ function tramiteOficial(direccion) {
 function tarjeta(opcion, terminar) {
   const codigo = escribir(
     crear('span', { className: 'rc-acreditacion-codigo' }),
-    conVersiones({ es: `${TEXTOS.codigo.es}: ${opcion.codigo}`, ca: `${TEXTOS.codigo.ca}: ${opcion.codigo}` }),
+    conVersiones({
+      es: `${TEXTOS.codigo.es}: ${opcion.codigo}`,
+      ca: `${TEXTOS.codigo.ca}: ${opcion.codigo}`,
+      en: `${TEXTOS.codigo.en}: ${opcion.codigo}`,
+    }),
   );
   const contenido = crear(
     'span',
     { className: 'rc-acreditacion-contenido' },
-    crear('span', { className: 'rc-acreditacion-nombre', textContent: opcion.nombre }),
+    crear('span', {
+      className: 'rc-acreditacion-nombre',
+      lang: IDIOMA_DEL_NOMBRE[opcion.idioma],
+      textContent: opcion.nombre,
+    }),
     codigo,
     escribir(crear('span', { className: 'rc-acreditacion-relacion' }), t(opcion.relacion)),
   );

@@ -1,216 +1,221 @@
-# Faro
+# Lightkeeper
 
-Faro es una herramienta de orientación sobre ocupaciones, tareas, formación y contexto laboral. El recorrido
-utiliza motores propios y una copia comprobada de los datos en el dispositivo. La aplicación web puede instalarse
-como PWA; los informes y sus PDF se generan localmente. Las estimaciones orientan: no predicen la pérdida
-individual de empleo ni sustituyen una evaluación de la persona.
+Lightkeeper shows a worker how generative AI affects their occupation, task by task, using official data and
+engines that run in the browser. The Keeper, its generative AI layer, lets people describe their work in their own
+words and explains the report in plain language, on the device with Gemini Nano when Chrome offers it and with Gemini
+in the cloud through Firebase AI Logic only when the person allows it.
 
-La plataforma de datos mantiene las fuentes, sus contratos, evidencias y actualizaciones. La administración
-permite consultar su estado y gestionar las operaciones autorizadas. Los servicios API, MCP y A2A ofrecen
-consultas factuales con los controles de acceso definidos por la instalación.
+## The problem and who it is for
 
-## Organización
+People working in Spain and Catalonia hear every week that AI will change their jobs, but have no way to check
+what that means for the work they actually do. The official answers exist: the International Labour Organization
+(ILO) measures the exposure of each occupational task to generative AI, and ESCO, INE, SEPE and the Generalitat
+publish occupations, skills, job market figures and training. They are written in the administrative Spanish of the
+classifications, while people describe their work with their own words and in their own language: "I do the payroll
+for a small firm", "faig de cambrera en un hotel", "I fix lifts".
 
-| Carpeta | Responsabilidad |
+Lightkeeper closes that gap. The person tells it what they do; the occupation engine recognizes the official
+occupation; the report lists its official tasks with their exposure, the job market context for their province, and
+training and accreditation they can take next. Everything is available in English, Spanish and Catalan. The estimates
+describe exposure; they do not predict whether one person will lose their job.
+
+## The Keeper: hybrid inference with Firebase AI Logic
+
+The Keeper does four things. It never replaces the engines: it translates between the person and the official data.
+
+| Task | What it does | Where it runs |
+| --- | --- | --- |
+| Understand | Turns the person's own story, in any language, into the vocabulary of the official classifications, which the engine then uses to decide the occupation. The person sees what the Keeper understood. | Device first |
+| Match tasks | Marks which official tasks of the chosen occupation the person mentioned, as a proposal they confirm. | Device first |
+| Explain and answer | Explains the report and answers questions using only the facts of that report. | Device first |
+| Brief | Writes the full summary of the report, a long document. | Cloud, with permission |
+
+Every request goes through one pure function, `decideRoute` in
+[`web/scripts/keeper/routing.js`](web/scripts/keeper/routing.js), which picks a route and a Firebase AI Logic
+`InferenceMode`:
+
+| Situation | Route | `InferenceMode` |
+| --- | --- | --- |
+| Gemini Nano available, language supported, text fits, cloud not allowed | Device | `ONLY_ON_DEVICE` |
+| The same, with the cloud allowed | Device, with the cloud as a safety net | `PREFER_ON_DEVICE` |
+| Catalan output (Gemini Nano does not write Catalan), cloud allowed | Cloud | `ONLY_IN_CLOUD` |
+| Catalan output, cloud not allowed | Device, in Spanish, with a notice | `ONLY_ON_DEVICE` |
+| Full brief, or a text larger than the on-device window | Cloud if allowed; otherwise the Keeper asks | `ONLY_IN_CLOUD` |
+| Gemini Nano downloadable | The Keeper offers the download (the person's gesture starts it) | none |
+| No on-device model, cloud allowed | Cloud | `ONLY_IN_CLOUD` |
+| No on-device model, cloud configured but not allowed | The Keeper asks for permission | none |
+| No on-device model and no usable cloud (not configured, offline or switched off in Remote Config) | Off: the journey is done by hand | none |
+
+Firebase App Check protects the cloud calls, and Remote Config can change the cloud model, switch the cloud off and
+tune the on-device text limit without a new release. The full design, with the reasons behind each rule, is in
+[`docs/hybrid-ai.md`](docs/hybrid-ai.md).
+
+## Privacy
+
+1. The engines and the data run on the device. What the person writes is not sent to any Lightkeeper server. There
+   are no accounts.
+2. The Keeper uses a generative AI model. If the browser offers one (Chrome with Gemini Nano), it works on the
+   device and nothing leaves it.
+3. If the device cannot do the task, the Keeper stays off until the person allows the cloud. With that permission,
+   the text is sent to Gemini (Google) through Firebase AI Logic, after removing the personal data Lightkeeper
+   recognizes (emails, phone numbers, identity documents and similar).
+4. Long documents (the full summary of the report) are written in the cloud, with that same permission.
+5. Every answer of the Keeper says where it was made: "On this device" or "Gemini in the cloud".
+6. The Keeper can be wrong. The figures of the report come from official sources; the Keeper only explains them.
+7. Without the Keeper everything still works: the whole journey can be done by hand.
+
+Before the person allows the cloud, the product makes no request to Google at all: no App Check, no Remote Config, no
+Installations, no model. The tests check this.
+
+## Where to look
+
+| Path | What it shows |
 | --- | --- |
-| [`src/`](src/) | Dominio, presentación, servicios y adaptadores de ejecución. |
-| [`motores/`](motores/) | Motores de ocupaciones y cursos, con sus contratos y pruebas. |
-| [`compartido/`](compartido/) | Contratos compartidos entre componentes. |
-| [`plataforma_datos/`](plataforma_datos/README.md) | Fuentes por tema, contratos, validación y orquestación de actualizaciones. |
-| [`datos/`](datos/README.md) | Entrega identificada y comprobada que consumen la aplicación y los motores. |
-| `var/` | Estado operativo privado, entradas de mantenimiento y registros. No se publica. |
-| [`web/`](web/) | Interfaz, estilos, idiomas, PWA y recursos públicos. |
-| [`config/`](config/) | Configuración declarativa y plantillas sin secretos. |
-| [`herramientas/`](herramientas/) | Órdenes de preparación, construcción, diagnóstico y operación. |
-| [`scripts/`](scripts/) | Verificación general del producto. |
-| [`pruebas/`](pruebas/) | Pruebas de integración, web y servicios. Las pruebas de cada motor y tema acompañan a su código. |
-| [`docs/`](docs/README.md) | Manuales de instalación, operación, seguridad y contratos. |
-| `dist/` | Artefacto generado para despliegue. No se edita directamente. |
+| [`web/scripts/keeper/firebase.js`](web/scripts/keeper/firebase.js) | The only module that imports the Firebase SDK: `initializeApp`, `getAI` and `getGenerativeModel` with the inference mode chosen by the router, plus App Check and Remote Config for the cloud. On-device tasks use a device-only app without a project; App Check and Remote Config start only when a task goes to the cloud with permission. |
+| [`web/scripts/keeper/routing.js`](web/scripts/keeper/routing.js) | `decideRoute`, the hybrid routing table above, without side effects. |
+| [`web/scripts/keeper/keeper.js`](web/scripts/keeper/keeper.js) | The facade the interface uses: state, download of the on-device model, consent and the four tasks. Each answer carries its `inferenceSource`. |
+| [`web/scripts/keeper/`](web/scripts/keeper/) | The rest of the module: on-device availability (`device.js`), prompts and JSON schemas (`prompts.js`), the fact sheet built from a report (`facts.js`), the scrubbing before the cloud (`privacy.js`) and the interface (`ui/`). |
+| [`web/terceros/firebase/`](web/terceros/firebase/) | The four ESM modules of `firebase@13.3.0`, served from the site itself, with their license and a provenance file that records every change. [`herramientas/terceros/firebase.ts`](herramientas/terceros/firebase.ts) (`npm run terceros:firebase`) reproduces the copy from npm and checks its hashes. |
+| [`pruebas/web-keeper/`](pruebas/web-keeper/) | The Keeper's tests: the routing table row by row, the facade, and the privacy invariant. |
+| [`src/plataforma/cabeceras-web.ts`](src/plataforma/cabeceras-web.ts) | The Content Security Policy: `connect-src` admits exactly the four Firebase origins the Keeper needs. |
+| [`src/seguridad/privacidad.ts`](src/seguridad/privacidad.ts) | The personal data filter shared by the engine and the Keeper. |
 
-Código, almacén operativo y entrega pública tienen funciones distintas. Un clon del código no incluye todas
-las entradas privadas necesarias para reconstruir los datos: su inventario y transferencia se describen en la
-[guía de portabilidad](docs/portabilidad.md).
+## Built during the submission period
 
-## Instalar y comprobar
+The submission period of #BuildHybridAI runs from 11 to 30 November 2026. In that period this repository added:
 
-Se requiere Node de la rama 24, desde 24.22.1 y anterior a 25, y Python de la rama 3.12 desde 3.12.15 en versión
-final. `.python-version` y los contratos de dependencias fijan la configuración admitida. El mantenimiento usa
-macOS ARM64 o Linux x86_64; otras plataformas requieren comprobación propia. Las dependencias pertenecen a esta
-instalación y no deben enlazarse a entornos de otro proyecto.
+- **The Keeper**: the hybrid generative AI layer described above, with Firebase AI Logic (Gemini Nano on the device,
+  Gemini in the cloud), Firebase App Check and Firebase Remote Config, its interface, its tests and the security
+  policy changes that allow only its origins.
+- **English** as a third language of the whole product, next to Spanish and Catalan. Occupational content in English
+  comes only from official sources already in the data: ILO task statements and group titles, and ESCO English labels.
+  What exists only in Spanish or Catalan (official course names, legal quotations) is shown in its original language,
+  marked with `lang`.
+- **The opening of the code** under the Apache License 2.0, with this documentation in English.
 
-Desde la carpeta del producto, en este orden, se instalan las dependencias. La primera línea evita que npm consulte
-su registro para anunciar versiones nuevas, una consulta de red que ni la instalación ni la verificación necesitan.
-Vale, en bash y en zsh, para las órdenes que se escriban después en esa misma terminal; en una terminal nueva hay que
-repetirla.
+## Where it comes from
+
+Lightkeeper is built on Faro 1.0.0, a career guidance web app by the same author. The first commit of this repository
+is exactly the Faro 1.0.0 source. Faro brought:
+
+- Its own engines, which run in the browser: the occupation engine, which recognizes the official occupation from free
+  text, and the training engine, which proposes courses and accreditations.
+- The official data package (ESCO, ILO, INE, SEPE, Generalitat de Catalunya and others), checked by SHA-256 hashes
+  against a manifest, and the data platform that rebuilds it.
+- An installable PWA with a verified offline copy, local reports and printable PDFs, in Spanish and Catalan.
+
+## Run it locally
+
+Requirements: Node.js 24.22.1 or a later 24.x release (`engines` in `package.json` admits `>=24.22.1 <25`), and
+Chrome for the Keeper.
 
 ```sh
-export npm_config_update_notifier=false
-NODE_OPTIONS="--require=./herramientas/red/identidad-http.cjs" npm ci --ignore-scripts --no-audit --no-fund --update-notifier=false
+npm ci
+npm run servir
+```
+
+`npm run servir` builds the local site into `.web-local/` the first time, then serves it. Open
+`http://127.0.0.1:8787` in Chrome. After editing anything in `web/`, stop the server and start it again: it checks
+its sources only when it starts. [`docs/operacion-local.md`](docs/operacion-local.md) covers the address, the port and
+the optional services.
+
+### Gemini Nano on the device
+
+Chrome 148 or later exposes Gemini Nano to web pages through its Prompt API. Chrome publishes these requirements:
+Windows 10 or 11, macOS 13 or later, Linux, or ChromeOS on Chromebook Plus; at least 22 GB free on the volume that
+holds the Chrome profile; a GPU with more than 4 GB of video memory, or 16 GB of RAM and 4 CPU cores; and an unmetered
+connection for the first download. The model is downloaded once, when the Keeper offers it and you accept; after that
+it works without a network. If the Keeper says the on-device model is not available, `chrome://on-device-internals`
+shows the reason.
+
+### Firebase for the cloud fallback
+
+The device route needs no Firebase project. The cloud route does:
+
+1. In the [Firebase console](https://console.firebase.google.com), create a project (Google Analytics is not
+   needed). The no-cost Spark plan is enough.
+2. Open **AI Services > AI Logic**, choose **Get started** and select the **Gemini Developer API**.
+3. Register a web app and copy its `firebaseConfig` object.
+4. In **Security > App Check > APIs**, check that Firebase AI Logic is enforced.
+5. In **App Check > Apps**, open the app's menu, choose **Manage debug tokens** and add a debug token.
+6. Copy the example configuration and fill it in with the `firebaseConfig` values and the debug token:
+
+   ```sh
+   cp web/keeper.config.example.json web/keeper.config.json
+   ```
+
+7. Restart `npm run servir`.
+
+`web/keeper.config.json` is ignored by Git. Never commit it: the App Check debug token grants access to your project.
+Optionally, create the Remote Config parameters described in [`docs/hybrid-ai.md`](docs/hybrid-ai.md) to change the
+cloud model or switch the cloud off.
+
+## Tests
+
+Single test files run with Node's test runner and no network:
+
+```sh
+node --import=./pruebas/ayudas/sin-red.ts --test pruebas/web-keeper/routing.test.ts
+```
+
+`npm test` runs the whole battery: the Node unit tests, the browser tests in Firefox and the Python tests. It needs
+the local site built (`npm run web:preparar` or a first `npm run servir`), the Playwright browsers, the Python
+environment and the local ESCO database described below. `npm run verificar` adds types, style, generated files and
+the production builds. The command that installs the Playwright browsers is in
+[`pruebas/navegadores/README.md`](pruebas/navegadores/README.md). The Python environment needs Python 3.12.15 or a
+later 3.12 release; this command creates a new `.venv` from the wheels and hashes pinned in
+`config/dependencias-python.lock.json`:
+
+```sh
 python3.12 -m plataforma_datos.orquestacion.preparar_dependencias "$PWD"
 ```
 
-El preparador Python crea una `.venv` nueva; no sustituye una existente. Comprueba las ruedas y sus huellas
-fijadas en `config/dependencias-python.lock.json` antes de instalarlas sin red mediante pip. La
-[confianza TLS](docs/confianza-tls.md) utiliza certificados explícitos y una semilla oficial comprobada.
-`requirements.txt` fija las dependencias de mantenimiento y `requirements-dev.txt` añade las de verificación.
+### Full verification and the ESCO database («Base ESCO para la verificación»)
 
-Después se instalan los navegadores de Playwright que usan las pruebas de navegador de la verificación, con la misma
-orden que la [comprobación en navegadores](pruebas/navegadores/README.md):
-
-```sh
-env -i PATH="$PATH" HOME="$HOME" TMPDIR="${TMPDIR:-/tmp}" LANG=C.UTF-8 \
-  ${PLAYWRIGHT_BROWSERS_PATH+"PLAYWRIGHT_BROWSERS_PATH=$PLAYWRIGHT_BROWSERS_PATH"} \
-  node --require "$PWD/herramientas/red/identidad-http.cjs" \
-  "$PWD/node_modules/playwright-core/cli.js" install chromium firefox webkit
-```
-
-`env -i` deja fuera el resto del entorno, salvo `PLAYWRIGHT_BROWSERS_PATH` si está definida: esa variable indica
-dónde se instalan los navegadores, y la verificación y los ensayos la transmiten al buscarlos, así que la instalación
-tiene que usar la misma carpeta.
-
-### Base ESCO para la verificación
-
-La verificación comprueba el motor de ocupaciones con la biblioteca ESCO local,
-`var/actualizacion/validados/esco/biblioteca-esco.sqlite`. Esa base no está en Git: se prepara en cada instalación
-desde la captura de la versión 1.2.1 de ESCO obtenida de la API oficial de la Comisión Europea. La captura consta de
-dos archivos: `biblioteca-api.zip` (83.090.283 bytes), con las páginas de la API, y `procedencia.json`
-(146.203 bytes), con su origen, su licencia y su cita. Se recibe con la entrega, fuera de Git por su tamaño, y se
-coloca en `var/actualizacion/originales/esco/`. En estas órdenes, `CAPTURA_ESCO` es la carpeta donde se ha recibido:
+The first stage of `npm run verificar` and `npm test` checks the occupation engine against a local ESCO database,
+`var/actualizacion/validados/esco/biblioteca-esco.sqlite`. It is prepared from a pinned capture of the official ESCO
+1.2.1 API (`biblioteca-api.zip` and `procedencia.json`, 83 MB), which is not in this repository because of its size.
+With the capture placed in `var/actualizacion/originales/esco/` and the Python environment ready:
 
 ```sh
-mkdir -p var/actualizacion/originales/esco
-cp -p "${CAPTURA_ESCO:?indica la carpeta de la captura recibida}/biblioteca-api.zip" \
-  "$CAPTURA_ESCO/procedencia.json" var/actualizacion/originales/esco/
 shasum -a 256 -c plataforma_datos/ocupaciones/fuentes/esco/captura.sha256 &&
   .venv/bin/python -m plataforma_datos.ocupaciones.fuentes.esco.lector preparar &&
   .venv/bin/python -m plataforma_datos.ocupaciones.fuentes.esco.lector validar
 ```
 
-`shasum` compara la captura recibida con las huellas versionadas en
-[`captura.sha256`](plataforma_datos/ocupaciones/fuentes/esco/captura.sha256). En Linux, si no se dispone de `shasum`,
-las tres órdenes encadenadas se escriben con `sha256sum`, que lee el mismo archivo:
+On Linux, `sha256sum -c` reads the same file. Without the database, both commands stop at that stage and say what is
+missing; they never skip the check. A new capture (`lector descargar`) is a data update and does not match the pinned
+hashes.
 
-```sh
-sha256sum -c plataforma_datos/ocupaciones/fuentes/esco/captura.sha256 &&
-  .venv/bin/python -m plataforma_datos.ocupaciones.fuentes.esco.lector preparar &&
-  .venv/bin/python -m plataforma_datos.ocupaciones.fuentes.esco.lector validar
-```
+## Repository layout
 
-Si no indica `OK` para los dos archivos, la captura no es la de la entrega y las órdenes encadenadas no la
-preparan. Las dos órdenes del lector preparan y validan la base sin red, en unos segundos. La orden
-`.venv/bin/python -m plataforma_datos.ocupaciones.fuentes.esco.lector descargar` obtiene una captura nueva de la API:
-es una actualización de datos, no reproduce necesariamente la huella fijada y no sirve para comprobar esta
-entrega. La [fuente ESCO](plataforma_datos/ocupaciones/fuentes/esco/README.md) describe su alcance y su licencia.
+The code inherited from Faro is written in Spanish: file names, identifiers, comments and the operation manuals. The
+Keeper module and the public documentation are in English. Internal identifiers keep the `faro` prefix (storage keys,
+caches, `FARO_*` variables), because renaming them would break the hashes and seals that protect the data and the
+engine.
 
-La etapa «Base ESCO local», la primera de `npm run verificar` y de `npm test`, comprueba el resultado: la base
-tiene que ser un archivo propio de esta instalación, no un enlace simbólico ni duro, y su huella tiene que coincidir
-con la que fija `datos/manifiesto.json`. Un enlace duro no es una base propia: comparte el mismo archivo con otra
-instalación. Una copia sí lo es, también un clon de APFS (`cp -c`), que se modifica con independencia del original.
-Además, el informe `var/actualizacion/validados/esco/validacion.json` que escribe `lector validar` tiene que ser
-también un archivo propio y registrar esa misma base y la captura que fija `captura.sha256`. Si falta algo o alguna
-huella no coincide, la verificación falla y explica qué hacer; nunca omite la comprobación.
+| Folder | Contents |
+| --- | --- |
+| [`web/`](web/) | The PWA: pages, styles, interface scripts (`scripts/`), the Keeper (`scripts/keeper/`), the dictionaries of the three languages (`idiomas/`) and bundled third-party code (`terceros/`). |
+| [`motores/`](motores/) | The occupation engine (`ocupaciones/`) and the training engine (`cursos/`), with their own tests. |
+| [`src/`](src/) | Domain logic, reports, the service worker, security and the platform adapters (local server and Cloudflare). |
+| [`compartido/`](compartido/) | Contracts shared between components. |
+| [`datos/`](datos/README.md) | The official data package the app reads, with its manifest of hashes. |
+| [`plataforma_datos/`](plataforma_datos/README.md) | Python data platform: sources, contracts, validation and the rebuild of `datos/`. |
+| [`herramientas/`](herramientas/) | Build, local server, OpenAPI and maintenance commands. |
+| [`scripts/`](scripts/) | The general verification. |
+| [`pruebas/`](pruebas/) | Integration, web, browser and service tests. |
+| [`config/`](config/) | Declarative configuration and templates without secrets. |
+| [`docs/`](docs/README.md) | Manuals, with an index in English. |
 
-### Verificar
+## Data sources and licenses
 
-```sh
-npm run verificar
-```
+Every data set keeps its source, period, license and citation; [`datos/README.md`](datos/README.md) describes each
+one. Third-party libraries, models, typefaces, photographs and maps are listed with their notices in
+[`AVISOS-DE-TERCEROS.md`](AVISOS-DE-TERCEROS.md). [`SECURITY.md`](SECURITY.md) explains how to report a
+vulnerability and [`CHANGELOG.md`](CHANGELOG.md) records the changes from Faro 1.0.0.
 
-### Web local y servidor
+## License
 
-`web/` solo contiene fuentes. El motor del navegador (empaquetado con esbuild), el service worker con sus catálogos,
-el marcador de versión, la barrera con su huella, los mapas de módulos, el SRI y el manifiesto del dispositivo existen
-solo en la web construida: `npm run web:preparar` la construye en `.web-local/` y `npm run construir`, en `dist/`.
-Ninguna de las dos consulta las fuentes de datos; `npm run web:comprobar` rechaza cualquier generado en `web/`.
-
-Para utilizar el servidor local:
-
-```sh
-npm run servir
-```
-
-`servir` no sirve `web/`: sirve la web local construida en `.web-local/` por el mismo camino que la construcción
-oficial, con sus mapas de módulos, su SRI y su marcador. Si falta o sus fuentes han cambiado, la construye antes de
-escuchar; `npm run web:preparar` la construye sin arrancar el servidor. Tras editar, hay que parar `servir` y volver a
-lanzarlo: solo comprueba las fuentes al arrancar.
-
-La [operación local](docs/operacion-local.md) explica dirección, puerto, configuración y límites. El recorrido
-usa el motor del dispositivo; los servicios de consulta y la administración tienen controles independientes.
-
-## Mantener los datos y administrar
-
-La [plataforma de datos](plataforma_datos/README.md) describe el ciclo de lectura, validación, admisión y entrega.
-Cada fuente conserva identidad, periodo, alcance, licencia y comprobaciones. Repetir las mismas entradas no debe
-duplicar registros ni renovar su fecha de observación. Una consulta fallida no acredita que el contenido haya
-desaparecido. Los cursos, los enlaces y las cifras tienen políticas de vigencia diferentes.
-
-La [administración](docs/administracion.md) requiere identidad autorizada, protección del alojamiento y almacén
-persistente. Permite gestionar secciones públicas y conectividad, solicitar actualizaciones y consultar trabajos,
-incidencias y activación. Se mantiene deshabilitada hasta configurar sus requisitos. No expone órdenes arbitrarias,
-secretos ni una consola del sistema. Las [comprobaciones periódicas](docs/comprobaciones-periodicas.md) y la
-[actualización remota](docs/actualizacion-remota.md) detallan la programación, recuperación y vigilancia.
-
-Las órdenes `npm run datos:estado` y `npm run datos:catalogo` permiten consultar el estado y el inventario de
-mantenimiento. La [orquestación](plataforma_datos/orquestacion/README.md) documenta las operaciones de actualización
-y sus entradas. Los datos de `datos/` no se editan a mano: se generan desde sus fuentes admitidas.
-
-## Construir y desplegar
-
-```sh
-npm run construir
-npm run cloudflare:comprobar
-npm run probar:navegadores
-npm run probar:motor-empaquetado -- "$PWD/dist"
-```
-
-La construcción genera `dist/` con web, Worker e inventario comprobado; no despliega. Sin `--destino-cloudflare`,
-`npm run construir` construye la variante privada de ensayo, que es la que comprueba `npm run probar:navegadores`; la
-variante oficial se construye como indica la [guía de despliegue](docs/despliegue.md). La
-[guía de construcción](docs/construccion-web.md) y la [guía de despliegue](docs/despliegue.md)
-describen su composición, configuración y comprobación en el alojamiento. Los recursos administrativos requieren la protección del Worker: no se sirve su
-carpeta como un sitio público independiente.
-
-En una entrega sin historial Git, la construcción utiliza el identificador documentado de esa entrega:
-`npm run construir -- --revision-codigo "<SHA-completo-de-la-entrega>"`. Debe corresponder al contenido recibido;
-no sustituye las huellas de los archivos ni se inventa para completar la orden.
-
-Los ensayos de [navegadores](pruebas/navegadores/README.md) cubren Chromium, Firefox y WebKit, recorrido ES/CA,
-conexión, copia local y salida imprimible dentro de su alcance. Una comprobación local no acredita que estén
-configurados Access, correo o programación remota en el alojamiento.
-
-## Calidad, privacidad y contratos
-
-`npm run verificar` comprueba tipos, estilo, generados y pruebas del conjunto. Incluye utilidades compartidas,
-datos globales, Biblioteca, OpenAPI, integridad de la PWA, artefactos de datos y motor, y construcción aislada
-de Cloudflare. Los controles contrastan las publicaciones con sus fuentes; no las reparan para obtener un resultado correcto.
-`npm test`, `npm run tipos` y `npm run estilo` permiten ejecutar familias concretas. Las pruebas de Python
-acompañan a cada tema de la plataforma. La [CI](.github/workflows/calidad.yml) configura estos controles para
-el repositorio del despliegue. `npm run juntas:comprobar` comprueba las reglas del repositorio durante el desarrollo;
-los ensayos de `npm run probar:navegadores` se ejecutan por separado y conservan su propio resultado.
-La verificación general solo admite las omisiones de su lista cerrada (`scripts/resumen-pruebas.ts`): las 12 del motor
-empaquetado, que necesitan una construcción. La comprobación que necesita la base ESCO local no se omite: sin la base,
-la verificación falla en su etapa propia (véase «Base ESCO para la verificación»).
-`npm run probar:motor-empaquetado -- <construcción>` las ejecuta sobre ella y termina con error si no aprueba
-exactamente 12 de 12, sin fallos ni omisiones: las tres mediciones del banco en Node (normal, con ruido y sin
-vectores) y una muestra en navegador de 50 casos, en Chromium, Firefox y WebKit, que compara el Worker del paquete con
-el motor de las fuentes. La muestra tiene tres variantes propias del navegador, que no son la simulación de personas
-del medidor: «normal» responde la primera opción de cada pregunta, «ruido» la sortea y «sin-vectores» retira la tabla
-de vectores.
-
-`npm run web:comprobar` verifica mapas de módulos, recursos y copia sin conexión. `npm run informe:comprobar`
-coteja el informe de ejemplo con su generador. Ambas órdenes forman parte de la verificación general.
-
-Los contratos públicos se generan con `npm run api:generar` y se comprueban con `npm run api:comprobar`.
-La [API](docs/api/README.md) y el [acceso a datos](docs/api/socios.md) documentan consultas, credenciales, firmas
-y límites. La [guía de conectividad](docs/conectividad.md) explica cómo activar cada canal e invitar a una
-institución desde el panel. Las invitaciones conceden lectura de datos públicos, nunca administración.
-
-Las credenciales y sesiones permanecen fuera del código y de la web pública. La configuración de red utiliza
-una identidad genérica central, sin datos personales ni del equipo. Los archivos oficiales conservan sus bytes
-y huellas; no se reformatean como código. Las pruebas técnicas no sustituyen la validación de la pertinencia
-formativa de una recomendación.
-
-[SECURITY.md](SECURITY.md) describe la comunicación de incidencias. El código mantiene los derechos indicados
-en [LICENSE](LICENSE); los [avisos de terceros](AVISOS-DE-TERCEROS.md) reúnen las condiciones y atribuciones
-de los componentes y materiales. El [registro de cambios](CHANGELOG.md) describe la versión y sus límites.
-El [índice documental](docs/README.md) reúne las guías del producto.
+The original source code is licensed under the [Apache License 2.0](LICENSE). See [`NOTICE`](NOTICE). The license
+does not cover third-party materials (official data, models, photographs, typefaces), which keep their own terms.

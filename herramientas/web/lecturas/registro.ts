@@ -2,7 +2,7 @@
 // Los idiomas y las guardas primitivas proceden del motor; los datos se conservan sin transformar.
 
 import { readFileSync } from 'node:fs';
-import { IDIOMAS, type Idioma } from '../../../src/comun/idioma.ts';
+import type { Idioma } from '../../../src/comun/idioma.ts';
 import { esObjeto, esTexto } from '../../../src/comun/json.ts';
 
 const REGISTRO = new URL('../../../datos/lecturas.json', import.meta.url);
@@ -21,8 +21,24 @@ export const TIPOS = [
   { tipo: 'nota', segmento: 'notas' },
 ] as const;
 
-/** Un texto del registro en cada idioma admitido. */
-export type PorIdioma = Record<Idioma, string>;
+/**
+ * Los idiomas de la Biblioteca que se generan desde datos/lecturas.json: los únicos en que el registro trae sus textos
+ * (títulos, resúmenes y rótulos editoriales).
+ */
+export const IDIOMAS_GENERADOS = ['es', 'ca'] as const satisfies readonly Idioma[];
+
+/** Un idioma de la Biblioteca que sale del registro. */
+export type IdiomaGenerado = (typeof IDIOMAS_GENERADOS)[number];
+
+/**
+ * El idioma de la Biblioteca que se mantiene a mano, web/idiomas/en/lecturas.js: el registro no lo trae, así que el
+ * generador nunca escribe ese archivo, y su comprobación exige que tenga las mismas claves y marcadores que el
+ * castellano generado (lecturas/ingles.ts).
+ */
+export const IDIOMA_A_MANO = 'en' satisfies Exclude<Idioma, IdiomaGenerado>;
+
+/** Un texto del registro en cada idioma que se genera. */
+export type PorIdioma = Record<IdiomaGenerado, string>;
 
 /**
  * Una lectura del registro: su tipo (guia, informe o nota), que decide su segmento; si acaso, su tema y su subtipo (un
@@ -61,11 +77,11 @@ export class RegistroInvalido extends Error {
   override readonly name = 'RegistroInvalido';
 }
 
-/** Si `valor` da un texto en cada idioma admitido. */
+/** Si `valor` da un texto en cada idioma que se genera; un texto de más (otro idioma) no se lee. */
 function esPorIdioma(valor: unknown): valor is PorIdioma {
-  return esObjeto(valor) && IDIOMAS.every((idioma) => esTexto(valor[idioma]));
+  return esObjeto(valor) && IDIOMAS_GENERADOS.every((idioma) => esTexto(valor[idioma]));
 }
-/** Si `valor` es una tabla cuyas entradas dan un texto en cada idioma admitido. */
+/** Si `valor` es una tabla cuyas entradas dan un texto en cada idioma que se genera. */
 function esTablaPorIdioma(valor: unknown): valor is Record<string, PorIdioma> {
   return esObjeto(valor) && Object.values(valor).every(esPorIdioma);
 }
@@ -128,9 +144,9 @@ export function comoRegistro(valor: unknown): Registro {
   if (mal !== undefined) {
     throw rechazo(`la lectura ${JSON.stringify(esObjeto(mal) ? mal.id : mal)} no tiene la forma esperada`);
   }
-  // La Biblioteca solo publica lo que se puede leer en castellano o en catalán.
+  // La Biblioteca solo publica lo que se puede leer en castellano o en catalán, los idiomas que se generan.
   const ajena = (lecturas as Lectura[]).find(
-    ({ idiomas }) => !idiomas.some((codigo) => codigo === 'es' || codigo === 'ca'),
+    ({ idiomas }) => !idiomas.some((codigo) => IDIOMAS_GENERADOS.some((generado) => generado === codigo)),
   );
   if (ajena !== undefined) {
     throw rechazo(`la lectura ${JSON.stringify(ajena.id)} no se puede leer en castellano ni en catalán`);

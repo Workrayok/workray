@@ -164,7 +164,7 @@ test('OpenAPI tiene metadatos públicos, contacto vacío y el contrato actual de
     info = camposDe(d.info),
     paths = camposDe(d.paths);
   assert.doesNotMatch(JSON.stringify(info), /docs\/|herramientas\/|FARO_API|app\.faro@/u);
-  assert.deepEqual(info.license, { name: 'Todos los derechos reservados.' });
+  assert.deepEqual(info.license, { name: 'Apache 2.0', identifier: 'Apache-2.0' });
   assert.equal(Object.hasOwn(info, 'contact'), false);
   assert.deepEqual(OPERACIONES_ESPECIALES, [{ metodo: 'GET', ruta: '/api/conectividad/estado' }]);
   for (const ruta of [RUTA_CONSULTAR_INVITACION, RUTA_ACTIVAR_INVITACION]) {

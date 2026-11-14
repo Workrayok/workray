@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { TareaTexto } from '../herramientas/similitud.ts';
 
-const tarea = (id: string, palabras: string[]): TareaTexto => ({ id, indice: 1, palabras, es: id, ca: id });
+const tarea = (id: string, palabras: string[]): TareaTexto => ({ id, indice: 1, palabras, es: id, ca: id, en: id });
 
 test('parecido sin el IDF calculado falla con un mensaje claro', async () => {
   // Un módulo recién cargado, sin tareasRepresentativas() todavía.

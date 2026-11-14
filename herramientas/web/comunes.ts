@@ -68,7 +68,7 @@ export function artefactosComunes(raiz: URL = RAIZ): ReadonlyMap<URL, string> {
 
 /** El módulo de la web con las variantes de recorrido que añaden las extensiones instaladas. */
 export const VARIANTES_DISPONIBLES = 'web/scripts/variantes-disponibles.js';
-const IDIOMAS_DE_LAS_VARIANTES = ['es', 'ca'] as const;
+const IDIOMAS_DE_LAS_VARIANTES = ['es', 'ca', 'en'] as const;
 const CABECERA_DE_LAS_VARIANTES = `/**
  * Las variantes de recorrido instaladas además del real, generadas desde el registro de extensiones
  * (src/plataforma/extensiones.ts) y los textos de cada extensión (<carpeta>/idiomas/<idioma>/recorrido.js): no se
@@ -80,8 +80,8 @@ const CABECERA_DE_LAS_VARIANTES = `/**
 /** El tipo de cada variante, que se conserva aunque no haya ninguna instalada. */
 const TIPO_DE_LAS_VARIANTES =
   '/** @typedef {{ readonly ruta: string, ' +
-  "readonly estado: Readonly<Record<'es' | 'ca', string>>, " +
-  "readonly opcion: Readonly<Record<'es' | 'ca', string>> }} VarianteInstalada */\n";
+  "readonly estado: Readonly<Record<'es' | 'ca' | 'en', string>>, " +
+  "readonly opcion: Readonly<Record<'es' | 'ca' | 'en', string>> }} VarianteInstalada */\n";
 
 /** Los textos de una extensión por idioma y por clave. */
 type TextosDeExtension = Readonly<Record<string, Readonly<Record<string, string>>>>;

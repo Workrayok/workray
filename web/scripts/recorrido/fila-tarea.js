@@ -97,7 +97,8 @@ export function escribirNombreOficial(elemento, tareaOficial) {
     return escribir(elemento, datoOficial(enCastellano));
   }
   elemento.append(crear('span', { lang: IDIOMA_DE_LA_OIT, textContent: nombreEnIngles(tareaOficial) }));
-  // El texto del diccionario coloca ese elemento en su sitio ({0}, idioma.js) y añade «(en inglés)» en el de la página.
+  // El texto del diccionario coloca ese elemento en su sitio ({0}, idioma.js) y añade «(en inglés)» en el de la página;
+  // el diccionario inglés no lo añade, porque allí el inglés es el idioma pedido y no un respaldo.
   return escribir(elemento, traducible('recorrido.tarea.en-ingles'));
 }
 

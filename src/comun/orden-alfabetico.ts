@@ -4,10 +4,11 @@
 
 import type { Idioma } from './idioma.ts';
 
-/** El orden alfabético de cada idioma de Faro. */
+/** El orden alfabético de cada idioma de la interfaz. */
 const ALFABETICO: Readonly<Record<Idioma, Intl.Collator>> = Object.freeze({
   es: new Intl.Collator('es'),
   ca: new Intl.Collator('ca'),
+  en: new Intl.Collator('en'),
 });
 
 /**

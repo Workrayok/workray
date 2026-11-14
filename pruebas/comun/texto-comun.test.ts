@@ -168,6 +168,16 @@ test('la etiqueta accesible contiene el título visible y las formas enteras', (
   assert.equal(tituloEnUnaFrase(titulo, 'es'), 'operario/a de blanqueo');
 });
 
+test('un título inglés se deja entero: su barra une dos oficios, no dos formas de género', () => {
+  const titulo = 'TV/radio presenter';
+  assert.equal(tituloParaVer(titulo, 'en'), 'TV/radio presenter');
+  assert.equal(tituloDoble('waiter/waitress', 'en'), 'Waiter/waitress');
+  assert.equal(dosFormasDelTitulo(titulo, 'en'), null);
+  assert.equal(formasDeTituloBreve('waiter/ess', 'en'), null);
+  assert.equal(formasLeidas(titulo, 'en'), null);
+  assert.equal(nombreAccesible('nurse', 'en'), 'Nurse');
+});
+
 test('las formas repetidas, espacios y tres alternativas mantienen su tratamiento', () => {
   assert.equal(tituloParaVer(' cap de cuina / cap de cuina / ', 'ca'), 'Cap de cuina');
   assert.deepEqual(dosFormasDelTitulo(' Inspector   de sanidad / inspectora de sanidad ', 'es'), [

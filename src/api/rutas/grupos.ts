@@ -1,7 +1,8 @@
 // GET /api/grupos?padre=… y GET /api/grupos/:isco: la jerarquía oficial ISCO-08 y la ficha de un grupo de 4 cifras,
 // para explorar y confirmar la ocupación con sus datos oficiales. En el Worker cuentan en el límite de lecturas por
 // red, como las demás consultas (exigirLecturaDeLaRed, api/contexto-api.ts).
-// Con `?idioma=ca`, cada título y cada tarea llevan al lado su traducción de Faro (`titulo_ca`…).
+// En otro idioma (`?idioma=ca`, `?idioma=en`), cada título lleva al lado el suyo en ese idioma, en un campo con su
+// sufijo (`titulo_ca`, `titulo_en`), o null si no lo tiene: entonces se enseña el castellano, marcado.
 
 import { ESTADO_HTTP } from '../../comun/estados-http.ts';
 import { IDIOMA_POR_DEFECTO, type Idioma } from '../../comun/idioma.ts';
@@ -24,12 +25,16 @@ const GRUPO_DESCONOCIDO = problema(
   },
 );
 
-/** Un grupo con su código y su título y, en otro idioma, su traducción de Faro al lado. */
-function grupoConTitulo<Grupo extends { isco08: string }>(datos: Datos, grupo: Grupo, idioma: Idioma) {
+/** Un grupo con su código y su título y, en otro idioma, su título en ese idioma al lado (`titulo_ca`, `titulo_en`). */
+function grupoConTitulo<Grupo extends { isco08: string }>(
+  datos: Datos,
+  grupo: Grupo,
+  idioma: Idioma,
+): Grupo & { [campo: `titulo_${string}`]: string | null } {
   if (idioma === IDIOMA_POR_DEFECTO) {
     return grupo;
   }
-  return { ...grupo, titulo_ca: tituloIscoTraducido(datos, grupo.isco08, idioma) };
+  return { ...grupo, [`titulo_${idioma}`]: tituloIscoTraducido(datos, grupo.isco08, idioma) };
 }
 
 /**

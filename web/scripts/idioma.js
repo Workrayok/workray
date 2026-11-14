@@ -1,7 +1,7 @@
 // El idioma de la página: escribe en ella los textos del diccionario y la cambia de idioma sin recargar. Solo se carga
-// el diccionario que se usa (idiomas/cargar.js): el del idioma en curso al empezar y el del otro la primera vez que se
-// pide (el recorrido lo trae antes, en cuanto termina de cargar: scripts/recorrido.js). A partir de ahí no se vuelve a
-// pedir ese diccionario; el recorrido puede pedir las traducciones de datos oficiales que falten.
+// el diccionario que se usa (idiomas/cargar.js): el del idioma en curso al empezar y el de cada uno de los otros la
+// primera vez que se pide (el recorrido los trae antes, en cuanto termina de cargar: scripts/recorrido.js). A partir de
+// ahí no se vuelve a pedir ese diccionario; el recorrido puede pedir las traducciones de datos oficiales que falten.
 //
 // Antes de cargar un diccionario, `escribir` conserva el contenido existente: mientras no ha llegado ningún
 // diccionario, lo que se pide escribir se apunta (la clave queda en el elemento) y no se toca lo que se ve; en cuanto
@@ -59,12 +59,16 @@ const POSICION_DE_HIJO = /^\{(\d+)\}$/;
 /** El nombre con que se mide cada cambio de idioma (performance.measure). */
 const MEDIDA_DEL_CAMBIO = 'faro-cambio-de-idioma';
 /**
- * El manifiesto de cada idioma, que es donde están el nombre y la descripción con que se instala Faro (los dos
+ * El manifiesto de cada idioma, que es donde están el nombre y la descripción con que se instala Lightkeeper (todos los
  * manifiestos tienen el mismo `id`: para el sistema son la misma aplicación). La primera vez lo apunta, antes de
  * pintar, scripts/idioma-inicial.js, con la misma lista.
  * @type {Record<Idioma, string>}
  */
-const MANIFIESTOS = Object.freeze({ es: 'manifest.webmanifest', ca: 'manifest-ca.webmanifest' });
+const MANIFIESTOS = Object.freeze({
+  es: 'manifest.webmanifest',
+  ca: 'manifest-ca.webmanifest',
+  en: 'manifest-en.webmanifest',
+});
 /** El elemento <html> de la página. */
 const raiz = document.documentElement;
 

@@ -2,6 +2,7 @@
 // opciones), sacado solo de atributos.json. Una pregunta se identifica por su id, que basta para reconstruirla al
 // volver a aplicar las respuestas: el motor no guarda estado.
 
+import { datoEnIdioma, type TextoEnIdioma } from './por-idioma.ts';
 import { BUSCAR_YO, CAMPOS, ENUNCIADOS, NIVEL1, NIVEL2, OPCIONES_FIJAS, TRATO } from './textos.ts';
 import type { Atributos, Idioma, Opcion, Pregunta, TipoPregunta } from './tipos.ts';
 
@@ -257,35 +258,64 @@ export function reconstruir(a: Atributos, idConMarca: string): Especificacion | 
 
 // ---------- Textos ----------
 
-function textoDeValor(a: Atributos, e: Especificacion, valor: string, idioma: Idioma): string {
+/** El texto de una opción: los propios del motor, siempre en el idioma pedido; los títulos de grupo, si los hay. */
+function textoDeValor(a: Atributos, e: Especificacion, valor: string, idioma: Idioma): TextoEnIdioma {
   const fija = OPCIONES_FIJAS[valor];
   if (fija) {
-    return fija[idioma];
+    return { texto: fija[idioma] };
   }
   if (e.tipo === 'grupo' || e.tipo === 'area') {
-    return a.etiquetas4[valor]?.[idioma] ?? valor;
+    return etiquetaEnIdioma(a.etiquetas4, valor, idioma);
   }
   if (e.tipo === 'campo' || e.tipo === 'precision') {
-    return CAMPOS[valor]?.[idioma] ?? valor;
+    return { texto: CAMPOS[valor]?.[idioma] ?? valor };
   }
   if (e.tipo === 'trato') {
-    return TRATO.find(([k]) => k === valor)?.[1][idioma] ?? valor;
+    return { texto: TRATO.find(([k]) => k === valor)?.[1][idioma] ?? valor };
   }
   const tablas: Readonly<Record<string, Readonly<Record<string, Readonly<Record<Idioma, string>>>>>> = {
     nivel1: NIVEL1,
     nivel2: NIVEL2,
   };
-  return (tablas[e.tipo] ?? a.etiquetas3)[valor]?.[idioma] ?? valor;
+  const tabla = tablas[e.tipo];
+  if (tabla) {
+    return { texto: tabla[valor]?.[idioma] ?? valor };
+  }
+  return etiquetaEnIdioma(a.etiquetas3, valor, idioma);
+}
+
+/** El título oficial de un grupo en el idioma pedido (o el castellano, dicho); sin título, su código. */
+function etiquetaEnIdioma(etiquetas: Atributos['etiquetas3'], valor: string, idioma: Idioma): TextoEnIdioma {
+  const etiqueta = etiquetas[valor];
+  return etiqueta ? datoEnIdioma(etiqueta, idioma) : { texto: valor };
+}
+
+/**
+ * La palabra genérica en el enunciado de precisión: con mayúscula si abre la frase («¿Técnico de qué?»), tal cual si
+ * va en medio («What kind of technician?»).
+ */
+const ABRE_LA_FRASE = /^[¿¡]?\{palabra\}/u;
+
+function conPalabraGenerica(enunciado: string, palabra: string | undefined): string {
+  if (!palabra) {
+    return enunciado.replace('{palabra}', '');
+  }
+  return enunciado.replace('{palabra}', ABRE_LA_FRASE.test(enunciado) ? mayuscula(palabra) : palabra);
 }
 
 /** La pregunta lista para la interfaz, en el idioma pedido, con «No lo sé» al final. */
 export function enIdioma(a: Atributos, e: Especificacion, idioma: Idioma, palabra?: string): Pregunta {
-  const opciones: Opcion[] = e.valores.map((v) => ({ id: v, texto: textoDeValor(a, e, v, idioma) }));
+  const opciones: Opcion[] = e.valores.map((v) => ({ id: v, ...textoDeValor(a, e, v, idioma) }));
   opciones.push({ id: NO_LO_SE, texto: OPCIONES_FIJAS[NO_LO_SE]?.[idioma] ?? NO_LO_SE });
   const tarea = e.tipo === 'tarea' ? (a.tareas[e.id.split(SEPARADOR)[1] ?? '']?.[idioma] ?? '') : '';
   const enunciado = ENUNCIADOS[e.tipo][idioma].replace('{tarea}', tarea);
-  const conPalabra = palabra ? enunciado.replace('{palabra}', mayuscula(palabra)) : enunciado.replace('{palabra}', '');
-  return { id: e.id, tipo: e.tipo, texto: conPalabra, opciones, buscarYo: BUSCAR_YO[idioma] };
+  return {
+    id: e.id,
+    tipo: e.tipo,
+    texto: conPalabraGenerica(enunciado, palabra),
+    opciones,
+    buscarYo: BUSCAR_YO[idioma],
+  };
 }
 
 function mayuscula(texto: string): string {

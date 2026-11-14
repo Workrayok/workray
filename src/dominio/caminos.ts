@@ -2,8 +2,8 @@
 // Cada camino se apoya en las tareas y las competencias ESCO de esas tareas; sin competencias, no se propone. Los
 // textos, en el idioma del informe, están en textos-informe.ts.
 
-import { frase, lista } from '../comun/formato.ts';
 import type { Idioma } from '../comun/idioma.ts';
+import { fraseEn, listaEn } from './formato-en-idioma.ts';
 import type { TextosInforme } from './textos-informe.ts';
 import type { Camino, Competencia, TareaInforme } from './tipos-informe.ts';
 
@@ -53,12 +53,12 @@ function caminoMasCambia(altas: readonly TareaInforme[], { textos, idioma }: Esc
   return {
     tipo: 'mas-cambia',
     titulo: textos.usarLaIa(
-      lista(
-        nombres.map((nombre) => nombre.toLowerCase()),
+      listaEn(
         idioma,
+        nombres.map((nombre) => nombre.toLowerCase()),
       ),
     ),
-    porque: textos.porqueMasCambia(frase(nombres, idioma), altas.length > 1, dedicaMucho),
+    porque: textos.porqueMasCambia(fraseEn(idioma, nombres), altas.length > 1, dedicaMucho),
     tareas: altas.map((tarea) => tarea.id),
     competencias: competenciasDe(altas),
   };
@@ -70,9 +70,9 @@ function caminoSigueSiendoTuyo(bajas: readonly TareaInforme[], { textos, idioma 
     tipo: 'sigue-siendo-tuyo',
     titulo: textos.reforzar,
     porque: textos.porqueSigueSiendoTuyo(
-      frase(
-        bajas.map((tarea) => tarea.nombre),
+      fraseEn(
         idioma,
+        bajas.map((tarea) => tarea.nombre),
       ),
       bajas.length > 1,
     ),

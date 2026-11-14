@@ -1,5 +1,8 @@
 // Publicación local de los datos globales y de su lector compartido. Conserva los bytes del JSON validado;
 // el JavaScript se obtiene borrando tipos y resolviendo las rutas declaradas, sin compilar en el navegador.
+// Los textos de los datos (nombres de territorios e indicadores, definiciones) llegan de las fuentes en castellano y
+// catalán, y no hay inglés oficial de origen: esta herramienta no produce idiomas ni traduce, publica el JSON tal cual.
+// Qué se enseña de ellos con la web en inglés lo decide el lector de la web, no esta herramienta.
 
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { stripTypeScriptTypes } from 'node:module';

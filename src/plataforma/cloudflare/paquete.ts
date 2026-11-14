@@ -24,6 +24,7 @@ import esco from '../../../datos/esco.json' with { type: 'json' };
 import formacion from '../../../datos/formacion.json' with { type: 'json' };
 import formacionAbierta from '../../../datos/formacion-abierta.json' with { type: 'json' };
 import fundae from '../../../datos/fundae.json' with { type: 'json' };
+import ingles from '../../../datos/ingles.json' with { type: 'json' };
 import mercado from '../../../datos/mercado.json' with { type: 'json' };
 import metodos from '../../../datos/metodos.json' with { type: 'json' };
 import observatori from '../../../datos/observatori.json' with { type: 'json' };
@@ -73,6 +74,7 @@ const MODULOS: Record<ArchivoDelPaquete, unknown> = {
   'sectores.json': sectores,
   'metodos.json': metodos,
   'catalan.json': catalan,
+  'ingles.json': ingles,
   'acreditacion.json': acreditacion,
   'perfiles-sepe.json': perfilesSepe,
   'certificados-sepe-2016.json': certificadosSepe2016,

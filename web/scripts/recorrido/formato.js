@@ -1,13 +1,28 @@
 // Cómo se escriben para la persona los números, las notas, los títulos y la fecha del recorrido, y cómo se comparan y
 // se miden sus textos (las letras con que se cuentan los mínimos).
 
+import { conVersiones, idiomaActual } from '../textos.js';
+
+/** @import { ConVersiones, Idioma } from '../textos.js' */
+
+/**
+ * La región con que se escriben los números en cada idioma de la web: la de España en castellano y en catalán y la de
+ * Estados Unidos en inglés, que es la ortografía del inglés de Lightkeeper.
+ * @type {Readonly<Record<Idioma, string>>}
+ */
+const REGION_DEL_IDIOMA = Object.freeze({ es: 'es-ES', ca: 'ca-ES', en: 'en-US' });
+
 /**
  * Marcas diacríticas combinantes de Unicode (U+0300 a U+036F). Tras la normalización NFD, cada tilde, diéresis o
  * virgulilla es una de ellas: «á» pasa a ser «a» + U+0301 y «ñ», «n» + U+0303.
  */
 const MARCAS_DIACRITICAS = /[\u0300-\u036f]/g;
-/** Los títulos se ordenan como en un diccionario en castellano: sin distinguir mayúsculas ni tildes. */
-const ORDEN_ALFABETICO = new Intl.Collator('es', { sensitivity: 'base' });
+/**
+ * Los títulos se ordenan como en un diccionario del idioma de la página: sin distinguir mayúsculas ni tildes. Se crea
+ * uno por idioma, la primera vez que se ordena en él.
+ * @type {Map<Idioma, Intl.Collator>}
+ */
+const ORDEN_ALFABETICO = new Map();
 /** Una letra de cualquier alfabeto: no lo son las cifras, los signos, los espacios ni los emojis. */
 const LETRA = /\p{L}/gu;
 /**
@@ -29,20 +44,35 @@ function prefijoDelRecorte(texto, letras) {
 }
 
 /**
- * Un número con separador de miles: 4.000. La norma es-ES no lo pone en los números de cuatro cifras («4000»);
- * `useGrouping: 'always'` lo pone siempre, para que el contador diga «1.250 de 4.000» y no «1250 de 4000».
- * @param {number} valor @returns {string}
+ * Una cifra escrita en cada idioma de la web: va como dato con versiones, para que un texto ya pintado la reescriba
+ * con la puntuación del idioma nuevo al cambiar de idioma («4.000» y «0,74» en castellano; «4,000» y «0.74» en inglés).
+ * @param {(region: string) => string} formatear @returns {ConVersiones}
  */
-export function formatearNumero(valor) {
-  return valor.toLocaleString('es-ES', { useGrouping: 'always' });
+function cifraEnCadaIdioma(formatear) {
+  return conVersiones({
+    es: formatear(REGION_DEL_IDIOMA.es),
+    ca: formatear(REGION_DEL_IDIOMA.ca),
+    en: formatear(REGION_DEL_IDIOMA.en),
+  });
 }
 
 /**
- * Una nota de la OIT con dos decimales y coma decimal: 0,74.
- * @param {number} valor @returns {string}
+ * Un número con separador de miles: 4.000 (4,000 en inglés). La norma es-ES no lo pone en los números de cuatro cifras
+ * («4000»); `useGrouping: 'always'` lo pone siempre, para que el contador diga «1.250 de 4.000» y no «1250 de 4000».
+ * @param {number} valor @returns {ConVersiones}
+ */
+export function formatearNumero(valor) {
+  return cifraEnCadaIdioma((region) => valor.toLocaleString(region, { useGrouping: 'always' }));
+}
+
+/**
+ * Una nota de la OIT con dos decimales: 0,74 con coma decimal en castellano y en catalán; 0.74 en inglés.
+ * @param {number} valor @returns {ConVersiones}
  */
 export function formatearNota(valor) {
-  return valor.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return cifraEnCadaIdioma((region) =>
+    valor.toLocaleString(region, { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+  );
 }
 
 /**
@@ -122,7 +152,13 @@ export function comparable(texto) {
  * @param {Elemento[]} lista @param {(elemento: Elemento) => string} [tituloDe] @returns {Elemento[]}
  */
 export function ordenarPorTitulo(lista, tituloDe = (elemento) => elemento.titulo) {
-  return [...lista].sort((a, b) => ORDEN_ALFABETICO.compare(tituloDe(a), tituloDe(b)));
+  const idioma = idiomaActual();
+  let orden = ORDEN_ALFABETICO.get(idioma);
+  if (!orden) {
+    orden = new Intl.Collator(idioma, { sensitivity: 'base' });
+    ORDEN_ALFABETICO.set(idioma, orden);
+  }
+  return [...lista].sort((a, b) => orden.compare(tituloDe(a), tituloDe(b)));
 }
 
 /**

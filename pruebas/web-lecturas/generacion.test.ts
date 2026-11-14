@@ -309,6 +309,8 @@ test('el HTML sin JavaScript no enlaza un destino no seguro y conserva todas las
   assert.match(ficha, /<a aria-disabled="true" data-enlace-es=/);
   assert.match(ficha, /data-abrir-es="false"/);
   assert.match(ficha, /data-abrir-ca="true"/);
+  // El inglés abre el enlace principal: hereda su decisión.
+  assert.match(ficha, /data-abrir-en="false"/);
   assert.ok(!ficha.includes('data-comprobado-'));
   assert.equal(html.match(/data-lectura=/g)?.length, registro.lecturas.length);
 });
@@ -376,6 +378,7 @@ test('la proyección real de confirmado y después 404 genera la fecha, la incid
   const ficha = html.slice(desde, html.indexOf('</li>', desde));
   assert.match(ficha, /data-comprobado-es="2026-10-20T08:00:00Z"/);
   assert.match(ficha, /data-incidencia-es="2026-10-22T08:00:00Z"/);
+  assert.match(ficha, /data-comprobado-en="2026-10-20T08:00:00Z" data-incidencia-en="2026-10-22T08:00:00Z"/);
   assert.match(ficha, /<a href="/);
   assert.ok(!html.includes('data-vence-'));
 });

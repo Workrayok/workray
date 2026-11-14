@@ -23,7 +23,7 @@ const MOTOR_POR_DIRECCION =
 
 /** Las importaciones calculadas del real. */
 const DEL_REAL: readonly ImportacionCalculada[] = [
-  ...(['es', 'ca'] as const).map((idioma) => ({
+  ...(['es', 'ca', 'en'] as const).map((idioma) => ({
     archivo: 'idiomas/cargar.js',
     argumento: `new URL(\`./${idioma}.js\${marca}\`, import.meta.url).href`,
     tratamiento: 'reintento' as const,

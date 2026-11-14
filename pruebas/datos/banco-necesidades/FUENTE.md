@@ -4,9 +4,9 @@ Este documento conserva la procedencia histórica citada por el banco; la prueba
 
 - `vectores-cursos.json` y `vectores-tareas.json`: vectores de Faro IA Vectores 1 (EmbeddingGemma 2 de Google DeepMind,
   ajustado por Faro) de cada curso de la bolsa (catálogo del SEPE, Consorci per a la Formació Contínua y UNED Abierta:
-  nombre y familia) y de cada tarea oficial de la OIT, calculados en Kaggle (cuaderno faro-vectores-cursos-1).
+  nombre y familia) y de cada tarea oficial de la OIT, calculados en un cuaderno de cálculo del equipo (faro-vectores-cursos-1).
 - `modelo-oficio.json` y `modelo-ia.json`: el ordenador de cursos por carril (dos regresiones logísticas y su
-  calibración sigmoide), entrenado en Kaggle (cuaderno faro-ordenador-cursos-1, versión 7) con valoraciones de jueces
+  calibración sigmoide), entrenado en un cuaderno de cálculo del equipo (faro-ordenador-cursos-1, versión 7) con valoraciones de jueces
   según la rúbrica v2 de evaluación de formación.
 - `juez-oficio.json` (cuando está): la valoración precalculada del juez Qwen3-8B (Apache-2.0) de los cursos del oficio
   de cada ocupación ESCO (cuaderno faro-precalculo-juez-1).

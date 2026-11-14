@@ -21,8 +21,8 @@ type Opciones = {
   instalacionRetrasada?: boolean;
   instalacionFallida?: boolean;
   consultasDeEspera?: number;
-  idioma?: 'es' | 'ca';
-  idiomaElegido?: 'es' | 'ca';
+  idioma?: 'es' | 'ca' | 'en';
+  idiomaElegido?: 'es' | 'ca' | 'en';
   fallarGuion?: number;
   hoja?: boolean;
   fallarHojaUnaVez?: boolean;
@@ -526,11 +526,13 @@ test('si no puede guardar la guarda de recarga, no recarga en bucle', async () =
   assert.equal(r.acciones.includes('reload'), false);
   assert.equal(r.aviso.hidden, false);
 });
-test('avisa de pestaña ocupada y canal ausente en castellano y catalán', async () => {
+test('avisa de pestaña ocupada y canal ausente en castellano, catalán e inglés', async () => {
   const ocupada = await ensayar({ controlador: true, version: 'aaaaaaaaaaaaaaaa', canal: 'ocupado', idioma: 'es' });
   const sinCanal = await ensayar({ controlador: true, version: 'aaaaaaaaaaaaaaaa', idioma: 'ca' });
+  const enIngles = await ensayar({ controlador: true, version: 'aaaaaaaaaaaaaaaa', canal: 'ocupado', idioma: 'en' });
   assert.match(ocupada.aviso.textContent, /pestaña con trabajo abierto/);
   assert.match(sinCanal.aviso.textContent, /altres pestanyes/);
+  assert.match(enIngles.aviso.textContent, /Another tab has work in progress/);
 });
 
 test('tras activar la versión nueva recarga una vez para estrenar también los estilos', async () => {

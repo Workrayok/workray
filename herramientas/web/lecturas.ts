@@ -1,13 +1,14 @@
 // Escribe la página «Biblioteca» a partir del registro de lecturas (datos/lecturas.json): la parte generada de
 // web/biblioteca.html (entre sus dos comentarios de marca) y su tramo en los módulos web/idiomas/es/lecturas.js y
-// web/idiomas/ca/lecturas.js. La Biblioteca reparte las lecturas en tres segmentos por su tipo (Guías, Informes y
+// web/idiomas/ca/lecturas.js (IDIOMAS_GENERADOS). El inglés, web/idiomas/en/lecturas.js, se mantiene a mano porque el
+// registro no lo trae (IDIOMA_A_MANO): no se escribe nunca, y --comprobar exige que siga al castellano. La Biblioteca reparte las lecturas en tres segmentos por su tipo (Guías, Informes y
 // Notas), que se leen como pestañas (scripts/etapas.js, variante «segmentos»), con un solo filtro, el nivel, y una
 // paginación al pie de cada segmento (las dos, en scripts/lecturas.js). Cada lectura es una ficha con los datos de un
 // vistazo: el tipo con su icono, la fuente y la lengua, el título enlazado al original, el resumen, «Por qué
 // te puede interesar» y una franja con el nivel, los minutos y qué abre el enlace. El HTML en castellano y los
 // diccionarios se generan juntos a partir de la misma entrada editorial.
-// Uso: node herramientas/web/lecturas.ts [--comprobar]   (--comprobar no escribe: falla si algo no está al día;
-// lo usa pruebas/web-lecturas/generacion.test.ts)
+// Uso: node herramientas/web/lecturas.ts [--comprobar]   (--comprobar no escribe: falla si algo no está al día o si
+// el inglés no tiene las claves y marcadores del castellano; lo usa pruebas/web-lecturas/generacion.test.ts)
 
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -19,9 +20,13 @@ import { compararTexto } from '../../src/comun/orden-alfabetico.ts';
 import { escapar } from '../../src/presentacion/html.ts';
 import { formatearTextoConBiome } from '../comun/archivos.ts';
 import { ejecutar, orden } from '../comun/opciones.ts';
+import { TEXTOS_DE_LA_BARRA } from './lecturas/barra.ts';
+import { compararConElIngles } from './lecturas/ingles.ts';
 import { cargarProyeccionLecturas } from './lecturas/observaciones.ts';
 import { comprobarReferencias, esPropia } from './lecturas/referencias.ts';
 import {
+  IDIOMAS_GENERADOS,
+  type IdiomaGenerado,
   type Lectura,
   leerRegistro,
   NIVELES,
@@ -50,30 +55,6 @@ const GRUPOS: Grupo[] = [
 ];
 /** La opción de cada grupo que no excluye nada, con la clave de su texto. */
 const OPCION_TODOS: [string, string] = ['todo', 'biblioteca.todos'];
-/**
- * Los textos de la barra de filtros y de la paginación, propios de la interfaz y no del catálogo: el rótulo, «Todos»,
- * el recuento del segmento a la vista (que escribe scripts/lecturas.js), «Quitar filtros», el nombre de la navegación
- * entre páginas y el de cada página («Página 2 de 3»), que también escribe el script.
- */
-const TEXTOS_DE_LA_BARRA: Record<string, PorIdioma> = {
-  'biblioteca.enlace-no-disponible': { es: 'Enlace no disponible', ca: 'Enllaç no disponible' },
-  'biblioteca.comprobado': { es: 'Comprobado el {fecha}', ca: 'Comprovat el {fecha}' },
-  'biblioteca.enlace-incidencia': {
-    es: 'En la última revisión, este enlace no respondió como se esperaba. Si no se abre, busca el documento por su título en la web de la fuente.',
-    ca: 'A la darrera revisió, aquest enllaç no va respondre com s’esperava. Si no s’obre, cerca el document pel seu títol al web de la font.',
-  },
-  'biblioteca.comprobado-con-incidencia': {
-    es: 'Comprobado el {fecha}. En la última revisión, este enlace no respondió como se esperaba. Si no se abre, busca el documento por su título en la web de la fuente.',
-    ca: 'Comprovat el {fecha}. A la darrera revisió, aquest enllaç no va respondre com s’esperava. Si no s’obre, cerca el document pel seu títol al web de la font.',
-  },
-  'biblioteca.filtrar-por': { es: 'Filtrar por', ca: 'Filtra per' },
-  'biblioteca.todos': { es: 'Todos', ca: 'Tots' },
-  'biblioteca.recuento': { es: '{total} lecturas', ca: '{total} lectures' },
-  'biblioteca.recuento-parcial': { es: '{vistas} de {total} lecturas', ca: '{vistas} de {total} lectures' },
-  'biblioteca.quitar-filtros': { es: 'Quitar filtros', ca: 'Treure filtres' },
-  'biblioteca.paginas': { es: 'Páginas', ca: 'Pàgines' },
-  'biblioteca.pagina': { es: 'Página {numero} de {total}', ca: 'Pàgina {numero} de {total}' },
-};
 /** Lo que dicen las páginas al pie: la selección de la biblioteca y la de las guías, con sus avisos. */
 const AVISOS = ['biblioteca.aviso', 'guias.aviso'];
 /**
@@ -101,7 +82,7 @@ class PaginasSinGenerar extends Error {
   override readonly name = 'PaginasSinGenerar';
 }
 
-/** Un texto del registro en los dos idiomas; si falta su clave, el error la nombra. */
+/** Un texto del registro en los idiomas que se generan; si falta su clave, el error la nombra. */
 function textoDe(registro: Registro, clave: string): PorIdioma {
   const texto = registro.textos[clave];
   if (texto === undefined) {
@@ -150,7 +131,7 @@ class Textos {
    * @throws {PaginasSinGenerar} Si la clave ya tiene otro texto.
    */
   anadir(clave: string, textos: PorIdioma): void {
-    for (const idioma of IDIOMAS) {
+    for (const idioma of IDIOMAS_GENERADOS) {
       const previo = this[idioma][clave];
       if (previo !== undefined && previo !== textos[idioma]) {
         throw new PaginasSinGenerar(
@@ -168,7 +149,7 @@ class Textos {
    * @param prefijo - El comienzo de las claves que se quitan.
    */
   quitar(prefijo: string): void {
-    for (const idioma of IDIOMAS) {
+    for (const idioma of IDIOMAS_GENERADOS) {
       for (const clave of Object.keys(this[idioma])) {
         if (clave.startsWith(prefijo)) {
           delete this[idioma][clave];
@@ -221,13 +202,16 @@ function lineaDeLaFuente(lectura: Lectura): string {
 
 /**
  * El enlace al original: en otra pestaña si es de fuera o una ficha PDF, con lo que abre como descripción accesible. Si
- * la lectura tiene versión en catalán, la lleva en data-enlace-ca: scripts/lecturas.js la pone en el enlace mientras la
- * web está en catalán. Sin script, el enlace es el de siempre.
+ * la lectura tiene versión en catalán, la lleva en data-enlace-ca: scripts/enlaces-biblioteca.js la pone en el enlace
+ * mientras la web está en catalán. Cada idioma de la interfaz lleva su decisión de apertura y su comprobación; el
+ * registro no trae enlaces en inglés, así que el inglés abre el enlace principal con su misma comprobación (sin ella,
+ * el script daría el enlace por no disponible). Sin script, el enlace es el de siempre.
  */
 function enlaceAlOriginal(lectura: Lectura, enlace: string, contenido: string, observaciones: Observaciones): string {
   const aparte = abreEnOtraPestana(enlace) ? ' target="_blank" rel="noopener noreferrer"' : '';
   const es = observaciones.get(`${lectura.id}:enlace`);
   const ca = lectura.enlace_ca ? observaciones.get(`${lectura.id}:enlace_ca`) : es;
+  const porIdioma: Record<Idioma, ProyeccionEnlace | undefined> = { es, ca, en: es };
   const atributos = (idioma: Idioma, dato: ProyeccionEnlace | undefined): string => {
     const abrir = dato?.abrir ?? true;
     // La fecha de la última confirmación válida se publica con cualquier estado posterior; sin ella, no se inventa.
@@ -240,7 +224,8 @@ function enlaceAlOriginal(lectura: Lectura, enlace: string, contenido: string, o
   const catalan = lectura.enlace_ca ? ` data-enlace-ca="${escapar(lectura.enlace_ca)}"` : '';
   const destino = es?.abrir === false ? ' aria-disabled="true"' : ` href="${escapar(enlace)}"`;
   return (
-    `<a${destino} data-enlace-es="${escapar(enlace)}"${catalan}${atributos('es', es)}${atributos('ca', ca)}` +
+    `<a${destino} data-enlace-es="${escapar(enlace)}"${catalan}` +
+    IDIOMAS.map((idioma) => atributos(idioma, porIdioma[idioma])).join('') +
     `${aparte} aria-describedby="abre-${lectura.id}">${contenido}</a>`
   );
 }
@@ -281,7 +266,7 @@ function idiomasDeLaLectura(lectura: Lectura, registro: Registro, textos: Textos
     return posicion === -1 ? ORDEN_DE_LENGUAS.length : posicion;
   };
   const codigos = [...lectura.idiomas].sort((a, b) => orden(a) - orden(b) || compararPorCodigo(a, b));
-  const frase = (idioma: Idioma) => {
+  const frase = (idioma: IdiomaGenerado) => {
     const nombres = codigos.map((codigo) => textoDe(registro, `lecturas.lengua.${codigo}`)[idioma]);
     const ultimo = nombres.pop() ?? '';
     const enlace = idioma === 'es' && /^h?i/i.test(ultimo) ? 'e' : textoDe(registro, 'lecturas.lengua.y')[idioma];
@@ -567,7 +552,8 @@ function archivosConSuActual(registro: Registro): Map<string, { actual: string; 
     const esperado = formatear(ruta, sustituir(actual, [MARCA_INICIO, MARCA_FIN], `\n${parte}\n`, ruta));
     archivos.set(ruta, { actual, esperado });
   }
-  for (const idioma of IDIOMAS) {
+  // Solo los idiomas que salen del registro: el inglés se escribe a mano y el generador no lo sustituye.
+  for (const idioma of IDIOMAS_GENERADOS) {
     const ruta = `web/idiomas/${idioma}/lecturas.js`;
     const lineas = Object.keys(diccionarios[idioma])
       .sort()
@@ -616,7 +602,7 @@ export function porNivel(lecturas: Lectura[]): Lectura[] {
 }
 
 /**
- * Lo que se genera: la parte de la Biblioteca y sus textos, en los dos idiomas.
+ * Lo que se genera: la parte de la Biblioteca y sus textos, en los idiomas que trae el registro.
  *
  * @param registro - El registro de lecturas, ya con su forma validada.
  * @returns La parte generada de la página y el tramo de cada diccionario.
@@ -628,7 +614,7 @@ export function generar(
   observaciones: readonly ProyeccionEnlace[] = [],
 ): {
   paginas: Record<string, string>;
-  diccionarios: Record<Idioma, Record<string, string>>;
+  diccionarios: Record<IdiomaGenerado, Record<string, string>>;
 } {
   comprobarReferencias(registro);
   const textos = new Textos();
@@ -655,25 +641,42 @@ export function desactualizados(): string[] {
     .map(([ruta]) => ruta);
 }
 
-/** Escribe las páginas y los diccionarios; con --comprobar, solo dice si están al día. */
-function principal(): void {
-  const uso = 'node herramientas/web/lecturas.ts [--comprobar]';
-  const { values } = orden(uso).leer({ options: { comprobar: { type: 'boolean' } } });
-  if (values.comprobar) {
-    const pendientes = desactualizados();
-    if (pendientes.length) {
-      throw new PaginasSinGenerar(
-        `No están al día con datos/lecturas.json: ${pendientes.join(', ')}. ` +
-          'Ejecuta node herramientas/web/lecturas.ts',
-      );
-    }
-    console.log('Biblioteca, al día con datos/lecturas.json.');
-    return;
+/**
+ * Lo que separa el diccionario inglés, escrito a mano, del castellano que sale del registro (lecturas/ingles.ts).
+ *
+ * @param registro - El registro de lecturas; por omisión, el de datos/lecturas.json.
+ * @returns Una frase por diferencia; vacía si el inglés está al día.
+ */
+export function inglesDesalineado(registro: Registro = leerRegistro()): Promise<string[]> {
+  return compararConElIngles(generar(registro).diccionarios.es, [DICCIONARIO_INICIO, DICCIONARIO_FIN], RAIZ);
+}
+
+/**
+ * Escribe las páginas y los diccionarios que salen del registro; con --comprobar, solo dice si están al día. En los
+ * dos casos falla si el inglés, que no se escribe, ha quedado sin una clave o un marcador del castellano.
+ */
+async function principal(): Promise<void> {
+  const { values } = orden('node herramientas/web/lecturas.ts [--comprobar]').leer({
+    options: { comprobar: { type: 'boolean' } },
+  });
+  const pendientes = values.comprobar ? desactualizados() : [];
+  if (pendientes.length) {
+    throw new PaginasSinGenerar(
+      `No están al día con datos/lecturas.json: ${pendientes.join(', ')}. Ejecuta node herramientas/web/lecturas.ts`,
+    );
   }
-  for (const [ruta, contenido] of archivosDeBiblioteca()) {
+  for (const [ruta, contenido] of values.comprobar ? [] : archivosDeBiblioteca()) {
     writeFileSync(join(RAIZ, ruta), contenido);
   }
-  console.log('Escritas web/biblioteca.html y los textos de web/idiomas/es/lecturas.js y ca/lecturas.js.');
+  const ingles = await inglesDesalineado();
+  if (ingles.length) {
+    throw new PaginasSinGenerar(`El inglés no sigue al castellano generado. ${ingles.join('. ')}. Complétalo a mano.`);
+  }
+  console.log(
+    values.comprobar
+      ? 'Biblioteca, al día con datos/lecturas.json; el inglés tiene las mismas claves y marcadores.'
+      : 'Escritas web/biblioteca.html, es/lecturas.js y ca/lecturas.js; el inglés, a mano, sigue al día.',
+  );
 }
 
 if (import.meta.main) {

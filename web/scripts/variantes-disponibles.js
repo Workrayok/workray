@@ -1,4 +1,4 @@
-/** @typedef {{ readonly ruta: string, readonly estado: Readonly<Record<'es' | 'ca', string>>, readonly opcion: Readonly<Record<'es' | 'ca', string>> }} VarianteInstalada */
+/** @typedef {{ readonly ruta: string, readonly estado: Readonly<Record<'es' | 'ca' | 'en', string>>, readonly opcion: Readonly<Record<'es' | 'ca' | 'en', string>> }} VarianteInstalada */
 /**
  * Las variantes de recorrido instaladas además del real, generadas desde el registro de extensiones
  * (src/plataforma/extensiones.ts) y los textos de cada extensión (<carpeta>/idiomas/<idioma>/recorrido.js): no se

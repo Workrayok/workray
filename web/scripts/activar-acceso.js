@@ -5,6 +5,11 @@ import { porId } from './dom.js';
 import { alCambiarIdioma } from './idioma.js';
 import { idiomaActual, texto } from './textos.js';
 
+/** @import { Idioma } from './textos.js' */
+
+/** La región con que se escriben la fecha y la hora en cada idioma de la web. @type {Record<Idioma, string>} */
+const REGION_DEL_IDIOMA = { es: 'es-ES', ca: 'ca-ES', en: 'en-US' };
+
 /** @typedef {import('./conectividad/invitacion.js').EstadoActivacion} EstadoActivacion */
 const encabezado = porId('activacion-encabezado');
 const aviso = porId('activacion-estado');
@@ -38,7 +43,7 @@ function pintar(estado) {
   if (estado.estado === 'preparada') {
     fecha.dateTime = estado.lectura.caducaEn;
     fecha.textContent = texto('activacion.caduca', {
-      fecha: new Intl.DateTimeFormat(idiomaActual() === 'ca' ? 'ca-ES' : 'es-ES', {
+      fecha: new Intl.DateTimeFormat(REGION_DEL_IDIOMA[idiomaActual()], {
         dateStyle: 'long',
         timeStyle: 'short',
       }).format(new Date(estado.lectura.caducaEn)),

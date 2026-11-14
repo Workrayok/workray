@@ -1,4 +1,4 @@
-// Regla de Manu para el PDF, aplicada a la hoja de formación: se imprime entera, en las páginas A4 que necesite, sin
+// Regla del producto para el PDF, aplicada a la hoja de formación: se imprime entera, en las páginas A4 que necesite, sin
 // ocultar apartados, abreviar contenido ni reducir la letra para cumplir un número de hojas; y el folio dice la página
 // real. Se comprueba la aplicación; el reparto real
 // en páginas lo mide la batería de navegador (pruebas/navegadores/formacion.ts) sobre el PDF.

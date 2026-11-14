@@ -1,6 +1,6 @@
 // Piezas comunes del informe breve: los sellos de procedencia, la confianza en tres puntos, el estado de una tarjeta,
 // la banda superior y el cierre de cada hoja (su último bloque y el pie), el desplegable de los apartados de consulta y
-// la marca de Faro. Todo texto variable pasa por escapar().
+// la marca del producto. Todo texto variable pasa por escapar().
 
 import type { Idioma } from '../../comun/idioma.ts';
 import type { Confianza, Direccion } from '../../dominio/tipos-informe-breve.ts';
@@ -17,7 +17,7 @@ const NOMBRE_DEL_SELLO: Readonly<Record<TipoDeSello, ClaveBreve>> = Object.freez
   oficial: 'Dato oficial',
   estudio: 'Estudio',
   norma: 'Norma',
-  faro: 'Cálculo de Faro',
+  faro: 'Cálculo de Lightkeeper',
   ia: 'IA',
 });
 
@@ -84,7 +84,7 @@ export function tonoDe(direccion: Direccion, neutro = false): string {
  * @returns El HTML.
  */
 export function banda(hoja: number, total: number, idioma: Idioma = 'es', ejemplo = false): string {
-  return `<div class="ib-banda"><span><b>${traducir(idioma, ejemplo ? 'Ejemplo ficticio' : 'Uso personal')}</b> · ${traducir(idioma, 'Orientativo')}</span><span>${traducir(idioma, 'Informe Faro')}<span class="ib-folio-hoja"> · ${traducir(idioma, 'Hoja {0} de {1}', hoja, total)}</span></span></div>`;
+  return `<div class="ib-banda"><span><b>${traducir(idioma, ejemplo ? 'Ejemplo ficticio' : 'Uso personal')}</b> · ${traducir(idioma, 'Orientativo')}</span><span>${traducir(idioma, 'Informe Lightkeeper')}<span class="ib-folio-hoja"> · ${traducir(idioma, 'Hoja {0} de {1}', hoja, total)}</span></span></div>`;
 }
 
 /**
@@ -119,6 +119,6 @@ export function desplegableDeConsulta(titulo: string, primero: string, resto: st
   return `<summary>${titulo}</summary><div class="contenido"><div class="ib-contexto-cabeza"><p class="ib-contexto-titulo">${titulo}</p>${primero}</div>${resto}</div>`;
 }
 
-/** La marca de Faro: «FARO», con la luz del faro sobre la F. */
+/** La marca del producto: «LIGHTKEEPER», con la luz del faro sobre la L. */
 export const MARCA =
-  '<span class="ib-marca"><span class="solo-lectores">FARO</span><span aria-hidden="true"><span class="ib-marca-f"><svg class="ib-marca-luz" viewBox="0 0 18 8" aria-hidden="true" focusable="false"><path d="M1 4h16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="square"/></svg>F</span>ARO</span></span>';
+  '<span class="ib-marca"><span class="solo-lectores">Lightkeeper</span><span aria-hidden="true"><span class="ib-marca-f"><svg class="ib-marca-luz" viewBox="0 0 18 8" aria-hidden="true" focusable="false"><path d="M1 4h16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="square"/></svg>L</span>IGHTKEEPER</span></span>';

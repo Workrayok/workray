@@ -1,6 +1,6 @@
 import { crear } from '../../dom.js';
 import { evaluarHorarios } from './compatibilidad-horarios.js';
-import { fechaDelPlan, fechaOficial } from './textos-documento.js';
+import { elector, fechaDelPlan, fechaOficial, regionDelPlan } from './textos-documento.js';
 
 /** @import { PlanElegido, OpcionPlan } from './contrato.js' */
 /** @typedef {ReturnType<typeof evaluarHorarios>} Horarios */
@@ -24,6 +24,15 @@ const TEXTOS = {
     compatible:
       'No hi ha coincidències entre les sessions publicades. Els cursos al teu ritme no imposen una hora de classe.',
   },
+  en: {
+    conflicto: 'Your schedule needs adjusting',
+    normal: 'Course times',
+    incompleto:
+      'Some published times are missing, so overlaps cannot be checked. The study dates are a personal suggestion.',
+    iniciado:
+      'One course has already started. Joining it is still to be confirmed; the plan does not assume you can join halfway through.',
+    compatible: 'The published sessions do not overlap. Self-paced courses do not set a class time.',
+  },
 };
 /** @param {PlanElegido} plan @param {Horarios} horarios */
 function coincidencia(plan, horarios) {
@@ -32,9 +41,11 @@ function coincidencia(plan, horarios) {
     return null;
   }
   const fecha = `${fechaOficial(primero.inicio, plan.idioma)} – ${fechaOficial(primero.fin, plan.idioma)}`;
-  return plan.idioma === 'ca'
-    ? `Les classes coincideixen (${fecha}). Consulta amb els proveïdors com pots seguir els cursos.`
-    : `Las clases coinciden (${fecha}). Consulta con los proveedores cómo puedes seguir los cursos.`;
+  return elector(plan.idioma)(
+    `Las clases coinciden (${fecha}). Consulta con los proveedores cómo puedes seguir los cursos.`,
+    `Les classes coincideixen (${fecha}). Consulta amb els proveïdors com pots seguir els cursos.`,
+    `The classes overlap (${fecha}). Ask the providers how you can follow both courses.`,
+  );
 }
 /** @param {PlanElegido} plan @param {Horarios} horarios */
 function cargaPublicada(plan, horarios) {
@@ -42,11 +53,13 @@ function cargaPublicada(plan, horarios) {
   if (!mayor) {
     return null;
   }
-  const horas = new Intl.NumberFormat(plan.idioma, { maximumFractionDigits: 1 }).format(mayor.horas);
+  const horas = new Intl.NumberFormat(regionDelPlan(plan.idioma), { maximumFractionDigits: 1 }).format(mayor.horas);
   const semana = fechaDelPlan(mayor.inicio, plan.idioma);
-  return plan.idioma === 'ca'
-    ? `La setmana amb més sessions publicades, la del ${semana}, suma ${horas} h de classe. El temps de pràctica va a part.`
-    : `La semana con más sesiones publicadas, la del ${semana}, suma ${horas} h de clase. El tiempo de práctica va aparte.`;
+  return elector(plan.idioma)(
+    `La semana con más sesiones publicadas, la del ${semana}, suma ${horas} h de clase. El tiempo de práctica va aparte.`,
+    `La setmana amb més sessions publicades, la del ${semana}, suma ${horas} h de classe. El temps de pràctica va a part.`,
+    `The week with the most published sessions, starting ${semana}, adds up to ${horas} h of class. Practice time is extra.`,
+  );
 }
 /** @param {PlanElegido} plan @param {Horarios} [horarios] */
 export function resumenHorarios(plan, horarios = evaluarHorarios(plan)) {

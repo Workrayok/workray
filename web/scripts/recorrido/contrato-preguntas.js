@@ -48,20 +48,21 @@ function nivelesDeEscala(opciones) {
  * Textos de opciones del motor que la pantalla sustituye por otros más claros, por id de pregunta (su prefijo) y de
  * opción. «Un trabajo técnico o de apoyo especializado» (gran grupo 3 de la CIUO-08) no se entiende: se dice con
  * ejemplos. 1B también revisa sus textos; cuando cambien, esto se puede quitar.
- * @type {Readonly<Record<string, Readonly<Record<string, { es: string, ca: string }>>>>}
+ * @type {Readonly<Record<string, Readonly<Record<string, Readonly<Record<'es' | 'ca' | 'en', string>>>>>>}
  */
 const TEXTOS_MAS_CLAROS = {
   nivel1: {
     3: {
       es: 'Técnico o técnica: laboratorio, sanidad, informática, ventas o gestión',
       ca: 'Tècnic o tècnica: laboratori, sanitat, informàtica, vendes o gestió',
+      en: 'Technician: laboratory, health, IT, sales or management',
     },
   },
 };
 
 /**
  * El texto de una opción, más claro si la pantalla tiene uno para ella.
- * @param {string} pregunta @param {OpcionDelMotor} opcion @param {'es' | 'ca'} idioma
+ * @param {string} pregunta @param {OpcionDelMotor} opcion @param {'es' | 'ca' | 'en'} idioma
  */
 function textoDeOpcion(pregunta, opcion, idioma) {
   const tipo = pregunta.split(':')[0] ?? '';
@@ -70,7 +71,7 @@ function textoDeOpcion(pregunta, opcion, idioma) {
 
 /**
  * La pregunta tal como la pinta la pantalla.
- * @param {{ id: string, texto: string, opciones: readonly OpcionDelMotor[] }} pregunta @param {'es' | 'ca'} [idioma]
+ * @param {{ id: string, texto: string, opciones: readonly OpcionDelMotor[] }} pregunta @param {'es' | 'ca' | 'en'} [idioma]
  * @returns {PreguntaVista}
  */
 export function vistaDePregunta(pregunta, idioma = 'es') {

@@ -16,7 +16,12 @@ node --test pruebas/web-lecturas/*.test.*
 ```
 
 La primera orden comprueba la página y ambos diccionarios sin escribir. La segunda valida todo el catálogo y
-prepara los tres resultados antes de escribirlos, con el formato de Biome del producto. Conserva la cabecera,
+prepara los tres resultados antes de escribirlos, con el formato de Biome del producto. El registro solo trae
+castellano y catalán (`IDIOMAS_GENERADOS` en `registro.ts`): el diccionario inglés, `web/idiomas/en/lecturas.js`, se
+mantiene a mano (`IDIOMA_A_MANO`) y el generador nunca lo escribe. Las dos órdenes fallan si el inglés no tiene las
+mismas claves, en el mismo orden, y los mismos marcadores (`{fecha}`, `{total}`…) que el castellano generado
+(`ingles.ts`): una lectura nueva necesita su inglés escrito a mano. En inglés, cada enlace abre el enlace principal
+con su misma comprobación. Conserva la cabecera,
 navegación y pie de la página. Las rutas se calculan desde el módulo, independientemente del directorio actual.
 Después de modificar JavaScript o comentarios de diccionarios, la publicación web debe regenerar sus integridades.
 

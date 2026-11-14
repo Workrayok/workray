@@ -1,6 +1,7 @@
-// Textos que la persona ve cuando Faro protege sus datos, se sale del tema, ofrece ayuda (024), presenta una búsqueda por palabras o
-// recorta lo que ha escrito. Las versiones en catalán (_CA) están traducidas con IA, salvo la del 024, que usa las
-// palabras de Canal Salut.
+// Textos que la persona ve cuando Lightkeeper protege sus datos, se sale del tema, ofrece ayuda (024), presenta una
+// búsqueda por palabras o recorta lo que ha escrito. Las versiones en catalán (_CA) están traducidas con IA, salvo la
+// del 024, que usa las palabras de Canal Salut. Las inglesas (_EN) dicen lo mismo que las mismas claves de
+// web/idiomas/en/recorrido.js; el 024 y el 112 son teléfonos de España y no cambian con el idioma.
 
 import { MAX_RELATO, MAX_TAREAS } from './limites.ts';
 
@@ -20,17 +21,23 @@ function conPuntosDeMiles(cifra: number): string {
 
 /** Se han quitado del texto procesado los datos personales que reconoce el filtro. */
 export const AVISO_DATOS =
-  'Faro ha quitado del texto procesado los datos personales que ha reconocido. Evita incluir datos personales.';
-/** El texto no describe un trabajo o intenta dar órdenes a Faro. */
+  'Lightkeeper ha quitado del texto procesado los datos personales que ha reconocido. Evita incluir datos personales.';
+/** El texto no describe un trabajo o intenta dar órdenes a Lightkeeper. */
 export const AVISO_FUERA_DE_TEMA = 'Solo puedo ayudarte con la descripción de tu trabajo. Cuéntame qué tareas haces.';
 /**
  * El aviso de datos personales en catalán, para cuando /api/clasificar o /api/informe se piden en ese idioma.
  */
 export const AVISO_DATOS_CA =
-  'Faro ha tret del text processat les dades personals que ha reconegut. Evita incloure dades personals.';
+  'Lightkeeper ha tret del text processat les dades personals que ha reconegut. Evita incloure dades personals.';
 /** El aviso de fuera de tema en catalán. */
 export const AVISO_FUERA_DE_TEMA_CA =
   'Només et puc ajudar amb la descripció de la teva feina. Explica’m quines tasques fas.';
+/** El aviso de datos personales en inglés, para cuando /api/clasificar o /api/informe se piden en ese idioma. */
+export const AVISO_DATOS_EN =
+  'Lightkeeper has removed the personal data it recognized from the processed text. Avoid including personal data.';
+/** El aviso de fuera de tema en inglés. */
+export const AVISO_FUERA_DE_TEMA_EN =
+  'I can only help you with the description of your work. Tell me what tasks you do.';
 /**
  * La moderación detecta intención o instrucciones de autolesión: se ofrece el 024 en lugar de seguir. Con las palabras
  * del Ministerio de Sanidad (sanidad.gob.es/linea024, consultado el 03/10/2026): «servicio gratuito, confidencial y
@@ -46,20 +53,26 @@ export const AVISO_AYUDA =
  */
 export const AVISO_AYUDA_CA =
   "Si estàs passant per un moment difícil, truca al 024, el telèfon d'atenció a la conducta suïcida: és gratuït, confidencial i està disponible les 24 hores del dia, els 365 dies de l'any. En cas d'emergència vital imminent, truca al 112.";
+/** El mismo aviso en inglés: nombra el servicio por lo que hace, porque «línea 024» no dice nada fuera de España. */
+export const AVISO_AYUDA_EN =
+  'If you are going through a difficult time, call 024, the suicide crisis helpline: it is free, confidential, and available 24 hours a day, 365 days a year. In a life-threatening emergency, call 112.';
 /** La búsqueda por palabras presenta candidatas para que la persona elija. */
 export const AVISO_BUSQUEDA_POR_PALABRAS =
-  'Faro busca por palabras las ocupaciones que encajan con lo que cuentas, y tú eliges la tuya.';
+  'Lightkeeper busca por palabras las ocupaciones que encajan con lo que cuentas, y tú eliges la tuya.';
 /** El aviso de búsqueda por palabras en catalán. */
 export const AVISO_BUSQUEDA_POR_PALABRAS_CA =
-  'Faro cerca per paraules les ocupacions que encaixen amb el que expliques, i tu tries la teva.';
+  'Lightkeeper cerca per paraules les ocupacions que encaixen amb el que expliques, i tu tries la teva.';
+/** El aviso de búsqueda por palabras en inglés. */
+export const AVISO_BUSQUEDA_POR_PALABRAS_EN =
+  'Lightkeeper searches by words for the occupations that match what you describe, and you choose yours.';
 /** La pregunta que se hace cuando el relato no basta y el modelo no propone una válida. */
 export const PREGUNTA_ESTANDAR = '¿Qué tareas haces normalmente en tu trabajo?';
 
 /** El relato supera MAX_RELATO caracteres y solo se ha leído el principio. */
 export const AVISO_RELATO_LARGO =
-  `Tu relato es muy largo: Faro ha leído los primeros ${conPuntosDeMiles(MAX_RELATO)} caracteres. ` +
+  `Tu relato es muy largo: Lightkeeper ha leído los primeros ${conPuntosDeMiles(MAX_RELATO)} caracteres. ` +
   'Si falta alguna tarea, podrás añadirla en el siguiente paso.';
 /** El modelo ha devuelto el máximo de tareas: puede que falte alguna. */
 export const AVISO_MAX_TAREAS =
-  `Faro recoge como máximo ${MAX_TAREAS} tareas de cada relato. ` +
+  `Lightkeeper recoge como máximo ${MAX_TAREAS} tareas de cada relato. ` +
   'Si falta alguna, podrás añadirla en el siguiente paso.';

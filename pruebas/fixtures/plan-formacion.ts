@@ -5,11 +5,11 @@ import { casoDeFormacion } from './seleccion-formacion.ts';
 
 const LONGITUD_SHA256 = 64;
 
-export function planDePrueba(idioma: 'es' | 'ca' = 'es'): HojaConfirmada['plan'] {
+export function planDePrueba(idioma: 'es' | 'ca' | 'en' = 'es'): HojaConfirmada['plan'] {
   const caso = casoDeFormacion();
   const recurso = caso.seleccion.camino?.recursos[0];
   assert.ok(recurso);
-  const razon = { es: 'Materia de prueba', ca: 'Matèria de prova' };
+  const razon = { es: 'Materia de prueba', ca: 'Matèria de prova', en: 'Test subject' };
   return {
     version: 1,
     elecciones: [

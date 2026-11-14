@@ -23,6 +23,12 @@ test('el calendario actualiza sus rótulos y fechas al cambiar de idioma', () =>
   assert.match(calendario.elemento.textContent ?? '', /Data escollida/u);
   const siguiente = calendario.elemento.querySelectorAll('button')[1];
   assert.equal(siguiente?.getAttribute('aria-label'), 'Mes següent');
+  fijarIdioma('en');
+  reescribirTextos();
+  assert.match(calendario.elemento.textContent ?? '', /February 2026/u);
+  assert.match(calendario.elemento.textContent ?? '', /Chosen date: Tuesday, February 10, 2026/u);
+  assert.equal(siguiente?.getAttribute('aria-label'), 'Next month');
   assert.equal(campo.value, '2026-02-10');
+  fijarIdioma('es');
   vida.abort();
 });

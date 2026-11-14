@@ -13,6 +13,7 @@ import {
   preguntaDeOcupacion,
   tituloEnGenero,
 } from './ocupaciones.ts';
+import { tituloEnIdioma } from './por-idioma.ts';
 import {
   type Especificacion,
   enIdioma,
@@ -455,6 +456,7 @@ function hipotesis(g: string, confianza: number, grupos: readonly OcupacionDelGr
   const extra = {
     ...(propia.titulo ? { titulo: propia.titulo } : {}),
     ...(propia.tituloCa ? { tituloCa: propia.tituloCa } : {}),
+    ...(propia.tituloEn ? { tituloEn: propia.tituloEn } : {}),
   };
   return { ...base, ocupacion: { esco: propia.esco, ...extra } };
 }
@@ -467,10 +469,18 @@ function preguntaDeOcupacionEnIdioma(
 ): Pregunta {
   const todas = grupos.flat();
   const opciones: Opcion[] = e.valores.map((v) => {
-    const o = todas.find((x) => x.esco === v);
-    const titulo = idioma === 'ca' ? (o?.tituloCa ?? o?.titulo) : o?.titulo;
-    const texto = titulo ? mayusculaInicial(tituloEnGenero(titulo, genero, idioma)) : undefined;
-    return { id: v, texto: texto ?? OPCIONES_FIJAS[v]?.[idioma] ?? v };
+    const titulo = tituloEnIdioma(
+      todas.find((x) => x.esco === v),
+      idioma,
+    );
+    if (titulo) {
+      return {
+        id: v,
+        ...titulo,
+        texto: mayusculaInicial(tituloEnGenero(titulo.texto, genero, titulo.idioma ?? idioma)),
+      };
+    }
+    return { id: v, texto: OPCIONES_FIJAS[v]?.[idioma] ?? v };
   });
   opciones.push({ id: NO_LO_SE, texto: OPCIONES_FIJAS[NO_LO_SE]?.[idioma] ?? NO_LO_SE });
   return { id: e.id, tipo: 'ocupacion', texto: ENUNCIADOS.ocupacion[idioma], opciones, buscarYo: BUSCAR_YO[idioma] };
@@ -525,6 +535,7 @@ function alternativasDe(propuesta: Hipotesis, x: Contexto): Hipotesis[] {
         esco: o.esco,
         ...(o.titulo ? { titulo: o.titulo } : {}),
         ...(o.tituloCa ? { tituloCa: o.tituloCa } : {}),
+        ...(o.tituloEn ? { tituloEn: o.tituloEn } : {}),
       },
     }));
   return [...otrosGrupos, ...deLaReserva(propuesta, otrosGrupos, x), ...mismoGrupo].slice(0, ALTERNATIVAS);
@@ -611,6 +622,7 @@ function confirmacionDeAlternativa(x: Contexto, elegida: { readonly grupo: strin
           esco: o.esco,
           ...(o.titulo ? { titulo: o.titulo } : {}),
           ...(o.tituloCa ? { tituloCa: o.tituloCa } : {}),
+          ...(o.tituloEn ? { tituloEn: o.tituloEn } : {}),
         },
       }
     : base;
@@ -664,8 +676,13 @@ function conTitulos(x: Contexto, pregunta: Pregunta): Pregunta {
   const genero = generoDe(x);
   const opciones = pregunta.opciones.map((o) => {
     const mejor = representante(x.grupos.find((l) => l[0]?.grupo === o.id) ?? []);
-    const titulo = x.entrada.idioma === 'ca' ? (mejor?.tituloCa ?? mejor?.titulo) : mejor?.titulo;
-    return titulo ? { ...o, texto: mayusculaInicial(tituloEnGenero(titulo, genero, x.entrada.idioma)) } : o;
+    const titulo = tituloEnIdioma(mejor, x.entrada.idioma);
+    if (!titulo) {
+      return o;
+    }
+    const { idioma: _idioma, ...sinIdioma } = o;
+    const texto = mayusculaInicial(tituloEnGenero(titulo.texto, genero, titulo.idioma ?? x.entrada.idioma));
+    return { ...sinIdioma, ...titulo, texto };
   });
   return { ...pregunta, opciones };
 }
@@ -719,12 +736,13 @@ function conArea(entrada: Entrada): Entrada {
     : PUNTOS_SIN_CANDIDATAS;
   const candidatas = [
     ...entrada.candidatas,
-    ...faltan.map(({ esco, isco08, titulo, tituloCa }) => ({
+    ...faltan.map(({ esco, isco08, titulo, tituloCa, tituloEn }) => ({
       esco,
       isco08,
       puntos: minimo,
       ...(titulo ? { titulo } : {}),
       ...(tituloCa ? { tituloCa } : {}),
+      ...(tituloEn ? { tituloEn } : {}),
     })),
   ];
   const previa = entrada.previa ? conGruposDelArea(entrada.previa, area) : undefined;
@@ -826,6 +844,22 @@ function esUnPuesto(nombre: string, candidatas: readonly CandidataBusqueda[]): b
   );
 }
 
+/** La conjunción con que se juntan los títulos de una opción del área («Camarero o cocinero»). */
+const O_DE_LISTA: Readonly<Record<Idioma, string>> = { es: 'o', ca: 'o', en: 'or' };
+
+/**
+ * El enunciado de la pregunta del área, con la frase con que la persona dijo dónde trabaja o con el nombre del área. En
+ * inglés no lleva ninguno de los dos (textos.ts: ENUNCIADOS.area).
+ */
+function enunciadoDelArea(area: AreaDeTexto, idioma: Idioma): string {
+  if (idioma === 'en') {
+    return ENUNCIADOS.area.en;
+  }
+  return area.frase
+    ? ENUNCIADO_DEL_AREA_CON_FRASE[idioma].replace('{frase}', area.frase[idioma])
+    : ENUNCIADOS.area[idioma].replace('{area}', area.nombre ?? area.texto ?? '');
+}
+
 /** «¿Qué haces sobre todo en recursos humanos?»: la primera pregunta cuando el texto nombra un área y no un puesto. */
 function preguntaDeArea(x: Contexto): Pregunta | null {
   const area = x.entrada.area;
@@ -848,15 +882,21 @@ function preguntaDeArea(x: Contexto): Pregunta | null {
   const genero = generoDe(x);
   const opciones = base.opciones.map((o) => {
     const titulos = (opcionesArea.find((v) => v.clave === o.id)?.ocupaciones ?? [])
-      .map((v) => (idioma === 'ca' ? (v.tituloCa ?? v.titulo) : v.titulo))
-      .filter((t): t is string => !!t)
-      .map((t) => tituloEnGenero(t, genero, idioma));
-    return titulos.length ? { ...o, texto: mayusculaInicial(titulos.join(idioma === 'ca' ? ' o ' : ' o ')) } : o;
+      .map((v) => tituloEnIdioma(v, idioma))
+      .filter((t) => t !== undefined);
+    if (titulos.length === 0) {
+      return o;
+    }
+    // En inglés, si ningún título tiene aún versión inglesa, la opción entera va en castellano, dicha.
+    const enRespaldo = titulos.every((t) => t.idioma !== undefined);
+    const delTexto = enRespaldo ? (titulos[0]?.idioma ?? idioma) : idioma;
+    const unidos = titulos
+      .map((t) => tituloEnGenero(t.texto, genero, t.idioma ?? idioma))
+      .join(` ${O_DE_LISTA[delTexto]} `);
+    const { idioma: _idioma, ...sinIdioma } = o;
+    return { ...sinIdioma, texto: mayusculaInicial(unidos), ...(enRespaldo ? { idioma: delTexto } : {}) };
   });
-  const texto = area.frase
-    ? ENUNCIADO_DEL_AREA_CON_FRASE[idioma].replace('{frase}', area.frase[idioma])
-    : ENUNCIADOS.area[idioma].replace('{area}', area.nombre ?? area.texto ?? '');
-  return { ...base, texto, opciones };
+  return { ...base, texto: enunciadoDelArea(area, idioma), opciones };
 }
 
 /**

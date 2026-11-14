@@ -35,10 +35,14 @@
 // forma masculina i després la femenina»:
 // https://www.upc.edu/slt/ca/recursos-redaccio/criteris-linguistics/genere/formes-dobles
 // En castellano no hay una guía oficial de formas abreviadas como la catalana.
+//
+// Inglés: los títulos de ESCO en inglés no separan formas de género con barra; cuando la llevan, une dos oficios
+// («TV/radio presenter»). Un título inglés se deja siempre entero, sin fusionar ni partir.
 
 /**
- * @typedef {'es' | 'ca'} IdiomaDelTitulo Castellano (ESCO) o catalán (la traducción de Faro). Repite el tipo `Idioma`
- * de comun/idioma.ts porque este archivo tiene una copia exacta en la web, que no puede importar un .ts.
+ * @typedef {'es' | 'ca' | 'en'} IdiomaDelTitulo El idioma en que está escrito el título: castellano (ESCO), catalán (la
+ * traducción de Lightkeeper) o inglés (ESCO o la OIT). Repite el tipo `Idioma` de comun/idioma.ts porque este archivo
+ * tiene una copia exacta en la web, que no puede importar un .ts.
  */
 
 /** Lo que separa las dos formas de un título de ESCO y la terminación de una forma breve. */
@@ -358,6 +362,9 @@ function formasConBarraEnUnaPalabra(izquierda, derecha, idioma) {
  * @param {string} titulo @param {IdiomaDelTitulo} idioma @returns {[string, string] | null}
  */
 export function dosFormasDelTitulo(titulo, idioma) {
+  if (idioma === 'en') {
+    return null;
+  }
   const formas = [...new Set(formasDeEsco(titulo).map(formaComparable))];
   if (formas.length !== 2) {
     return null;
@@ -377,7 +384,7 @@ export function dosFormasDelTitulo(titulo, idioma) {
  * @param {string} breve @param {IdiomaDelTitulo} idioma @returns {[string, string] | null}
  */
 export function formasDeTituloBreve(breve, idioma) {
-  if (!breve.includes(BARRA)) {
+  if (idioma === 'en' || !breve.includes(BARRA)) {
     return null;
   }
   const enteras = [];
@@ -458,6 +465,9 @@ function fusion(titulo, idioma) {
  * @param {string} titulo @param {IdiomaDelTitulo} idioma @returns {string[]}
  */
 function formasEnteras(titulo, idioma) {
+  if (idioma === 'en') {
+    return [titulo];
+  }
   const deEsco = formasDeEsco(titulo);
   if (deEsco.length !== 2) {
     return deEsco;

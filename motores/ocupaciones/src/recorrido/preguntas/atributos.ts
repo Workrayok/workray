@@ -131,7 +131,13 @@ function comprobarGrupo(a: Atributos, g: string): void {
   );
   exigir(fila.cm === undefined || Object.values(fila.cm).every(esProporcion), `grupo ${g}: cm`);
   for (const t of fila.ta) {
-    exigir(a.tareas[t] !== undefined && t.startsWith(`${g}-`), `grupo ${g}: tarea ${t}`);
+    const tarea = a.tareas[t];
+    exigir(tarea !== undefined && t.startsWith(`${g}-`), `grupo ${g}: tarea ${t}`);
+    // Los tres idiomas de la interfaz: una tarea sin texto en uno dejaría un hueco en la pregunta.
+    exigir(
+      [tarea.es, tarea.ca, tarea.en].every((x) => typeof x === 'string' && x.length > 0),
+      `tarea ${t}: sin texto`,
+    );
   }
 }
 

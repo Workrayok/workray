@@ -196,12 +196,51 @@ test('la misma pregunta en castellano y en catalán, con textos completos', () =
   }
 });
 
+test('la misma pregunta en inglés, sin nada en castellano salvo los datos marcados', () => {
+  const es = pregunta(siguientePasoConPropuestas(A, DUDOSA));
+  const en = pregunta(siguientePasoConPropuestas(A, { ...DUDOSA, idioma: 'en' }));
+  assert.equal(es.id, en.id);
+  assert.notEqual(es.texto, en.texto);
+  assert.equal(en.opciones.at(-1)?.texto, 'I don’t know');
+  assert.equal(en.buscarYo, 'I’d rather look for it myself');
+  assert.doesNotMatch(en.texto, /[¿áéíóúñ]/u);
+  for (const o of en.opciones.filter((x) => x.idioma === undefined)) {
+    assert.doesNotMatch(o.texto, /[¿ñ]/u, o.texto);
+  }
+  for (const c of Object.keys(NIVEL2)) {
+    assert.ok(NIVEL2[c]?.en && NIVEL1[c.slice(0, 1)]?.en, c);
+  }
+  for (const c of Object.keys(CAMPOS)) {
+    assert.ok(CAMPOS[c]?.en, c);
+  }
+  for (const t of Object.values(A.tareas)) {
+    assert.ok(t.en.length > 0);
+  }
+  for (const e of Object.values(A.etiquetas4)) {
+    assert.ok(e.en, e.es);
+  }
+});
+
+test('en inglés, un grupo sin título inglés va en castellano y marcado; en castellano, sin marca', () => {
+  const sinIngles = Object.keys(A.etiquetas3).find((c) => !A.etiquetas3[c]?.en);
+  assert.ok(sinIngles);
+  const e = reconstruir(A, `nivel3:${sinIngles}`);
+  assert.ok(e);
+  const opcion = enIdioma(A, e, 'en').opciones.find((o) => o.id === sinIngles);
+  assert.equal(opcion?.idioma, 'es');
+  assert.equal(opcion?.texto, A.etiquetas3[sinIngles]?.es);
+  assert.equal(enIdioma(A, e, 'es').opciones.find((o) => o.id === sinIngles)?.idioma, undefined);
+  assert.equal(enIdioma(A, e, 'en').opciones.find((o) => o.id === NO_LO_SE)?.idioma, undefined);
+});
+
 test('con una palabra genérica, la primera pregunta es «¿Técnico de qué?»', () => {
   const entrada: Entrada = { ...DUDOSA, necesitaPrecision: 'tecnico' };
   const p = pregunta(siguientePasoConPropuestas(A, entrada));
   assert.match(p.texto, /^¿Técnico de qué\?/);
   const ca = pregunta(siguientePasoConPropuestas(A, { ...entrada, idioma: 'ca' }));
   assert.match(ca.texto, /^Tècnic de què\?/);
+  const en = pregunta(siguientePasoConPropuestas(A, { ...entrada, idioma: 'en' }));
+  assert.match(en.texto, /^What kind of technician\?/);
 });
 
 test('las tareas se preguntan de una en una, con sí o no, y la de contraste es típica del primer grupo', () => {
@@ -317,6 +356,9 @@ test('propuestas: nunca afirma sin confirmar; «Sí» confirma y una alternativa
   assert.equal(otra.tipo === 'resultado' && otra.mejor.grupo, alt.hipotesis.grupo);
   const ca = siguientePasoConPropuestas(A, { ...CLARA, idioma: 'ca' });
   assert.equal(ca.tipo === 'propuesta' && ca.opciones[0]?.texto, 'Sí, és aquesta');
+  const en = siguientePasoConPropuestas(A, { ...CLARA, idioma: 'en' });
+  assert.equal(en.tipo === 'propuesta' && en.opciones[0]?.texto, 'Yes, this is it');
+  assert.match(en.tipo === 'propuesta' ? en.texto : '', /^(Is your occupation|Is your work of this kind)/);
 });
 
 test('propuestas: tras el «No» a todas, «No encuentro la mía» sin volver a proponer lo rechazado', () => {

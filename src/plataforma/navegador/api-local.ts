@@ -94,7 +94,7 @@ function sinRuta(contexto: ContextoApi, solicitud: Request, rutas: readonly Ruta
     return responderProblema(contexto, solicitud, { ...respuesta, cabeceras: { allow: lista } });
   }
   const respuesta = respuestaDeProblema(
-    problema(ESTADO_HTTP.noEncontrado, 'ruta_desconocida', 'La API de Faro no tiene esta ruta.', {
+    problema(ESTADO_HTTP.noEncontrado, 'ruta_desconocida', 'La API de Lightkeeper no tiene esta ruta.', {
       error: 'ruta desconocida',
     }),
   );

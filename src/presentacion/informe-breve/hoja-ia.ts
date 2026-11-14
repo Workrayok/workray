@@ -2,8 +2,8 @@
 // y su confianza, las tareas de la persona una a una y lo que sigue siendo suyo. Todo sale de las cifras del dominio
 // (dominio/informe-breve.ts) con las reglas de textos.ts: ninguna frase está escrita para una ocupación.
 
-import { fechaConBarras } from '../../comun/formato.ts';
 import type { Idioma } from '../../comun/idioma.ts';
+import { fechaEn } from '../../dominio/formato-en-idioma.ts';
 import type { CapacidadBreve, ExposicionBreve, InformeBreve, UsoBreve } from '../../dominio/tipos-informe-breve.ts';
 import { escapar } from '../html.ts';
 import type { LenguaHtml } from '../lengua-html.ts';
@@ -30,7 +30,7 @@ import {
 /** Cómo se dice el tiempo que la persona dedica a cada tarea. */
 const TIEMPO = { mucho: 'Mucho', algo: 'Algo', poco: 'Poco' } as const satisfies Record<string, ClaveBreve>;
 /** La fuente de la OIT, en los sellos. */
-const OIT = 'OIT, 2025';
+const OIT = 'OIT, 2025' satisfies ClaveBreve;
 /** El número de cada conclusión. */
 const CONCLUSION = Object.freeze({ exposicion: 1, uso: 2, capacidad: 3 });
 
@@ -59,11 +59,11 @@ function cabecera({ breve, titulo, lengua }: AmbitoDeLaHoja): string {
     ? ` <small>${texto(idioma, 'datos hasta {0}', finDelPeriodo(breve.datosHasta, idioma))}</small>`
     : '';
   return `<header class="ib-cabecera">
-  <div class="ib-titular"><span class="ib-antetitulo">${MARCA}<span>${texto(idioma, 'Informe Faro')}</span></span><h1 id="titulo">${texto(idioma, 'Tu trabajo y la IA')}</h1></div>
+  <div class="ib-titular"><span class="ib-antetitulo">${MARCA}<span>${texto(idioma, 'Informe Lightkeeper')}</span></span><h1 id="titulo">${texto(idioma, 'Tu trabajo y la IA')}</h1></div>
   <dl class="ib-meta">
     <div><dt>${texto(idioma, 'Ocupación')}</dt><dd>${titulo} <small>${escapar(codigo)}</small></dd></div>
     <div><dt>${texto(idioma, 'Ámbito')}</dt><dd>${texto(idioma, 'Cataluña')}</dd></div>
-    <div><dt>${texto(idioma, 'Fecha')}</dt><dd>${escapar(fechaConBarras(breve.fecha))}${hasta}</dd></div>
+    <div><dt>${texto(idioma, 'Fecha')}</dt><dd>${escapar(fechaEn(idioma, breve.fecha))}${hasta}</dd></div>
   </dl>
 </header>`;
 }
@@ -121,9 +121,11 @@ function deLaExposicion(exposicion: ExposicionBreve, idioma: Idioma): string {
     titulo: texto(idioma, TITULO_EXPOSICION[exposicion.nivel]),
     texto: `${texto(idioma, 'La OIT puntúa cada tarea de 0 (la IA no puede hacerla) a 100 (podría hacerla entera). La media de tus tareas, según el tiempo que dedicas a cada una, es <b>{0}</b>.', exposicion.valor)}${escapar(sinNota)} ${escapar(fraseDeLosMetodos(exposicion, idioma))}`,
     sellos:
-      sello('estudio', OIT, idioma) + sello('tu', texto(idioma, 'tus tiempos'), idioma) + sello('faro', '', idioma),
+      sello('estudio', texto(idioma, OIT), idioma) +
+      sello('tu', texto(idioma, 'tus tiempos'), idioma) +
+      sello('faro', '', idioma),
     conf: confianza(exposicion.confianza, motivoDeLaExposicion(exposicion, idioma), false, idioma),
-    figura: `${semicirculo(exposicion.valor, [exposicion.minimo, exposicion.maximo], rotulo, 'de 100')}<figcaption>${texto(idioma, 'Las estimaciones van de {0} a {1}', exposicion.minimo, exposicion.maximo)}</figcaption>`,
+    figura: `${semicirculo(exposicion.valor, [exposicion.minimo, exposicion.maximo], rotulo, texto(idioma, 'de 100'))}<figcaption>${texto(idioma, 'Las estimaciones van de {0} a {1}', exposicion.minimo, exposicion.maximo)}</figcaption>`,
   });
 }
 
@@ -134,7 +136,7 @@ function delUso(uso: UsoBreve, lengua: LenguaHtml): string {
   const aviso =
     uso.ambito === 'espana' ? texto(idioma, ' No hay respuestas suficientes de Cataluña para este grupo.') : '';
   const personas = lengua.texto(personasDelUso(uso, idioma));
-  const rotulo = `${uso.deCada100} de cada 100 ${personasDelUso(uso, idioma)}`;
+  const rotulo = texto(idioma, '{0} de cada 100 {1}', uso.deCada100, personasDelUso(uso, idioma));
   return conclusion(CONCLUSION.uso, {
     titulo: tituloDelUso(uso.deCada100, idioma),
     texto: texto(
@@ -148,7 +150,7 @@ function delUso(uso: UsoBreve, lengua: LenguaHtml): string {
     ),
     sellos: sello('oficial', `INE, ${uso.anio}`, idioma),
     conf: confianza(uso.confianza, motivoDelUso(uso, idioma), false, idioma),
-    figura: `<div class="ib-cifra-figura">${uso.deCada100}<small>de cada 100</small></div>${cuadricula(uso.deCada100, rotulo)}<figcaption>${texto(idioma, 'Margen de la encuesta: de {0} a {1}', uso.intervalo[0], uso.intervalo[1])}</figcaption>`,
+    figura: `<div class="ib-cifra-figura">${uso.deCada100}<small>${texto(idioma, 'de cada 100')}</small></div>${cuadricula(uso.deCada100, rotulo)}<figcaption>${texto(idioma, 'Margen de la encuesta: de {0} a {1}', uso.intervalo[0], uso.intervalo[1])}</figcaption>`,
   });
 }
 
@@ -164,7 +166,7 @@ function deLaCapacidad(capacidad: CapacidadBreve, idioma: Idioma): string {
     ),
     sellos: sello('estudio', `OSWorld 2.0, ${capacidad.anio}`, idioma),
     conf: confianza('media', texto(idioma, 'pruebas de laboratorio, no tu puesto de trabajo.'), false, idioma),
-    figura: `<div class="ib-cifra-figura">${capacidad.deCada100}<small>de 100</small></div>${medidor(capacidad.deCada100, texto(idioma, '{0} de cada 100 trabajos completados', capacidad.deCada100))}<figcaption>${texto(idioma, 'Trabajos largos completados')}</figcaption>`,
+    figura: `<div class="ib-cifra-figura">${capacidad.deCada100}<small>${texto(idioma, 'de 100')}</small></div>${medidor(capacidad.deCada100, texto(idioma, '{0} de cada 100 trabajos completados', capacidad.deCada100))}<figcaption>${texto(idioma, 'Trabajos largos completados')}</figcaption>`,
   });
 }
 
@@ -174,7 +176,7 @@ function filaDeTarea({ tarea }: TareaConsultable, lengua: LenguaHtml): string {
   const barra =
     tarea.valor === null
       ? `<span class="ib-tarea-pista" data-sin-nota><span class="ib-sin-nota">${texto(idioma, 'Sin nota')}</span></span><span class="ib-tarea-valor"><span class="ib-guion">—</span></span>`
-      : `<span class="ib-tarea-pista" role="img" aria-label="${tarea.valor} de 100"><span class="ib-tarea-relleno" data-franja="${tarea.franja}" data-ancho="${tarea.valor}"></span></span><span class="ib-tarea-valor">${tarea.valor}</span>`;
+      : `<span class="ib-tarea-pista" role="img" aria-label="${texto(idioma, '{0} de 100', tarea.valor)}"><span class="ib-tarea-relleno" data-franja="${tarea.franja}" data-ancho="${tarea.valor}"></span></span><span class="ib-tarea-valor">${tarea.valor}</span>`;
   return `<li class="ib-tarea" data-tiempo="${tarea.tiempo}"><span class="ib-tarea-nombre">${lengua.dato(tarea.nombre)}</span><span class="ib-tarea-tiempo">${texto(idioma, TIEMPO[tarea.tiempo])}</span>${barra}</li>`;
 }
 
@@ -185,7 +187,7 @@ function tareasUnaAUna(tareas: readonly TareaConsultable[], lengua: LenguaHtml):
   <h2 class="ib-seccion"><span>${texto(idioma, 'Tus tareas, una a una')}</span><small>${texto(idioma, 'De 0 a 100: cuánto podría hacer la IA. Es potencial, no lo que ya pasa en tu trabajo.')}</small></h2>
   <div class="ib-tareas-cabeza"><span>${texto(idioma, 'Tarea')}</span><span>${texto(idioma, 'Tiempo')}</span><span class="ib-escala"><span>0</span><span>50</span><span>100</span></span><span></span></div>
   <ol class="ib-tareas">${tareas.map((tarea) => filaDeTarea(tarea, lengua)).join('')}</ol>
-  <p class="ib-leyenda-tareas"><i class="ib-l-rampa"></i>${texto(idioma, 'Más oscuro, más expuesta')} ${sello('estudio', OIT, idioma)} ${sello('tu', texto(idioma, 'el tiempo de cada tarea'), idioma)}</p>
+  <p class="ib-leyenda-tareas"><i class="ib-l-rampa"></i>${texto(idioma, 'Más oscuro, más expuesta')} ${sello('estudio', texto(idioma, OIT), idioma)} ${sello('tu', texto(idioma, 'el tiempo de cada tarea'), idioma)}</p>
 </section>`;
 }
 
@@ -227,5 +229,5 @@ export function hojaDeLaIa(ambito: AmbitoDeLaHoja): string {
     deLaCapacidad(breve.capacidad, idioma),
   ].join('');
   const cuerpo = `${cabecera(ambito)}${enPocasPalabras(breve, lengua)}<section aria-label="${texto(idioma, 'Conclusiones')}"><ol class="ib-juicios">${conclusiones}</ol></section>${tareasUnaAUna(tareas, lengua)}`;
-  return `<section class="hoja ib" aria-label="${texto(idioma, 'Hoja 1, tu trabajo y la IA')}">${banda(1, hojas, idioma, ejemplo)}<div class="ib-cuerpo">${cuerpo}</div>${cierre(loTuyo(breve, lengua), 1, hojas, texto(idioma, 'Faro · Informe de {0} · Las fuentes, en la hoja 2', tituloVisto))}</section>`;
+  return `<section class="hoja ib" aria-label="${texto(idioma, 'Hoja 1, tu trabajo y la IA')}">${banda(1, hojas, idioma, ejemplo)}<div class="ib-cuerpo">${cuerpo}</div>${cierre(loTuyo(breve, lengua), 1, hojas, texto(idioma, 'Lightkeeper · Informe de {0} · Las fuentes, en la hoja 2', tituloVisto))}</section>`;
 }

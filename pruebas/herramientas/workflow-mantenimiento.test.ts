@@ -29,6 +29,8 @@ const MODO_PRIVADO = 0o700;
 const PLAZO_JOB_MINUTOS = 380;
 const FASES_WORKFLOW = 4;
 const PLAZO_MS = 10_000;
+/** Sin el origen del servidor de mantenimiento (un clon público o una bifurcación), el job no llega a arrancar. */
+const CONDICION_DEL_JOB = `\${{ vars.FARO_ACTUALIZACION_ORIGEN != '' && (github.run_attempt == '1' || vars.FARO_ACTIVACION_AUTOMATICA == 'si') }}`;
 
 function objeto(entrada: unknown): Record<string, unknown> {
   assert.ok(entrada !== null && typeof entrada === 'object' && !Array.isArray(entrada));
@@ -160,7 +162,7 @@ test('workflow separa construcción y activación optativa, con inputs cerrados 
   assert.deepEqual(raiz.permissions, {});
   assert.deepEqual(job.permissions, { contents: 'read', 'id-token': 'write' });
   assert.equal(job['runs-on'], 'ubuntu-24.04');
-  assert.equal(job.if, `\${{ github.run_attempt == '1' || vars.FARO_ACTIVACION_AUTOMATICA == 'si' }}`);
+  assert.equal(job.if, CONDICION_DEL_JOB);
   assert.equal(job['timeout-minutes'], PLAZO_JOB_MINUTOS);
   assert.equal(raiz.concurrency, undefined);
   assert.equal(job.concurrency, undefined);

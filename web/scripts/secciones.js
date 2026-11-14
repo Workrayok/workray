@@ -2,11 +2,12 @@
 // La copia de la entidad es compartida con el service worker y sobrevive a versiones y a «Borrar todo».
 // Una copia desconectada no puede recibir una retirada nueva. No se borra lo escrito en una pestaña abierta.
 import { TEXTOS_SECCIONES as CA } from '../idiomas/ca/secciones.js';
+import { TEXTOS_SECCIONES as EN } from '../idiomas/en/secciones.js';
 import { TEXTOS_SECCIONES as ES } from '../idiomas/es/secciones.js';
 import { alCambiarIdioma } from './idioma.js';
 import { seccionDeLaRuta } from './secciones-contrato.js';
 import { consultarAutoridadSecciones } from './secciones-publicas.js';
-import { hayDiccionario, idiomaActual, resolver, traducible } from './textos.js';
+import { esIdioma, hayDiccionario, idiomaActual, resolver, traducible } from './textos.js';
 
 /** @typedef {import('../../src/administracion/secciones-web.js').DocumentoSecciones} DocumentoSecciones */
 /** @typedef {import('../../src/administracion/secciones-web.js').IdSeccionPublica} IdSeccionPublica */
@@ -125,10 +126,10 @@ function avisoDeSecciones(contenido, bloqueada) {
   if (!aviso) {
     return null;
   }
-  const idioma = document.documentElement.lang === 'ca' ? 'ca' : 'es';
+  const idioma = esIdioma(document.documentElement.lang) ? document.documentElement.lang : 'es';
   const clave = efectiva ? 'secciones.retirada' : 'secciones.error';
   // El aviso debe funcionar incluso antes de cargar el diccionario o si su descarga falla.
-  const respaldo = (idioma === 'ca' ? CA : ES)[clave];
+  const respaldo = { es: ES, ca: CA, en: EN }[idioma][clave];
   const traducido = hayDiccionario(idioma) && idiomaActual() === idioma ? resolver(traducible(clave)) : clave;
   const mensaje = traducido === clave ? respaldo : traducido;
   aviso.textContent = bloqueada ? mensaje : '';

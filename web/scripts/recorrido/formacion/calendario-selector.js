@@ -18,9 +18,16 @@ const rótulos = {
     fechaElegida: 'Data escollida',
     sinFecha: 'Sense data escollida',
   },
+  en: {
+    inicio: 'Calendar',
+    mesAnterior: 'Previous month',
+    mesSiguiente: 'Next month',
+    fechaElegida: 'Chosen date',
+    sinFecha: 'No date chosen',
+  },
 };
 const t = (/** @type {keyof typeof rótulos.es} */ clave) =>
-  conVersiones({ es: rótulos.es[clave], ca: rótulos.ca[clave] });
+  conVersiones({ es: rótulos.es[clave], ca: rótulos.ca[clave], en: rótulos.en[clave] });
 
 /** Calendario en la propia conversación: sin ventanas nativas ni superposiciones.
  * @param {HTMLInputElement} campo @param {{signal:AbortSignal,vigente:()=>boolean}} vida */
@@ -82,10 +89,11 @@ class Calendario {
   semana() {
     const es = ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
     const ca = ['Dl', 'Dt', 'Dc', 'Dj', 'Dv', 'Ds', 'Dg'];
+    const en = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
     return crear(
       'div',
       { className: 'rc-calendario-semana', ariaHidden: 'true' },
-      ...es.map((dia, i) => escribir(crear('span'), conVersiones({ es: dia, ca: ca[i] ?? dia }))),
+      ...es.map((dia, i) => escribir(crear('span'), conVersiones({ es: dia, ca: ca[i] ?? dia, en: en[i] ?? dia }))),
     );
   }
   activa() {
@@ -108,14 +116,14 @@ class Calendario {
   literal(valor) {
     const formato = (/** @type {string} */ idioma) =>
       new Intl.DateTimeFormat(idioma, { dateStyle: 'full', timeZone: 'UTC' }).format(fechaUTC(valor));
-    return conVersiones({ es: formato('es'), ca: formato('ca') });
+    return conVersiones({ es: formato('es'), ca: formato('ca'), en: formato('en-US') });
   }
   /** @param {boolean} enfocar */
   pintar(enfocar) {
     const { huecos, dias } = diasDelMes(this.foco);
     const mes = (/** @type {string} */ idioma) =>
       new Intl.DateTimeFormat(idioma, { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(fechaUTC(this.foco));
-    const nombre = conVersiones({ es: mes('es'), ca: mes('ca') });
+    const nombre = conVersiones({ es: mes('es'), ca: mes('ca'), en: mes('en-US') });
     escribir(this.mes, nombre);
     escribirAtributo(this.rejilla, 'aria-label', nombre);
     this.rejilla.replaceChildren(
@@ -129,6 +137,7 @@ class Calendario {
         ? conVersiones({
             es: `${rótulos.es.fechaElegida}: ${fecha.versiones.es}`,
             ca: `${rótulos.ca.fechaElegida}: ${fecha.versiones.ca}`,
+            en: `${rótulos.en.fechaElegida}: ${fecha.versiones.en}`,
           })
         : t('sinFecha'),
     );

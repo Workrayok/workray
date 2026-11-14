@@ -1,4 +1,4 @@
-// Contratos visibles del formato ES/CA: cifras, espacios, listas y calendario, sin consultar el reloj.
+// Contratos visibles del formato ES/CA/EN: cifras, espacios, listas y calendario, sin consultar el reloj.
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
@@ -61,6 +61,14 @@ test('numero conserva miles, coma decimal, relleno y redondeo de Intl con idioma
   assert.equal(numero(1, DECIMALES_EXTREMO_DOCUMENTADO), '1,00000000000000000000');
 });
 
+test('en inglés, las cifras llevan punto decimal y coma de miles, y el «%» va pegado', () => {
+  assert.equal(numero(MIL, 0, 'en'), '1,000');
+  assert.equal(numero(CON_DECIMALES, 2, 'en'), '1,234.50');
+  assert.equal(numero(CON_DECIMALES, 2, 'ca'), '1.234,50');
+  assert.equal(porcentaje(PORCENTAJE_EJEMPLO, 1, 'en'), '12.5%');
+  assert.equal(porcentaje(PORCENTAJE_EJEMPLO, 1, 'ca'), '12,5\u00a0%');
+});
+
 test('porcentaje usa puntos porcentuales y exactamente un NBSP antes del signo', () => {
   assert.equal(porcentaje(PORCENTAJE_EJEMPLO), '12,5\u00a0%');
   assert.equal(porcentaje(1), '1,0\u00a0%');
@@ -83,6 +91,8 @@ test('las listas conservan vacío, elemento único, orden y puntuación ES/CA', 
   const partes = Object.freeze(['a', 'b', 'c']);
   assert.equal(lista(partes), 'a, b y c');
   assert.equal(lista(partes, 'ca'), 'a, b i c');
+  assert.equal(lista(partes, 'en'), 'a, b, and c');
+  assert.equal(lista(['a', 'informática'], 'en'), 'a and informática');
   assert.deepEqual(partes, ['a', 'b', 'c']);
 });
 
@@ -113,6 +123,7 @@ test('fechaLarga conserva los doce meses y las elisiones catalanas sin depender 
     assert.equal(fechaLarga(fecha), `7 de ${castellano} de 2026`);
     assert.equal(fechaLarga(fecha, 'ca'), `7 ${catalanConDe} de 2026`);
     assert.equal(fechaConBarras(fecha), `07/${mes}/2026`);
+    assert.equal(fechaConBarras(fecha, 'en'), `${mes}/07/2026`);
   }
 });
 
@@ -121,6 +132,8 @@ test('las fechas conservan día bisiesto y año escrito al convertir sus compone
   assert.equal(fechaLarga('0000-01-01'), '1 de enero de 0');
   assert.equal(fechaLarga('9999-12-31', 'ca'), '31 de desembre de 9999');
   assert.equal(fechaConBarras('0000-01-01'), '01/01/0000');
+  assert.equal(fechaLarga('2026-09-27', 'en'), 'September 27, 2026');
+  assert.equal(fechaLarga('2026-04-07', 'en'), 'April 7, 2026');
 });
 
 test('mesEnIdioma traduce meses reconocidos y conserva texto desconocido o castellano', () => {
@@ -128,6 +141,8 @@ test('mesEnIdioma traduce meses reconocidos y conserva texto desconocido o caste
     assert.equal(mesEnIdioma(castellano.toUpperCase(), 'ca'), catalan);
     assert.equal(mesEnIdioma(castellano.toUpperCase(), 'es'), castellano.toUpperCase());
   }
+  assert.equal(mesEnIdioma('JUNIO', 'en'), 'June');
+  assert.equal(mesEnIdioma('septiembre', 'en'), 'September');
   assert.equal(mesEnIdioma(' MARZO ', 'ca'), ' MARZO ');
   assert.equal(mesEnIdioma('març', 'ca'), 'març');
   assert.equal(mesEnIdioma('Sept', 'ca'), 'Sept');

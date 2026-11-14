@@ -1,5 +1,5 @@
 // La barra de la conversación solo marca el 100 % con la copia sin conexión completa y verificada, y cada uno de los
-// dos estados de la copia tiene su texto (decisión de Manu del 31/10/2026, textos exactos).
+// dos estados de la copia tiene su texto (textos aprobados para el producto, exactos).
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
@@ -52,7 +52,7 @@ test('mientras el motor no ha respondido no hay estado de la copia ni 100 %, aun
   assert.ok((porcentajeDeLaPreparacion(estado(completa, false), CON_LA_COPIA) ?? 0) < CIEN);
 });
 
-test('los textos de los dos estados son los de Manu, en castellano y en catalán, y la conversación usa cada uno', () => {
+test('los textos de los dos estados son los aprobados, en castellano y en catalán, y la conversación usa cada uno', () => {
   assert.equal(ES['copia-sin-conexion.empezar'], 'Ya puedes empezar. La copia sin conexión sigue preparándose.');
   assert.equal(CA['copia-sin-conexion.empezar'], 'Ja pots començar. La còpia sense connexió es continua preparant.');
   assert.equal(ES['copia-sin-conexion.lista'], 'La copia sin conexión está lista.');

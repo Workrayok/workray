@@ -203,6 +203,8 @@ export function paisesConIa(datos) {
  * @param {readonly Territorio[]} paises @param {Idioma} idioma @returns {Territorio[]}
  */
 export function paisesDeLaLista(paises, idioma) {
-  const alfabetico = new Intl.Collator(idioma, { sensitivity: 'base' });
-  return [...paises].sort((a, b) => alfabetico.compare(a.nombre[idioma], b.nombre[idioma]));
+  // Los nombres se publican en castellano y en catalán: en inglés se ordenan los castellanos, que son los que se ven.
+  const publicado = idioma === 'ca' ? 'ca' : 'es';
+  const alfabetico = new Intl.Collator(publicado, { sensitivity: 'base' });
+  return [...paises].sort((a, b) => alfabetico.compare(a.nombre[publicado], b.nombre[publicado]));
 }

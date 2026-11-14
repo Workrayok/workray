@@ -1,6 +1,6 @@
 // Saludos y cortesía en el recorrido (src/recorrido/pantalla/cortesia.ts): lo que es solo cortesía no se busca y la
 // pantalla responde en la entrada; lo que mezcla cortesía y trabajo se busca sin la cortesía, y lo demás no cambia ni
-// una letra. En castellano y en catalán, con reglas fijas.
+// una letra. En castellano y en catalán, con reglas fijas y unas pocas formas inglesas evidentes.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
@@ -91,7 +91,7 @@ describe('sin cortesía, el texto no cambia ni una letra', () => {
 });
 
 describe('el paso de la pantalla', () => {
-  const paso = (texto: string, idioma: 'es' | 'ca' = 'es') =>
+  const paso = (texto: string, idioma: 'es' | 'ca' | 'en' = 'es') =>
     pasoDePantalla(datos, A, { texto, idioma, respuestas: [] });
 
   it('solo cortesía: nada que buscar, la lectura lo dice y no se gasta en preguntas', () => {
@@ -100,6 +100,16 @@ describe('el paso de la pantalla', () => {
     assert.equal(lectura.sinComprension, true);
     assert.equal(p.tipo, 'no_encontrada');
     assert.deepEqual(paso('qui ets?', 'ca').lectura.cortesia, ['sobre_faro']);
+    assert.deepEqual(paso('Good morning! Who are you?', 'en').lectura.cortesia, ['saludo', 'sobre_faro']);
+    assert.deepEqual(paso('hola Lightkeeper', 'en').lectura.cortesia, ['saludo']);
+    assert.deepEqual(paso('¿qué es Lightkeeper?').lectura.cortesia, ['sobre_faro']);
+  });
+
+  it('en inglés se busca como en castellano: lo escrito llega ya pasado al castellano', () => {
+    const es = paso('soy camarero');
+    const en = paso('soy camarero', 'en');
+    assert.deepEqual(en.lectura, es.lectura);
+    assert.equal(en.paso.tipo, es.paso.tipo);
   });
 
   it('con trabajo: el mismo paso que sin la cortesía, y sin campo de cortesía', () => {

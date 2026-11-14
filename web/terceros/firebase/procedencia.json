@@ -1,0 +1,48 @@
+{
+  "paquetes": {
+    "firebase": {
+      "version": "13.3.0",
+      "integrity": "sha512-hq5LkmCTAhjlma3WVa7k+e/g7afXQ+h/CBcUZ8vp6HO4FySsNHRQ4lnn4CcUbQd+pFaQyZof77I64e4pqc3yPw==",
+      "licencia": "Apache-2.0"
+    }
+  },
+  "modificacion": "En firebase-ai.js, firebase-app-check.js, firebase-remote-config.js, la única importación absoluta (https://www.gstatic.com/firebasejs/<versión>/firebase-app.js) pasa a ser ./firebase-app.js, para que el navegador cargue el módulo desde el propio origen. En los cuatro módulos se retira la referencia final al mapa de código (sourceMappingURL), que no se publica. Nada más cambia. Los .d.ts no vienen de estos módulos: reexportan los tipos del subpaquete correspondiente para la comprobación de tipos y no se publican.",
+  "archivos": {
+    "firebase-app.js": {
+      "original": "b2c16199a1b65cda4d2f17e6d7707858c0e1264ee2a076058ed4d4509c61f68c",
+      "copia": "c23ba682b0f5989d1c5844247e0fb5a9be79fe7b995b07aa3d978de958d671b6"
+    },
+    "firebase-app.d.ts": {
+      "original": null,
+      "copia": "25c16d3ca5b8b68aa4bde91bab4c0811cebf2404508bc5ea2c0903534b6c0064"
+    },
+    "firebase-ai.js": {
+      "original": "75cdb2a8b4276628d116ace62fb8b84e3574d92678d86eb2042d35c282afb586",
+      "copia": "1a4a163a3cb9d732e34a8212eb3a197271fa4b45ac6fc4a799f4d5a8d39b50ea"
+    },
+    "firebase-ai.d.ts": {
+      "original": null,
+      "copia": "486110748f20ef876751fe4f6123434658a44eb79f6d6260cbc0fe4e16b6a8da"
+    },
+    "firebase-app-check.js": {
+      "original": "bb1f8cc3bdd246d1a79bdaa9e1a59cf32652c7dfa45435ea297f58c65af95868",
+      "copia": "d12a807206b6f07da0eaa61b8723698808545fde1c7c60efb6b4f5d359ddffbd"
+    },
+    "firebase-app-check.d.ts": {
+      "original": null,
+      "copia": "6b174885a16a7696df2bfd86583426d311ffdea0fc21fba9ec5170fe99b1fa7d"
+    },
+    "firebase-remote-config.js": {
+      "original": "6dd9517941d8528e433f949ffdbba8bcb73cf10dd8c2494db55164569b560ed7",
+      "copia": "7d6a6b818c39787b89177cca97e0ce433bbf784d19a00c6e14daa05bb1a13d17"
+    },
+    "firebase-remote-config.d.ts": {
+      "original": null,
+      "copia": "bd42846f35b7748840b31878bee8a800f1e45510a8fdc550e88715a382d6519a"
+    },
+    "LICENSE": {
+      "original": null,
+      "copia": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+    }
+  }
+}

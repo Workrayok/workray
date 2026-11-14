@@ -30,6 +30,7 @@ export const TEXTOS_PAGINAS = {
   'comun.idioma.no-cargado-version':
     'No se ha podido cargar el {idioma}: Faro se ha actualizado desde que abriste esta página. Vuelve a cargarla para cambiar de idioma; al recargar se borra lo que llevas hecho en ella.',
   'comun.idioma.nombre.ca': 'catalán',
+  'comun.idioma.nombre.en': 'inglés',
   'comun.idioma.nombre.es': 'castellano',
   'comun.idioma.titulo': 'Idioma',
   'comun.marca.inicio': 'Faro, inicio',

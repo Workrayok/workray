@@ -1,7 +1,7 @@
 import { crear } from '../../dom.js';
 import { objetivosDeOpcion } from './metadatos.js';
 import { ritmoGeneralHpLife } from './sincronia-proveedor.js';
-import { fechaDelPlan, fechaOficial } from './textos-documento.js';
+import { elector, fechaDelPlan, fechaOficial } from './textos-documento.js';
 import { horaConZonaValida } from './vista-agenda.js';
 
 export { vistaAgendaInicial } from './vista-agenda.js';
@@ -11,8 +11,9 @@ export { vistaAgendaInicial } from './vista-agenda.js';
 const DIAS = {
   es: ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'],
   ca: ['dilluns', 'dimarts', 'dimecres', 'dijous', 'divendres', 'dissabte', 'diumenge'],
+  en: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'],
 };
-/** @type {Record<'es'|'ca', Record<string, string>>} */
+/** @type {Record<import('./contrato.js').IdiomaPlan, Record<string, string>>} */
 const AVISOS = {
   es: {
     'horario-por-confirmar': 'Confirma horarios con el proveedor.',
@@ -40,6 +41,20 @@ const AVISOS = {
     'limites-horarios-parciales': 'L’horari d’accés és parcial; confirma les hores disponibles.',
     'capacidad-por-confirmar': 'La capacitat queda per confirmar pels horaris incomplets.',
   },
+  en: {
+    'horario-por-confirmar': 'Confirm the times with the provider.',
+    'duracion-por-confirmar': 'Check the duration and the program with the provider.',
+    'sesion-por-confirmar': 'Confirm the session date.',
+    'incorporacion-por-confirmar': 'Check whether you can still join.',
+    'sesion-fuera-disponibilidad': 'Some sessions fall outside your availability.',
+    'sesion-supera-disponibilidad': 'A session takes longer than the time you have available.',
+    'capacidad-insuficiente': 'Your available time does not cover the duration before the published closing date.',
+    'limite-de-planificacion': 'The duration goes beyond the planned period; continue the plan afterward.',
+    'conflicto-sesiones': 'Some official sessions overlap.',
+    'limites-horarios-parciales': 'The access hours are incomplete; confirm the times available.',
+    'capacidad-por-confirmar':
+      'Whether you have enough time is still to be confirmed, because the times are incomplete.',
+  },
 };
 /** @param {number} minutos */
 function duracion(minutos) {
@@ -65,7 +80,7 @@ function finRangoOficial(plan, oficial) {
   }
   const finales = oficial.flatMap((s) => (s.fin && horaConZonaValida(s.fin) ? [s.fin] : [])).sort(compararFechas);
   const extremo = ultima.fin && horaConZonaValida(ultima.fin) ? finales.at(-1) : null;
-  const rotulo = plan.idioma === 'ca' ? 'última sessió, inici' : 'última sesión, inicio';
+  const rotulo = elector(plan.idioma)('última sesión, inicio', 'última sessió, inici', 'last session, start');
   return extremo ? fechaOficial(extremo, plan.idioma) : `${rotulo}: ${fechaOficial(ultima.inicio, plan.idioma)}`;
 }
 /** @param {PlanElegido} plan @param {Cronograma} agenda @param {Cronograma['cursos'][number]} curso */
@@ -78,32 +93,36 @@ function rangoOficial(plan, agenda, curso) {
   if (!primera) {
     return null;
   }
-  const ca = plan.idioma === 'ca';
-  const completa = ca ? 'Sessions publicades' : 'Sesiones publicadas';
-  const parcial = ca ? 'Sessions amb hora i zona' : 'Sesiones con hora y zona';
+  const l = elector(plan.idioma);
+  const completa = l('Sesiones publicadas', 'Sessions publicades', 'Published sessions');
+  const parcial = l('Sesiones con hora y zona', 'Sessions amb hora i zona', 'Sessions with time and time zone');
   const etiqueta = oficial.length === todas.length ? completa : parcial;
   return `${etiqueta}: ${fechaOficial(primera, plan.idioma)} – ${finRangoOficial(plan, oficial)} · ${oficial.length}`;
 }
 /** @param {PlanElegido} plan @param {Cronograma} agenda @param {Cronograma['cursos'][number]} curso */
 function rangoCurso(plan, agenda, curso) {
-  const ca = plan.idioma === 'ca';
+  const l = elector(plan.idioma);
   const oficial = rangoOficial(plan, agenda, curso);
   if (oficial) {
     return oficial;
   }
   if (!curso.inicioPrevisto) {
-    return ca ? 'Dates per confirmar amb el proveïdor' : 'Fechas por confirmar con el proveedor';
+    return l(
+      'Fechas por confirmar con el proveedor',
+      'Dates per confirmar amb el proveïdor',
+      'Dates to be confirmed with the provider',
+    );
   }
-  const inicio = `${ca ? 'Inici personal' : 'Inicio personal'}: ${fechaDelPlan(curso.inicioPrevisto, plan.idioma)}`;
+  const inicio = `${l('Inicio personal', 'Inici personal', 'Your start')}: ${fechaDelPlan(curso.inicioPrevisto, plan.idioma)}`;
   return curso.finPrevisto
-    ? `${inicio} · ${ca ? 'final estimat' : 'fin estimado'}: ${fechaDelPlan(curso.finPrevisto, plan.idioma)}`
+    ? `${inicio} · ${l('fin estimado', 'final estimat', 'estimated end')}: ${fechaDelPlan(curso.finPrevisto, plan.idioma)}`
     : inicio;
 }
 /** @param {PlanElegido} plan @param {Cronograma['cursos'][number]} curso */
 function duracionCurso(plan, curso) {
   return curso.horasPublicadas === null
     ? ''
-    : `${curso.horasPublicadas} h ${plan.idioma === 'ca' ? 'publicades' : 'publicadas'}`;
+    : `${curso.horasPublicadas} h ${elector(plan.idioma)('publicadas', 'publicades', 'published')}`;
 }
 /** @param {OpcionPlan} opcion @param {PlanElegido['idioma']} idioma @returns {HTMLElement[]} */
 function objetivoPublicado(opcion, idioma) {
@@ -112,10 +131,11 @@ function objetivoPublicado(opcion, idioma) {
     return [
       crear('p', {
         className: 'pe-nota',
-        textContent:
-          idioma === 'ca'
-            ? 'Consulta els objectius a la fitxa oficial del curs.'
-            : 'Consulta los objetivos en la ficha oficial del curso.',
+        textContent: elector(idioma)(
+          'Consulta los objetivos en la ficha oficial del curso.',
+          'Consulta els objectius a la fitxa oficial del curs.',
+          'See the goals on the official course page.',
+        ),
       }),
     ];
   }
@@ -125,7 +145,14 @@ function objetivoPublicado(opcion, idioma) {
     nodo.lang = idiomaFicha;
   }
   return [
-    crear('p', { className: 'pe-nota', textContent: idioma === 'ca' ? 'Objectiu publicat' : 'Objetivo publicado' }),
+    crear('p', {
+      className: 'pe-nota',
+      textContent: elector(idioma)(
+        'Objetivo publicado',
+        'Objectiu publicat',
+        'Published goal, as the provider wrote it',
+      ),
+    }),
     nodo,
   ];
 }
@@ -153,10 +180,11 @@ function lineasCursos(plan, agenda) {
             ? [
                 crear('p', {
                   className: 'pe-nota',
-                  textContent:
-                    plan.idioma === 'ca'
-                      ? 'Al teu ritme · Condició general del proveïdor'
-                      : 'A tu ritmo · Condición general del proveedor',
+                  textContent: elector(plan.idioma)(
+                    'A tu ritmo · Condición general del proveedor',
+                    'Al teu ritme · Condició general del proveïdor',
+                    'At your own pace · Provider’s general terms',
+                  ),
                 }),
               ]
             : []),
@@ -169,22 +197,28 @@ function lineasCursos(plan, agenda) {
 }
 /** @param {PlanElegido} plan @param {Cronograma} agenda */
 function organizacion(plan, agenda) {
-  const ca = plan.idioma === 'ca';
-  const pasos = ca
-    ? [
-        'Prepara l’accés i la matrícula amb cada proveïdor.',
-        'A cada primera reserva personal, obre el programa i comença pel primer apartat; segueix els horaris oficials si n’hi ha.',
-        'A les reserves següents, continua on ho vas deixar i ajusta el pla al teu ritme.',
-      ]
-    : [
-        'Prepara el acceso y la matrícula con cada proveedor.',
-        'En cada primera reserva personal, abre el programa y comienza por su primer apartado; sigue los horarios oficiales si los hay.',
-        'En las siguientes reservas, continúa donde lo dejaste y ajusta el plan a tu ritmo.',
-      ];
+  const l = elector(plan.idioma);
+  const pasos = [
+    l(
+      'Prepara el acceso y la matrícula con cada proveedor.',
+      'Prepara l’accés i la matrícula amb cada proveïdor.',
+      'Arrange access and enrollment with each provider.',
+    ),
+    l(
+      'En cada primera reserva personal, abre el programa y comienza por su primer apartado; sigue los horarios oficiales si los hay.',
+      'A cada primera reserva personal, obre el programa i comença pel primer apartat; segueix els horaris oficials si n’hi ha.',
+      'In each first study slot, open the program and start with its first section; follow the official times if there are any.',
+    ),
+    l(
+      'En las siguientes reservas, continúa donde lo dejaste y ajusta el plan a tu ritmo.',
+      'A les reserves següents, continua on ho vas deixar i ajusta el pla al teu ritme.',
+      'In the next slots, pick up where you left off and adjust the plan to your pace.',
+    ),
+  ];
   const seccion = crear(
     'section',
     { className: 'pe-organizacion' },
-    crear('h4', { textContent: ca ? 'Per començar' : 'Para empezar' }),
+    crear('h4', { textContent: l('Para empezar', 'Per començar', 'Getting started') }),
     crear('ol', {}, ...pasos.map((paso) => crear('li', { textContent: paso }))),
   );
   const mensajes = avisosConContexto(plan, agenda);
@@ -193,7 +227,9 @@ function organizacion(plan, agenda) {
       crear(
         'div',
         { className: 'pe-calendario-alerta' },
-        crear('strong', { textContent: ca ? 'Revisa abans de començar' : 'Revisa antes de empezar' }),
+        crear('strong', {
+          textContent: l('Revisa antes de empezar', 'Revisa abans de començar', 'Check before you start'),
+        }),
         crear('ul', {}, ...mensajes.map((mensaje) => crear('li', { textContent: mensaje }))),
       ),
     );
@@ -202,22 +238,34 @@ function organizacion(plan, agenda) {
 }
 /** @param {PlanElegido} plan @param {Cronograma['alertas'][number]} alerta */
 function textoDeHorario(plan, alerta) {
-  const ca = plan.idioma === 'ca';
+  const l = elector(plan.idioma);
   const sincronia = typeof alerta.indice === 'number' ? plan.elecciones[alerta.indice]?.oferta.hechos.sincronia : null;
   if (sincronia?.motivo === 'declaraciones_contradictorias') {
-    return ca
-      ? 'Hi ha informació contradictòria sobre l’horari; consulta el proveïdor.'
-      : 'Hay información contradictoria sobre el horario; consulta al proveedor.';
+    return l(
+      'Hay información contradictoria sobre el horario; consulta al proveedor.',
+      'Hi ha informació contradictòria sobre l’horari; consulta el proveïdor.',
+      'The published times contradict each other; check with the provider.',
+    );
   }
   if (sincronia?.motivo === 'no_interpretable') {
-    return ca
-      ? 'No s’ha pogut interpretar l’horari; consulta el proveïdor.'
-      : 'No se ha podido interpretar el horario; consulta al proveedor.';
+    return l(
+      'No se ha podido interpretar el horario; consulta al proveedor.',
+      'No s’ha pogut interpretar l’horari; consulta el proveïdor.',
+      'The published times could not be read; check with the provider.',
+    );
   }
   if (sincronia?.motivo !== 'conocido' || sincronia.valor === null) {
-    return ca ? 'Comprova si hi ha sessions programades.' : 'Comprueba si hay sesiones programadas.';
+    return l(
+      'Comprueba si hay sesiones programadas.',
+      'Comprova si hi ha sessions programades.',
+      'Check whether there are scheduled sessions.',
+    );
   }
-  return ca ? 'Confirma els horaris amb el proveïdor.' : 'Confirma horarios con el proveedor.';
+  return l(
+    'Confirma horarios con el proveedor.',
+    'Confirma els horaris amb el proveïdor.',
+    'Confirm the times with the provider.',
+  );
 }
 /** @param {PlanElegido} plan @param {Cronograma['alertas'][number]} alerta */
 function textoDeAlerta(plan, alerta) {
@@ -226,7 +274,11 @@ function textoDeAlerta(plan, alerta) {
   }
   return (
     AVISOS[plan.idioma][alerta.tipo] ??
-    (plan.idioma === 'ca' ? 'Consulta les condicions amb el proveïdor.' : 'Consulta las condiciones con el proveedor.')
+    elector(plan.idioma)(
+      'Consulta las condiciones con el proveedor.',
+      'Consulta les condicions amb el proveïdor.',
+      'Check the conditions with the provider.',
+    )
   );
 }
 /** @param {PlanElegido} plan @param {Cronograma} agenda */
@@ -249,32 +301,34 @@ function avisosConContexto(plan, agenda) {
   }
   return [...grupos.values()].map(({ texto, fecha, indices }) => {
     const nombres = indices.map((indice) => plan.elecciones[indice]?.oferta.titulo_programa).filter(Boolean);
-    const cursos = nombres.join(plan.idioma === 'ca' ? ' i ' : ' y ');
+    const cursos = nombres.join(elector(plan.idioma)(' y ', ' i ', ' and '));
     return `${cursos ? `${cursos}: ` : ''}${fecha ? `${fecha} · ` : ''}${texto}`;
   });
 }
 /** @param {PlanElegido} plan @param {Cronograma} agenda */
 export function vistaCronograma(plan, agenda) {
-  const ca = plan.idioma === 'ca';
+  const l = elector(plan.idioma);
   const nodo = crear(
     'section',
     { className: 'pe-calendario' },
-    crear('h3', { textContent: ca ? 'El teu calendari' : 'Tu calendario' }),
+    crear('h3', { textContent: l('Tu calendario', 'El teu calendari', 'Your calendar') }),
   );
   const dias = agenda.disponibilidad.dias.map((dia) => DIAS[plan.idioma][dia - 1]).join(', ');
   nodo.append(
     crear('p', {
       className: 'pe-calendario-resumen',
-      textContent: `${ca ? 'Disponibilitat en hora de Barcelona' : 'Disponibilidad en hora de Barcelona'}: ${dias} · ${duracion(agenda.disponibilidad.minutosPorDia)} ${ca ? 'al dia' : 'al día'} · ${duracion(agenda.disponibilidad.minutosPorDia * agenda.disponibilidad.dias.length)} ${ca ? 'per setmana' : 'por semana'}`,
+      textContent: `${l('Disponibilidad en hora de Barcelona', 'Disponibilitat en hora de Barcelona', 'Availability in Barcelona time')}: ${dias} · ${duracion(agenda.disponibilidad.minutosPorDia)} ${l('al día', 'al dia', 'a day')} · ${duracion(agenda.disponibilidad.minutosPorDia * agenda.disponibilidad.dias.length)} ${l('por semana', 'per setmana', 'a week')}`,
     }),
   );
   nodo.append(lineasCursos(plan, agenda));
   nodo.append(
     crear('p', {
       className: 'pe-nota',
-      textContent: ca
-        ? 'Les reserves són una proposta personal; les sessions publicades provenen de cada proveïdor.'
-        : 'Las reservas son una propuesta personal; las sesiones publicadas proceden de cada proveedor.',
+      textContent: l(
+        'Las reservas son una propuesta personal; las sesiones publicadas proceden de cada proveedor.',
+        'Les reserves són una proposta personal; les sessions publicades provenen de cada proveïdor.',
+        'The study slots are a personal suggestion; the published sessions come from each provider.',
+      ),
     }),
   );
   nodo.append(organizacion(plan, agenda));

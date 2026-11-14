@@ -3,6 +3,7 @@ import { esCalendario, metadatosClasificados } from '../../../recursos/catalogo-
 import { presentarIdiomas } from '../../catalogo-cursos/idiomas.js';
 import { requisitoEditorial } from './requisitos-editoriales.js';
 import { ritmoGeneralHpLife } from './sincronia-proveedor.js';
+import { elector, regionDelPlan } from './textos-documento.js';
 
 /** @import { AfirmacionAprendizaje } from '../../../../src/seleccion-formacion/aprendizaje.ts' */
 /** @import { OpcionPlan, IdiomaPlan } from './contrato.js' */
@@ -56,6 +57,30 @@ const ROTULOS = {
     aviso: 'Assistència',
     empezado: 'L’activitat ja ha començat: consulta el centre sobre incorporació i places.',
   },
+  en: {
+    idioma: 'Language',
+    modalidad: 'Format',
+    horas: 'Published duration',
+    calendario: 'Provider sessions',
+    acceso: 'Access window',
+    registro: 'Sign-up',
+    coste: 'Training cost',
+    nivel: 'Stated level',
+    contenido: 'Content reviewed',
+    requisitos: 'Requirements',
+    pendiente: 'To be confirmed: not stated in this data',
+    sinFechas: 'No published sessions; your schedule will be personal',
+    gratuito: 'Free training, according to the published statement',
+    si: 'Requires signing up',
+    no: 'No sign-up required, according to the published statement',
+    sinFicha: 'No record of reviewed goals; the reason is editorial',
+    sinRequisitos: 'No verified entry requirements; check with the provider',
+    conRequisitos: 'There are published requirements: review them and confirm the ones you meet',
+    objetivos: 'published goals reviewed',
+    comprobado: 'Catalog check on record',
+    aviso: 'Attendance',
+    empezado: 'The activity has already started: ask the center about joining and available places.',
+  },
 };
 /** @type {Record<IdiomaPlan,Record<string,string>>} */
 const MODALIDAD = {
@@ -72,6 +97,13 @@ const MODALIDAD = {
     mixta: 'Mixta',
     asincrona: 'Asíncrona',
     sincrona: 'Síncrona',
+  },
+  en: {
+    'en-linea': 'Online',
+    presencial: 'In person',
+    mixta: 'Blended',
+    asincrona: 'Self-paced',
+    sincrona: 'Live sessions',
   },
 };
 /** @param {OpcionPlan} opcion @param {'resultado_previsto'|'requisito_entrada'} dimension @returns {AfirmacionAprendizaje[]} */
@@ -90,10 +122,10 @@ function afirmacionesUtilizables(opcion, dimension) {
   );
 }
 /** Resúmenes editoriales de condiciones específicas; las afirmaciones originales siguen en la ficha.
- * El segundo argumento admite el índice de flatMap: sólo 'ca' selecciona traducción catalana.
+ * El segundo argumento admite el índice de flatMap: solo 'ca' y 'en' eligen su traducción; lo demás, el castellano.
  * @param {OpcionPlan} opcion @param {unknown} [idioma] @returns {{id:string,descripcion:string,idioma:IdiomaPlan}[]} */
 export function requisitosDeOpcion(opcion, idioma) {
-  const lengua = idioma === 'ca' ? 'ca' : 'es';
+  const lengua = idioma === 'ca' || idioma === 'en' ? idioma : 'es';
   return afirmacionesUtilizables(opcion, 'requisito_entrada').flatMap((a) => {
     const requisito = requisitoEditorial(opcion.oferta.unidad.programa_id, a, lengua);
     return requisito ? [requisito] : [];
@@ -111,7 +143,8 @@ function fecha(valor, idioma) {
   const formato = valor.includes('T')
     ? { dateStyle: /** @type {const} */ ('short'), timeStyle: /** @type {const} */ ('short') }
     : { dateStyle: /** @type {const} */ ('short') };
-  return new Intl.DateTimeFormat(idioma === 'ca' ? 'ca-ES' : 'es-ES', { ...formato, timeZone: 'Europe/Madrid' }).format(
+  const region = idioma === 'en' ? regionDelPlan(idioma) : `${idioma}-ES`;
+  return new Intl.DateTimeFormat(region, { ...formato, timeZone: 'Europe/Madrid' }).format(
     new Date(valor.includes('T') ? valor : `${valor}T12:00:00Z`),
   );
 }
@@ -155,7 +188,12 @@ function modalidadConHorario(opcion, idioma) {
   const h = opcion.oferta.hechos;
   const modalidad = modalidadPublicada(h.modalidad, idioma);
   if (ritmoGeneralHpLife(opcion)) {
-    return `${modalidad} · ${idioma === 'ca' ? 'Al teu ritme, segons el proveïdor' : 'A tu ritmo, según el proveedor'}`;
+    const ritmo = elector(idioma)(
+      'A tu ritmo, según el proveedor',
+      'Al teu ritme, segons el proveïdor',
+      'At your own pace, according to the provider',
+    );
+    return `${modalidad} · ${ritmo}`;
   }
   if (h.sincronia.motivo !== 'conocido') {
     return modalidad;
@@ -176,7 +214,8 @@ function sesionesEmpezadas(opcion) {
   }
   return h.valor.sesiones.some((p) => p.inicio !== null && Date.parse(p.inicio) < Date.now());
 }
-/** @param {OpcionPlan} opcion @param {IdiomaPlan} idioma @returns {{campo:string,valor:string}[]} */
+/** Cada fila con su texto; `idioma` solo aparece cuando el valor está en otro idioma que el del plan.
+ * @param {OpcionPlan} opcion @param {IdiomaPlan} idioma @returns {{campo:string,valor:string,idioma?:string}[]} */
 export function metadatosDeOpcion(opcion, idioma) {
   const t = ROTULOS[idioma];
   const h = opcion.oferta.hechos;
@@ -186,8 +225,9 @@ export function metadatosDeOpcion(opcion, idioma) {
     { campo: t.horas, valor: horasPublicadas(h.horas_publicadas, idioma) },
     { campo: t.nivel, valor: nivelDeOpcion(opcion, idioma) },
     {
-      campo: idioma === 'es' ? 'Base de la indicación de nivel' : 'Base de la indicació de nivell',
+      campo: elector(idioma)('Base de la indicación de nivel', 'Base de la indicació de nivell', 'Basis for the level'),
       valor: explicacionDeNivel(opcion, idioma),
+      ...(idiomaDeLaRevision(idioma) === idioma ? {} : { idioma: idiomaDeLaRevision(idioma) }),
     },
     { campo: t.calendario, valor: calendarioPublicado(h.calendario_formacion, idioma) },
     { campo: t.registro, valor: registroPublicado(h.requiere_registro_previo, idioma) },
@@ -217,19 +257,22 @@ export function nivelDeOpcion(opcion, idioma) {
   const valores = {
     es: { inicial: 'Inicial', intermedio: 'Intermedio', avanzado: 'Avanzado' },
     ca: { inicial: 'Inicial', intermedio: 'Intermedi', avanzado: 'Avançat' },
+    en: { inicial: 'Beginner', intermedio: 'Intermediate', avanzado: 'Advanced' },
   };
+  const l = elector(idioma);
   if (nivel.valor === null) {
-    return idioma === 'es' ? 'Nivel por confirmar' : 'Nivell per confirmar';
+    return l('Nivel por confirmar', 'Nivell per confirmar', 'Level to be confirmed');
   }
   const origenes = {
-    es: { fuente: 'publicado por la fuente', faro: 'orientación de Faro', 'por-confirmar': 'por confirmar' },
-    ca: { fuente: 'publicat per la font', faro: 'orientació de Faro', 'por-confirmar': 'per confirmar' },
+    es: { fuente: 'publicado por la fuente', faro: 'orientación de Lightkeeper', 'por-confirmar': 'por confirmar' },
+    ca: { fuente: 'publicat per la font', faro: 'orientació de Lightkeeper', 'por-confirmar': 'per confirmar' },
+    en: { fuente: 'published by the source', faro: 'guidance from Lightkeeper', 'por-confirmar': 'to be confirmed' },
   };
   let origen = origenes[idioma][nivel.origen];
   if (nivel.evidencia?.naturaleza === 'extracto_derivado_historico') {
-    origen = idioma === 'es' ? 'extracto conservado' : 'extracte conservat';
+    origen = l('extracto conservado', 'extracte conservat', 'archived excerpt');
   } else if (nivel.origen === 'fuente' && nivel.alcance === 'actividad') {
-    origen = idioma === 'es' ? 'publicado para la actividad' : 'publicat per a l’activitat';
+    origen = l('publicado para la actividad', 'publicat per a l’activitat', 'published for the activity');
   }
   return `${valores[idioma][nivel.valor]} · ${origen}`;
 }
@@ -243,7 +286,7 @@ export function convocatoriaDeOpcion(opcion, idioma) {
   if (opcion.oferta.unidad.tipo !== 'edicion') {
     return '';
   }
-  const rotulo = idioma === 'es' ? 'Convocatoria' : 'Convocatòria';
+  const rotulo = elector(idioma)('Convocatoria', 'Convocatòria', 'Course run');
   const h = opcion.oferta.hechos.calendario_formacion;
   const fechas = calendarioPublicado(h, idioma);
   return `${rotulo} · ${fechas}`;
@@ -256,8 +299,14 @@ export function informacionDeRequisitos(opcion, idioma) {
     .map((a) => a.descripcion ?? '');
 }
 
-/** Conserva las limitaciones de la declaración, incluidas capturas históricas y orientaciones de Faro.
+/** El idioma en que se da la revisión editorial del catálogo: solo existe en castellano y catalán, así que en inglés
+ * se da la castellana y quien la pinta la marca con ese `lang`.
+ * @param {IdiomaPlan} idioma @returns {'es'|'ca'} */
+export function idiomaDeLaRevision(idioma) {
+  return idioma === 'en' ? 'es' : idioma;
+}
+/** Conserva las limitaciones de la declaración, incluidas capturas históricas y orientaciones de Lightkeeper.
  * @param {OpcionPlan} opcion @param {IdiomaPlan} idioma */
 export function explicacionDeNivel(opcion, idioma) {
-  return metadatosClasificados(opcion.oferta).nivel.motivo[idioma];
+  return metadatosClasificados(opcion.oferta).nivel.motivo[idiomaDeLaRevision(idioma)];
 }

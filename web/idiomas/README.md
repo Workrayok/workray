@@ -1,19 +1,23 @@
 # Idiomas
 
-Los diccionarios castellano y catalán contienen los textos preparados de la web. No llaman a un traductor externo
-ni a IA durante el uso. El catalán está traducido con IA; conserva las claves y marcadores del castellano y requiere
-revisión lingüística humana antes de atribuirle una revisión profesional.
+Los diccionarios castellano, catalán e inglés contienen los textos preparados de la web. No llaman a un traductor
+externo ni a IA durante el uso. El catalán y el inglés están traducidos con IA; conservan las claves y marcadores del
+castellano y requieren revisión lingüística humana antes de atribuirles una revisión profesional. El inglés usa la
+ortografía americana.
 
-- `es.js` y `ca.js` reúnen las siete partes de cada lengua en un objeto plano, conservando su orden.
-- `es/` y `ca/` agrupan páginas, la guía «Qué es la IA», créditos, créditos de datos globales, instalación,
-  recorrido y lecturas.
+- `es.js`, `ca.js` y `en.js` reúnen las dieciséis partes de cada lengua en un objeto plano, conservando su orden.
+- `es/`, `ca/` y `en/` agrupan esas partes (páginas, la guía «Qué es la IA», créditos, datos globales, instalación,
+  recorrido, lecturas, formación, panel y las demás) y dos más que importan otras partes: `panel-recorrido.js`
+  (desde `panel.js`) y `errores-recorrido.js` (desde `recorrido.js`).
 - `cargar.js` importa el idioma solicitado y lo registra en [textos.js](../scripts/textos.js).
 
 ## Carga y cambio
 
 [idioma-inicial.js](../scripts/idioma-inicial.js) decide el idioma antes del primer pintado. Manda la elección válida
-guardada en `faro-idioma`; si falta, usa catalán cuando sea el primer idioma del navegador, y castellano en los demás
-casos. Precarga un diccionario y apunta su manifiesto. En catalán retira la ocultación al traducir o tras 1,5 segundos.
+guardada en `faro-idioma`; si falta, mira el primer idioma del navegador: catalán si empieza por `ca`, castellano si
+empieza por `es` e inglés en cualquier otro caso. Precarga un diccionario y apunta su manifiesto
+(`manifest.webmanifest`, `manifest-ca.webmanifest` o `manifest-en.webmanifest`). En catalán y en inglés retira la
+ocultación al traducir o tras 1,5 segundos.
 
 [idioma.js](../scripts/idioma.js) espera el diccionario elegido. Si falla, intenta el castellano; si ninguno llega,
 conserva el HTML. Un fallo de carga permite reintentar con `#reintento-N`: cambia la identidad del módulo de entrada,
@@ -28,10 +32,10 @@ dato con versiones por lengua, con su atributo `lang`.
 ## Claves y marcadores
 
 Cada clave identifica un texto completo por ámbito, como `comun.menu.abrir`. `{nombre}` representa un valor del script;
-`{0}`, `{1}` y los demás índices representan los hijos originales del elemento. Ambas lenguas conservan los mismos
+`{0}`, `{1}` y los demás índices representan los hijos originales del elemento. Las tres lenguas conservan los mismos
 marcadores. Los textos literales exigidos por licencias y los datos oficiales conservan su idioma y procedencia.
 
-Para añadir textos, mantener ambos diccionarios y sus marcadores. Para contenido dinámico, usar `traducible` con
+Para añadir textos, mantener los tres diccionarios y sus marcadores. Para contenido dinámico, usar `traducible` con
 `escribir` o `escribirAtributo`; `texto` resuelve de inmediato y sirve para mensajes que no se vuelven a pintar.
 Las pruebas de la familia están en [pruebas/web-idiomas](../../pruebas/web-idiomas/). La concordancia con páginas y
 consumidores completos se comprueba cuando estos están disponibles; estas pruebas no afirman esa cobertura.
