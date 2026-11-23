@@ -461,12 +461,14 @@ test('un error al cargar el módulo conserva su causa concreta en el rechazo', a
   );
 });
 
-test('el requisito de Node acepta desde 24.22.1 en la rama 24 y rechaza el resto con diagnóstico', () => {
-  for (const version of ['24.22.1', '24.22.10', '24.23.0', '24.99.0']) {
+test('el requisito de Node acepta desde 24.22.3 en la rama 24 y rechaza el resto con diagnóstico', () => {
+  for (const version of ['24.22.3', '24.22.10', '24.23.0', '24.99.0']) {
     assert.doesNotThrow(() => exigirVersionNode(version));
   }
   for (const version of [
     '24.22.0',
+    '24.22.1',
+    '24.22.2',
     '24.21.0',
     '24.21.9',
     '24.20.0',
@@ -477,10 +479,10 @@ test('el requisito de Node acepta desde 24.22.1 en la rama 24 y rechaza el resto
     '25.22.1',
     '26.0.0',
     '24.22',
-    '24.22.1-rc.1',
+    '24.22.3-rc.1',
     'incorrecta',
   ]) {
-    assert.throws(() => exigirVersionNode(version), /Se requiere Node >=24\.22\.1 <25/);
+    assert.throws(() => exigirVersionNode(version), /Se requiere Node >=24\.22\.3 <25/);
   }
 });
 

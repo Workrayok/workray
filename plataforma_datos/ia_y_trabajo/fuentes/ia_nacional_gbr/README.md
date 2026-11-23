@@ -36,7 +36,7 @@ Originales: `ia-nacional-gbr`.
 
 | Conjunto | Clase | Alcance | Operación | Intervalo de consulta (días UTC) |
 | --- | --- | --- | --- | --- |
-| ia_nacional_gbr | cambiante | descubre-edicion | descargar | 7 |
+| ia_nacional_gbr | cambiante | descubre-edicion | descargar | 30 |
 
 El intervalo de consulta no es la frecuencia de publicación ni acredita una tarea instalada.
 Dependencias: ninguna declarada.

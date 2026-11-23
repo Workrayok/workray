@@ -71,7 +71,7 @@ export const TEXTOS_RECORRIDO = {
   'recorrido.conversacion.titulo': 'Conversa amb Lightkeeper',
   'recorrido.descripcion':
     'Lightkeeper: explica a Lightkeeper a què et dediques, tria la teva ocupació, marca les teves tasques i rep el teu informe sobre la IA, tasca a tasca.',
-  'recorrido.dialogo.aviso': 'Les notes venen de l’OIT; les estimacions de Lightkeeper s’identifiquen a l’informe.',
+  'recorrido.dialogo.aviso': 'Les notes venen de l’OIT; les tasques sense referència oficial apareixen sense nota.',
   'recorrido.dialogo.enlaces': 'Més sobre Lightkeeper',
   'recorrido.dialogo.texto': 'Una conversa, quatre passos. Pots tornar enrere quan vulguis.',
   'recorrido.documento.hoja': '1 full',
@@ -137,11 +137,11 @@ export const TEXTOS_RECORRIDO = {
   'recorrido.carpeta.aqui-dos': 'Aquí tens els teus dos documents:',
   'recorrido.carpeta.aqui-informe': 'Aquí tens el teu informe:',
   'recorrido.carpeta.guardar-los-dos': 'Desar-los tots dos',
-  'recorrido.carpeta.hoja-cursos': 'Pla · {numero} cursos',
+  'recorrido.carpeta.hoja-dos-cursos': 'Pla amb dos cursos',
   'recorrido.carpeta.hoja-leer': 'Llegir el full de ruta',
   'recorrido.carpeta.hoja-sin-documento': 'No he pogut preparar aquest document. T’ho explico just a sota.',
   'recorrido.carpeta.hoja-titulo': 'Full de ruta',
-  'recorrido.carpeta.hoja-un-curso': 'Pla · 1 curs',
+  'recorrido.carpeta.hoja-un-curso': 'Pla amb un curs',
   'recorrido.carpeta.justo-arriba': 'Tens els dos documents a la teva carpeta, aquí dalt.',
   'recorrido.carpeta.titulo': 'La teva carpeta',
 
@@ -152,12 +152,11 @@ export const TEXTOS_RECORRIDO = {
 
   'recorrido.hoja.preparar': 'Preparar el meu full de ruta',
 
-  'recorrido.informe.en-el-dispositivo': 'Preparar-lo en aquest dispositiu',
-  'recorrido.informe.fallo-del-servidor':
-    'Lightkeeper no ha pogut preparar el teu informe en aquest dispositiu. Pots tornar-ho a provar o preparar un informe amb les tasques oficials que has marcat.',
-  'recorrido.informe.hecho-en-el-dispositivo': 'L’he preparat en aquest dispositiu.',
+  'recorrido.informe.fallo-al-prepararlo':
+    'Lightkeeper no ha pogut preparar el teu informe complet. Pots tornar-ho a provar o preparar ara un informe només amb les tasques oficials que has marcat.',
   'recorrido.informe.hecho-sin-las-tuyas':
-    'Aquest informe inclou les tasques oficials que has marcat. Les tasques que has descrit sense una referència oficial no tenen una nota acreditada i no s’inclouen en aquest càlcul.',
+    'Aquest informe inclou només les tasques oficials que has marcat. Les que has escrit amb les teves paraules sense una tasca oficial s’han quedat fora aquesta vegada.',
+  'recorrido.informe.hecho-solo-oficiales': 'Aquí tens el teu informe amb les tasques oficials que has marcat.',
   'recorrido.informe.no-admitida':
     'No puc preparar el teu informe amb la teva tasca {numeros} tal com està escrita. Treu-la, o torna a les teves tasques i escriu-la d’una altra manera.',
   'recorrido.informe.no-admitidas':
@@ -167,15 +166,16 @@ export const TEXTOS_RECORRIDO = {
   'recorrido.informe.pedir': 'Veure el meu informe',
   'recorrido.informe.quitar-una': 'Treure-la i veure el meu informe',
   'recorrido.informe.quitar-varias': 'Treure-les i veure el meu informe',
+  'recorrido.informe.solo-oficiales': 'Preparar-lo només amb les tasques oficials',
 
   'recorrido.informe.sin-citar-una':
-    'No he pogut estimar la nota de la teva tasca {numeros}: {motivo} Al teu informe apareix com a informació insuficient; si vols, treu-la o escriu-la d’una altra manera.',
+    'La teva tasca {numeros} va sense nota al teu informe: {motivo} Apareix com a informació insuficient; si vols, treu-la o escriu-la d’una altra manera.',
   'recorrido.informe.sin-citar-varias':
-    'No he pogut estimar la nota de les teves tasques {numeros}: {motivo} Al teu informe apareixen com a informació insuficient; si vols, treu-les o escriu-les d’una altra manera.',
+    'Les teves tasques {numeros} van sense nota al teu informe: {motivo} Apareixen com a informació insuficient; si vols, treu-les o escriu-les d’una altra manera.',
   'recorrido.informe.sin-estimar-una':
-    'La tasca «{tarea}» no té una nota acreditada: {motivo} A l’informe apareix com a informació insuficient.',
+    'La tasca que has escrit, «{tarea}», no correspon a cap tasca oficial i per això va sense nota: {motivo} A l’informe apareix com a informació insuficient.',
   'recorrido.informe.sin-estimar-varias':
-    '{numero} tasques ({tareas}) no tenen una nota acreditada: {motivo} A l’informe apareixen com a informació insuficient.',
+    'Les {numero} tasques que has escrit ({tareas}) no corresponen a cap tasca oficial i per això van sense nota: {motivo} A l’informe apareixen com a informació insuficient.',
   'recorrido.informe.sin-paso':
     'No he pogut preparar el teu informe: no ha arribat una part de Lightkeeper. Comprova la connexió i torna a prémer «Veure el meu informe». El que has fet continua aquí.',
   'recorrido.informe.version-nueva':
@@ -187,12 +187,10 @@ export const TEXTOS_RECORRIDO = {
   'recorrido.borrado-en-otra-pestana':
     'Has esborrat les teves dades de Lightkeeper en una altra pestanya, així que aquí també he tornat a començar.',
 
-  'recorrido.motivo.conexion': 'no s’ha pogut connectar amb Lightkeeper.',
   'recorrido.motivo.contenido': 'Lightkeeper no pot valorar aquest text.',
   'recorrido.motivo.otro': 'alguna cosa ha fallat a Lightkeeper.',
   'recorrido.motivo.salida': 'Lightkeeper no ha pogut processar aquesta tasca.',
-  'recorrido.motivo.sin-conexion': 'el teu dispositiu no té connexió a internet.',
-  'recorrido.motivo.sin-estimacion-acreditada': 'no hi ha una estimació acreditada per a aquesta tasca.',
+  'recorrido.motivo.sin-estimacion-acreditada': 'Lightkeeper només posa nota a les tasques oficials.',
   'recorrido.motivo.sin-limpieza': 'no he pogut preparar el filtre de dades personals en aquest dispositiu.',
   'recorrido.motivo.sin-referencias':
     'l’OIT no publica tasques de referència per al teu tipus de feina ni per als semblants.',
@@ -239,7 +237,7 @@ export const TEXTOS_RECORRIDO = {
   'recorrido.ocupacion.volvemos-a-grupo': 'Tornem a «{titulo}». Et dediques a això?',
   'recorrido.ocupacion.volvemos-a-pregunta': 'Tornem a la meva pregunta.',
   'recorrido.pasar.aviso':
-    'Qui escanegi el codi o rebi l’enllaç veurà el teu informe, i aquell dispositiu el pot recordar al seu historial.',
+    'Qui escanegi el codi o rebi l’enllaç podrà veure el teu informe amb la teva ocupació i les tasques oficials que has triat: el codi no va xifrat. No porta res del que has escrit amb les teves paraules. Aquell dispositiu pot recordar l’enllaç al seu historial.',
   'recorrido.pasar.copiado': 'Enllaç copiat.',
   'recorrido.pasar.copiar': 'Copiar l’enllaç',
   'recorrido.pasar.en-curso':
@@ -330,7 +328,7 @@ export const TEXTOS_RECORRIDO = {
   'recorrido.tareas.algo-mas-abajo':
     'Fas alguna cosa més? Prem «Afegir una altra tasca» i explica-m’ho amb les teves paraules.',
   'recorrido.tareas.algo-mas-nota':
-    'Prem «Afegir una altra tasca» i escriu-ho amb les teves paraules. Lightkeeper cerca la tasca oficial que li correspon o, si no n’hi ha cap, n’estima la nota.',
+    'Prem «Afegir una altra tasca» i escriu-ho amb les teves paraules. Si correspon a una tasca oficial, tria-la a la seva llista; si no, es conserva al teu informe sense nota.',
   'recorrido.tareas.anadida': 'He afegit a la teva llista {tareas}. Quant de temps hi dediques?',
   'recorrido.tareas.anadidas': 'He afegit a la teva llista {tareas}. Quant de temps dediques a cadascuna?',
   'recorrido.tareas.anadir': '{0}Afegir una altra tasca',
@@ -402,6 +400,8 @@ export const TEXTOS_RECORRIDO = {
   // Textos del motor local y su preparación.
   'recorrido.local.aclarar.texto': 'M’expliques què fas en un dia normal?',
   'recorrido.local.aclarar.titulo': 'No t’he entès del tot',
+  'recorrido.local.comparacion-reducida':
+    'Aquesta vegada he pogut comparar menys informació de l’habitual. Revisa amb atenció l’ocupació que et proposo.',
   'recorrido.local.cortesia.como-estas':
     'Hola! Molt bé, gràcies. Explica’m a què et dediques: el teu lloc de feina o què fas en un dia normal.',
   'recorrido.local.cortesia.despedida':

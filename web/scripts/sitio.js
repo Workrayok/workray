@@ -9,6 +9,7 @@ import { comprobarAcceso } from './acceso.js';
 import { prepararContacto } from './contacto.js';
 import { iniciarIdioma } from './idioma.js';
 import { iniciarInstalacion } from './instalacion.js';
+import { iniciarInvitacion } from './invitacion.js';
 import { iniciarMenu } from './menu.js';
 import { iniciarModoRecorrido } from './menu-recorrido.js';
 import { iniciarSalirPortal } from './salir-portal.js';
@@ -27,6 +28,7 @@ iniciarInstalacion();
 iniciarModoRecorrido();
 void iniciarSalirPortal();
 prepararContacto();
+iniciarInvitacion();
 // Lo que arranca sin esperar. La sesión de Access (acceso.js) no decide nada de la página, y si ha caducado la vuelve a
 // pedir por la red; sin red o sin respuesta, no hace nada. El borrado desde otra pestaña se comunica por el
 // mecanismo compartido de avisos.

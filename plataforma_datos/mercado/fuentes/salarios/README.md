@@ -37,7 +37,7 @@ Originales: `salarios`.
 
 | Conjunto | Clase | Alcance | Operación | Intervalo de consulta (días UTC) |
 | --- | --- | --- | --- | --- |
-| salarios | cambiante | descubre-edicion | descargar | 7 |
+| salarios | cambiante | descubre-edicion | descargar | 30 |
 
 El intervalo de consulta no es la frecuencia de publicación ni acredita una tarea instalada.
 Dependencias: clasificaciones.

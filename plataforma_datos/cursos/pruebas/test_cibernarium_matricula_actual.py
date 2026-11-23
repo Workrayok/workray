@@ -237,6 +237,38 @@ class MatriculaCibernarium(unittest.TestCase):
         _, cierre = self.construir(a, "2026-10-23T21:30:00Z")
         self.assertEqual(self.evaluar([self.obs, cierre])["estado"], "no-disponible-publicamente")
 
+    def test_inscripcion_cerrada_con_sesiones_futuras(self) -> None:
+        """El cierre expreso de la inscripción no significa que acabaran las clases."""
+        a = actividad()
+        edicion = a["listEditions"][0]
+        edicion.update(
+            registrationCode="DISP2",
+            registrationDesc="Inscripció tancada.",
+            openingsAvailable=False,
+            tancada=True,
+            isFinished=True,
+        )
+        _, cierre = self.construir(a, "2026-10-23T21:30:00Z")
+        resultado = self.evaluar([self.obs, cierre])
+        self.assertEqual(resultado["estado"], "no-disponible-publicamente")
+        self.assertEqual(resultado["motivos"], ["inscripcion_cerrada_o_sin_plazas"])
+        datos = cierre["detalle"]["datos_edicion"]
+        self.assertEqual(datos["estado_inscripcion"], "cerrada")
+        self.assertIsNone(datos["estado_edicion"])
+        self.assertEqual(datos["calendarios_publicados"][0]["periodo"]["fin"], "2026-10-25T12:00:00+01:00")
+        for campo, valor in (
+            ("registrationCode", "DISP9"),
+            ("registrationDesc", "Places disponibles: 3."),
+            ("openingsAvailable", True),
+            ("tancada", False),
+            ("isFinished", None),
+        ):
+            with self.subTest(campo=campo):
+                contradictoria = deepcopy(a)
+                contradictoria["listEditions"][0][campo] = valor
+                _, sin_cierre = self.construir(contradictoria, "2026-10-23T21:35:00Z")
+                self.assertEqual(self.evaluar([self.obs, sin_cierre])["estado"], "sin-confirmar")
+
     def test_calendario_terminado_prevalece_sobre_senales_ambiguas(self) -> None:
         """Un calendario propio vencido no se oculta detrás de la incertidumbre."""
         a = actividad()

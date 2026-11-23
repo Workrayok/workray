@@ -20,6 +20,7 @@ from plataforma_datos.orquestacion.piezas_de_la_actualizacion import (
     Comparacion,
     FilaManual,
     LadoDelPaquete,
+    texto_de_perdida,
 )
 
 if TYPE_CHECKING:
@@ -273,7 +274,25 @@ def _seccion_comparacion(comparacion: Comparacion) -> list[str]:
     ]
     iguales = sum(fila["estado"] == IGUAL for fila in comparacion.paquete)
     lineas += ["", f"{iguales} archivos sin cambios.", "", "## Alarmas", ""]
-    return lineas + ([f"- {alarma}" for alarma in comparacion.alarmas] or ["Ninguna."])
+    lineas += [f"- {alarma}" for alarma in comparacion.alarmas] or ["Ninguna."]
+    return lineas + _seccion_cuarentena(comparacion)
+
+
+def _seccion_cuarentena(comparacion: Comparacion) -> list[str]:
+    """Escribe qué archivos conservan su versión publicada por superar el umbral y qué cambio aceptado entra.
+
+    Returns:
+        Las líneas en Markdown.
+    """
+    filas = []
+    for retenido in comparacion.cuarentena:
+        perdidas = [texto_de_perdida(p) for p in comparacion.perdidas if p["archivo"] == retenido["archivo"]]
+        filas.append(
+            f"- {'; '.join(perdidas)}. Conservan su versión publicada: {', '.join(retenido['grupo'])}. "
+            f"Para publicar el cambio: `--aceptar-cuarentena {retenido['archivo']}`."
+        )
+    filas += [f"- Cambio aceptado: {nombre}." for nombre in comparacion.aceptados]
+    return ["", "## Cuarentena", "", *(filas or ["Ninguna."])]
 
 
 def _seccion_manuales(manuales: list[FilaManual]) -> list[str]:

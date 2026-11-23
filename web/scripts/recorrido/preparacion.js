@@ -49,7 +49,7 @@ function avisar() {
 const reintentarLaCopia = reintentosDeLaCopia({
   pedir: () => {
     prepararPaqueteSinConexion().catch(() => {
-      // Sin service worker no hay copia que pedir: la conversación sigue con conexión.
+      // Sin service worker no hay copia que pedir ni motor que responda: lo cuenta la petición al motor (motor.js).
     });
   },
   enLinea: () => globalThis.navigator?.onLine !== false,

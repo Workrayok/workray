@@ -16,6 +16,19 @@ procedencia): la validación comprueba que la clase de cada grupo ISCO-08 de 2 c
 tablas no se publican en `f=ssv`: se leen de su HTML, y cada cifra se busca por el texto de su fila y de su columna.
 Python estándar.
 
+El conjunto validado declara si se contrastó con el cálculo de Faro (`contraste_con_la_tich`: «misma-edicion») o si se
+validó sin contraste por ser otra edición de la TIC-H («edicion-distinta»); en ese caso el panel lo avisa en la fila de
+la fuente (`avisoEdicion`: «sin-contraste-con-la-tich»).
+
+Con la misma edición de la TIC-H, «no sabía cómo» de cada clase debe caer dentro del intervalo del 95 % del cálculo de
+Faro con los microdatos (`contraste_no_sabe_como` de la validación de `tich`, con dos entrevistas o más): el Idescat
+explota los mismos microdatos públicos del INE y su factor, y con los de 2025 el cálculo da las mismas cifras (45,8 % y
+33,5 %, con 120 y 234 entrevistas). La descripción de `IAG_NO3` en el diseño de registro tiene que decir, tras los dos
+puntos y sin contar mayúsculas, espacios, forma Unicode ni puntuación final, «no sabía cómo utilizarlas»; si no, el
+contraste se detiene. Sin cálculo, o sin nadie en la base, no hay contraste: el conjunto lo declara
+(`contraste_con_la_tich`: «motivo-sin-calculo») y el panel lo avisa, sin detener la fuente. La prueba de lectura usa las
+dos páginas reales de 2025 conservadas en las pruebas, con su huella.
+
 Uso: python3 -m plataforma_datos.ia_y_trabajo.fuentes.tic_llars.lector {descargar,preparar,validar,todo}
     [--aceptar-cambio]
 """
@@ -45,6 +58,11 @@ from plataforma_datos.comun.red import (
     descubrir_edicion,
 )
 from plataforma_datos.comun.textos_y_cifras import numero_con_coma, texto
+from plataforma_datos.ia_y_trabajo.fuentes.tic_llars.coherencia import (
+    control_del_motivo,
+    incoherencias,
+    motivo_calculado_por_tich,
+)
 from plataforma_datos.orquestacion.admision import cerrar_validacion, leer_validado
 from plataforma_datos.orquestacion.ordenes import principal_fuente_con_descarga
 
@@ -109,21 +127,6 @@ CIFRAS_DE_CADA_INDICADOR = {
     "ia-generativa-no-sabe-usarla-trabajador-no-manual": ("3.4.2-ocupacion", "Treballador no manual", NO_SABE),
 }
 ANIO = 2025
-# Cifras de referencia, leídas a mano en la web del Idescat el 11/10/2026: la lectura tiene que darlas.
-REFERENCIA = {
-    "personas-ia-generativa-usuarios-internet": 46.0,
-    "personas-ia-generativa-trabajo-usuarios-internet": 24.3,
-    "mujeres-ia-generativa-usuarios-internet": 42.9,
-    "hombres-ia-generativa-usuarios-internet": 49.0,
-    "mujeres-ia-generativa-trabajo-usuarios-internet": 23.3,
-    "hombres-ia-generativa-trabajo-usuarios-internet": 25.3,
-    "ia-generativa-no-sabe-usarla": 41.3,
-    "ia-generativa-trabajo-manual-usuarios-internet": 8.0,
-    "ia-generativa-trabajo-no-manual-usuarios-internet": 44.2,
-    "ia-generativa-trabajo-trabajador-tic": 77.4,
-    "ia-generativa-no-sabe-usarla-trabajador-manual": 45.8,
-    "ia-generativa-no-sabe-usarla-trabajador-no-manual": 33.5,
-}
 CITA = f"{CITA_IDESCAT}, a partir de la TIC-H del INE (Enquesta TIC a les llars 2025, taules 3.4.1 i 3.4.2)."
 # Manual y no manual en el cálculo de Faro con los microdatos de la TIC-H (`tich`, cataluna_grupos), de la CNO-11 a los
 # grandes grupos. Su base son todas las personas ocupadas, no solo las que usaron internet: no se exige la misma cifra,
@@ -535,15 +538,20 @@ def _control_del_contraste_tich(controles: Controles, cifras: dict[str, float | 
 
 def _controles(
     controles: Controles, tablas: dict[str, Any], cifras: dict[str, float | None], tich: dict[str, Any]
-) -> None:
-    """Registra los títulos (la base), los rangos, las cifras de referencia y el contraste con `tich`.
+) -> bool | None:
+    """Registra los títulos (la base), los rangos, la coherencia de las tablas y el contraste con `tich`.
 
     Args:
         controles: Donde se registran.
         tablas: Las tablas preparadas, por número.
         cifras: La cifra de cada indicador en Cataluña.
-        tich: El conjunto validado de la TIC-H.
+        tich: El conjunto validado de la TIC-H, con el cálculo de contraste del motivo de su validación
+            (`contraste_no_sabe_como`).
+
+    Returns:
+        None si la TIC-H es de otra edición; si es la misma, si se pudo contrastar el motivo «no sabía cómo».
     """
+    contrastado = None
     cambiados = [numero for numero, titulo in TITULOS.items() if tablas[numero]["titulo"] != titulo]
     controles.comprobar(
         not cambiados, "el título de cada tabla (su base), literal" + (f": {cambiados}" if cambiados else "")
@@ -552,24 +560,31 @@ def _controles(
         all(valor is not None and 0 <= valor <= MAX_PORCENTAJE for valor in cifras.values()),
         f"cada cifra, entre 0 y {MAX_PORCENTAJE}",
     )
-    distintas = {indicador: cifras[indicador] for indicador, valor in REFERENCIA.items() if cifras[indicador] != valor}
+    incoherentes = incoherencias(cifras)
     controles.comprobar(
-        not distintas,
-        "las cifras de referencia leídas en la web del Idescat" + (f"; distintas: {distintas}" if distintas else ""),
+        not incoherentes,
+        "coherencia de las tablas capturadas: el total entre mujeres y hombres, y el uso para trabajar no mayor que el "
+        "uso total" + (f"; incoherentes: {incoherentes}" if incoherentes else ""),
     )
-    mismo_anio = tich.get("anio") == str(ANIO)
-    if mismo_anio:
+    anio_tich = tich.get("anio")
+    valido = isinstance(anio_tich, str) and re.fullmatch(r"[0-9]{4}", anio_tich) is not None
+    if anio_tich == str(ANIO):
         _control_del_contraste_tich(controles, cifras, tich["cataluna_grupos"])
+        contrastado = control_del_motivo(controles, cifras, NO_SABE_POR_CLASE, tich.get("contraste_no_sabe_como"))
     distinta = clases_distintas(tich["clase_por_isco2"])
     controles.comprobar(
         not distinta,
         f"la clase de los {len(tich['clase_por_isco2'])} grupos ISCO-08 de 2 cifras de tich es la del Idescat (manual, "
         "grandes grupos 6 a 9)" + (f"; distintas: {distinta}" if distinta else ""),
     )
+    # El Idescat explota la TIC-H del INE después de que este la publique: con la TIC-H de un año posterior, cada
+    # cifra declara su año y el contraste con el cálculo de Faro espera a la misma edición.
     controles.comprobar(
-        mismo_anio,
-        f"el año de TIC-H ({tich.get('anio')!r}) es el de las tablas del Idescat ({ANIO})",
+        valido and int(anio_tich) >= ANIO,
+        f"el año de TIC-H ({anio_tich!r}) no es anterior al de las tablas del Idescat ({ANIO})"
+        + ("" if anio_tich == str(ANIO) else "; sin contraste con el cálculo de Faro hasta tener la misma edición"),
     )
+    return contrastado
 
 
 def _fecha_de_consulta(archivo: dict[str, Any], nombre: str) -> str:
@@ -648,8 +663,13 @@ def validar() -> None:
     controles = Controles()
     controles_de_huella(controles, ORIGINAL, procedencia)
     cifras = {indicador: cifra(tablas, indicador) for indicador in CIFRAS_DE_CADA_INDICADOR}
-    _controles(controles, tablas, cifras, leer_validado("tich"))
-    conjunto = _conjunto(procedencia, cifras)
+    # El cálculo de contraste del motivo va en la validación de tich, no en su conjunto publicado.
+    tich = {**leer_validado("tich"), "contraste_no_sabe_como": motivo_calculado_por_tich()}
+    # Si el contraste con el cálculo de Faro espera a la misma edición de la TIC-H, o al cálculo del motivo, el dato lo
+    # declara (y el panel lo avisa).
+    contrastado = _controles(controles, tablas, cifras, tich)
+    contraste = "edicion-distinta" if contrastado is None else "misma-edicion" if contrastado else "motivo-sin-calculo"
+    conjunto = {**_conjunto(procedencia, cifras), "contraste_con_la_tich": contraste}
     cerrar_validacion(FUENTE, _informe(controles, tablas, cifras), controles, lambda: conjunto)
 
 

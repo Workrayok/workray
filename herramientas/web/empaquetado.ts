@@ -92,7 +92,7 @@ async function construcciones(web: string, forma: FormaDelPaquete, observado: Ob
     construidas.push({ zona, ...(await empaquetarZona(web, zona, forma, observado)) });
   }
   const worker = await empaquetarWorker(web, observado);
-  const motor = await empaquetarMotor(web, forma);
+  const motor = await empaquetarMotor(web, forma, observado.revisiones);
   const problemas = [
     ...construidas.flatMap(({ avisos }) => avisosInesperados(avisos, forma)),
     ...avisosInesperados(worker.avisos, forma),
@@ -145,8 +145,12 @@ function porZona({ construidas, worker, motor }: Awaited<ReturnType<typeof const
  * @param forma - La forma del paquete; por omisión, la que se publica.
  * @returns El paquete, las páginas con su entrada y las fuentes que el paquete sustituye.
  */
-export async function empaquetarWeb(web: string, forma: FormaDelPaquete = FORMA_DEL_PAQUETE) {
-  const observado: Observado = { calculadas: [] };
+export async function empaquetarWeb(
+  web: string,
+  forma: FormaDelPaquete = FORMA_DEL_PAQUETE,
+  revisiones?: ReadonlyMap<string, Uint8Array>,
+) {
+  const observado: Observado = { calculadas: [], ...(revisiones ? { revisiones } : {}) };
   const construido = await construcciones(web, forma, observado);
   const { construidas, worker, motor } = construido;
   const archivos = new Map<string, Uint8Array>([...worker.archivos, ...motor.archivos]);

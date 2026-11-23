@@ -125,8 +125,8 @@ test('búsqueda usa normalización común, todas las palabras y límites complet
   assert.equal(contieneBusqueda('Farmacia avanzada', palabrasBuscadas('ia')), false);
   assert.equal(contieneBusqueda('AI: tareas y datos', palabrasBuscadas('ai datos')), true);
   assert.equal(contieneBusqueda('Programación', palabrasBuscadas('programa')), true);
-  // Una oferta sintética sin revisión no adquiere una materia por contener una marca en su título.
-  assert.equal(consultar(DATOS, { texto: 'ofimatica' }).ofertas.length, 0);
+  // El título explícito Excel orienta el filtro de ofimática.
+  assert.deepEqual(consultar(DATOS, { texto: 'ofimatica' }).ofertas, [MIXTA]);
   assert.deepEqual(consultar(DATOS, { texto: 'excel' }).ofertas, [MIXTA]);
 });
 
@@ -142,17 +142,17 @@ test('los rangos conservan caracteres y acentos combinados; el título sigue sie
   assert.deepEqual(rangosEncontrados('Excel', '<script>'), []);
 });
 
-test('la API de títulos conserva sus indicadores; la consulta exige la identidad revisada de la oferta', () => {
+test('la API de títulos y el filtro comparten indicadores específicos', () => {
   for (const [titulo, temas] of [
     ['Introducción a la IA', ['ia']],
-    ['Farmacia avanzada', ['oficio']],
+    ['Farmacia avanzada', ['no-indicado']],
     ['Excel avanzado', ['ofimatica']],
     ['Ciberseguridad', ['seguridad']],
     ['Programación en Python', ['datos']],
-    ['Marketing', ['empresa']],
+    ['Marketing', ['comunicacion']],
     ['Competències digitals', ['digital']],
     ['Competencias digitales con Excel', ['digital', 'ofimatica']],
-    ['Python y marketing', ['datos', 'empresa']],
+    ['Python y marketing', ['datos', 'comunicacion']],
     ['IA con Excel', ['ia', 'ofimatica']],
     ['Desarrollo profesional', ['no-indicado']],
   ] as const) {
@@ -161,10 +161,15 @@ test('la API de títulos conserva sus indicadores; la consulta exige la identida
   const mixta = oferta('temas', 'IA con Excel');
   const python = oferta('python', 'Python y marketing');
   const datos = entrega([mixta, python, oferta('generico', 'Desarrollo profesional')]);
-  for (const tema of ['datos', 'empresa', 'ia', 'ofimatica', 'oficio']) {
-    assert.equal(consultar(datos, { tema }).ofertas.length, 0, tema);
-  }
-  assert.deepEqual(consultar(datos, { tema: 'no-indicado' }).ofertas, consultar(datos).ofertas);
+  assert.deepEqual(consultar(datos, { tema: 'datos' }).ofertas, [python]);
+  assert.deepEqual(consultar(datos, { tema: 'comunicacion' }).ofertas, [python]);
+  assert.deepEqual(consultar(datos, { tema: 'ia' }).ofertas, [mixta]);
+  assert.deepEqual(consultar(datos, { tema: 'ofimatica' }).ofertas, [mixta]);
+  assert.equal(consultar(datos, { tema: 'oficio' }).ofertas.length, 0);
+  assert.deepEqual(
+    consultar(datos, { tema: 'no-indicado' }).ofertas.map((o) => o.titulo_programa),
+    ['Desarrollo profesional'],
+  );
   assert.equal(consultar(datos).total, datos.ofertas.length);
 });
 
@@ -176,9 +181,87 @@ test('un idioma conocido distinto de ES/CA/EN no se convierte en No indicado', (
   assert.equal(consultar(datos).total, 2);
 });
 
-test('una oferta sin revisión se busca por su título y no por una materia que aún no tiene', () => {
+test('una oferta sin revisión se busca por título y por la materia orientativa', () => {
   const artificial = oferta('artificial', 'Inteligencia artificial aplicada');
   const datos = entrega([artificial, DESCONOCIDA]);
   assert.deepEqual(consultar(datos, { texto: 'inteligencia artificial' }).ofertas, [artificial]);
-  assert.equal(consultar(datos, { texto: 'ia' }).ofertas.length, 0);
+  assert.deepEqual(consultar(datos, { texto: 'ia' }).ofertas, [artificial]);
+});
+
+test('la inferencia respeta identidad y decisiones editoriales, y no altera las ofertas', async () => {
+  const { evaluarClasificacion } = await import('../../src/catalogo-cursos/clasificacion.ts');
+  const { temasParaFiltro, sugerirTemasPorTitulo } = await import('../../src/catalogo-cursos/inferir-temas.ts');
+  assert.deepEqual(sugerirTemasPorTitulo('Farmacia avanzada'), []);
+  assert.deepEqual(sugerirTemasPorTitulo('No usar IA'), []);
+  assert.deepEqual(sugerirTemasPorTitulo('Diseño de páginas web para hostelería'), ['web']);
+  const actual = oferta('nuevo', 'Python y marketing');
+  const antes = JSON.stringify(actual);
+  assert.deepEqual(temasParaFiltro(actual, evaluarClasificacion(actual)), ['datos', 'comunicacion']);
+  assert.equal(JSON.stringify(actual), antes);
+  const anclada = { ...oferta('cibernarium:1601188', 'Curso Python'), proveedor_id: 'cibernarium' };
+  assert.deepEqual(temasParaFiltro(anclada, evaluarClasificacion(anclada)), ['no-indicado']);
+});
+
+test('los objetivos proyectados exigen unidad, título, captura y reglas actuales', async () => {
+  const { evaluarClasificacion } = await import('../../src/catalogo-cursos/clasificacion.ts');
+  const { temasParaFiltro } = await import('../../src/catalogo-cursos/inferir-temas.ts');
+  const { sha256Hex } = await import('../../src/comun/huella.ts');
+  const { jsonCanonico } = await import('../../src/comun/jcs.ts');
+  const reglas = (await import('../../src/catalogo-cursos/indicadores-objetivos.json', { with: { type: 'json' } }))
+    .default;
+  const original = oferta('objetivo', 'Formación general');
+  const ref = original.referencias[0];
+  assert.ok(ref);
+  const evidencia_temas = {
+    unidad_id: 'objetivo',
+    programa_id: 'objetivo',
+    titulo: original.titulo_programa,
+    url: ref.url,
+    sha256: ref.sha256,
+    localizador: '/objetivos',
+    reglas_sha256: sha256Hex(new TextEncoder().encode(jsonCanonico(reglas))),
+    temas: ['empresa'] as const,
+  };
+  const actual = { ...original, evidencia_temas };
+  assert.deepEqual(temasParaFiltro(actual, evaluarClasificacion(actual)), ['empresa']);
+  const longitudSha = 64;
+  for (const alterada of [
+    { ...evidencia_temas, unidad_id: 'otra' },
+    { ...evidencia_temas, programa_id: 'otro' },
+    { ...evidencia_temas, titulo: 'Otro' },
+    { ...evidencia_temas, sha256: '0'.repeat(longitudSha) },
+    { ...evidencia_temas, reglas_sha256: '0'.repeat(longitudSha) },
+  ]) {
+    const noVigente = { ...original, evidencia_temas: alterada };
+    assert.deepEqual(temasParaFiltro(noVigente, evaluarClasificacion(noVigente)), ['no-indicado']);
+  }
+});
+
+test('la negación afecta a su señal, no a todo el título ni a los requisitos previos', async () => {
+  const { sugerirTemasPorTitulo } = await import('../../src/catalogo-cursos/inferir-temas.ts');
+  assert.deepEqual(sugerirTemasPorTitulo('Excel sin conocimientos previos'), ['ofimatica']);
+  assert.deepEqual(sugerirTemasPorTitulo('Excel sin experiencia'), ['ofimatica']);
+  assert.deepEqual(sugerirTemasPorTitulo('Marketing sin IA'), ['comunicacion']);
+  assert.deepEqual(sugerirTemasPorTitulo('No usar IA'), []);
+  assert.deepEqual(sugerirTemasPorTitulo('Sin IA ni Excel'), []);
+  assert.deepEqual(sugerirTemasPorTitulo('Sin IA y Excel'), ['ofimatica']);
+  assert.deepEqual(sugerirTemasPorTitulo('Sense coneixements previs de Python'), ['datos']);
+  assert.deepEqual(sugerirTemasPorTitulo('Excel y marketing'), ['ofimatica', 'comunicacion']);
+});
+
+test('la seguridad de redes sociales y las marcas de IA requieren sentido afirmativo', async () => {
+  const { sugerirTemasPorTitulo } = await import('../../src/catalogo-cursos/inferir-temas.ts');
+  assert.deepEqual(sugerirTemasPorTitulo('Seguridad en redes sociales: contraseñas y privacidad'), [
+    'seguridad',
+    'comunicacion',
+  ]);
+  assert.deepEqual(sugerirTemasPorTitulo('Seguretat a les xarxes socials'), ['seguridad', 'comunicacion']);
+  assert.deepEqual(sugerirTemasPorTitulo('Sin seguridad en redes sociales'), []);
+  assert.deepEqual(sugerirTemasPorTitulo('Historia del arte: Claude Monet'), []);
+  assert.deepEqual(sugerirTemasPorTitulo('Fotografía de la constelación Gemini'), ['diseno']);
+  assert.deepEqual(sugerirTemasPorTitulo('Introducción a Google Gemini'), ['ia']);
+  assert.deepEqual(sugerirTemasPorTitulo('Anthropic Claude y Excel'), ['ia', 'ofimatica']);
+  assert.deepEqual(sugerirTemasPorTitulo('No es necesario Python para Excel'), ['ofimatica']);
+  assert.deepEqual(sugerirTemasPorTitulo('No cal Python per Excel'), ['ofimatica']);
+  assert.deepEqual(sugerirTemasPorTitulo('No Python needed for Excel'), ['ofimatica']);
 });

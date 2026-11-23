@@ -88,7 +88,11 @@ export const TEXTOS_PAGINAS = {
   'inicio.historia.ia.texto': 'Què és, com aprèn i quines precaucions cal prendre, amb un desafiament al final.',
   'inicio.historia.proceso.numero': '03 / Preparar-te',
   'inicio.historia.proceso.texto': 'Guies, informes i notes de fonts oficials, del més senzill al més avançat.',
+  'inicio.portada.ejemplo': 'Veure un informe d’exemple',
   'inicio.portada.foto': 'Far de Trwyn Du a Penmon, Gal·les, envoltat pel mar en calma sota un cel blau i rosat.',
+  'inicio.portada.hecho.dispositivo': 'El que escrius es queda al teu dispositiu',
+  'inicio.portada.hecho.gratis': 'Gratuït',
+  'inicio.portada.hecho.registro': 'Sense registre',
   'inicio.portada.intro': 'Descobreix com la IA pot canviar la feina i decideix en què et vols formar.',
   'inicio.portada.titulo-1': 'IA i el teu futur',
   'inicio.portada.titulo-2': 'professional.',
@@ -357,23 +361,23 @@ export const TEXTOS_PAGINAS = {
   'datos-globales.ue.opinion.ficha.cifras':
     'Suma de les respostes d’acord, positives o importants. L’Eurobaròmetre publica percentatges enters; es mostren sense decimals.',
   'datos-globales.ue.opinion.ficha.encuesta':
-    'Comissió Europea, Eurobaròmetre especial 554, «Artificial Intelligence and the future of work» (onada 101.4): 26.415 entrevistes a persones de 15 anys o més als 27 països, del 25/04 al 22/05/2024. Publicat el 2025.',
+    'Comissió Europea, Eurobaròmetre especial 554, «Artificial Intelligence and the future of work» (onada 101.4): 26.415 entrevistes a persones de 15 anys o més als 27 països (treball de camp: 25/04–22/05/2024). Publicat el 2025.',
   'datos-globales.ficha.sectores': 'Sectors',
   'datos-globales.genero.mujeres': 'Dones',
   'datos-globales.genero.hombres': 'Homes',
   'datos-globales.genero.cabecera': 'Diferència',
   'datos-globales.fuentes.titulo': 'Fonts',
-  'datos-globales.fuentes.eurostat': 'Eurostat. {0} ({1}). Actualitzada el {2}.',
-  'datos-globales.fuentes.eurostat.dos': 'Eurostat. {0} ({1}) i {2} ({3}). Actualitzades el {4}.',
+  'datos-globales.fuentes.eurostat': 'Eurostat. {0} ({1}). Actualització: {2}.',
+  'datos-globales.fuentes.eurostat.dos': 'Eurostat. {0} ({1}) i {2} ({3}). Actualització: {4}.',
   'datos-globales.fuentes.eurobarometro':
     'Comissió Europea. {0} (onada 101.4, abril i maig del 2024), volum A. Enquesta d’opinió.',
   'datos-globales.fuentes.ceo': 'Centre d’Estudis d’Opinió. {0} (REO 1151), pregunta P26. Enquesta d’opinió.',
   'datos-globales.fuentes.decada-digital':
     'Decisió (UE) 2022/2481 del Parlament Europeu i del Consell, de 14 de desembre de 2022, per la qual s’estableix el programa estratègic de la Dècada Digital per al 2030 (DO L 323 de 19/12/2022), article 4, «Metes digitals».',
   'datos-globales.fuentes.tic-h':
-    'Idescat, a partir de l’enquesta TIC-H de l’INE. {0}, taules 3.4.1 i 3.4.2 («IA generativa»). Publicada el {1}.',
+    'Idescat, a partir de l’enquesta TIC-H de l’INE. {0}, taules 3.4.1 i 3.4.2 («IA generativa»). Publicació: {1}.',
   'datos-globales.fuentes.clima': 'Idescat. {0}, mòdul «Intel·ligència artificial», 2n trimestre del 2024.',
-  'datos-globales.fuentes.consultadas': 'Consultades el {fecha}.',
+  'datos-globales.fuentes.consultadas': 'Data de consulta: {fecha}.',
   'datos-globales.fuentes.licencias':
     'Eurostat i la Comissió Europea (Decisió 2011/833/UE) permeten reutilitzar les seves dades citant-ne la font; l’Idescat, citant «Font: Idescat»; el CEO, amb la Llicència oberta d’ús d’informació – Catalunya, citant-lo i enllaçant amb la llicència.',
   'globo.descripcion': 'Globus terraqüi amb la imatge de satèl·lit de la NASA. Territori triat: {territorio}.',
@@ -502,7 +506,7 @@ export const TEXTOS_PAGINAS = {
     'L’informe es pot llegir amb lector de pantalla a la mateixa pàgina i descarregar en PDF. Aquest PDF, i el del full de ruta, els crea el navegador en imprimir: Lightkeeper no pot garantir que surtin etiquetats per a lectors de pantalla (EN 301 549, capítol 10). Alternativa: l’informe a la mateixa pàgina i el full de ruta en HTML, amb el mateix contingut.',
   'accesibilidad.preparacion.titulo': 'Preparació d’aquesta declaració',
   'accesibilidad.preparacion.texto':
-    'Aquesta declaració es va preparar el 10 d’octubre de 2026 amb una avaluació pròpia de l’equip de Lightkeeper, sense auditoria externa: revisió del codi del web criteri a criteri i proves automàtiques amb axe-core (WCAG 2.0, 2.1 i 2.2, nivells A i AA) a cada pas del recorregut i a cada pàgina, en castellà i en català. Falta la revisió manual amb lectors de pantalla, ampliadors i control per veu. Darrera revisió: 10 d’octubre de 2026.',
+    'Aquesta declaració es va preparar el 10 d’octubre del 2026 amb una avaluació pròpia de l’equip de Lightkeeper, sense auditoria externa: revisió del codi del web criteri a criteri i comprovacions automàtiques de l’estructura de cada pàgina (idioma, títol, encapçalament principal, enllaç per saltar al contingut, etiquetes dels camps, textos alternatius de les imatges i referències internes). Falta la revisió manual amb lectors de pantalla, ampliadors i control per veu. Darrera revisió: 10 d’octubre del 2026.',
   'accesibilidad.contacto.titulo': 'Observacions i dades de contacte',
   'accesibilidad.contacto.texto':
     'Per avisar d’una dificultat d’accessibilitat, demanar informació en un format accessible o presentar una queixa, escriu a {0}.',

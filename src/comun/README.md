@@ -33,6 +33,8 @@ Contratos compartidos sin dependencias del dominio ni de la plataforma de ejecuc
 | `version.ts` | Versión del producto, independiente de las versiones de sus contratos. |
 | `entorno.ts` | Tipo de variables opcionales del entorno; no lee configuración ni el sistema. |
 | `estados-http.ts` | Códigos HTTP con nombres compartidos; `as const` fija sus tipos, sin congelar el objeto en ejecución. |
+| `reloj-atrasado.ts` | Error de que la fecha del dispositivo es anterior a la de los datos de Faro, distinto de un catálogo no válido; una fecha posterior no se rechaza. |
+| `salida-sin-redirecciones.ts` | Petición que no sigue redirecciones y vale en workerd, en el navegador y en Node: modo `manual` y rechazo de 3xx y `opaqueredirect` con `RedireccionRechazada`. |
 
 Los comparadores reciben cadenas del dominio; las entradas externas se validan antes de usarlos.
 Las fechas se ordenan cronológicamente por texto solo con formato y zona uniformes.

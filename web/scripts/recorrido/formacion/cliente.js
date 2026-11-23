@@ -1,6 +1,7 @@
 /** Solo transporte al Worker del dispositivo; no envía preferencias a un servidor. */
 import { esObjeto } from '../../json.js';
 import { pedirAlMotorLocal } from '../../motor-local/cliente.js';
+import { ERRORES_DEL_MOTOR, errorDeLaRespuesta, problemaDe } from '../api/errores.js';
 import { antesDeQueNoCoincida } from '../instalacion-que-no-coincide.js';
 
 // Las direcciones fijas pertenecen al motor compilado; los tipos proceden de sus fuentes.
@@ -35,6 +36,17 @@ const lista = (v, admite) => Array.isArray(v) && v.length <= MAX_FILAS && v.ever
 const textoRevisado = (v) => esObjeto(v) && cadena(v.es) && cadena(v.ca);
 /** @param {unknown} v */
 const criterios = (v) => lista(v, (x) => cadena(x) && CRITERIOS.has(x));
+const ORIGENES_IDIOMA = new Set(['edicion', 'programa', 'norma-general', 'faro', 'historial-cibernarium']);
+/** El idioma de la opción, con su origen: la hoja lo pinta tal cual llega del motor.
+ * @param {unknown} v */
+const idiomaConOrigen = (v) =>
+  esObjeto(v) && lista(v.idiomas, cadena) && (v.origen === null || ORIGENES_IDIOMA.has(String(v.origen)));
+const DATOS_POR_CONFIRMAR = new Set(['registro_previo', 'idioma', 'modalidad']);
+/** Lo que no consta de la opción: la hoja lo dice con frases, sin repetir ningún dato.
+ * @param {unknown} v */
+const porConfirmar = (v) =>
+  lista(v, (x) => typeof x === 'string' && DATOS_POR_CONFIRMAR.has(x)) &&
+  new Set(/** @type {unknown[]} */ (v)).size === /** @type {unknown[]} */ (v).length;
 /** @param {unknown} v */
 function urlSegura(v) {
   if (!cadena(v)) {
@@ -132,6 +144,21 @@ function fichaValida(f) {
     lista(f.aprendizaje.afirmaciones, afirmacion)
   );
 }
+const CASOS_REQUISITO = new Set(['condicion', 'informativa', 'sin_revisar']);
+/** Solo una condición revisada trae resumen: sin él, la vista enseñaría el texto publicado como si fuera el revisado.
+ * @param {unknown} r */
+function requisitoRevisado(r) {
+  return (
+    esObjeto(r) &&
+    cadena(r.id) &&
+    cadena(r.programa_id) &&
+    typeof r.caso === 'string' &&
+    CASOS_REQUISITO.has(r.caso) &&
+    cadena(r.descripcion) &&
+    (r.idioma === null || cadena(r.idioma)) &&
+    (r.caso === 'condicion' ? textoRevisado(r.resumen) : r.resumen === null)
+  );
+}
 /** @param {unknown} v */
 function recurso(v) {
   return esObjeto(v) && ofertaValida(v.oferta) && fichaValida(v.ficha) && lista(v.cobertura, cobertura);
@@ -143,8 +170,11 @@ function opcion(v, bloque) {
     v.bloque === bloque &&
     ofertaValida(v.oferta) &&
     (v.aprendizaje === null || fichaValida(v.aprendizaje)) &&
+    lista(v.requisitos, requisitoRevisado) &&
     cadena(v.proveedor) &&
-    textoRevisado(v.motivo)
+    textoRevisado(v.motivo) &&
+    idiomaConOrigen(v.idioma) &&
+    porConfirmar(v.porConfirmar)
   );
 }
 /** @param {unknown} v */
@@ -178,21 +208,23 @@ export function leerSeleccion(v) {
       (v.camino === null || camino(v.camino)) &&
       lista(v.complementarios, recurso) &&
       criterios(v.huecos) &&
-      lista(
-        v.requisitosPendientes,
-        (r) =>
-          esObjeto(r) &&
-          cadena(r.id) &&
-          cadena(r.programa_id) &&
-          cadena(r.descripcion) &&
-          (r.idioma === null || cadena(r.idioma)),
-      ) &&
+      lista(v.requisitosPendientes, (r) => requisitoRevisado(r) && esObjeto(r) && r.caso !== 'informativa') &&
       lista(v.descartes, (d) => esObjeto(d) && cadena(d.programa_id) && cadena(d.motivo))
     )
   ) {
     throw new Error('Respuesta de formación incompatible');
   }
   return /** @type {SeleccionFormacion} */ (/** @type {unknown} */ (v));
+}
+/** El fallo de una respuesta de la formación local: con el reloj atrasado, el de Faro con su explicación; con otra, solo
+ * su código, que cuenta quien llama.
+ * @param {Response} respuesta @returns {Promise<Error>} */
+async function falloDeLaRespuesta(respuesta) {
+  const cuerpo = await respuesta.json().catch(() => null);
+  if (esObjeto(cuerpo) && problemaDe(cuerpo) === ERRORES_DEL_MOTOR.RELOJ_ATRASADO) {
+    return errorDeLaRespuesta(respuesta.status, cuerpo);
+  }
+  return new Error(`La formación local ha respondido ${respuesta.status}`);
 }
 /** Dirección virtual del Worker, independiente de la carpeta física o URL de la web. Si la instalación del service
  * worker no coincide, no espera al motor: falla con su explicación (instalacion-que-no-coincide.js).
@@ -206,7 +238,7 @@ export async function seleccionarEnElDispositivo(preferencias, signal) {
   });
   const respuesta = await antesDeQueNoCoincida(peticion);
   if (!respuesta.ok) {
-    throw new Error(`La formación local ha respondido ${respuesta.status}`);
+    throw await falloDeLaRespuesta(respuesta);
   }
   return leerSeleccion(await respuesta.json());
 }

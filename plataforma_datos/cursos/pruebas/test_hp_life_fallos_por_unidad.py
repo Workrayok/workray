@@ -23,6 +23,8 @@ from plataforma_datos.cursos import componer_catalogo as componer
 from plataforma_datos.cursos import operacion_fuente as fuente
 from plataforma_datos.cursos import recepciones_catalogo as transporte
 from plataforma_datos.cursos.fuentes.hp_life import actualizacion as hp
+from plataforma_datos.cursos.fuentes.hp_life import gratuidad, indice
+from plataforma_datos.cursos.pruebas import ayuda_indice_hp as indice_hp
 from plataforma_datos.cursos.pruebas import test_hp_life_observaciones as fixtures
 from plataforma_datos.cursos.pruebas.ayuda_panel_copia import InstalacionConPanel
 
@@ -155,8 +157,12 @@ class FallosPorUnidadHpPruebas(InstalacionConPanel, unittest.TestCase):
         """
 
         def responder(url: str, **_opciones: object) -> transporte.RespuestaCatalogo:
-            id = next(i for i, (u, _n) in UNIDADES.items() if u == url)
             inicio, fin = f"2026-10-23T{hora}:00+00:00", f"2026-10-23T{hora}:01+00:00"
+            if url == gratuidad.URL_AYUDA:
+                return indice_hp.ayuda(url, inicio, fin)
+            if url.startswith(indice.INDICE):
+                return indice_hp.respuesta(url, indice_hp.paginas([n for _u, n in UNIDADES.values()]), inicio, fin)
+            id = next(i for i, (u, _n) in UNIDADES.items() if u == url)
             codigo = respuestas[id]
             if codigo is None:
                 return transporte.RespuestaCatalogo(
@@ -245,8 +251,13 @@ class FallosPorUnidadHpPruebas(InstalacionConPanel, unittest.TestCase):
         """
         original, _, _ = fuente.rutas_de_la_fuente("hp_life", self.raiz)
         peticiones = []
-        for fila in fuente.leer_validado("hp_life", self.raiz)["recepciones"]:
-            url = UNIDADES[fila["id"]][0]
+        admitido = fuente.leer_validado("hp_life", self.raiz)
+        # Las fichas y, como en cada consulta real, las páginas del índice y la de ayuda.
+        consultas = [(UNIDADES[f["id"]][0], f) for f in admitido["recepciones"]]
+        consultas += [(indice.url_pagina(p["pagina"]), p) for p in (admitido.get("indice") or {}).get("paginas", [])]
+        if admitido.get("gratuidad"):
+            consultas.append((gratuidad.URL_AYUDA, admitido["gratuidad"]["captura"]))
+        for url, fila in consultas:
             if fila["cuerpo"] is None:
                 peticiones.append(
                     {
@@ -376,7 +387,8 @@ class FallosPorUnidadHpPruebas(InstalacionConPanel, unittest.TestCase):
         )
         self.assertEqual(len({o["id"] for o in primera}), len(primera))
         original, _, _ = fuente.rutas_de_la_fuente("hp_life", self.raiz)
-        self.assertEqual(len(list((original / "recepciones").glob("*.body"))), 2)
+        # Los cuerpos de las dos fichas, el de la única página del índice y el de la ayuda, cada uno una vez.
+        self.assertEqual(len(list((original / "recepciones").glob("*.body"))), 4)
         # Instalado el catálogo, lo pendiente desaparece y un ciclo nuevo no lo repite.
         self.consultar_fuente("06:00", {PRIMERA: "Published", SEGUNDA: "Published"})
         self.assertNotIn("pendientes", json.loads((original / "procedencia.json").read_bytes()))

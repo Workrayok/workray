@@ -26,8 +26,6 @@ const LA_COPIA_HA_CAMBIADO = 500;
 const CORRECTO = 200;
 /** Lo que se deja pasar para que las dos reparaciones hayan empezado con la red parada. */
 const UN_MOMENTO_MS = 5;
-/** Tope de vueltas del bucle de eventos para ver un borrado en segundo plano. */
-const VUELTAS_HASTA_BORRAR = 1000;
 /** Las sondas seguidas con que se mira si la copia estropeada se vuelve a comprobar. */
 const SONDAS = 5;
 const ARCHIVOS = ['inicio.html', 'sin-conexion.html', 'estilos/base.css', 'js/pagina-inicio-0123456789abcdef.js'];
@@ -71,13 +69,24 @@ async function instalado(base: string, copias?: Parameters<typeof servicio>[2]) 
 
 /**
  * Pide la reparación como la página `pagina`, con el número `id`, y devuelve lo que responde el service worker, sin
- * sus avisos de progreso (`avisos`, si se quieren ver).
+ * sus avisos de progreso (`alAvanzar` los recibe, si se quieren ver).
  */
-async function reparar(sw: ReturnType<typeof servicio>, id = 1, pagina = 'pestana', avisos: unknown[] = []) {
+async function reparar(
+  sw: ReturnType<typeof servicio>,
+  id = 1,
+  pagina = 'pestana',
+  alAvanzar?: (aviso: unknown) => void,
+) {
   let trabajo = Promise.resolve<unknown>(undefined);
   const recibidos: unknown[] = [];
-  const anotar = (mensaje: { type?: unknown }) =>
-    (mensaje.type === 'PROGRESO_DE_LA_REPARACION' ? avisos : recibidos).push(JSON.parse(JSON.stringify(mensaje)));
+  const anotar = (mensaje: { type?: unknown }) => {
+    const copia = JSON.parse(JSON.stringify(mensaje));
+    if (mensaje.type === 'PROGRESO_DE_LA_REPARACION') {
+      alAvanzar?.(copia);
+    } else {
+      recibidos.push(copia);
+    }
+  };
   sw.oyentes.get('message')?.({
     data: { type: 'REPARAR_COPIA', id },
     source: { id: pagina, postMessage: anotar },
@@ -155,7 +164,7 @@ for (const base of BASES) {
     otraVez.sw.guardadas.get(sw.nombreCopia)?.set(otraVez.sw.urlDe(MOTOR), new Response('MOTOR CAMBIADO'));
     otraVez.red.pedidas = 0;
     const avisos: unknown[] = [];
-    assert.deepEqual(await reparar(otraVez.sw, 2, 'pestana', avisos), contestacion(2));
+    assert.deepEqual(await reparar(otraVez.sw, 2, 'pestana', (aviso) => avisos.push(aviso)), contestacion(2));
     assert.equal(otraVez.red.pedidas, todas - guardadas, `solo baja lo que faltaba: ${otraVez.red.pedidas}`);
     assert.deepEqual(avisos[0], { type: 'PROGRESO_DE_LA_REPARACION', id: 2 }, 'sin cifras: solo que sigue');
     assert.equal(avisos.length, 1 + todas - guardadas, 'al empezar y con cada archivo guardado');
@@ -193,28 +202,38 @@ for (const base of BASES) {
     const todas = entera.red.pedidas;
     const { sw, red } = await instalado(base);
     const servir = sw.red.respuesta as NonNullable<typeof sw.red.respuesta>;
-    const enEspera: (() => void)[] = [];
+    const peticiones = Array.from({ length: todas }, () => ({
+      pedida: Promise.withResolvers<void>(),
+      continuar: Promise.withResolvers<void>(),
+    }));
+    let numero = 0;
     sw.red.respuesta = async (url, opciones) => {
-      await new Promise<void>((seguir) => enEspera.push(seguir));
+      const peticion = peticiones[numero++];
+      assert.ok(peticion, 'la reparación no pide archivos de más');
+      peticion.pedida.resolve();
+      await peticion.continuar.promise;
       return servir(url, opciones);
     };
     red.pedidas = 0;
     const avisos: unknown[] = [];
     const primera = reparar(sw, 1, 'pestana');
-    await new Promise((listo) => setTimeout(listo, UN_MOMENTO_MS));
-    const otra = reparar(sw, 2, 'otra-pestana', avisos);
-    await new Promise((listo) => setTimeout(listo, UN_MOMENTO_MS));
+    assert.ok(peticiones[0]);
+    await peticiones[0].pedida.promise;
+    let progreso = Promise.withResolvers<void>();
+    const otra = reparar(sw, 2, 'otra-pestana', (aviso) => {
+      avisos.push(aviso);
+      progreso.resolve();
+    });
+    await progreso.promise;
     assert.deepEqual(avisos, [{ type: 'PROGRESO_DE_LA_REPARACION', id: 2 }], 'al recibirla, aunque espere');
     // La en curso tarda lo que tarde (más de 30 s en una red lenta): cada archivo que guarda es otro aviso para la que
     // espera, y su página no se rinde mientras la otra avanza.
-    let antes = avisos.length;
-    while (enEspera.length > 0) {
-      for (const seguir of enEspera.splice(0)) {
-        seguir();
-      }
-      await new Promise((listo) => setTimeout(listo, UN_MOMENTO_MS));
-      assert.ok(avisos.length > antes, `con cada avance de la en curso: ${avisos.length}`);
-      antes = avisos.length;
+    for (const [indice, peticion] of peticiones.entries()) {
+      await peticion.pedida.promise;
+      progreso = Promise.withResolvers<void>();
+      peticion.continuar.resolve();
+      await progreso.promise;
+      assert.equal(avisos.length, indice + 2, 'un aviso por archivo que guarda la reparación en curso');
     }
     assert.deepEqual(await primera, contestacion(1));
     assert.deepEqual(await otra, contestacion(2), 'la misma respuesta, con su número');
@@ -291,28 +310,30 @@ for (const base of BASES) {
     red.cortarTras = red.pedidas + 2;
     assert.deepEqual(await reparar(sw), contestacion(1, 'sin-completar'));
     assert.ok(!sinProvisional(sw), 'queda lo bajado, para reanudar');
+    const nombre = `${sw.nombreCopia}:reparacion`;
+    const primeros = sw.evaluar('navigator.locks') as { request: (n: string, a: () => Promise<void>) => Promise<void> };
     await noCoincide(sw);
-    await new Promise((listo) => setTimeout(listo, UN_MOMENTO_MS));
+    await primeros.request(nombre, async () => undefined);
     assert.ok(!sinProvisional(sw), 'con la copia aún estropeada, hay algo que reanudar');
     // La copia vuelve a ser de esta versión fuera de este service worker, que lo ve al volver a ponerse en marcha (el
     // navegador lo detiene y lo arranca), pero el cerrojo está tomado: no se toca.
     const activo = (await instalado(base, sw.copias)).sw;
     activo.guardadas.get(sw.nombreCopia)?.set(sw.urlDe(MOTOR), new Response('MOTOR'));
     const suelta = Promise.withResolvers<void>();
-    const cerrojos = activo.evaluar('navigator.locks') as {
-      request: (n: string, a: () => Promise<void>) => Promise<void>;
-    };
-    const tomado = cerrojos.request(`${sw.nombreCopia}:reparacion`, () => suelta.promise);
+    const cerrojos = activo.evaluar('navigator.locks') as typeof primeros;
+    const adquirido = Promise.withResolvers<void>();
+    const tomado = cerrojos.request(nombre, () => {
+      adquirido.resolve();
+      return suelta.promise;
+    });
+    await adquirido.promise;
     await noCoincide(activo);
-    await new Promise((listo) => setTimeout(listo, UN_MOMENTO_MS));
     assert.ok(!sinProvisional(activo), 'con el cerrojo tomado, no la borra');
     suelta.resolve();
     await tomado;
     await noCoincide(activo);
-    // El borrado sigue en segundo plano tras la sonda: se espera a verlo, con un tope de vueltas, no un plazo fijo.
-    for (let vuelta = 0; vuelta < VUELTAS_HASTA_BORRAR && !sinProvisional(activo); vuelta += 1) {
-      await new Promise((listo) => setImmediate(listo));
-    }
+    // La sonda suelta el cerrojo después de comprobar las huellas y borrar la provisional.
+    await cerrojos.request(nombre, async () => undefined);
     assert.ok(sinProvisional(activo), 'ya no hay nada que reanudar');
   });
 

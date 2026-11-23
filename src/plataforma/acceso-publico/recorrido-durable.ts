@@ -1,6 +1,10 @@
 import { leerModo } from '../../administracion/recorrido.ts';
 import { leerAccesoSesionPanel } from '../../administracion/sesion.ts';
-import { type IdentificadoresLimite, VERSION_CONTRATO_LIMITE } from './limite-continuo-sqlite.ts';
+import {
+  type DecisionDelLimite,
+  type IdentificadoresLimite,
+  VERSION_CONTRATO_LIMITE,
+} from './limite-continuo-sqlite.ts';
 import type { AlmacenSesionRecorridoSqlite } from './sesion-recorrido-sqlite.ts';
 
 export function esRutaRecorridoDurable(ruta: string): boolean {
@@ -11,6 +15,14 @@ export function esRutaRecorridoDurable(ruta: string): boolean {
     '/recorrido/cambiar-sesion',
     '/recorrido/intento',
   ].includes(ruta);
+}
+
+/**
+ * La decisión del límite en el mensaje de vuelta. La saturación lleva su propia clave: un Worker anterior, que solo lee
+ * `permitido`, la toma por una respuesta que no entiende y responde 503 en vez de un «demasiados intentos» falso.
+ */
+function respuestaDeLaDecision(decision: DecisionDelLimite) {
+  return decision === 'saturado' ? { saturado: true } : { permitido: decision };
 }
 
 async function operarIntento(
@@ -29,7 +41,9 @@ async function operarIntento(
     typeof cuerpo.clave === 'object' &&
     !Array.isArray(cuerpo.clave)
   ) {
-    return { permitido: await almacen.consumirIntentoRecorridoConEspejo(cuerpo.clave as IdentificadoresLimite) };
+    return respuestaDeLaDecision(
+      await almacen.consumirIntentoRecorridoConEspejo(cuerpo.clave as IdentificadoresLimite),
+    );
   }
   if (
     claves === 'clave,version' &&
@@ -38,7 +52,7 @@ async function operarIntento(
     typeof cuerpo.clave === 'object' &&
     !Array.isArray(cuerpo.clave)
   ) {
-    return { permitido: await almacen.consumirIntentoRecorrido(cuerpo.clave as IdentificadoresLimite) };
+    return respuestaDeLaDecision(await almacen.consumirIntentoRecorrido(cuerpo.clave as IdentificadoresLimite));
   }
   return undefined;
 }

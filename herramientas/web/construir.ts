@@ -25,6 +25,7 @@ import { comprobarArtefactos } from './comprobar-artefactos.ts';
 import { comprobarRegistroHechos } from './comprobar-hechos-informe.ts';
 import type { ContextoWeb } from './contexto.ts';
 import { comprobarCspScripts, SCRIPTS_CLASICOS } from './csp.ts';
+import { capturarRevisiones, prepararDiagnosticoClasificacion } from './diagnostico-clasificacion.ts';
 import {
   comprobarGrafoEmitido,
   empaquetarWeb,
@@ -34,6 +35,7 @@ import {
   seEmpaqueta,
 } from './empaquetado.ts';
 import { archivosDeBiblioteca } from './lecturas.ts';
+import { prepararListadoCursos } from './listado-cursos.ts';
 import { MANIFIESTO_PUBLICADO, manifiestoDelDispositivo } from './manifiesto-del-dispositivo.ts';
 import { comprobarWeb, prepararWeb } from './preparar.ts';
 import { archivosPublicados, SERVICE_WORKER } from './publicados.ts';
@@ -136,12 +138,12 @@ function copiarRecursos(web: string): void {
  * Sustituye en la copia los módulos de la web por el paquete del navegador. La CSP de los guiones se comprueba antes,
  * sobre sus fuentes: el paquete minificado ya no conserva los nombres que esa comprobación busca.
  */
-async function empaquetar(web: string): Promise<PaqueteNavegador> {
+async function empaquetar(web: string, revisiones: ReadonlyMap<string, Uint8Array>): Promise<PaqueteNavegador> {
   const problemas = comprobarCspScripts(archivosPublicados(web), web);
   if (problemas.length) {
     throw new Error(problemas.join('\n'));
   }
-  const { paquete, html, empaquetadas } = await empaquetarWeb(web);
+  const { paquete, html, empaquetadas } = await empaquetarWeb(web, undefined, revisiones);
   retirarFuentes(web, empaquetadas);
   for (const [archivo, contenido] of paquete.archivos) {
     if (!archivo.startsWith(`${CARPETA_DEL_MOTOR}/`)) {
@@ -197,8 +199,17 @@ interface Candidata {
 async function construirCandidata(temporal: string, huellaPaquete: string | undefined): Promise<Candidata> {
   comprobarHuella(huellaPaquete, paqueteParaPublicar(RUTAS.paquete).version);
   const web = join(temporal, 'web');
+  const revisiones = capturarRevisiones();
   copiarRecursos(web);
-  const paquete = await empaquetar(web);
+  const cursos = prepararDiagnosticoClasificacion(web, undefined, revisiones.editorial, revisiones.materias);
+  prepararListadoCursos(web, cursos);
+  const paquete = await empaquetar(
+    web,
+    new Map([
+      ['src/catalogo-cursos/clasificacion-revisada.json', revisiones.editorial],
+      ['src/catalogo-cursos/materias-revisadas.json', revisiones.materias],
+    ]),
+  );
   comprobarRegistroHechos();
   const contexto = prepararContexto(web, paquete);
   const version = publicarPaquete(contexto.paquete, web);
@@ -340,6 +351,9 @@ if (import.meta.main) {
     const destinoCloudflare = values['destino-cloudflare'];
     if (destinoCloudflare !== undefined && destinoCloudflare !== 'privado' && destinoCloudflare !== 'oficial') {
       throw new Error('Destino Cloudflare inválido');
+    }
+    if (values['solo-nuevo'] && destinoCloudflare === undefined) {
+      throw new Error('La exportación con --solo-nuevo necesita --destino-cloudflare privado|oficial');
     }
     console.log(
       JSON.stringify(

@@ -1,21 +1,24 @@
 /** Fases durables en la misma autoridad SQL. El llamador conserva la transacción durante cada CAS. */
 import {
   type ActivacionPrivada,
+  autoridadActivacion,
+  dosServicios,
   type EstadoActivacionPrivado,
-  type EvidenciaIntentoActivacionCompletado,
-  evidenciaIntentoCoincide,
+  FASES_CON_EFECTO,
   leerEstadoActivacionPrivado,
-  leerEvidenciaIntentoActivacion,
   leerTrabajoActivable,
   type PasoActivacion,
   type ReferenciaActivacion,
   type RegistroPasoActivacion,
   type ResultadoTransicionActivacion,
   type SolicitudActivacion,
+  sirveLoAnterior,
 } from '../../administracion/activacion.ts';
 import type { IdentidadEjecucionGitHub } from '../../administracion/oidc-github.ts';
 import type { TrabajoPrivado } from '../../administracion/trabajos.ts';
 import { esEnteroTrabajo, exigirTrabajo, objetoTrabajo } from '../../administracion/trabajos.ts';
+import { formaObservada } from '../../administracion/versiones-activacion.ts';
+import { leerCandidatoPendiente, resolverMarcaDeActivacion } from './candidato-pendiente-sqlite.ts';
 import type { SqlAccesoPublico } from './sqlite.ts';
 import { identidadCoincide, leerTrabajosSqlite } from './trabajos-sqlite.ts';
 
@@ -62,13 +65,18 @@ export function prepararActivacionSqlite(sql: SqlAccesoPublico, ahora: number): 
   );
   sql.ejecutar('UPDATE publico_estado SET activacion_panel_version=1 WHERE id=1');
 }
-function resultado(
+export function leerActivacionVigilanteSqlite(sql: SqlAccesoPublico, ahora: number) {
+  const activacion = leerActivacionSqlite(sql, ahora);
+  const pendiente = leerCandidatoPendiente(sql, activacion.ultimaActivacion);
+  return { activacion, ...(pendiente ? { candidatoPendiente: pendiente } : {}) };
+}
+export function resultado(
   estado: ResultadoTransicionActivacion['estado'],
   activacion: EstadoActivacionPrivado,
 ): ResultadoTransicionActivacion {
   return { estado, activacion };
 }
-function guardar(
+export function guardar(
   sql: SqlAccesoPublico,
   anterior: EstadoActivacionPrivado,
   activacion: ActivacionPrivada,
@@ -83,23 +91,32 @@ function guardar(
   const documento = JSON.stringify(nuevo);
   exigirTrabajo(new TextEncoder().encode(documento).byteLength <= MAX_DOCUMENTO);
   sql.ejecutar('UPDATE administracion_activacion SET documento=?,reloj=? WHERE id=1', documento, ahora);
+  resolverMarcaDeActivacion(sql, activacion);
   return resultado('aplicado', nuevo);
 }
-function coincide(a: ActivacionPrivada, referencia: ReferenciaActivacion): boolean {
+/** Una activación se nombra por la ejecución que manda en ella (en un reintento, la que reintenta). */
+export function coincide(a: ActivacionPrivada, referencia: ReferenciaActivacion): boolean {
+  const autoridad = autoridadActivacion(a);
   return (
-    a.trabajo.solicitudId === referencia.solicitudId &&
-    a.trabajo.revisionReserva === referencia.revisionReserva &&
-    a.trabajo.runId === referencia.runId
+    autoridad.solicitudId === referencia.solicitudId &&
+    autoridad.revisionReserva === referencia.revisionReserva &&
+    autoridad.runId === referencia.runId
   );
 }
-function identidadValida(a: ActivacionPrivada, identidad: IdentidadEjecucionGitHub, ahora: number): boolean {
+export function identidadValida(a: ActivacionPrivada, identidad: IdentidadEjecucionGitHub, ahora: number): boolean {
+  const autoridad = autoridadActivacion(a);
   return (
-    !a.recuperacion && identidad.runId === a.trabajo.runId && identidadCoincide(identidad, a.trabajo.confianza, ahora)
+    !a.recuperacion && identidad.runId === autoridad.runId && identidadCoincide(identidad, autoridad.confianza, ahora)
   );
 }
-function nuevaActivacion(trabajo: TrabajoPrivado, revisionBase: number, ahora: number): ActivacionPrivada {
+export function nuevaActivacion(
+  trabajo: TrabajoPrivado,
+  revisiones: { readonly activacion: number; readonly trabajos: number },
+  ahora: number,
+): ActivacionPrivada {
   return {
-    revisionBase,
+    revisionBase: revisiones.activacion,
+    revisionTrabajos: revisiones.trabajos,
     trabajo: leerTrabajoActivable(trabajo),
     fase: 'reservada',
     creadoEn: ahora,
@@ -108,6 +125,9 @@ function nuevaActivacion(trabajo: TrabajoPrivado, revisionBase: number, ahora: n
     versionId: null,
     deploymentId: null,
     error: null,
+    // Toda reserva nueva publica los dos Workers: primero Cursos y después el principal.
+    versionIdCursos: null,
+    deploymentIdCursos: null,
   };
 }
 export function reservarActivacionSqlite(
@@ -118,7 +138,7 @@ export function reservarActivacionSqlite(
 ): ResultadoTransicionActivacion {
   const estado = leerActivacionSqlite(sql, ahora);
   const anterior = estado.ultimaActivacion;
-  if (anterior && coincide(anterior, solicitud)) {
+  if (anterior && !anterior.reintento && coincide(anterior, solicitud)) {
     return resultado(
       solicitud.revisionEsperada === anterior.revisionBase && identidadValida(anterior, identidad, ahora)
         ? 'repetido'
@@ -129,10 +149,11 @@ export function reservarActivacionSqlite(
   if (solicitud.revisionEsperada !== estado.revision) {
     return resultado('conflicto', estado);
   }
-  if (anterior && anterior.fase !== 'confirmada' && anterior.fase !== 'rechazada') {
+  if (anterior && !TERMINALES.includes(anterior.fase)) {
     return resultado('ocupado', estado);
   }
-  const trabajo = leerTrabajosSqlite(sql, ahora).ultimoTrabajo;
+  const trabajos = leerTrabajosSqlite(sql, ahora);
+  const trabajo = trabajos.ultimoTrabajo;
   if (
     !trabajo ||
     trabajo.solicitudId !== solicitud.solicitudId ||
@@ -142,23 +163,35 @@ export function reservarActivacionSqlite(
     trabajo.resultado?.resultado !== 'validado' ||
     trabajo.protocoloInicio !== 'obligatorio' ||
     !trabajo.inicioConfirmado ||
-    (anterior && trabajo.revisionReserva <= anterior.trabajo.revisionReserva) ||
+    (anterior && trabajo.revisionReserva <= autoridadActivacion(anterior).revisionReserva) ||
     identidad.runId !== trabajo.runId ||
     !identidadCoincide(identidad, trabajo.confianza, ahora)
   ) {
     return resultado('conflicto', estado);
   }
-  return guardar(sql, estado, nuevaActivacion(trabajo, estado.revision, ahora), ahora);
+  const revisiones = { activacion: estado.revision, trabajos: trabajos.revision };
+  return guardar(sql, estado, nuevaActivacion(trabajo, revisiones, ahora), ahora);
 }
+export const TERMINALES: readonly ActivacionPrivada['fase'][] = ['confirmada', 'rechazada', 'abandonada'];
 function repetido(a: ActivacionPrivada, paso: PasoActivacion): boolean {
   switch (paso.tipo) {
     case 'preparar':
       return a.fase === 'preparada' && JSON.stringify(a.evidencia) === JSON.stringify(paso.evidencia);
     case 'subiendo':
     case 'promoviendo':
+    case 'subiendo-cursos':
+    case 'promoviendo-cursos':
       return a.fase === paso.tipo;
     case 'subida':
       return a.fase === 'subida' && a.versionId === paso.versionId;
+    case 'cursos-subida':
+      return a.fase === 'cursos-subida' && a.versionIdCursos === paso.versionIdCursos;
+    case 'cursos-confirmado':
+      return (
+        a.fase === 'cursos-confirmado' &&
+        a.versionIdCursos === paso.versionIdCursos &&
+        a.deploymentIdCursos === paso.deploymentIdCursos
+      );
     case 'confirmada':
       return (
         a.fase === 'confirmada' &&
@@ -168,14 +201,65 @@ function repetido(a: ActivacionPrivada, paso: PasoActivacion): boolean {
       );
     case 'rechazar':
       return a.fase === 'rechazada' && a.error === paso.error;
+    case 'anotar-rechazo':
+      return JSON.stringify(a.detenida) === JSON.stringify({ motivo: paso.motivo, observado: paso.observado });
+    case 'abandonar':
+      return (
+        a.fase === 'abandonada' &&
+        JSON.stringify(a.abandono) === JSON.stringify({ motivo: paso.motivo, observado: paso.observado })
+      );
   }
+}
+/**
+ * Cierra sin publicar una intención no terminal. Solo con lo observado en la forma de la activación y, si ya había
+ * evidencia, con cada Worker sirviendo su versión anterior: ninguna versión de la intención queda en servicio.
+ */
+function abandonar(
+  a: ActivacionPrivada,
+  paso: Extract<PasoActivacion, { tipo: 'abandonar' }>,
+  ahora: number,
+): ActivacionPrivada | null {
+  const forma = 'principal' in paso.observado === dosServicios(a);
+  const anterior = a.evidencia === null || sirveLoAnterior(a.evidencia.anterior, paso.observado);
+  if (TERMINALES.includes(a.fase) || !forma || !anterior) {
+    return null;
+  }
+  return {
+    ...a,
+    actualizadoEn: ahora,
+    fase: 'abandonada',
+    abandono: { motivo: paso.motivo, observado: paso.observado },
+  };
 }
 function preparacionValida(a: ActivacionPrivada, paso: Extract<PasoActivacion, { tipo: 'preparar' }>): boolean {
   return (
     a.fase === 'reservada' &&
     paso.evidencia.artefacto.revisionCodigo === a.trabajo.confianza.sha &&
-    paso.evidencia.artefacto.huellaPaquete === a.trabajo.resultado?.huellaPaquete
+    paso.evidencia.artefacto.huellaPaquete === a.trabajo.resultado?.huellaPaquete &&
+    // La evidencia guarda lo que servía cada Worker que la activación va a publicar, ni más ni menos.
+    'principal' in paso.evidencia.anterior === dosServicios(a) &&
+    // Un reintento solo prepara si la web sirve lo mismo que al abandonar: no deshace lo publicado entre medias.
+    (!a.reintento || sirveLoAnterior(a.reintento.observado, paso.evidencia.anterior))
   );
+}
+/** Fase desde la que se admite cada paso; en dos servicios, el principal empieza cuando Cursos está confirmado. */
+function previa(
+  a: ActivacionPrivada,
+  tipo: Exclude<PasoActivacion['tipo'], 'rechazar' | 'abandonar' | 'anotar-rechazo'>,
+): string | null {
+  const dos = dosServicios(a);
+  const previas = {
+    preparar: 'reservada',
+    'subiendo-cursos': dos ? 'preparada' : null,
+    'cursos-subida': dos ? 'subiendo-cursos' : null,
+    'promoviendo-cursos': dos ? 'cursos-subida' : null,
+    'cursos-confirmado': dos ? 'promoviendo-cursos' : null,
+    subiendo: dos ? 'cursos-confirmado' : 'preparada',
+    subida: 'subiendo',
+    promoviendo: 'subida',
+    confirmada: 'promoviendo',
+  };
+  return previas[tipo];
 }
 function confirmacionValida(a: ActivacionPrivada, paso: Extract<PasoActivacion, { tipo: 'confirmada' }>): boolean {
   return (
@@ -184,31 +268,57 @@ function confirmacionValida(a: ActivacionPrivada, paso: Extract<PasoActivacion, 
     a.evidencia?.sha256ManifiestoWeb === paso.sha256ManifiestoWeb
   );
 }
-function aplicar(a: ActivacionPrivada, paso: PasoActivacion, ahora: number): ActivacionPrivada | null {
-  const base = { ...a, actualizadoEn: ahora };
-  if (paso.tipo === 'rechazar') {
-    // Una subida con respuesta perdida ya es incierta, aunque todavía no haya versionId.
-    return a.fase === 'reservada' || a.fase === 'preparada' ? { ...base, fase: 'rechazada', error: paso.error } : null;
+/** Los dos cierres sin publicar: rechazar antes de cualquier efecto y abandonar con lo anterior servido. */
+function cerrar(
+  a: ActivacionPrivada,
+  paso: Extract<PasoActivacion, { tipo: 'rechazar' | 'abandonar' }>,
+  ahora: number,
+): ActivacionPrivada | null {
+  if (paso.tipo === 'abandonar') {
+    return abandonar(a, paso, ahora);
   }
-  const previas = {
-    preparar: 'reservada',
-    subiendo: 'preparada',
-    subida: 'subiendo',
-    promoviendo: 'subida',
-    confirmada: 'promoviendo',
-  };
-  if (a.fase !== previas[paso.tipo]) {
+  // Una subida con respuesta perdida ya es incierta, aunque todavía no haya versionId.
+  return a.fase === 'reservada' || a.fase === 'preparada'
+    ? { ...a, actualizadoEn: ahora, fase: 'rechazada', error: paso.error }
+    : null;
+}
+/** Anota sin cambiar de fase el rechazo que detuvo un efecto en curso; cualquier paso posterior lo borra. */
+function anotar(a: ActivacionPrivada, paso: Extract<PasoActivacion, { tipo: 'anotar-rechazo' }>, ahora: number) {
+  const forma = formaObservada(paso.observado, dosServicios(a));
+  const { cierre: _cierre, ...sinCierre } = a;
+  return FASES_CON_EFECTO.includes(a.fase) && forma
+    ? { ...sinCierre, actualizadoEn: ahora, detenida: { motivo: paso.motivo, observado: paso.observado } }
+    : null;
+}
+function aplicar(a: ActivacionPrivada, paso: PasoActivacion, ahora: number): ActivacionPrivada | null {
+  if (paso.tipo === 'anotar-rechazo') {
+    return anotar(a, paso, ahora);
+  }
+  // Cualquier paso de la intención borra su detención y deja sin valor un cierre pedido.
+  const { detenida: _detenida, cierre: _cierre, ...sinDetenida } = a;
+  if (paso.tipo === 'rechazar' || paso.tipo === 'abandonar') {
+    return cerrar(sinDetenida, paso, ahora);
+  }
+  const base = { ...sinDetenida, actualizadoEn: ahora };
+  if (a.fase !== previa(a, paso.tipo)) {
     return null;
   }
   switch (paso.tipo) {
     case 'preparar':
       return preparacionValida(a, paso) ? { ...base, fase: 'preparada', evidencia: paso.evidencia } : null;
     case 'subiendo':
-      return { ...base, fase: 'subiendo' };
+    case 'promoviendo':
+    case 'subiendo-cursos':
+    case 'promoviendo-cursos':
+      return { ...base, fase: paso.tipo };
     case 'subida':
       return { ...base, fase: 'subida', versionId: paso.versionId };
-    case 'promoviendo':
-      return { ...base, fase: 'promoviendo' };
+    case 'cursos-subida':
+      return { ...base, fase: 'cursos-subida', versionIdCursos: paso.versionIdCursos };
+    case 'cursos-confirmado':
+      return a.versionIdCursos === paso.versionIdCursos
+        ? { ...base, fase: 'cursos-confirmado', deploymentIdCursos: paso.deploymentIdCursos }
+        : null;
     case 'confirmada':
       return confirmacionValida(a, paso) ? { ...base, fase: 'confirmada', deploymentId: paso.deploymentId } : null;
   }
@@ -237,65 +347,17 @@ function registrarPasoSqlite(
   return nueva ? guardar(sql, estado, nueva, ahora) : resultado('conflicto', estado);
 }
 
-function identidadRecuperacionValida(
+export function identidadRecuperacionValida(
   a: ActivacionPrivada,
   identidad: IdentidadEjecucionGitHub,
   ahora: number,
 ): boolean {
+  const autoridad = autoridadActivacion(a);
   return (
     a.recuperacion !== undefined &&
-    identidad.runId === a.trabajo.runId &&
+    identidad.runId === autoridad.runId &&
     identidad.runAttempt === a.recuperacion.intento &&
-    identidadCoincide(identidad, a.trabajo.confianza, ahora, a.recuperacion.intento)
-  );
-}
-export function recuperarActivacionSqlite(
-  sql: SqlAccesoPublico,
-  solicitud: SolicitudActivacion,
-  {
-    identidad,
-    anterior: entrada,
-  }: { identidad: IdentidadEjecucionGitHub; anterior: EvidenciaIntentoActivacionCompletado },
-  ahora: number,
-): ResultadoTransicionActivacion {
-  const estado = leerActivacionSqlite(sql, ahora);
-  const a = estado.ultimaActivacion;
-  const anterior = leerEvidenciaIntentoActivacion(entrada);
-  if (
-    !a ||
-    !coincide(a, solicitud) ||
-    Number(identidad.runAttempt) <= 1 ||
-    identidad.runId !== a.trabajo.runId ||
-    !identidadCoincide(identidad, a.trabajo.confianza, ahora, identidad.runAttempt) ||
-    !evidenciaIntentoCoincide(anterior, a.trabajo) ||
-    Number(anterior.runAttempt) !== Number(identidad.runAttempt) - 1
-  ) {
-    return resultado('conflicto', estado);
-  }
-  if (a.recuperacion?.intento === identidad.runAttempt) {
-    return resultado(
-      solicitud.revisionEsperada === a.recuperacion.revisionBase &&
-        JSON.stringify(anterior) === JSON.stringify(a.recuperacion.anterior)
-        ? 'repetido'
-        : 'conflicto',
-      estado,
-    );
-  }
-  if (
-    solicitud.revisionEsperada !== estado.revision ||
-    Number(identidad.runAttempt) <= Number(a.recuperacion?.intento ?? '1')
-  ) {
-    return resultado('conflicto', estado);
-  }
-  return guardar(
-    sql,
-    estado,
-    {
-      ...a,
-      actualizadoEn: ahora,
-      recuperacion: { version: 1, intento: identidad.runAttempt, revisionBase: estado.revision, anterior },
-    },
-    ahora,
+    identidadCoincide(identidad, autoridad.confianza, ahora, a.recuperacion.intento)
   );
 }
 export function registrarPasoRecuperacionActivacionSqlite(

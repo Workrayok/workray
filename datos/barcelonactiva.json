@@ -1,6 +1,6 @@
 {
-  "cita": "Barcelona Activa (Ajuntament de Barcelona): Catàleg d'ocupacions i formacions d'intel·ligència artificial del Cibernàrium, consultats el 07/10/2026.",
-  "consulta": "2026-10-07",
+  "cita": "Barcelona Activa (Ajuntament de Barcelona): Catàleg d'ocupacions, consultat el 07/10/2026, i formacions d'intel·ligència artificial del Cibernàrium, consultades entre el 07/10/2026 i el 15/11/2026.",
+  "consulta": "2026-11-15",
   "url_ficha": "https://treball.barcelonactiva.cat/ca/cataleg-ocupacions?idFicha=",
   "url_actividad": "https://cibernarium.barcelonactiva.cat/ficha-actividad?activityId=",
   "ocupaciones": {
@@ -1752,28 +1752,28 @@
         "vinculacion": "id-edicion-publicado",
         "modalidad": "en-linea",
         "sincronia": "a-tu-ritmo",
-        "horas": 2.0,
-        "duracionPublicada": "2 hores",
-        "idioma": "ca",
+        "horas": null,
+        "duracionPublicada": null,
+        "idioma": null,
         "disponibilidad": {
           "desde": "2026-01-01",
           "hasta": "2026-12-31"
         },
         "sesiones": [],
         "inscripcion": {
-          "continuaDeclarada": true,
+          "continuaDeclarada": null,
           "apertura": null,
-          "botonVisible": true
+          "botonVisible": true,
+          "estado": "abierta"
         },
         "plazas": null,
         "evidencia": {
-          "url": "https://cibernarium.barcelonactiva.cat/ficha-actividad?activityId=1493363",
-          "observadoUTC": "2026-10-21T21:33:55.749707+00:00",
+          "url": "https://cibernarium.barcelonactiva.cat:443/ca/web/guest/formacions?p_p_id=cAct_INSTANCE_uhcx&p_p_lifecycle=2&p_p_state=normal&p_p_mode=view&p_p_cacheability=cacheLevelPage&_cAct_INSTANCE_uhcx_start=30&_cAct_INSTANCE_uhcx_end=45&_cAct_INSTANCE_uhcx_typeView=list&_cAct_INSTANCE_uhcx_scopeIds=22",
+          "observadoUTC": "2026-11-15T13:04:02.820337Z",
           "origenFechaObservacion": "consulta-http",
-          "sha256Captura": "11f1a2897dae0b224aeb07027477c702078db4e9698808702b01969ec66d6026",
+          "sha256Captura": "298f3bed4841e526033117cae69be3f3160919c39b189444f18e8794c92722a0",
           "normalizacionFechas": "intervalo-publicado",
-          "localizador": "#edicionesList .item-ediciones:first-child; [data-mobile-index=\"3\"]; [data-mobile-index=\"12\"]",
-          "revisionSha256": "0c7b68288581c94d6e055484e85a9ce31055ce5b3612e2b8ed49624737b137e4"
+          "localizador": "activities[4].listEditions[0]"
         }
       }
     },
@@ -1789,28 +1789,28 @@
         "vinculacion": "id-edicion-publicado",
         "modalidad": "en-linea",
         "sincronia": "a-tu-ritmo",
-        "horas": 2.0,
-        "duracionPublicada": "2 hores",
-        "idioma": "ca",
+        "horas": null,
+        "duracionPublicada": null,
+        "idioma": null,
         "disponibilidad": {
           "desde": "2026-01-01",
           "hasta": "2026-12-31"
         },
         "sesiones": [],
         "inscripcion": {
-          "continuaDeclarada": true,
+          "continuaDeclarada": null,
           "apertura": null,
-          "botonVisible": true
+          "botonVisible": true,
+          "estado": "abierta"
         },
         "plazas": null,
         "evidencia": {
-          "url": "https://cibernarium.barcelonactiva.cat/ficha-actividad?activityId=1493427",
-          "observadoUTC": "2026-10-21T21:33:59.950225+00:00",
+          "url": "https://cibernarium.barcelonactiva.cat:443/ca/web/guest/formacions?p_p_id=cAct_INSTANCE_uhcx&p_p_lifecycle=2&p_p_state=normal&p_p_mode=view&p_p_cacheability=cacheLevelPage&_cAct_INSTANCE_uhcx_start=15&_cAct_INSTANCE_uhcx_end=30&_cAct_INSTANCE_uhcx_typeView=list&_cAct_INSTANCE_uhcx_scopeIds=22",
+          "observadoUTC": "2026-11-15T13:03:58.661722Z",
           "origenFechaObservacion": "consulta-http",
-          "sha256Captura": "9b9c4e4fc0e6cd5783e54469cfa47153edeccd5d0bb9404f5806f79f672b2c8d",
+          "sha256Captura": "fe2c828df534d0cf66c96e414697f3ad5f647016bb42b0724babb2edbdda6da1",
           "normalizacionFechas": "intervalo-publicado",
-          "localizador": "#edicionesList .item-ediciones:first-child; [data-mobile-index=\"3\"]; [data-mobile-index=\"12\"]",
-          "revisionSha256": "0c7b68288581c94d6e055484e85a9ce31055ce5b3612e2b8ed49624737b137e4"
+          "localizador": "activities[11].listEditions[0]"
         }
       }
     },
@@ -1826,28 +1826,28 @@
         "vinculacion": "id-edicion-publicado",
         "modalidad": "en-linea",
         "sincronia": "a-tu-ritmo",
-        "horas": 3.0,
-        "duracionPublicada": "3 hores",
-        "idioma": "ca",
+        "horas": null,
+        "duracionPublicada": null,
+        "idioma": null,
         "disponibilidad": {
           "desde": "2026-01-01",
           "hasta": "2026-12-31"
         },
         "sesiones": [],
         "inscripcion": {
-          "continuaDeclarada": true,
+          "continuaDeclarada": null,
           "apertura": null,
-          "botonVisible": true
+          "botonVisible": true,
+          "estado": "abierta"
         },
         "plazas": null,
         "evidencia": {
-          "url": "https://cibernarium.barcelonactiva.cat/ficha-actividad?activityId=1493449",
-          "observadoUTC": "2026-10-21T21:34:03.998621+00:00",
+          "url": "https://cibernarium.barcelonactiva.cat:443/ca/web/guest/formacions?p_p_id=cAct_INSTANCE_uhcx&p_p_lifecycle=2&p_p_state=normal&p_p_mode=view&p_p_cacheability=cacheLevelPage&_cAct_INSTANCE_uhcx_start=30&_cAct_INSTANCE_uhcx_end=45&_cAct_INSTANCE_uhcx_typeView=list&_cAct_INSTANCE_uhcx_scopeIds=22",
+          "observadoUTC": "2026-11-15T13:04:02.820337Z",
           "origenFechaObservacion": "consulta-http",
-          "sha256Captura": "9a3820974e32329241001bce9c4cc590424d026151df2237209103662c0f84ad",
+          "sha256Captura": "298f3bed4841e526033117cae69be3f3160919c39b189444f18e8794c92722a0",
           "normalizacionFechas": "intervalo-publicado",
-          "localizador": "#edicionesList .item-ediciones:first-child; [data-mobile-index=\"3\"]; [data-mobile-index=\"12\"]",
-          "revisionSha256": "0c7b68288581c94d6e055484e85a9ce31055ce5b3612e2b8ed49624737b137e4"
+          "localizador": "activities[3].listEditions[0]"
         }
       }
     },
@@ -1863,28 +1863,28 @@
         "vinculacion": "id-edicion-publicado",
         "modalidad": "en-linea",
         "sincronia": "a-tu-ritmo",
-        "horas": 2.0,
-        "duracionPublicada": "2 hores",
-        "idioma": "ca",
+        "horas": null,
+        "duracionPublicada": null,
+        "idioma": null,
         "disponibilidad": {
           "desde": "2026-01-01",
           "hasta": "2026-12-31"
         },
         "sesiones": [],
         "inscripcion": {
-          "continuaDeclarada": true,
+          "continuaDeclarada": null,
           "apertura": null,
-          "botonVisible": true
+          "botonVisible": true,
+          "estado": "abierta"
         },
         "plazas": null,
         "evidencia": {
-          "url": "https://cibernarium.barcelonactiva.cat/ficha-actividad?activityId=1493667",
-          "observadoUTC": "2026-10-21T21:27:21.418577+00:00",
-          "origenFechaObservacion": "mtime-captura-previa",
-          "sha256Captura": "818d94d299155fe0c31b379041c92055099c528e221a81243d9d85bd750f8c09",
+          "url": "https://cibernarium.barcelonactiva.cat:443/ca/web/guest/formacions?p_p_id=cAct_INSTANCE_uhcx&p_p_lifecycle=2&p_p_state=normal&p_p_mode=view&p_p_cacheability=cacheLevelPage&_cAct_INSTANCE_uhcx_start=30&_cAct_INSTANCE_uhcx_end=45&_cAct_INSTANCE_uhcx_typeView=list&_cAct_INSTANCE_uhcx_scopeIds=22",
+          "observadoUTC": "2026-11-15T13:04:02.820337Z",
+          "origenFechaObservacion": "consulta-http",
+          "sha256Captura": "298f3bed4841e526033117cae69be3f3160919c39b189444f18e8794c92722a0",
           "normalizacionFechas": "intervalo-publicado",
-          "localizador": "#edicionesList .item-ediciones:first-child; [data-mobile-index=\"3\"]; [data-mobile-index=\"12\"]",
-          "revisionSha256": "0c7b68288581c94d6e055484e85a9ce31055ce5b3612e2b8ed49624737b137e4"
+          "localizador": "activities[9].listEditions[0]"
         }
       }
     },
@@ -1900,28 +1900,28 @@
         "vinculacion": "id-edicion-publicado",
         "modalidad": "en-linea",
         "sincronia": "a-tu-ritmo",
-        "horas": 4.0,
-        "duracionPublicada": "4 hores",
-        "idioma": "ca",
+        "horas": null,
+        "duracionPublicada": null,
+        "idioma": null,
         "disponibilidad": {
           "desde": "2026-01-01",
           "hasta": "2026-12-31"
         },
         "sesiones": [],
         "inscripcion": {
-          "continuaDeclarada": true,
+          "continuaDeclarada": null,
           "apertura": null,
-          "botonVisible": true
+          "botonVisible": true,
+          "estado": "abierta"
         },
         "plazas": null,
         "evidencia": {
-          "url": "https://cibernarium.barcelonactiva.cat/ficha-actividad?activityId=1493669",
-          "observadoUTC": "2026-10-21T21:34:06.789378+00:00",
+          "url": "https://cibernarium.barcelonactiva.cat:443/ca/web/guest/formacions?p_p_id=cAct_INSTANCE_uhcx&p_p_lifecycle=2&p_p_state=normal&p_p_mode=view&p_p_cacheability=cacheLevelPage&_cAct_INSTANCE_uhcx_start=30&_cAct_INSTANCE_uhcx_end=45&_cAct_INSTANCE_uhcx_typeView=list&_cAct_INSTANCE_uhcx_scopeIds=22",
+          "observadoUTC": "2026-11-15T13:04:02.820337Z",
           "origenFechaObservacion": "consulta-http",
-          "sha256Captura": "ea18c29720fe645da0fdb0c19a4c75f67e0f1d2a7353b1caaa79597a32970987",
+          "sha256Captura": "298f3bed4841e526033117cae69be3f3160919c39b189444f18e8794c92722a0",
           "normalizacionFechas": "intervalo-publicado",
-          "localizador": "#edicionesList .item-ediciones:first-child; [data-mobile-index=\"3\"]; [data-mobile-index=\"12\"]",
-          "revisionSha256": "0c7b68288581c94d6e055484e85a9ce31055ce5b3612e2b8ed49624737b137e4"
+          "localizador": "activities[6].listEditions[0]"
         }
       }
     },
@@ -1937,28 +1937,28 @@
         "vinculacion": "id-edicion-publicado",
         "modalidad": "en-linea",
         "sincronia": "a-tu-ritmo",
-        "horas": 3.0,
-        "duracionPublicada": "3 hores",
-        "idioma": "ca",
+        "horas": null,
+        "duracionPublicada": null,
+        "idioma": null,
         "disponibilidad": {
           "desde": "2026-01-01",
           "hasta": "2026-12-31"
         },
         "sesiones": [],
         "inscripcion": {
-          "continuaDeclarada": true,
+          "continuaDeclarada": null,
           "apertura": null,
-          "botonVisible": true
+          "botonVisible": true,
+          "estado": "abierta"
         },
         "plazas": null,
         "evidencia": {
-          "url": "https://cibernarium.barcelonactiva.cat/ficha-actividad?activityId=1493684",
-          "observadoUTC": "2026-10-21T21:34:10.878667+00:00",
+          "url": "https://cibernarium.barcelonactiva.cat:443/ca/web/guest/formacions?p_p_id=cAct_INSTANCE_uhcx&p_p_lifecycle=2&p_p_state=normal&p_p_mode=view&p_p_cacheability=cacheLevelPage&_cAct_INSTANCE_uhcx_start=30&_cAct_INSTANCE_uhcx_end=45&_cAct_INSTANCE_uhcx_typeView=list&_cAct_INSTANCE_uhcx_scopeIds=22",
+          "observadoUTC": "2026-11-15T13:04:02.820337Z",
           "origenFechaObservacion": "consulta-http",
-          "sha256Captura": "6ab8c1d8e3831a0d8e2567cc36217d0cf3f47030458da56dbc684ed6108386f4",
+          "sha256Captura": "298f3bed4841e526033117cae69be3f3160919c39b189444f18e8794c92722a0",
           "normalizacionFechas": "intervalo-publicado",
-          "localizador": "#edicionesList .item-ediciones:first-child; [data-mobile-index=\"3\"]; [data-mobile-index=\"12\"]",
-          "revisionSha256": "0c7b68288581c94d6e055484e85a9ce31055ce5b3612e2b8ed49624737b137e4"
+          "localizador": "activities[7].listEditions[0]"
         }
       }
     },
@@ -1974,28 +1974,28 @@
         "vinculacion": "id-edicion-publicado",
         "modalidad": "en-linea",
         "sincronia": "a-tu-ritmo",
-        "horas": 2.0,
-        "duracionPublicada": "2 hores",
-        "idioma": "ca",
+        "horas": null,
+        "duracionPublicada": null,
+        "idioma": null,
         "disponibilidad": {
           "desde": "2026-01-01",
           "hasta": "2026-12-31"
         },
         "sesiones": [],
         "inscripcion": {
-          "continuaDeclarada": true,
+          "continuaDeclarada": null,
           "apertura": null,
-          "botonVisible": true
+          "botonVisible": true,
+          "estado": "abierta"
         },
         "plazas": null,
         "evidencia": {
-          "url": "https://cibernarium.barcelonactiva.cat/ficha-actividad?activityId=1493685",
-          "observadoUTC": "2026-10-21T21:34:14.782266+00:00",
+          "url": "https://cibernarium.barcelonactiva.cat:443/ca/web/guest/formacions?p_p_id=cAct_INSTANCE_uhcx&p_p_lifecycle=2&p_p_state=normal&p_p_mode=view&p_p_cacheability=cacheLevelPage&_cAct_INSTANCE_uhcx_start=30&_cAct_INSTANCE_uhcx_end=45&_cAct_INSTANCE_uhcx_typeView=list&_cAct_INSTANCE_uhcx_scopeIds=22",
+          "observadoUTC": "2026-11-15T13:04:02.820337Z",
           "origenFechaObservacion": "consulta-http",
-          "sha256Captura": "264d3ec03eccabcd8cb0f0a11ff9cc1ece38651de674ce940c49fb5b28736659",
+          "sha256Captura": "298f3bed4841e526033117cae69be3f3160919c39b189444f18e8794c92722a0",
           "normalizacionFechas": "intervalo-publicado",
-          "localizador": "#edicionesList .item-ediciones:first-child; [data-mobile-index=\"3\"]; [data-mobile-index=\"12\"]",
-          "revisionSha256": "0c7b68288581c94d6e055484e85a9ce31055ce5b3612e2b8ed49624737b137e4"
+          "localizador": "activities[8].listEditions[0]"
         }
       }
     },
@@ -2011,28 +2011,28 @@
         "vinculacion": "id-edicion-publicado",
         "modalidad": "en-linea",
         "sincronia": "a-tu-ritmo",
-        "horas": 2.0,
-        "duracionPublicada": "2 hores",
-        "idioma": "ca",
+        "horas": null,
+        "duracionPublicada": null,
+        "idioma": null,
         "disponibilidad": {
           "desde": "2026-01-01",
           "hasta": "2026-12-31"
         },
         "sesiones": [],
         "inscripcion": {
-          "continuaDeclarada": true,
+          "continuaDeclarada": null,
           "apertura": null,
-          "botonVisible": true
+          "botonVisible": true,
+          "estado": "abierta"
         },
         "plazas": null,
         "evidencia": {
-          "url": "https://cibernarium.barcelonactiva.cat/ficha-actividad?activityId=1493691",
-          "observadoUTC": "2026-10-21T21:34:18.694991+00:00",
+          "url": "https://cibernarium.barcelonactiva.cat:443/ca/web/guest/formacions?p_p_id=cAct_INSTANCE_uhcx&p_p_lifecycle=2&p_p_state=normal&p_p_mode=view&p_p_cacheability=cacheLevelPage&_cAct_INSTANCE_uhcx_start=30&_cAct_INSTANCE_uhcx_end=45&_cAct_INSTANCE_uhcx_typeView=list&_cAct_INSTANCE_uhcx_scopeIds=22",
+          "observadoUTC": "2026-11-15T13:04:02.820337Z",
           "origenFechaObservacion": "consulta-http",
-          "sha256Captura": "53e9e37e65b92a62af8f99767bfffe81b3611f1b1684536f6d7aba5499105fe2",
+          "sha256Captura": "298f3bed4841e526033117cae69be3f3160919c39b189444f18e8794c92722a0",
           "normalizacionFechas": "intervalo-publicado",
-          "localizador": "#edicionesList .item-ediciones:first-child; [data-mobile-index=\"3\"]; [data-mobile-index=\"12\"]",
-          "revisionSha256": "0c7b68288581c94d6e055484e85a9ce31055ce5b3612e2b8ed49624737b137e4"
+          "localizador": "activities[2].listEditions[0]"
         }
       }
     },
@@ -2048,28 +2048,28 @@
         "vinculacion": "id-edicion-publicado",
         "modalidad": "en-linea",
         "sincronia": "a-tu-ritmo",
-        "horas": 2.0,
-        "duracionPublicada": "2 hores",
-        "idioma": "ca",
+        "horas": null,
+        "duracionPublicada": null,
+        "idioma": null,
         "disponibilidad": {
           "desde": "2026-01-01",
           "hasta": "2026-12-31"
         },
         "sesiones": [],
         "inscripcion": {
-          "continuaDeclarada": true,
+          "continuaDeclarada": null,
           "apertura": null,
-          "botonVisible": true
+          "botonVisible": true,
+          "estado": "abierta"
         },
         "plazas": null,
         "evidencia": {
-          "url": "https://cibernarium.barcelonactiva.cat/ficha-actividad?activityId=1493693",
-          "observadoUTC": "2026-10-21T21:34:22.774591+00:00",
+          "url": "https://cibernarium.barcelonactiva.cat:443/ca/web/guest/formacions?p_p_id=cAct_INSTANCE_uhcx&p_p_lifecycle=2&p_p_state=normal&p_p_mode=view&p_p_cacheability=cacheLevelPage&_cAct_INSTANCE_uhcx_start=30&_cAct_INSTANCE_uhcx_end=45&_cAct_INSTANCE_uhcx_typeView=list&_cAct_INSTANCE_uhcx_scopeIds=22",
+          "observadoUTC": "2026-11-15T13:04:02.820337Z",
           "origenFechaObservacion": "consulta-http",
-          "sha256Captura": "8dd9e0da16f15b9aed115afd07cdb666f13e43d0722661a0e14b48e4ffb71153",
+          "sha256Captura": "298f3bed4841e526033117cae69be3f3160919c39b189444f18e8794c92722a0",
           "normalizacionFechas": "intervalo-publicado",
-          "localizador": "#edicionesList .item-ediciones:first-child; [data-mobile-index=\"3\"]; [data-mobile-index=\"12\"]",
-          "revisionSha256": "0c7b68288581c94d6e055484e85a9ce31055ce5b3612e2b8ed49624737b137e4"
+          "localizador": "activities[10].listEditions[0]"
         }
       }
     },
@@ -2085,28 +2085,28 @@
         "vinculacion": "id-edicion-publicado",
         "modalidad": "en-linea",
         "sincronia": "a-tu-ritmo",
-        "horas": 2.0,
-        "duracionPublicada": "2 hores",
-        "idioma": "ca",
+        "horas": null,
+        "duracionPublicada": null,
+        "idioma": null,
         "disponibilidad": {
           "desde": "2026-01-01",
           "hasta": "2026-12-31"
         },
         "sesiones": [],
         "inscripcion": {
-          "continuaDeclarada": true,
+          "continuaDeclarada": null,
           "apertura": null,
-          "botonVisible": true
+          "botonVisible": true,
+          "estado": "abierta"
         },
         "plazas": null,
         "evidencia": {
-          "url": "https://cibernarium.barcelonactiva.cat/ficha-actividad?activityId=1493695",
-          "observadoUTC": "2026-10-21T21:34:25.854883+00:00",
+          "url": "https://cibernarium.barcelonactiva.cat:443/ca/web/guest/formacions?p_p_id=cAct_INSTANCE_uhcx&p_p_lifecycle=2&p_p_state=normal&p_p_mode=view&p_p_cacheability=cacheLevelPage&_cAct_INSTANCE_uhcx_start=15&_cAct_INSTANCE_uhcx_end=30&_cAct_INSTANCE_uhcx_typeView=list&_cAct_INSTANCE_uhcx_scopeIds=22",
+          "observadoUTC": "2026-11-15T13:03:58.661722Z",
           "origenFechaObservacion": "consulta-http",
-          "sha256Captura": "efab7a69c7f86ab1ece975205c412d101004c5c6e9d4d7052eda5c5c81af4824",
+          "sha256Captura": "fe2c828df534d0cf66c96e414697f3ad5f647016bb42b0724babb2edbdda6da1",
           "normalizacionFechas": "intervalo-publicado",
-          "localizador": "#edicionesList .item-ediciones:first-child; [data-mobile-index=\"3\"]; [data-mobile-index=\"12\"]",
-          "revisionSha256": "0c7b68288581c94d6e055484e85a9ce31055ce5b3612e2b8ed49624737b137e4"
+          "localizador": "activities[8].listEditions[0]"
         }
       }
     },
@@ -2122,28 +2122,28 @@
         "vinculacion": "id-edicion-publicado",
         "modalidad": "en-linea",
         "sincronia": "a-tu-ritmo",
-        "horas": 2.0,
-        "duracionPublicada": "2 hores",
-        "idioma": "ca",
+        "horas": null,
+        "duracionPublicada": null,
+        "idioma": null,
         "disponibilidad": {
           "desde": "2026-01-01",
           "hasta": "2026-12-31"
         },
         "sesiones": [],
         "inscripcion": {
-          "continuaDeclarada": true,
+          "continuaDeclarada": null,
           "apertura": null,
-          "botonVisible": true
+          "botonVisible": true,
+          "estado": "abierta"
         },
         "plazas": null,
         "evidencia": {
-          "url": "https://cibernarium.barcelonactiva.cat/ficha-actividad?activityId=1493701",
-          "observadoUTC": "2026-10-21T21:34:29.804890+00:00",
+          "url": "https://cibernarium.barcelonactiva.cat:443/ca/web/guest/formacions?p_p_id=cAct_INSTANCE_uhcx&p_p_lifecycle=2&p_p_state=normal&p_p_mode=view&p_p_cacheability=cacheLevelPage&_cAct_INSTANCE_uhcx_start=15&_cAct_INSTANCE_uhcx_end=30&_cAct_INSTANCE_uhcx_typeView=list&_cAct_INSTANCE_uhcx_scopeIds=22",
+          "observadoUTC": "2026-11-15T13:03:58.661722Z",
           "origenFechaObservacion": "consulta-http",
-          "sha256Captura": "06461a59d86c22a1c81668020b61d121f88e48e1f367082492c07f9ac1d7b1dc",
+          "sha256Captura": "fe2c828df534d0cf66c96e414697f3ad5f647016bb42b0724babb2edbdda6da1",
           "normalizacionFechas": "intervalo-publicado",
-          "localizador": "#edicionesList .item-ediciones:first-child; [data-mobile-index=\"3\"]; [data-mobile-index=\"12\"]",
-          "revisionSha256": "0c7b68288581c94d6e055484e85a9ce31055ce5b3612e2b8ed49624737b137e4"
+          "localizador": "activities[13].listEditions[0]"
         }
       }
     },
@@ -2159,28 +2159,28 @@
         "vinculacion": "id-edicion-publicado",
         "modalidad": "en-linea",
         "sincronia": "a-tu-ritmo",
-        "horas": 2.0,
-        "duracionPublicada": "2 hores",
-        "idioma": "ca",
+        "horas": null,
+        "duracionPublicada": null,
+        "idioma": null,
         "disponibilidad": {
           "desde": "2026-01-01",
           "hasta": "2026-12-31"
         },
         "sesiones": [],
         "inscripcion": {
-          "continuaDeclarada": true,
+          "continuaDeclarada": null,
           "apertura": null,
-          "botonVisible": true
+          "botonVisible": true,
+          "estado": "abierta"
         },
         "plazas": null,
         "evidencia": {
-          "url": "https://cibernarium.barcelonactiva.cat/ficha-actividad?activityId=1493848",
-          "observadoUTC": "2026-10-21T21:34:33.898328+00:00",
+          "url": "https://cibernarium.barcelonactiva.cat:443/ca/web/guest/formacions?p_p_id=cAct_INSTANCE_uhcx&p_p_lifecycle=2&p_p_state=normal&p_p_mode=view&p_p_cacheability=cacheLevelPage&_cAct_INSTANCE_uhcx_start=30&_cAct_INSTANCE_uhcx_end=45&_cAct_INSTANCE_uhcx_typeView=list&_cAct_INSTANCE_uhcx_scopeIds=22",
+          "observadoUTC": "2026-11-15T13:04:02.820337Z",
           "origenFechaObservacion": "consulta-http",
-          "sha256Captura": "beeac50cdc863ca2b2755e3d09e806d90e961c75908642487dc6c62f156de52c",
+          "sha256Captura": "298f3bed4841e526033117cae69be3f3160919c39b189444f18e8794c92722a0",
           "normalizacionFechas": "intervalo-publicado",
-          "localizador": "#edicionesList .item-ediciones:first-child; [data-mobile-index=\"3\"]; [data-mobile-index=\"12\"]",
-          "revisionSha256": "0c7b68288581c94d6e055484e85a9ce31055ce5b3612e2b8ed49624737b137e4"
+          "localizador": "activities[1].listEditions[0]"
         }
       }
     },
@@ -2196,28 +2196,28 @@
         "vinculacion": "id-edicion-publicado",
         "modalidad": "en-linea",
         "sincronia": "a-tu-ritmo",
-        "horas": 2.0,
-        "duracionPublicada": "2 hores",
-        "idioma": "ca",
+        "horas": null,
+        "duracionPublicada": null,
+        "idioma": null,
         "disponibilidad": {
           "desde": "2026-01-01",
           "hasta": "2026-12-31"
         },
         "sesiones": [],
         "inscripcion": {
-          "continuaDeclarada": true,
+          "continuaDeclarada": null,
           "apertura": null,
-          "botonVisible": true
+          "botonVisible": true,
+          "estado": "abierta"
         },
         "plazas": null,
         "evidencia": {
-          "url": "https://cibernarium.barcelonactiva.cat/ficha-actividad?activityId=1493859",
-          "observadoUTC": "2026-10-21T21:34:37.894947+00:00",
+          "url": "https://cibernarium.barcelonactiva.cat:443/ca/web/guest/formacions?p_p_id=cAct_INSTANCE_uhcx&p_p_lifecycle=2&p_p_state=normal&p_p_mode=view&p_p_cacheability=cacheLevelPage&_cAct_INSTANCE_uhcx_start=15&_cAct_INSTANCE_uhcx_end=30&_cAct_INSTANCE_uhcx_typeView=list&_cAct_INSTANCE_uhcx_scopeIds=22",
+          "observadoUTC": "2026-11-15T13:03:58.661722Z",
           "origenFechaObservacion": "consulta-http",
-          "sha256Captura": "b19db711186aa07b28d6315f55b8930f2c9dca9db3af2bea5b64483a6ebc9b07",
+          "sha256Captura": "fe2c828df534d0cf66c96e414697f3ad5f647016bb42b0724babb2edbdda6da1",
           "normalizacionFechas": "intervalo-publicado",
-          "localizador": "#edicionesList .item-ediciones:first-child; [data-mobile-index=\"3\"]; [data-mobile-index=\"12\"]",
-          "revisionSha256": "0c7b68288581c94d6e055484e85a9ce31055ce5b3612e2b8ed49624737b137e4"
+          "localizador": "activities[7].listEditions[0]"
         }
       }
     },
@@ -2233,28 +2233,28 @@
         "vinculacion": "id-edicion-publicado",
         "modalidad": "en-linea",
         "sincronia": "a-tu-ritmo",
-        "horas": 2.0,
-        "duracionPublicada": "2 hores",
-        "idioma": "ca",
+        "horas": null,
+        "duracionPublicada": null,
+        "idioma": null,
         "disponibilidad": {
           "desde": "2026-01-01",
           "hasta": "2026-12-31"
         },
         "sesiones": [],
         "inscripcion": {
-          "continuaDeclarada": true,
+          "continuaDeclarada": null,
           "apertura": null,
-          "botonVisible": true
+          "botonVisible": true,
+          "estado": "abierta"
         },
         "plazas": null,
         "evidencia": {
-          "url": "https://cibernarium.barcelonactiva.cat/ficha-actividad?activityId=1493863",
-          "observadoUTC": "2026-10-21T21:34:43.558086+00:00",
+          "url": "https://cibernarium.barcelonactiva.cat:443/ca/web/guest/formacions?p_p_id=cAct_INSTANCE_uhcx&p_p_lifecycle=2&p_p_state=normal&p_p_mode=view&p_p_cacheability=cacheLevelPage&_cAct_INSTANCE_uhcx_start=15&_cAct_INSTANCE_uhcx_end=30&_cAct_INSTANCE_uhcx_typeView=list&_cAct_INSTANCE_uhcx_scopeIds=22",
+          "observadoUTC": "2026-11-15T13:03:58.661722Z",
           "origenFechaObservacion": "consulta-http",
-          "sha256Captura": "fc67c2cc6d32e251ddd6e18716c52f2f0aeb8df6047bcc396345306aea92d7af",
+          "sha256Captura": "fe2c828df534d0cf66c96e414697f3ad5f647016bb42b0724babb2edbdda6da1",
           "normalizacionFechas": "intervalo-publicado",
-          "localizador": "#edicionesList .item-ediciones:first-child; [data-mobile-index=\"3\"]; [data-mobile-index=\"12\"]",
-          "revisionSha256": "0c7b68288581c94d6e055484e85a9ce31055ce5b3612e2b8ed49624737b137e4"
+          "localizador": "activities[12].listEditions[0]"
         }
       }
     },
@@ -2270,28 +2270,28 @@
         "vinculacion": "id-edicion-publicado",
         "modalidad": "en-linea",
         "sincronia": "a-tu-ritmo",
-        "horas": 2.0,
-        "duracionPublicada": "2 hores",
-        "idioma": "ca",
+        "horas": null,
+        "duracionPublicada": null,
+        "idioma": null,
         "disponibilidad": {
           "desde": "2026-01-01",
           "hasta": "2026-12-31"
         },
         "sesiones": [],
         "inscripcion": {
-          "continuaDeclarada": true,
+          "continuaDeclarada": null,
           "apertura": null,
-          "botonVisible": true
+          "botonVisible": true,
+          "estado": "abierta"
         },
         "plazas": null,
         "evidencia": {
-          "url": "https://cibernarium.barcelonactiva.cat/ficha-actividad?activityId=1493869",
-          "observadoUTC": "2026-10-21T21:34:47.936960+00:00",
+          "url": "https://cibernarium.barcelonactiva.cat:443/ca/web/guest/formacions?p_p_id=cAct_INSTANCE_uhcx&p_p_lifecycle=2&p_p_state=normal&p_p_mode=view&p_p_cacheability=cacheLevelPage&_cAct_INSTANCE_uhcx_start=15&_cAct_INSTANCE_uhcx_end=30&_cAct_INSTANCE_uhcx_typeView=list&_cAct_INSTANCE_uhcx_scopeIds=22",
+          "observadoUTC": "2026-11-15T13:03:58.661722Z",
           "origenFechaObservacion": "consulta-http",
-          "sha256Captura": "744153be0303d930d34952a317cb7695120834b42f70d44f2d874ddacd2cd269",
+          "sha256Captura": "fe2c828df534d0cf66c96e414697f3ad5f647016bb42b0724babb2edbdda6da1",
           "normalizacionFechas": "intervalo-publicado",
-          "localizador": "#edicionesList .item-ediciones:first-child; [data-mobile-index=\"3\"]; [data-mobile-index=\"12\"]",
-          "revisionSha256": "0c7b68288581c94d6e055484e85a9ce31055ce5b3612e2b8ed49624737b137e4"
+          "localizador": "activities[9].listEditions[0]"
         }
       }
     },
@@ -2307,28 +2307,28 @@
         "vinculacion": "id-edicion-publicado",
         "modalidad": "en-linea",
         "sincronia": "a-tu-ritmo",
-        "horas": 2.0,
-        "duracionPublicada": "2 hores",
-        "idioma": "ca",
+        "horas": null,
+        "duracionPublicada": null,
+        "idioma": null,
         "disponibilidad": {
           "desde": "2026-01-01",
           "hasta": "2026-12-31"
         },
         "sesiones": [],
         "inscripcion": {
-          "continuaDeclarada": true,
+          "continuaDeclarada": null,
           "apertura": null,
-          "botonVisible": true
+          "botonVisible": true,
+          "estado": "abierta"
         },
         "plazas": null,
         "evidencia": {
-          "url": "https://cibernarium.barcelonactiva.cat/ficha-actividad?activityId=1493870",
-          "observadoUTC": "2026-10-21T21:34:52.103298+00:00",
+          "url": "https://cibernarium.barcelonactiva.cat:443/ca/web/guest/formacions?p_p_id=cAct_INSTANCE_uhcx&p_p_lifecycle=2&p_p_state=normal&p_p_mode=view&p_p_cacheability=cacheLevelPage&_cAct_INSTANCE_uhcx_start=15&_cAct_INSTANCE_uhcx_end=30&_cAct_INSTANCE_uhcx_typeView=list&_cAct_INSTANCE_uhcx_scopeIds=22",
+          "observadoUTC": "2026-11-15T13:03:58.661722Z",
           "origenFechaObservacion": "consulta-http",
-          "sha256Captura": "cf3cd5fa4cd84a5ed2fdc2744994454d584d1905ca47f8e46b293c1c75cefdd4",
+          "sha256Captura": "fe2c828df534d0cf66c96e414697f3ad5f647016bb42b0724babb2edbdda6da1",
           "normalizacionFechas": "intervalo-publicado",
-          "localizador": "#edicionesList .item-ediciones:first-child; [data-mobile-index=\"3\"]; [data-mobile-index=\"12\"]",
-          "revisionSha256": "0c7b68288581c94d6e055484e85a9ce31055ce5b3612e2b8ed49624737b137e4"
+          "localizador": "activities[10].listEditions[0]"
         }
       }
     },
@@ -2344,28 +2344,28 @@
         "vinculacion": "id-edicion-publicado",
         "modalidad": "en-linea",
         "sincronia": "a-tu-ritmo",
-        "horas": 2.0,
-        "duracionPublicada": "2 hores",
-        "idioma": "ca",
+        "horas": null,
+        "duracionPublicada": null,
+        "idioma": null,
         "disponibilidad": {
           "desde": "2026-01-01",
           "hasta": "2026-12-31"
         },
         "sesiones": [],
         "inscripcion": {
-          "continuaDeclarada": true,
+          "continuaDeclarada": null,
           "apertura": null,
-          "botonVisible": true
+          "botonVisible": true,
+          "estado": "abierta"
         },
         "plazas": null,
         "evidencia": {
-          "url": "https://cibernarium.barcelonactiva.cat/ficha-actividad?activityId=1493871",
-          "observadoUTC": "2026-10-21T21:34:56.075152+00:00",
+          "url": "https://cibernarium.barcelonactiva.cat:443/ca/web/guest/formacions?p_p_id=cAct_INSTANCE_uhcx&p_p_lifecycle=2&p_p_state=normal&p_p_mode=view&p_p_cacheability=cacheLevelPage&_cAct_INSTANCE_uhcx_start=30&_cAct_INSTANCE_uhcx_end=45&_cAct_INSTANCE_uhcx_typeView=list&_cAct_INSTANCE_uhcx_scopeIds=22",
+          "observadoUTC": "2026-11-15T13:04:02.820337Z",
           "origenFechaObservacion": "consulta-http",
-          "sha256Captura": "b7fd27ea64862940a10f957bd7af758588c78e061ed663e351af9a159b063e3a",
+          "sha256Captura": "298f3bed4841e526033117cae69be3f3160919c39b189444f18e8794c92722a0",
           "normalizacionFechas": "intervalo-publicado",
-          "localizador": "#edicionesList .item-ediciones:first-child; [data-mobile-index=\"3\"]; [data-mobile-index=\"12\"]",
-          "revisionSha256": "0c7b68288581c94d6e055484e85a9ce31055ce5b3612e2b8ed49624737b137e4"
+          "localizador": "activities[5].listEditions[0]"
         }
       }
     },
@@ -2381,28 +2381,28 @@
         "vinculacion": "id-edicion-publicado",
         "modalidad": "en-linea",
         "sincronia": "a-tu-ritmo",
-        "horas": 2.0,
-        "duracionPublicada": "2 hores",
-        "idioma": "ca",
+        "horas": null,
+        "duracionPublicada": null,
+        "idioma": null,
         "disponibilidad": {
           "desde": "2026-01-01",
           "hasta": "2026-12-31"
         },
         "sesiones": [],
         "inscripcion": {
-          "continuaDeclarada": true,
+          "continuaDeclarada": null,
           "apertura": null,
-          "botonVisible": true
+          "botonVisible": true,
+          "estado": "abierta"
         },
         "plazas": null,
         "evidencia": {
-          "url": "https://cibernarium.barcelonactiva.cat/ficha-actividad?activityId=1493873",
-          "observadoUTC": "2026-10-21T21:34:58.863112+00:00",
+          "url": "https://cibernarium.barcelonactiva.cat:443/ca/web/guest/formacions?p_p_id=cAct_INSTANCE_uhcx&p_p_lifecycle=2&p_p_state=normal&p_p_mode=view&p_p_cacheability=cacheLevelPage&_cAct_INSTANCE_uhcx_start=15&_cAct_INSTANCE_uhcx_end=30&_cAct_INSTANCE_uhcx_typeView=list&_cAct_INSTANCE_uhcx_scopeIds=22",
+          "observadoUTC": "2026-11-15T13:03:58.661722Z",
           "origenFechaObservacion": "consulta-http",
-          "sha256Captura": "985c48fa1ee854a665dc418f417158eac0f4f65856bb0396f4afe2956e5e4b7d",
+          "sha256Captura": "fe2c828df534d0cf66c96e414697f3ad5f647016bb42b0724babb2edbdda6da1",
           "normalizacionFechas": "intervalo-publicado",
-          "localizador": "#edicionesList .item-ediciones:first-child; [data-mobile-index=\"3\"]; [data-mobile-index=\"12\"]",
-          "revisionSha256": "0c7b68288581c94d6e055484e85a9ce31055ce5b3612e2b8ed49624737b137e4"
+          "localizador": "activities[14].listEditions[0]"
         }
       }
     },
@@ -2418,28 +2418,28 @@
         "vinculacion": "id-edicion-publicado",
         "modalidad": "en-linea",
         "sincronia": "a-tu-ritmo",
-        "horas": 2.0,
-        "duracionPublicada": "2 hores",
-        "idioma": "ca",
+        "horas": null,
+        "duracionPublicada": null,
+        "idioma": null,
         "disponibilidad": {
           "desde": "2026-01-01",
           "hasta": "2026-12-31"
         },
         "sesiones": [],
         "inscripcion": {
-          "continuaDeclarada": true,
+          "continuaDeclarada": null,
           "apertura": null,
-          "botonVisible": true
+          "botonVisible": true,
+          "estado": "abierta"
         },
         "plazas": null,
         "evidencia": {
-          "url": "https://cibernarium.barcelonactiva.cat/ficha-actividad?activityId=1493875",
-          "observadoUTC": "2026-10-21T21:35:02.984706+00:00",
+          "url": "https://cibernarium.barcelonactiva.cat:443/ca/web/guest/formacions?p_p_id=cAct_INSTANCE_uhcx&p_p_lifecycle=2&p_p_state=normal&p_p_mode=view&p_p_cacheability=cacheLevelPage&_cAct_INSTANCE_uhcx_start=15&_cAct_INSTANCE_uhcx_end=30&_cAct_INSTANCE_uhcx_typeView=list&_cAct_INSTANCE_uhcx_scopeIds=22",
+          "observadoUTC": "2026-11-15T13:03:58.661722Z",
           "origenFechaObservacion": "consulta-http",
-          "sha256Captura": "c6247a504d8ceb1c7d3bb2e64248e1aa78e6c5868ac236ec2d3afdadf03f4ec9",
+          "sha256Captura": "fe2c828df534d0cf66c96e414697f3ad5f647016bb42b0724babb2edbdda6da1",
           "normalizacionFechas": "intervalo-publicado",
-          "localizador": "#edicionesList .item-ediciones:first-child; [data-mobile-index=\"3\"]; [data-mobile-index=\"12\"]",
-          "revisionSha256": "0c7b68288581c94d6e055484e85a9ce31055ce5b3612e2b8ed49624737b137e4"
+          "localizador": "activities[6].listEditions[0]"
         }
       }
     },
@@ -2455,28 +2455,102 @@
         "vinculacion": "id-edicion-publicado",
         "modalidad": "en-linea",
         "sincronia": "a-tu-ritmo",
-        "horas": 2.0,
-        "duracionPublicada": "2 hores",
-        "idioma": "ca",
+        "horas": null,
+        "duracionPublicada": null,
+        "idioma": null,
         "disponibilidad": {
           "desde": "2026-01-01",
           "hasta": "2026-12-31"
         },
         "sesiones": [],
         "inscripcion": {
-          "continuaDeclarada": true,
+          "continuaDeclarada": null,
           "apertura": null,
-          "botonVisible": true
+          "botonVisible": true,
+          "estado": "abierta"
         },
         "plazas": null,
         "evidencia": {
-          "url": "https://cibernarium.barcelonactiva.cat/ficha-actividad?activityId=1493879",
-          "observadoUTC": "2026-10-21T21:35:07.028980+00:00",
+          "url": "https://cibernarium.barcelonactiva.cat:443/ca/web/guest/formacions?p_p_id=cAct_INSTANCE_uhcx&p_p_lifecycle=2&p_p_state=normal&p_p_mode=view&p_p_cacheability=cacheLevelPage&_cAct_INSTANCE_uhcx_start=30&_cAct_INSTANCE_uhcx_end=45&_cAct_INSTANCE_uhcx_typeView=list&_cAct_INSTANCE_uhcx_scopeIds=22",
+          "observadoUTC": "2026-11-15T13:04:02.820337Z",
           "origenFechaObservacion": "consulta-http",
-          "sha256Captura": "3800c37fbe6af7252819d076a9feea138e25ce9dc71758e788dffdc6c71a56c9",
+          "sha256Captura": "298f3bed4841e526033117cae69be3f3160919c39b189444f18e8794c92722a0",
           "normalizacionFechas": "intervalo-publicado",
-          "localizador": "#edicionesList .item-ediciones:first-child; [data-mobile-index=\"3\"]; [data-mobile-index=\"12\"]",
-          "revisionSha256": "0c7b68288581c94d6e055484e85a9ce31055ce5b3612e2b8ed49624737b137e4"
+          "localizador": "activities[0].listEditions[0]"
+        }
+      }
+    },
+    {
+      "id": "1607488",
+      "titulo": "Masterclass - Millora les teves habilitats digitals i professionals amb la IA",
+      "inicio": "2026-01-01",
+      "fin": "2026-12-31",
+      "modalidad": "en-linea",
+      "edicion": {
+        "idFuente": "1607488",
+        "identidadInterna": "ba-edicion-v1:561bee07ef2d9894149c9bbc27df5fb4e970c3c61ed6703835c30d7e341b0634",
+        "vinculacion": "id-edicion-publicado",
+        "modalidad": "en-linea",
+        "sincronia": "a-tu-ritmo",
+        "horas": null,
+        "duracionPublicada": null,
+        "idioma": null,
+        "disponibilidad": {
+          "desde": "2026-01-01",
+          "hasta": "2026-12-31"
+        },
+        "sesiones": [],
+        "inscripcion": {
+          "continuaDeclarada": null,
+          "apertura": null,
+          "botonVisible": true,
+          "estado": "abierta"
+        },
+        "plazas": null,
+        "evidencia": {
+          "url": "https://cibernarium.barcelonactiva.cat:443/ca/web/guest/formacions?p_p_id=cAct_INSTANCE_uhcx&p_p_lifecycle=2&p_p_state=normal&p_p_mode=view&p_p_cacheability=cacheLevelPage&_cAct_INSTANCE_uhcx_start=30&_cAct_INSTANCE_uhcx_end=45&_cAct_INSTANCE_uhcx_typeView=list&_cAct_INSTANCE_uhcx_scopeIds=22",
+          "observadoUTC": "2026-11-15T13:04:02.820337Z",
+          "origenFechaObservacion": "consulta-http",
+          "sha256Captura": "298f3bed4841e526033117cae69be3f3160919c39b189444f18e8794c92722a0",
+          "normalizacionFechas": "intervalo-publicado",
+          "localizador": "activities[11].listEditions[0]"
+        }
+      }
+    },
+    {
+      "id": "1620327",
+      "titulo": "Masterclass: IA aplicada a l'escriptura i el copywriting",
+      "inicio": "2026-01-01",
+      "fin": "2026-12-31",
+      "modalidad": "en-linea",
+      "edicion": {
+        "idFuente": "1620327",
+        "identidadInterna": "ba-edicion-v1:c696e8a614ffb3b476aaff494c11e824c398be84061f6c2c137c20d0a21b9edc",
+        "vinculacion": "id-edicion-publicado",
+        "modalidad": "en-linea",
+        "sincronia": "a-tu-ritmo",
+        "horas": null,
+        "duracionPublicada": null,
+        "idioma": null,
+        "disponibilidad": {
+          "desde": "2026-01-01",
+          "hasta": "2026-12-31"
+        },
+        "sesiones": [],
+        "inscripcion": {
+          "continuaDeclarada": null,
+          "apertura": null,
+          "botonVisible": true,
+          "estado": "abierta"
+        },
+        "plazas": null,
+        "evidencia": {
+          "url": "https://cibernarium.barcelonactiva.cat:443/ca/web/guest/formacions?p_p_id=cAct_INSTANCE_uhcx&p_p_lifecycle=2&p_p_state=normal&p_p_mode=view&p_p_cacheability=cacheLevelPage&_cAct_INSTANCE_uhcx_start=15&_cAct_INSTANCE_uhcx_end=30&_cAct_INSTANCE_uhcx_typeView=list&_cAct_INSTANCE_uhcx_scopeIds=22",
+          "observadoUTC": "2026-11-15T13:03:58.661722Z",
+          "origenFechaObservacion": "consulta-http",
+          "sha256Captura": "fe2c828df534d0cf66c96e414697f3ad5f647016bb42b0724babb2edbdda6da1",
+          "normalizacionFechas": "intervalo-publicado",
+          "localizador": "activities[5].listEditions[0]"
         }
       }
     },
@@ -2492,28 +2566,28 @@
         "vinculacion": "id-edicion-publicado",
         "modalidad": "en-linea",
         "sincronia": "a-tu-ritmo",
-        "horas": 2.0,
-        "duracionPublicada": "2 hores",
-        "idioma": "ca",
+        "horas": null,
+        "duracionPublicada": null,
+        "idioma": null,
         "disponibilidad": {
           "desde": "2026-01-21",
           "hasta": "2026-12-31"
         },
         "sesiones": [],
         "inscripcion": {
-          "continuaDeclarada": true,
+          "continuaDeclarada": null,
           "apertura": null,
-          "botonVisible": true
+          "botonVisible": true,
+          "estado": "abierta"
         },
         "plazas": null,
         "evidencia": {
-          "url": "https://cibernarium.barcelonactiva.cat/ficha-actividad?activityId=1510744",
-          "observadoUTC": "2026-10-21T21:35:11.179491+00:00",
+          "url": "https://cibernarium.barcelonactiva.cat:443/ca/web/guest/formacions?p_p_id=cAct_INSTANCE_uhcx&p_p_lifecycle=2&p_p_state=normal&p_p_mode=view&p_p_cacheability=cacheLevelPage&_cAct_INSTANCE_uhcx_start=30&_cAct_INSTANCE_uhcx_end=45&_cAct_INSTANCE_uhcx_typeView=list&_cAct_INSTANCE_uhcx_scopeIds=22",
+          "observadoUTC": "2026-11-15T13:04:02.820337Z",
           "origenFechaObservacion": "consulta-http",
-          "sha256Captura": "3696cbb757b41a1311ba3de463cc88aaf373442571e12ca8dac1254b38035c57",
+          "sha256Captura": "298f3bed4841e526033117cae69be3f3160919c39b189444f18e8794c92722a0",
           "normalizacionFechas": "intervalo-publicado",
-          "localizador": "#edicionesList .item-ediciones:first-child; [data-mobile-index=\"3\"]; [data-mobile-index=\"12\"]",
-          "revisionSha256": "0c7b68288581c94d6e055484e85a9ce31055ce5b3612e2b8ed49624737b137e4"
+          "localizador": "activities[12].listEditions[0]"
         }
       }
     },
@@ -2529,28 +2603,28 @@
         "vinculacion": "id-edicion-publicado",
         "modalidad": "en-linea",
         "sincronia": "a-tu-ritmo",
-        "horas": 2.0,
-        "duracionPublicada": "2 hores",
-        "idioma": "ca",
+        "horas": null,
+        "duracionPublicada": null,
+        "idioma": null,
         "disponibilidad": {
           "desde": "2026-01-27",
           "hasta": "2026-12-31"
         },
         "sesiones": [],
         "inscripcion": {
-          "continuaDeclarada": true,
+          "continuaDeclarada": null,
           "apertura": null,
-          "botonVisible": true
+          "botonVisible": true,
+          "estado": "abierta"
         },
         "plazas": null,
         "evidencia": {
-          "url": "https://cibernarium.barcelonactiva.cat/ficha-actividad?activityId=1513063",
-          "observadoUTC": "2026-10-21T21:35:15.257347+00:00",
+          "url": "https://cibernarium.barcelonactiva.cat:443/ca/web/guest/formacions?p_p_id=cAct_INSTANCE_uhcx&p_p_lifecycle=2&p_p_state=normal&p_p_mode=view&p_p_cacheability=cacheLevelPage&_cAct_INSTANCE_uhcx_start=30&_cAct_INSTANCE_uhcx_end=45&_cAct_INSTANCE_uhcx_typeView=list&_cAct_INSTANCE_uhcx_scopeIds=22",
+          "observadoUTC": "2026-11-15T13:04:02.820337Z",
           "origenFechaObservacion": "consulta-http",
-          "sha256Captura": "ccdba066fa37530631ec92fbb508dc4485a538e410b6f15bcc8a10fedc001659",
+          "sha256Captura": "298f3bed4841e526033117cae69be3f3160919c39b189444f18e8794c92722a0",
           "normalizacionFechas": "intervalo-publicado",
-          "localizador": "#edicionesList .item-ediciones:first-child; [data-mobile-index=\"3\"]; [data-mobile-index=\"12\"]",
-          "revisionSha256": "0c7b68288581c94d6e055484e85a9ce31055ce5b3612e2b8ed49624737b137e4"
+          "localizador": "activities[13].listEditions[0]"
         }
       }
     },
@@ -2566,28 +2640,28 @@
         "vinculacion": "id-edicion-publicado",
         "modalidad": "en-linea",
         "sincronia": "a-tu-ritmo",
-        "horas": 2.0,
-        "duracionPublicada": "2 hores",
-        "idioma": "ca",
+        "horas": null,
+        "duracionPublicada": null,
+        "idioma": null,
         "disponibilidad": {
           "desde": "2026-01-27",
           "hasta": "2026-12-31"
         },
         "sesiones": [],
         "inscripcion": {
-          "continuaDeclarada": true,
+          "continuaDeclarada": null,
           "apertura": null,
-          "botonVisible": true
+          "botonVisible": true,
+          "estado": "abierta"
         },
         "plazas": null,
         "evidencia": {
-          "url": "https://cibernarium.barcelonactiva.cat/ficha-actividad?activityId=1513123",
-          "observadoUTC": "2026-10-21T21:35:18.268823+00:00",
+          "url": "https://cibernarium.barcelonactiva.cat:443/ca/web/guest/formacions?p_p_id=cAct_INSTANCE_uhcx&p_p_lifecycle=2&p_p_state=normal&p_p_mode=view&p_p_cacheability=cacheLevelPage&_cAct_INSTANCE_uhcx_start=45&_cAct_INSTANCE_uhcx_end=60&_cAct_INSTANCE_uhcx_typeView=list&_cAct_INSTANCE_uhcx_scopeIds=22",
+          "observadoUTC": "2026-11-15T13:04:06.104621Z",
           "origenFechaObservacion": "consulta-http",
-          "sha256Captura": "7f75a98395ed9d283449657fb37fdcef91f8e22bd70b4517c40fca7d5cc2dc41",
+          "sha256Captura": "9e1e45013d01b2e404d9530db6136c06c892f4469e1e8c2b76c31d8926361cc1",
           "normalizacionFechas": "intervalo-publicado",
-          "localizador": "#edicionesList .item-ediciones:first-child; [data-mobile-index=\"3\"]; [data-mobile-index=\"12\"]",
-          "revisionSha256": "0c7b68288581c94d6e055484e85a9ce31055ce5b3612e2b8ed49624737b137e4"
+          "localizador": "activities[0].listEditions[0]"
         }
       }
     },
@@ -2603,28 +2677,28 @@
         "vinculacion": "id-edicion-publicado",
         "modalidad": "en-linea",
         "sincronia": "a-tu-ritmo",
-        "horas": 2.0,
-        "duracionPublicada": "2 hores",
-        "idioma": "ca",
+        "horas": null,
+        "duracionPublicada": null,
+        "idioma": null,
         "disponibilidad": {
           "desde": "2026-01-27",
           "hasta": "2026-12-31"
         },
         "sesiones": [],
         "inscripcion": {
-          "continuaDeclarada": true,
+          "continuaDeclarada": null,
           "apertura": null,
-          "botonVisible": true
+          "botonVisible": true,
+          "estado": "abierta"
         },
         "plazas": null,
         "evidencia": {
-          "url": "https://cibernarium.barcelonactiva.cat/ficha-actividad?activityId=1513244",
-          "observadoUTC": "2026-10-21T21:35:22.264593+00:00",
+          "url": "https://cibernarium.barcelonactiva.cat:443/ca/web/guest/formacions?p_p_id=cAct_INSTANCE_uhcx&p_p_lifecycle=2&p_p_state=normal&p_p_mode=view&p_p_cacheability=cacheLevelPage&_cAct_INSTANCE_uhcx_start=30&_cAct_INSTANCE_uhcx_end=45&_cAct_INSTANCE_uhcx_typeView=list&_cAct_INSTANCE_uhcx_scopeIds=22",
+          "observadoUTC": "2026-11-15T13:04:02.820337Z",
           "origenFechaObservacion": "consulta-http",
-          "sha256Captura": "409171fe1d4ea495ec00ec6fc76a1ccf4e53f338fa54edeb511b8e626098c3fe",
+          "sha256Captura": "298f3bed4841e526033117cae69be3f3160919c39b189444f18e8794c92722a0",
           "normalizacionFechas": "intervalo-publicado",
-          "localizador": "#edicionesList .item-ediciones:first-child; [data-mobile-index=\"3\"]; [data-mobile-index=\"12\"]",
-          "revisionSha256": "0c7b68288581c94d6e055484e85a9ce31055ce5b3612e2b8ed49624737b137e4"
+          "localizador": "activities[14].listEditions[0]"
         }
       }
     },
@@ -2640,28 +2714,28 @@
         "vinculacion": "id-edicion-publicado",
         "modalidad": "en-linea",
         "sincronia": "a-tu-ritmo",
-        "horas": 2.0,
-        "duracionPublicada": "2 hores",
-        "idioma": "ca",
+        "horas": null,
+        "duracionPublicada": null,
+        "idioma": null,
         "disponibilidad": {
           "desde": "2026-04-14",
           "hasta": "2026-12-31"
         },
         "sesiones": [],
         "inscripcion": {
-          "continuaDeclarada": true,
+          "continuaDeclarada": null,
           "apertura": null,
-          "botonVisible": true
+          "botonVisible": true,
+          "estado": "abierta"
         },
         "plazas": null,
         "evidencia": {
-          "url": "https://cibernarium.barcelonactiva.cat/ficha-actividad?activityId=1544844",
-          "observadoUTC": "2026-10-21T21:35:25.178178+00:00",
+          "url": "https://cibernarium.barcelonactiva.cat:443/ca/web/guest/formacions?p_p_id=cAct_INSTANCE_uhcx&p_p_lifecycle=2&p_p_state=normal&p_p_mode=view&p_p_cacheability=cacheLevelPage&_cAct_INSTANCE_uhcx_start=45&_cAct_INSTANCE_uhcx_end=60&_cAct_INSTANCE_uhcx_typeView=list&_cAct_INSTANCE_uhcx_scopeIds=22",
+          "observadoUTC": "2026-11-15T13:04:06.104621Z",
           "origenFechaObservacion": "consulta-http",
-          "sha256Captura": "7dd609ec6849608b8f50b7578a3e58d6f59b44991f84210bf805c2a97ce8e1eb",
+          "sha256Captura": "9e1e45013d01b2e404d9530db6136c06c892f4469e1e8c2b76c31d8926361cc1",
           "normalizacionFechas": "intervalo-publicado",
-          "localizador": "#edicionesList .item-ediciones:first-child; [data-mobile-index=\"3\"]; [data-mobile-index=\"12\"]",
-          "revisionSha256": "0c7b68288581c94d6e055484e85a9ce31055ce5b3612e2b8ed49624737b137e4"
+          "localizador": "activities[1].listEditions[0]"
         }
       }
     },
@@ -2677,28 +2751,28 @@
         "vinculacion": "id-edicion-publicado",
         "modalidad": "en-linea",
         "sincronia": "a-tu-ritmo",
-        "horas": 2.0,
-        "duracionPublicada": "2 hores",
-        "idioma": "ca",
+        "horas": null,
+        "duracionPublicada": null,
+        "idioma": null,
         "disponibilidad": {
           "desde": "2026-05-13",
           "hasta": "2026-12-31"
         },
         "sesiones": [],
         "inscripcion": {
-          "continuaDeclarada": true,
+          "continuaDeclarada": null,
           "apertura": null,
-          "botonVisible": true
+          "botonVisible": true,
+          "estado": "abierta"
         },
         "plazas": null,
         "evidencia": {
-          "url": "https://cibernarium.barcelonactiva.cat/ficha-actividad?activityId=1555223",
-          "observadoUTC": "2026-10-21T21:35:29.376505+00:00",
+          "url": "https://cibernarium.barcelonactiva.cat:443/ca/web/guest/formacions?p_p_id=cAct_INSTANCE_uhcx&p_p_lifecycle=2&p_p_state=normal&p_p_mode=view&p_p_cacheability=cacheLevelPage&_cAct_INSTANCE_uhcx_start=45&_cAct_INSTANCE_uhcx_end=60&_cAct_INSTANCE_uhcx_typeView=list&_cAct_INSTANCE_uhcx_scopeIds=22",
+          "observadoUTC": "2026-11-15T13:04:06.104621Z",
           "origenFechaObservacion": "consulta-http",
-          "sha256Captura": "7e68ee6c911f0e599f025232ec5d542a8b4f0ebc7aee6269f14460d0e796170a",
+          "sha256Captura": "9e1e45013d01b2e404d9530db6136c06c892f4469e1e8c2b76c31d8926361cc1",
           "normalizacionFechas": "intervalo-publicado",
-          "localizador": "#edicionesList .item-ediciones:first-child; [data-mobile-index=\"3\"]; [data-mobile-index=\"12\"]",
-          "revisionSha256": "0c7b68288581c94d6e055484e85a9ce31055ce5b3612e2b8ed49624737b137e4"
+          "localizador": "activities[2].listEditions[0]"
         }
       }
     },
@@ -2714,28 +2788,28 @@
         "vinculacion": "id-edicion-publicado",
         "modalidad": "en-linea",
         "sincronia": "a-tu-ritmo",
-        "horas": 2.0,
-        "duracionPublicada": "2 hores",
-        "idioma": "ca",
+        "horas": null,
+        "duracionPublicada": null,
+        "idioma": null,
         "disponibilidad": {
           "desde": "2026-06-25",
           "hasta": "2026-12-31"
         },
         "sesiones": [],
         "inscripcion": {
-          "continuaDeclarada": true,
+          "continuaDeclarada": null,
           "apertura": null,
-          "botonVisible": true
+          "botonVisible": true,
+          "estado": "abierta"
         },
         "plazas": null,
         "evidencia": {
-          "url": "https://cibernarium.barcelonactiva.cat/ficha-actividad?activityId=1569553",
-          "observadoUTC": "2026-10-21T21:35:33.413486+00:00",
+          "url": "https://cibernarium.barcelonactiva.cat:443/ca/web/guest/formacions?p_p_id=cAct_INSTANCE_uhcx&p_p_lifecycle=2&p_p_state=normal&p_p_mode=view&p_p_cacheability=cacheLevelPage&_cAct_INSTANCE_uhcx_start=45&_cAct_INSTANCE_uhcx_end=60&_cAct_INSTANCE_uhcx_typeView=list&_cAct_INSTANCE_uhcx_scopeIds=22",
+          "observadoUTC": "2026-11-15T13:04:06.104621Z",
           "origenFechaObservacion": "consulta-http",
-          "sha256Captura": "23388cdf49ef428becdb8e8a6841857ac2461efd56fdaf2ea671548b3f962504",
+          "sha256Captura": "9e1e45013d01b2e404d9530db6136c06c892f4469e1e8c2b76c31d8926361cc1",
           "normalizacionFechas": "intervalo-publicado",
-          "localizador": "#edicionesList .item-ediciones:first-child; [data-mobile-index=\"3\"]; [data-mobile-index=\"12\"]",
-          "revisionSha256": "0c7b68288581c94d6e055484e85a9ce31055ce5b3612e2b8ed49624737b137e4"
+          "localizador": "activities[4].listEditions[0]"
         }
       }
     },
@@ -2751,389 +2825,65 @@
         "vinculacion": "id-edicion-publicado",
         "modalidad": "en-linea",
         "sincronia": "a-tu-ritmo",
-        "horas": 2.0,
-        "duracionPublicada": "2 hores",
-        "idioma": "ca",
+        "horas": null,
+        "duracionPublicada": null,
+        "idioma": null,
         "disponibilidad": {
           "desde": "2026-06-25",
           "hasta": "2026-12-31"
         },
         "sesiones": [],
         "inscripcion": {
-          "continuaDeclarada": true,
+          "continuaDeclarada": null,
           "apertura": null,
-          "botonVisible": true
+          "botonVisible": true,
+          "estado": "abierta"
         },
         "plazas": null,
         "evidencia": {
-          "url": "https://cibernarium.barcelonactiva.cat/ficha-actividad?activityId=1569561",
-          "observadoUTC": "2026-10-21T21:35:37.316286+00:00",
+          "url": "https://cibernarium.barcelonactiva.cat:443/ca/web/guest/formacions?p_p_id=cAct_INSTANCE_uhcx&p_p_lifecycle=2&p_p_state=normal&p_p_mode=view&p_p_cacheability=cacheLevelPage&_cAct_INSTANCE_uhcx_start=45&_cAct_INSTANCE_uhcx_end=60&_cAct_INSTANCE_uhcx_typeView=list&_cAct_INSTANCE_uhcx_scopeIds=22",
+          "observadoUTC": "2026-11-15T13:04:06.104621Z",
           "origenFechaObservacion": "consulta-http",
-          "sha256Captura": "976d48313bcc555b85a0b138bf0cd5a156d79c1695f1b3d7cc7bbe01da2fe3fc",
+          "sha256Captura": "9e1e45013d01b2e404d9530db6136c06c892f4469e1e8c2b76c31d8926361cc1",
           "normalizacionFechas": "intervalo-publicado",
-          "localizador": "#edicionesList .item-ediciones:first-child; [data-mobile-index=\"3\"]; [data-mobile-index=\"12\"]",
-          "revisionSha256": "0c7b68288581c94d6e055484e85a9ce31055ce5b3612e2b8ed49624737b137e4"
+          "localizador": "activities[3].listEditions[0]"
         }
       }
     },
     {
-      "id": "1583069",
-      "titulo": "Crea, imagina i transforma continguts amb Gemini, la IA de Google",
-      "inicio": "2026-10-08",
-      "fin": "2026-10-09",
-      "modalidad": "presencial"
-    },
-    {
-      "id": "1596468",
-      "titulo": "Creativitat amb Notion: Desenvolupa un jardí d'idees amb Intel·ligència Artificial",
-      "inicio": "2026-10-08",
-      "fin": "2026-10-15",
-      "modalidad": "presencial"
-    },
-    {
-      "id": "1574263",
-      "titulo": "Storytelling amb CHATGPT. Desenvolupa habilitats narratives amb IA",
-      "inicio": "2026-10-09",
-      "fin": "2026-10-09",
-      "modalidad": "presencial"
-    },
-    {
-      "id": "1583071",
-      "titulo": "Automatitza les teves tasques de màrqueting amb IA",
-      "inicio": "2026-10-13",
-      "fin": "2026-10-15",
-      "modalidad": "presencial"
-    },
-    {
-      "id": "1575207",
-      "titulo": "Ciberseguretat en IA Generativa i Agents Autònoms Nivell 2",
-      "inicio": "2026-10-16",
-      "fin": "2026-10-23",
-      "modalidad": "presencial"
-    },
-    {
-      "id": "1574274",
-      "titulo": "Dissenya el Pla de Social Media de la teva empresa amb la intel·ligència artificial (IA)",
-      "inicio": "2026-10-19",
-      "fin": "2026-10-22",
-      "modalidad": "presencial"
-    },
-    {
-      "id": "1576510",
-      "titulo": "Illustrator i la seva IA des de zero: Aprèn les bases i descobreix la IA d'Adobe",
-      "inicio": "2026-10-19",
-      "fin": "2026-10-21",
-      "modalidad": "presencial"
-    },
-    {
-      "id": "1589684",
-      "titulo": "Enginyeria de prompts per a la intel·ligència artificial (IA)",
-      "inicio": "2026-10-19",
-      "fin": "2026-10-21",
-      "modalidad": "presencial"
-    },
-    {
-      "id": "1567420",
-      "titulo": "Treballa amb Copilot dins l'entorn Microsoft 365",
-      "inicio": "2026-10-22",
-      "fin": "2026-10-23",
-      "modalidad": "presencial",
+      "id": "1607499",
+      "titulo": "Masterclass: Transforma la teva feina amb Microsoft Copilot 365: El teu assistent intel·ligent",
+      "inicio": "2026-09-22",
+      "fin": "2026-12-31",
+      "modalidad": "en-linea",
       "edicion": {
-        "idFuente": null,
-        "identidadInterna": "ba-edicion-v1:cdc8d04998325f2fdf26841e9cc4ba611f0b16850e6804816597e67f14ca88e6",
-        "vinculacion": "fechas-coincidentes",
+        "idFuente": "1607499",
+        "identidadInterna": "ba-edicion-v1:bb046e330fd8a2b95243174c5ccd096cf64d554478fc6e0fe535bcac6cd33c8a",
+        "vinculacion": "id-edicion-publicado",
         "modalidad": "en-linea",
-        "sincronia": "horario-fijo",
-        "horas": 8.0,
-        "duracionPublicada": "2 sessions (8h)",
-        "idioma": "ca",
-        "disponibilidad": null,
-        "sesiones": [
-          {
-            "fecha": "2026-10-22",
-            "inicioLocal": "14:00",
-            "finLocal": "18:00"
-          },
-          {
-            "fecha": "2026-10-23",
-            "inicioLocal": "14:00",
-            "finLocal": "18:00"
-          }
-        ],
-        "inscripcion": {
-          "continuaDeclarada": null,
-          "apertura": null,
-          "botonVisible": false
+        "sincronia": "a-tu-ritmo",
+        "horas": null,
+        "duracionPublicada": null,
+        "idioma": null,
+        "disponibilidad": {
+          "desde": "2026-09-22",
+          "hasta": "2026-12-31"
         },
-        "plazas": "sin-plazas",
-        "evidencia": {
-          "url": "https://cibernarium.barcelonactiva.cat/ficha-actividad?activityId=1567420",
-          "observadoUTC": "2026-10-21T21:35:41.650349+00:00",
-          "origenFechaObservacion": "consulta-http",
-          "sha256Captura": "ca85b29263540d97e6576aa20757d62c07feec62784038e5364654f9ae5019bd",
-          "normalizacionFechas": "ano-del-registro-original",
-          "localizador": "#edicionesList .item-ediciones:first-child; [data-mobile-index=\"3\"]; [data-mobile-index=\"12\"]",
-          "revisionSha256": "0c7b68288581c94d6e055484e85a9ce31055ce5b3612e2b8ed49624737b137e4"
-        }
-      }
-    },
-    {
-      "id": "1576518",
-      "titulo": "Anàlisi d'arquitectures SEO i estratègies amb IA",
-      "inicio": "2026-10-22",
-      "fin": "2026-10-23",
-      "modalidad": "presencial",
-      "edicion": {
-        "idFuente": "1576518",
-        "identidadInterna": "ba-edicion-v1:1d42d955f1e3cef509a6a30020f121f56d24c403a15a7c5f81961b69541aa620",
-        "vinculacion": "id-edicion-publicado",
-        "modalidad": "presencial",
-        "sincronia": "horario-fijo",
-        "horas": 6.0,
-        "duracionPublicada": "2 sessions (6h)",
-        "idioma": "ca",
-        "disponibilidad": null,
-        "sesiones": [
-          {
-            "fecha": "2026-10-22",
-            "inicioLocal": "10:00",
-            "finLocal": "13:00"
-          },
-          {
-            "fecha": "2026-10-23",
-            "inicioLocal": "10:00",
-            "finLocal": "13:00"
-          }
-        ],
+        "sesiones": [],
         "inscripcion": {
           "continuaDeclarada": null,
           "apertura": null,
-          "botonVisible": true
+          "botonVisible": true,
+          "estado": "abierta"
         },
         "plazas": null,
         "evidencia": {
-          "url": "https://cibernarium.barcelonactiva.cat/ficha-actividad?activityId=1576518",
-          "observadoUTC": "2026-10-21T21:35:45.648202+00:00",
+          "url": "https://cibernarium.barcelonactiva.cat:443/ca/web/guest/formacions?p_p_id=cAct_INSTANCE_uhcx&p_p_lifecycle=2&p_p_state=normal&p_p_mode=view&p_p_cacheability=cacheLevelPage&_cAct_INSTANCE_uhcx_start=45&_cAct_INSTANCE_uhcx_end=60&_cAct_INSTANCE_uhcx_typeView=list&_cAct_INSTANCE_uhcx_scopeIds=22",
+          "observadoUTC": "2026-11-15T13:04:06.104621Z",
           "origenFechaObservacion": "consulta-http",
-          "sha256Captura": "e8535c716d8829672b918516ee391902897ed15593c8f711ab287485e16e3817",
-          "normalizacionFechas": "ano-del-registro-original",
-          "localizador": "#edicionesList .item-ediciones:first-child; [data-mobile-index=\"3\"]; [data-mobile-index=\"12\"]",
-          "revisionSha256": "0c7b68288581c94d6e055484e85a9ce31055ce5b3612e2b8ed49624737b137e4"
-        }
-      }
-    },
-    {
-      "id": "1583112",
-      "titulo": "Crea presentacions i documents espectaculars amb Canva i la seva IA",
-      "inicio": "2026-10-27",
-      "fin": "2026-10-28",
-      "modalidad": "presencial",
-      "edicion": {
-        "idFuente": null,
-        "identidadInterna": "ba-edicion-v1:38e771d28750b964767a4d5e989be352b8fe24d31657da1ecdc625d2756ab6dc",
-        "vinculacion": "fechas-coincidentes",
-        "modalidad": "presencial",
-        "sincronia": "horario-fijo",
-        "horas": 6.0,
-        "duracionPublicada": "2 sessions (6h)",
-        "idioma": "ca",
-        "disponibilidad": null,
-        "sesiones": [
-          {
-            "fecha": "2026-10-27",
-            "inicioLocal": "16:00",
-            "finLocal": "19:00"
-          },
-          {
-            "fecha": "2026-10-28",
-            "inicioLocal": "16:00",
-            "finLocal": "19:00"
-          }
-        ],
-        "inscripcion": {
-          "continuaDeclarada": null,
-          "apertura": null,
-          "botonVisible": false
-        },
-        "plazas": "sin-plazas",
-        "evidencia": {
-          "url": "https://cibernarium.barcelonactiva.cat/ficha-actividad?activityId=1583112",
-          "observadoUTC": "2026-10-21T21:35:48.645735+00:00",
-          "origenFechaObservacion": "consulta-http",
-          "sha256Captura": "bce6cf5a66fb19fb361183d0220bac0bb764934e2449d3e800035bdc614c2c02",
-          "normalizacionFechas": "ano-del-registro-original",
-          "localizador": "#edicionesList .item-ediciones:first-child; [data-mobile-index=\"3\"]; [data-mobile-index=\"12\"]",
-          "revisionSha256": "0c7b68288581c94d6e055484e85a9ce31055ce5b3612e2b8ed49624737b137e4"
-        }
-      }
-    },
-    {
-      "id": "1607444",
-      "titulo": "Masterclass: Més enllà de la pantalla: la IA i la realitat estesa com a noves eines per viure, aprendre i comunicar-nos",
-      "inicio": "2026-10-29",
-      "fin": "2026-10-29",
-      "modalidad": "presencial",
-      "edicion": {
-        "idFuente": "1607444",
-        "identidadInterna": "ba-edicion-v1:ed02e64cc5d2e1d447505e76dc4597b9582dd866a307b44315364558cdd478cb",
-        "vinculacion": "id-edicion-publicado",
-        "modalidad": "presencial",
-        "sincronia": "horario-fijo",
-        "horas": 1.5,
-        "duracionPublicada": "1 sessió (1h 30min)",
-        "idioma": "es",
-        "disponibilidad": null,
-        "sesiones": [
-          {
-            "fecha": "2026-11-10",
-            "inicioLocal": "18:00",
-            "finLocal": "19:30"
-          }
-        ],
-        "inscripcion": {
-          "continuaDeclarada": null,
-          "apertura": null,
-          "botonVisible": true
-        },
-        "plazas": null,
-        "evidencia": {
-          "url": "https://cibernarium.barcelonactiva.cat/ficha-actividad?activityId=1607444",
-          "observadoUTC": "2026-10-21T21:35:51.861401+00:00",
-          "origenFechaObservacion": "consulta-http",
-          "sha256Captura": "e25ee725da10db3c5bd7a26f79a75dad3faf2a7af7ce596fe4aeabda41d9f874",
-          "normalizacionFechas": "ano-del-registro-original",
-          "localizador": "#edicionesList .item-ediciones:first-child; [data-mobile-index=\"3\"]; [data-mobile-index=\"12\"]",
-          "revisionSha256": "0c7b68288581c94d6e055484e85a9ce31055ce5b3612e2b8ed49624737b137e4"
-        }
-      }
-    },
-    {
-      "id": "1591981",
-      "titulo": "Adobe Illustrator i IA avançat: Preparació i accés a la certificació Adobe Professional ACP-2025X2",
-      "inicio": "2026-11-02",
-      "fin": "2026-11-04",
-      "modalidad": "presencial",
-      "edicion": {
-        "idFuente": "1591981",
-        "identidadInterna": "ba-edicion-v1:e727cec98f7accc2c22964bd9dc3f32098bfb9a839ae4010f62cdee50aee53c3",
-        "vinculacion": "id-edicion-publicado",
-        "modalidad": "presencial",
-        "sincronia": "horario-fijo",
-        "horas": 9.0,
-        "duracionPublicada": "3 sessions (9h)",
-        "idioma": "ca",
-        "disponibilidad": null,
-        "sesiones": [
-          {
-            "fecha": "2026-11-02",
-            "inicioLocal": "16:00",
-            "finLocal": "19:00"
-          },
-          {
-            "fecha": "2026-11-03",
-            "inicioLocal": "16:00",
-            "finLocal": "19:00"
-          },
-          {
-            "fecha": "2026-11-04",
-            "inicioLocal": "16:00",
-            "finLocal": "19:00"
-          }
-        ],
-        "inscripcion": {
-          "continuaDeclarada": null,
-          "apertura": null,
-          "botonVisible": true
-        },
-        "plazas": null,
-        "evidencia": {
-          "url": "https://cibernarium.barcelonactiva.cat/ficha-actividad?activityId=1591981",
-          "observadoUTC": "2026-10-21T21:35:54.537500+00:00",
-          "origenFechaObservacion": "consulta-http",
-          "sha256Captura": "390182714b15990ea5ba65fae14365a93a623d2be9987b004fba49076f09d899",
-          "normalizacionFechas": "ano-del-registro-original",
-          "localizador": "#edicionesList .item-ediciones:first-child; [data-mobile-index=\"3\"]; [data-mobile-index=\"12\"]",
-          "revisionSha256": "0c7b68288581c94d6e055484e85a9ce31055ce5b3612e2b8ed49624737b137e4"
-        }
-      }
-    },
-    {
-      "id": "1603906",
-      "titulo": "Claude Nivell 1: Introducció a la intel·ligència artificial generativa",
-      "inicio": "2026-11-02",
-      "fin": "2026-11-02",
-      "modalidad": "presencial",
-      "edicion": {
-        "idFuente": null,
-        "identidadInterna": "ba-edicion-v1:1821b9de7f94e221036b242eecd6205e6574be06b7f0bf3a381ee9b48daca015",
-        "vinculacion": "fechas-coincidentes",
-        "modalidad": "en-linea",
-        "sincronia": "horario-fijo",
-        "horas": 3.0,
-        "duracionPublicada": "1 sessió (3h)",
-        "idioma": "ca",
-        "disponibilidad": null,
-        "sesiones": [
-          {
-            "fecha": "2026-11-02",
-            "inicioLocal": "09:30",
-            "finLocal": "12:30"
-          }
-        ],
-        "inscripcion": {
-          "continuaDeclarada": null,
-          "apertura": null,
-          "botonVisible": false
-        },
-        "plazas": "sin-plazas",
-        "evidencia": {
-          "url": "https://cibernarium.barcelonactiva.cat/ficha-actividad?activityId=1603906",
-          "observadoUTC": "2026-10-21T21:35:57.519288+00:00",
-          "origenFechaObservacion": "consulta-http",
-          "sha256Captura": "9991b499765c6a98e7072cc2584686329043cc374f2cf65dedf81caef2754a8f",
-          "normalizacionFechas": "ano-del-registro-original",
-          "localizador": "#edicionesList .item-ediciones:first-child; [data-mobile-index=\"3\"]; [data-mobile-index=\"12\"]",
-          "revisionSha256": "0c7b68288581c94d6e055484e85a9ce31055ce5b3612e2b8ed49624737b137e4"
-        }
-      }
-    },
-    {
-      "id": "1594214",
-      "titulo": "Utilitza la IA per implementar més ràpid el teu Pla de Màrqueting Digital",
-      "inicio": "2026-11-04",
-      "fin": "2026-11-04",
-      "modalidad": "presencial",
-      "edicion": {
-        "idFuente": "1594214",
-        "identidadInterna": "ba-edicion-v1:5cf8873c79bec4ac54b5af3a40dbda93a4f8d1d75964e305849c3689f0fa9b07",
-        "vinculacion": "id-edicion-publicado",
-        "modalidad": "presencial",
-        "sincronia": "horario-fijo",
-        "horas": 4.0,
-        "duracionPublicada": "1 sessió (4h)",
-        "idioma": "ca",
-        "disponibilidad": null,
-        "sesiones": [
-          {
-            "fecha": "2026-11-04",
-            "inicioLocal": "15:30",
-            "finLocal": "19:30"
-          }
-        ],
-        "inscripcion": {
-          "continuaDeclarada": null,
-          "apertura": null,
-          "botonVisible": true
-        },
-        "plazas": null,
-        "evidencia": {
-          "url": "https://cibernarium.barcelonactiva.cat/ficha-actividad?activityId=1594214",
-          "observadoUTC": "2026-10-21T21:36:01.406018+00:00",
-          "origenFechaObservacion": "consulta-http",
-          "sha256Captura": "e13dbe9e1193fd65d3ffbac3d8038930c20a292590ecdead12d2a04359c4b601",
-          "normalizacionFechas": "ano-del-registro-original",
-          "localizador": "#edicionesList .item-ediciones:first-child; [data-mobile-index=\"3\"]; [data-mobile-index=\"12\"]",
-          "revisionSha256": "0c7b68288581c94d6e055484e85a9ce31055ce5b3612e2b8ed49624737b137e4"
+          "sha256Captura": "9e1e45013d01b2e404d9530db6136c06c892f4469e1e8c2b76c31d8926361cc1",
+          "normalizacionFechas": "intervalo-publicado",
+          "localizador": "activities[5].listEditions[0]"
         }
       }
     },
@@ -3142,238 +2892,7 @@
       "titulo": "Vibe Coding: Desenvolupament assistit per IA per a persones programadores",
       "inicio": "2026-11-05",
       "fin": "2026-11-19",
-      "modalidad": "presencial",
-      "edicion": {
-        "idFuente": "1587420",
-        "identidadInterna": "ba-edicion-v1:151181475e5cce96db2fb009968079a47b1a2ea5f474134ebba866f5618dd469",
-        "vinculacion": "id-edicion-publicado",
-        "modalidad": "en-linea",
-        "sincronia": "horario-fijo",
-        "horas": 12.0,
-        "duracionPublicada": "3 sessions (12h)",
-        "idioma": "ca",
-        "disponibilidad": null,
-        "sesiones": [
-          {
-            "fecha": "2026-11-05",
-            "inicioLocal": "15:30",
-            "finLocal": "19:30"
-          },
-          {
-            "fecha": "2026-11-06",
-            "inicioLocal": "15:30",
-            "finLocal": "19:30"
-          },
-          {
-            "fecha": "2026-11-19",
-            "inicioLocal": "15:30",
-            "finLocal": "19:30"
-          }
-        ],
-        "inscripcion": {
-          "continuaDeclarada": null,
-          "apertura": null,
-          "botonVisible": true
-        },
-        "plazas": null,
-        "evidencia": {
-          "url": "https://cibernarium.barcelonactiva.cat/ficha-actividad?activityId=1587420",
-          "observadoUTC": "2026-10-21T21:36:05.620860+00:00",
-          "origenFechaObservacion": "consulta-http",
-          "sha256Captura": "69e8e5d2ee76173ad4a9823830788407596642d0293136a29109d7b5b904a480",
-          "normalizacionFechas": "ano-del-registro-original",
-          "localizador": "#edicionesList .item-ediciones:first-child; [data-mobile-index=\"3\"]; [data-mobile-index=\"12\"]",
-          "revisionSha256": "0c7b68288581c94d6e055484e85a9ce31055ce5b3612e2b8ed49624737b137e4"
-        }
-      }
-    },
-    {
-      "id": "1588261",
-      "titulo": "Noves tendències en intel·ligència artificial (IA)",
-      "inicio": "2026-11-05",
-      "fin": "2026-11-05",
-      "modalidad": "presencial",
-      "edicion": {
-        "idFuente": null,
-        "identidadInterna": "ba-edicion-v1:985fa50c7cfdb882717c1f06afcde71baf46a4f80ece9604fe1dd40f708b8938",
-        "vinculacion": "fechas-coincidentes",
-        "modalidad": "en-linea",
-        "sincronia": "horario-fijo",
-        "horas": 3.0,
-        "duracionPublicada": "1 sessió (3h)",
-        "idioma": "ca",
-        "disponibilidad": null,
-        "sesiones": [
-          {
-            "fecha": "2026-11-05",
-            "inicioLocal": "15:30",
-            "finLocal": "18:30"
-          }
-        ],
-        "inscripcion": {
-          "continuaDeclarada": null,
-          "apertura": null,
-          "botonVisible": false
-        },
-        "plazas": "sin-plazas",
-        "evidencia": {
-          "url": "https://cibernarium.barcelonactiva.cat/ficha-actividad?activityId=1588261",
-          "observadoUTC": "2026-10-21T21:36:09.599340+00:00",
-          "origenFechaObservacion": "consulta-http",
-          "sha256Captura": "9182074710aa6c9a3dbfe7ebd0cefcb9dd634c31d630708645d940483c81b563",
-          "normalizacionFechas": "ano-del-registro-original",
-          "localizador": "#edicionesList .item-ediciones:first-child; [data-mobile-index=\"3\"]; [data-mobile-index=\"12\"]",
-          "revisionSha256": "0c7b68288581c94d6e055484e85a9ce31055ce5b3612e2b8ed49624737b137e4"
-        }
-      }
-    },
-    {
-      "id": "1587938",
-      "titulo": "Ciberseguretat en IA Generativa i Agents Autònoms Nivell 1: Fonaments i riscos",
-      "inicio": "2026-11-06",
-      "fin": "2026-11-13",
-      "modalidad": "presencial",
-      "edicion": {
-        "idFuente": null,
-        "identidadInterna": "ba-edicion-v1:b77510b8d2553f5d9fc5d7779a725b251e476fa84bb6fde728a55a57e3ba32ff",
-        "vinculacion": "fechas-coincidentes",
-        "modalidad": "presencial",
-        "sincronia": "horario-fijo",
-        "horas": 6.0,
-        "duracionPublicada": "2 sessions (6h)",
-        "idioma": "ca",
-        "disponibilidad": null,
-        "sesiones": [
-          {
-            "fecha": "2026-11-06",
-            "inicioLocal": "09:30",
-            "finLocal": "12:30"
-          },
-          {
-            "fecha": "2026-11-13",
-            "inicioLocal": "09:30",
-            "finLocal": "12:30"
-          }
-        ],
-        "inscripcion": {
-          "continuaDeclarada": null,
-          "apertura": null,
-          "botonVisible": false
-        },
-        "plazas": "sin-plazas",
-        "evidencia": {
-          "url": "https://cibernarium.barcelonactiva.cat/ficha-actividad?activityId=1587938",
-          "observadoUTC": "2026-10-21T21:36:13.409752+00:00",
-          "origenFechaObservacion": "consulta-http",
-          "sha256Captura": "c7729b67acb8058c823135bd53449b4fa507b3c22b985eb8adc0f11d25a0dbc6",
-          "normalizacionFechas": "ano-del-registro-original",
-          "localizador": "#edicionesList .item-ediciones:first-child; [data-mobile-index=\"3\"]; [data-mobile-index=\"12\"]",
-          "revisionSha256": "0c7b68288581c94d6e055484e85a9ce31055ce5b3612e2b8ed49624737b137e4"
-        }
-      }
-    },
-    {
-      "id": "1586736",
-      "titulo": "Crea continguts automàticament amb la intel·ligència artificial",
-      "inicio": "2026-11-09",
-      "fin": "2026-11-12",
-      "modalidad": "presencial",
-      "edicion": {
-        "idFuente": "1586736",
-        "identidadInterna": "ba-edicion-v1:5be017ef593d2d2089d4a5f1a72af63f45c5dceb4a10dffc088465f971a6a679",
-        "vinculacion": "id-edicion-publicado",
-        "modalidad": "en-linea",
-        "sincronia": "horario-fijo",
-        "horas": 12.0,
-        "duracionPublicada": "4 sessions (12h)",
-        "idioma": "ca",
-        "disponibilidad": null,
-        "sesiones": [
-          {
-            "fecha": "2026-11-09",
-            "inicioLocal": "10:00",
-            "finLocal": "13:00"
-          },
-          {
-            "fecha": "2026-11-10",
-            "inicioLocal": "10:00",
-            "finLocal": "13:00"
-          },
-          {
-            "fecha": "2026-11-11",
-            "inicioLocal": "10:00",
-            "finLocal": "13:00"
-          },
-          {
-            "fecha": "2026-11-12",
-            "inicioLocal": "10:00",
-            "finLocal": "13:00"
-          }
-        ],
-        "inscripcion": {
-          "continuaDeclarada": null,
-          "apertura": null,
-          "botonVisible": true
-        },
-        "plazas": null,
-        "evidencia": {
-          "url": "https://cibernarium.barcelonactiva.cat/ficha-actividad?activityId=1586736",
-          "observadoUTC": "2026-10-21T21:36:16.835195+00:00",
-          "origenFechaObservacion": "consulta-http",
-          "sha256Captura": "011966b52f9dfb88ffd2c5d280e37b433cab5e193dbfb83af340246448a3782b",
-          "normalizacionFechas": "ano-del-registro-original",
-          "localizador": "#edicionesList .item-ediciones:first-child; [data-mobile-index=\"3\"]; [data-mobile-index=\"12\"]",
-          "revisionSha256": "0c7b68288581c94d6e055484e85a9ce31055ce5b3612e2b8ed49624737b137e4"
-        }
-      }
-    },
-    {
-      "id": "1587419",
-      "titulo": "Storytelling: Creació d'històries interactives amb IA per comunicar projectes",
-      "inicio": "2026-11-09",
-      "fin": "2026-11-10",
-      "modalidad": "presencial",
-      "edicion": {
-        "idFuente": null,
-        "identidadInterna": "ba-edicion-v1:848696728be989a550bc3ffdd6fc7f1a01d2dc38d95f174ab7a7946f3b81adbc",
-        "vinculacion": "fechas-coincidentes",
-        "modalidad": "en-linea",
-        "sincronia": "horario-fijo",
-        "horas": 4.0,
-        "duracionPublicada": "2 sessions (4h)",
-        "idioma": "ca",
-        "disponibilidad": null,
-        "sesiones": [
-          {
-            "fecha": "2026-11-09",
-            "inicioLocal": "10:00",
-            "finLocal": "12:00"
-          },
-          {
-            "fecha": "2026-11-10",
-            "inicioLocal": "10:00",
-            "finLocal": "12:00"
-          }
-        ],
-        "inscripcion": {
-          "continuaDeclarada": null,
-          "apertura": {
-            "fecha": "2026-10-25",
-            "horaLocal": "08:30"
-          },
-          "botonVisible": false
-        },
-        "plazas": null,
-        "evidencia": {
-          "url": "https://cibernarium.barcelonactiva.cat/ficha-actividad?activityId=1587419",
-          "observadoUTC": "2026-10-21T21:36:20.662041+00:00",
-          "origenFechaObservacion": "consulta-http",
-          "sha256Captura": "eb7a0baf42aeb558337bd431f0a6265d330ba20672d4d2c827359a1dd5d15b19",
-          "normalizacionFechas": "ano-del-registro-original",
-          "localizador": "#edicionesList .item-ediciones:first-child; [data-mobile-index=\"3\"]; [data-mobile-index=\"12\"]",
-          "revisionSha256": "0c7b68288581c94d6e055484e85a9ce31055ce5b3612e2b8ed49624737b137e4"
-        }
-      }
+      "modalidad": "presencial"
     },
     {
       "id": "1586968",
@@ -3387,9 +2906,9 @@
         "vinculacion": "id-edicion-publicado",
         "modalidad": "en-linea",
         "sincronia": "horario-fijo",
-        "horas": 12.0,
-        "duracionPublicada": "4 sessions (12h)",
-        "idioma": "ca",
+        "horas": null,
+        "duracionPublicada": null,
+        "idioma": null,
         "disponibilidad": null,
         "sesiones": [
           {
@@ -3416,17 +2935,57 @@
         "inscripcion": {
           "continuaDeclarada": null,
           "apertura": null,
-          "botonVisible": true
+          "botonVisible": true,
+          "estado": "abierta"
         },
         "plazas": null,
         "evidencia": {
-          "url": "https://cibernarium.barcelonactiva.cat/ficha-actividad?activityId=1586968",
-          "observadoUTC": "2026-10-21T21:36:23.774657+00:00",
+          "url": "https://cibernarium.barcelonactiva.cat:443/ca/web/guest/formacions?p_p_id=cAct_INSTANCE_uhcx&p_p_lifecycle=2&p_p_state=normal&p_p_mode=view&p_p_cacheability=cacheLevelPage&_cAct_INSTANCE_uhcx_start=0&_cAct_INSTANCE_uhcx_end=15&_cAct_INSTANCE_uhcx_typeView=list&_cAct_INSTANCE_uhcx_scopeIds=22",
+          "observadoUTC": "2026-11-15T13:03:54.703461Z",
           "origenFechaObservacion": "consulta-http",
-          "sha256Captura": "6f3b1a3109d1a5a82ccce079cd71394dbe697a80ff106e61ab9af851dab70f63",
-          "normalizacionFechas": "ano-del-registro-original",
-          "localizador": "#edicionesList .item-ediciones:first-child; [data-mobile-index=\"3\"]; [data-mobile-index=\"12\"]",
-          "revisionSha256": "0c7b68288581c94d6e055484e85a9ce31055ce5b3612e2b8ed49624737b137e4"
+          "sha256Captura": "ea18ba78f9975bb3c4b613282496daae6a4a56638920fe936086876090c232df",
+          "normalizacionFechas": "intervalo-publicado",
+          "localizador": "activities[1].listEditions[0]"
+        }
+      }
+    },
+    {
+      "id": "1611363",
+      "titulo": "Upskilling Week - RL en MuJoCo: de l'entrenament al desplegament de polítiques per al MicroDuck",
+      "inicio": "2026-11-16",
+      "fin": "2026-11-16",
+      "modalidad": "presencial",
+      "edicion": {
+        "idFuente": "1611363",
+        "identidadInterna": "ba-edicion-v1:54b39e1c07c1cc15a7810716111adf3e0e9dc9d9ac4214d2090a9463b855dd0a",
+        "vinculacion": "id-edicion-publicado",
+        "modalidad": "presencial",
+        "sincronia": "horario-fijo",
+        "horas": null,
+        "duracionPublicada": null,
+        "idioma": null,
+        "disponibilidad": null,
+        "sesiones": [
+          {
+            "fecha": "2026-11-16",
+            "inicioLocal": "15:00",
+            "finLocal": "20:00"
+          }
+        ],
+        "inscripcion": {
+          "continuaDeclarada": null,
+          "apertura": null,
+          "botonVisible": true,
+          "estado": "abierta"
+        },
+        "plazas": null,
+        "evidencia": {
+          "url": "https://cibernarium.barcelonactiva.cat:443/ca/web/guest/formacions?p_p_id=cAct_INSTANCE_uhcx&p_p_lifecycle=2&p_p_state=normal&p_p_mode=view&p_p_cacheability=cacheLevelPage&_cAct_INSTANCE_uhcx_start=0&_cAct_INSTANCE_uhcx_end=15&_cAct_INSTANCE_uhcx_typeView=list&_cAct_INSTANCE_uhcx_scopeIds=22",
+          "observadoUTC": "2026-11-15T13:03:54.703461Z",
+          "origenFechaObservacion": "consulta-http",
+          "sha256Captura": "ea18ba78f9975bb3c4b613282496daae6a4a56638920fe936086876090c232df",
+          "normalizacionFechas": "intervalo-publicado",
+          "localizador": "activities[0].listEditions[0]"
         }
       }
     },
@@ -3442,9 +3001,9 @@
         "vinculacion": "id-edicion-publicado",
         "modalidad": "en-linea",
         "sincronia": "horario-fijo",
-        "horas": 6.0,
-        "duracionPublicada": "2 sessions (6h)",
-        "idioma": "ca",
+        "horas": null,
+        "duracionPublicada": null,
+        "idioma": null,
         "disponibilidad": null,
         "sesiones": [
           {
@@ -3461,17 +3020,17 @@
         "inscripcion": {
           "continuaDeclarada": null,
           "apertura": null,
-          "botonVisible": true
+          "botonVisible": true,
+          "estado": "abierta"
         },
         "plazas": null,
         "evidencia": {
-          "url": "https://cibernarium.barcelonactiva.cat/ficha-actividad?activityId=1586895",
-          "observadoUTC": "2026-10-21T21:36:27.699523+00:00",
+          "url": "https://cibernarium.barcelonactiva.cat:443/ca/web/guest/formacions?p_p_id=cAct_INSTANCE_uhcx&p_p_lifecycle=2&p_p_state=normal&p_p_mode=view&p_p_cacheability=cacheLevelPage&_cAct_INSTANCE_uhcx_start=0&_cAct_INSTANCE_uhcx_end=15&_cAct_INSTANCE_uhcx_typeView=list&_cAct_INSTANCE_uhcx_scopeIds=22",
+          "observadoUTC": "2026-11-15T13:03:54.703461Z",
           "origenFechaObservacion": "consulta-http",
-          "sha256Captura": "e17660d0baa964b38b0647da66b0931423cb84f6fede6639c747f9d2565bc74f",
-          "normalizacionFechas": "ano-del-registro-original",
-          "localizador": "#edicionesList .item-ediciones:first-child; [data-mobile-index=\"3\"]; [data-mobile-index=\"12\"]",
-          "revisionSha256": "0c7b68288581c94d6e055484e85a9ce31055ce5b3612e2b8ed49624737b137e4"
+          "sha256Captura": "ea18ba78f9975bb3c4b613282496daae6a4a56638920fe936086876090c232df",
+          "normalizacionFechas": "intervalo-publicado",
+          "localizador": "activities[2].listEditions[0]"
         }
       }
     },
@@ -3482,14 +3041,14 @@
       "fin": "2026-11-20",
       "modalidad": "presencial",
       "edicion": {
-        "idFuente": null,
+        "idFuente": "1587895",
         "identidadInterna": "ba-edicion-v1:bfca053bff977fb55ed5ba50e97be372d96a868e7834698fb47631e010950cc2",
-        "vinculacion": "fechas-coincidentes",
+        "vinculacion": "id-edicion-publicado",
         "modalidad": "en-linea",
         "sincronia": "horario-fijo",
-        "horas": 6.0,
-        "duracionPublicada": "2 sessions (6h)",
-        "idioma": "ca",
+        "horas": null,
+        "duracionPublicada": null,
+        "idioma": null,
         "disponibilidad": null,
         "sesiones": [
           {
@@ -3505,21 +3064,18 @@
         ],
         "inscripcion": {
           "continuaDeclarada": null,
-          "apertura": {
-            "fecha": "2026-11-03",
-            "horaLocal": "08:30"
-          },
-          "botonVisible": false
+          "apertura": null,
+          "botonVisible": true,
+          "estado": null
         },
-        "plazas": null,
+        "plazas": "sin-plazas",
         "evidencia": {
-          "url": "https://cibernarium.barcelonactiva.cat/ficha-actividad?activityId=1587895",
-          "observadoUTC": "2026-10-21T21:36:31.481782+00:00",
+          "url": "https://cibernarium.barcelonactiva.cat:443/ca/web/guest/formacions?p_p_id=cAct_INSTANCE_uhcx&p_p_lifecycle=2&p_p_state=normal&p_p_mode=view&p_p_cacheability=cacheLevelPage&_cAct_INSTANCE_uhcx_start=0&_cAct_INSTANCE_uhcx_end=15&_cAct_INSTANCE_uhcx_typeView=list&_cAct_INSTANCE_uhcx_scopeIds=22",
+          "observadoUTC": "2026-11-15T13:03:54.703461Z",
           "origenFechaObservacion": "consulta-http",
-          "sha256Captura": "4d528a7dc2bafa9c94a69d3a96a0786a128502f5ff89925403d653491b704cbd",
-          "normalizacionFechas": "ano-del-registro-original",
-          "localizador": "#edicionesList .item-ediciones:first-child; [data-mobile-index=\"3\"]; [data-mobile-index=\"12\"]",
-          "revisionSha256": "0c7b68288581c94d6e055484e85a9ce31055ce5b3612e2b8ed49624737b137e4"
+          "sha256Captura": "ea18ba78f9975bb3c4b613282496daae6a4a56638920fe936086876090c232df",
+          "normalizacionFechas": "intervalo-publicado",
+          "localizador": "activities[5].listEditions[0]"
         }
       }
     },
@@ -3530,14 +3086,14 @@
       "fin": "2026-11-19",
       "modalidad": "presencial",
       "edicion": {
-        "idFuente": null,
+        "idFuente": "1589041",
         "identidadInterna": "ba-edicion-v1:55b4ef206ee7a01f086dc6ad1082fa5d327e46e14cf41d497d37247894248bfe",
-        "vinculacion": "fechas-coincidentes",
+        "vinculacion": "id-edicion-publicado",
         "modalidad": "en-linea",
         "sincronia": "horario-fijo",
-        "horas": 8.0,
-        "duracionPublicada": "2 sessions (8h)",
-        "idioma": "ca",
+        "horas": null,
+        "duracionPublicada": null,
+        "idioma": null,
         "disponibilidad": null,
         "sesiones": [
           {
@@ -3554,51 +3110,737 @@
         "inscripcion": {
           "continuaDeclarada": null,
           "apertura": null,
-          "botonVisible": false
+          "botonVisible": true,
+          "estado": null
         },
         "plazas": "sin-plazas",
         "evidencia": {
-          "url": "https://cibernarium.barcelonactiva.cat/ficha-actividad?activityId=1589041",
-          "observadoUTC": "2026-10-21T21:36:35.526823+00:00",
+          "url": "https://cibernarium.barcelonactiva.cat:443/ca/web/guest/formacions?p_p_id=cAct_INSTANCE_uhcx&p_p_lifecycle=2&p_p_state=normal&p_p_mode=view&p_p_cacheability=cacheLevelPage&_cAct_INSTANCE_uhcx_start=0&_cAct_INSTANCE_uhcx_end=15&_cAct_INSTANCE_uhcx_typeView=list&_cAct_INSTANCE_uhcx_scopeIds=22",
+          "observadoUTC": "2026-11-15T13:03:54.703461Z",
           "origenFechaObservacion": "consulta-http",
-          "sha256Captura": "536a8141f8d0c01c7fc10b378684327184783f5b2a61e10886ae2ed209ae74f9",
-          "normalizacionFechas": "ano-del-registro-original",
-          "localizador": "#edicionesList .item-ediciones:first-child; [data-mobile-index=\"3\"]; [data-mobile-index=\"12\"]",
-          "revisionSha256": "0c7b68288581c94d6e055484e85a9ce31055ce5b3612e2b8ed49624737b137e4"
+          "sha256Captura": "ea18ba78f9975bb3c4b613282496daae6a4a56638920fe936086876090c232df",
+          "normalizacionFechas": "intervalo-publicado",
+          "localizador": "activities[3].listEditions[0]"
+        }
+      }
+    },
+    {
+      "id": "1594206",
+      "titulo": "Dissenya el Pla de Social Media de la teva empresa amb la intel·ligència artificial (IA)",
+      "inicio": "2026-11-18",
+      "fin": "2026-11-26",
+      "modalidad": "presencial",
+      "edicion": {
+        "idFuente": "1594206",
+        "identidadInterna": "ba-edicion-v1:53ac9b0a0c758c74af839aa00adacfcb1f519e5e37ed0ee5df072d7ae0f41f43",
+        "vinculacion": "id-edicion-publicado",
+        "modalidad": "en-linea",
+        "sincronia": "horario-fijo",
+        "horas": null,
+        "duracionPublicada": null,
+        "idioma": null,
+        "disponibilidad": null,
+        "sesiones": [
+          {
+            "fecha": "2026-11-18",
+            "inicioLocal": "16:00",
+            "finLocal": "19:00"
+          },
+          {
+            "fecha": "2026-11-19",
+            "inicioLocal": "16:00",
+            "finLocal": "19:00"
+          },
+          {
+            "fecha": "2026-11-25",
+            "inicioLocal": "16:00",
+            "finLocal": "19:00"
+          },
+          {
+            "fecha": "2026-11-26",
+            "inicioLocal": "16:00",
+            "finLocal": "19:00"
+          }
+        ],
+        "inscripcion": {
+          "continuaDeclarada": null,
+          "apertura": null,
+          "botonVisible": true,
+          "estado": "abierta"
+        },
+        "plazas": null,
+        "evidencia": {
+          "url": "https://cibernarium.barcelonactiva.cat:443/ca/web/guest/formacions?p_p_id=cAct_INSTANCE_uhcx&p_p_lifecycle=2&p_p_state=normal&p_p_mode=view&p_p_cacheability=cacheLevelPage&_cAct_INSTANCE_uhcx_start=0&_cAct_INSTANCE_uhcx_end=15&_cAct_INSTANCE_uhcx_typeView=list&_cAct_INSTANCE_uhcx_scopeIds=22",
+          "observadoUTC": "2026-11-15T13:03:54.703461Z",
+          "origenFechaObservacion": "consulta-http",
+          "sha256Captura": "ea18ba78f9975bb3c4b613282496daae6a4a56638920fe936086876090c232df",
+          "normalizacionFechas": "intervalo-publicado",
+          "localizador": "activities[4].listEditions[0]"
+        }
+      }
+    },
+    {
+      "id": "1586983",
+      "titulo": "Anàlisi d'arquitectures SEO i estratègies amb IA",
+      "inicio": "2026-11-23",
+      "fin": "2026-11-24",
+      "modalidad": "presencial",
+      "edicion": {
+        "idFuente": "1586983",
+        "identidadInterna": "ba-edicion-v1:a6449c339de822a8babd737a7b108ee018b48976d405a7352c3e142fb399df43",
+        "vinculacion": "id-edicion-publicado",
+        "modalidad": "en-linea",
+        "sincronia": "horario-fijo",
+        "horas": null,
+        "duracionPublicada": null,
+        "idioma": null,
+        "disponibilidad": null,
+        "sesiones": [
+          {
+            "fecha": "2026-11-23",
+            "inicioLocal": "15:30",
+            "finLocal": "18:30"
+          },
+          {
+            "fecha": "2026-11-24",
+            "inicioLocal": "15:30",
+            "finLocal": "18:30"
+          }
+        ],
+        "inscripcion": {
+          "continuaDeclarada": null,
+          "apertura": null,
+          "botonVisible": true,
+          "estado": "abierta"
+        },
+        "plazas": null,
+        "evidencia": {
+          "url": "https://cibernarium.barcelonactiva.cat:443/ca/web/guest/formacions?p_p_id=cAct_INSTANCE_uhcx&p_p_lifecycle=2&p_p_state=normal&p_p_mode=view&p_p_cacheability=cacheLevelPage&_cAct_INSTANCE_uhcx_start=0&_cAct_INSTANCE_uhcx_end=15&_cAct_INSTANCE_uhcx_typeView=list&_cAct_INSTANCE_uhcx_scopeIds=22",
+          "observadoUTC": "2026-11-15T13:03:54.703461Z",
+          "origenFechaObservacion": "consulta-http",
+          "sha256Captura": "ea18ba78f9975bb3c4b613282496daae6a4a56638920fe936086876090c232df",
+          "normalizacionFechas": "intervalo-publicado",
+          "localizador": "activities[6].listEditions[0]"
         }
       }
     },
     {
       "id": "1587950",
       "titulo": "Tècniques de creativitat per treballar amb intel·ligència artificial",
-      "inicio": "2026-11-25",
-      "fin": "2026-11-26",
+      "inicio": "2026-11-24",
+      "fin": "2026-11-25",
       "modalidad": "presencial",
       "edicion": {
-        "idFuente": null,
-        "identidadInterna": "ba-edicion-v1:6e84ca91008aec10432301e381a8f1579755ed2c02aac8299e873a74b39b3ff5",
-        "vinculacion": "pendiente",
-        "modalidad": null,
-        "sincronia": null,
+        "idFuente": "1587950",
+        "identidadInterna": "ba-edicion-v1:126fc6822b6a315fdbb636097b719828c57f5f28716d66dfcacdc870b0887655",
+        "vinculacion": "id-edicion-publicado",
+        "modalidad": "en-linea",
+        "sincronia": "horario-fijo",
         "horas": null,
         "duracionPublicada": null,
         "idioma": null,
         "disponibilidad": null,
-        "sesiones": [],
+        "sesiones": [
+          {
+            "fecha": "2026-11-24",
+            "inicioLocal": "16:00",
+            "finLocal": "18:00"
+          },
+          {
+            "fecha": "2026-11-25",
+            "inicioLocal": "16:00",
+            "finLocal": "18:00"
+          }
+        ],
         "inscripcion": {
           "continuaDeclarada": null,
           "apertura": null,
-          "botonVisible": false
+          "botonVisible": true,
+          "estado": "abierta"
         },
         "plazas": null,
         "evidencia": {
-          "url": "https://cibernarium.barcelonactiva.cat/ficha-actividad?activityId=1587950",
-          "observadoUTC": "2026-10-21T21:36:39.428945+00:00",
+          "url": "https://cibernarium.barcelonactiva.cat:443/ca/web/guest/formacions?p_p_id=cAct_INSTANCE_uhcx&p_p_lifecycle=2&p_p_state=normal&p_p_mode=view&p_p_cacheability=cacheLevelPage&_cAct_INSTANCE_uhcx_start=0&_cAct_INSTANCE_uhcx_end=15&_cAct_INSTANCE_uhcx_typeView=list&_cAct_INSTANCE_uhcx_scopeIds=22",
+          "observadoUTC": "2026-11-15T13:03:54.703461Z",
           "origenFechaObservacion": "consulta-http",
-          "sha256Captura": "3a5df8ed157f58ab24c57af4aa22c7c036b9dcee80d3a898c1b52d259cdec3e8",
-          "normalizacionFechas": "ano-del-registro-original",
-          "localizador": "#edicionesList .item-ediciones:first-child; [data-mobile-index=\"3\"]; [data-mobile-index=\"12\"]",
-          "revisionSha256": "0c7b68288581c94d6e055484e85a9ce31055ce5b3612e2b8ed49624737b137e4"
+          "sha256Captura": "ea18ba78f9975bb3c4b613282496daae6a4a56638920fe936086876090c232df",
+          "normalizacionFechas": "intervalo-publicado",
+          "localizador": "activities[7].listEditions[0]"
+        }
+      }
+    },
+    {
+      "id": "1610677",
+      "titulo": "Descobreix la IA d'Adobe: Firefly",
+      "inicio": "2026-11-25",
+      "fin": "2026-11-25",
+      "modalidad": "presencial",
+      "edicion": {
+        "idFuente": "1610677",
+        "identidadInterna": "ba-edicion-v1:59514bd02c04a7697a958cfff8386b8043def718e01d3e1ce2e8a7a8337ac332",
+        "vinculacion": "id-edicion-publicado",
+        "modalidad": "en-linea",
+        "sincronia": "horario-fijo",
+        "horas": null,
+        "duracionPublicada": null,
+        "idioma": null,
+        "disponibilidad": null,
+        "sesiones": [
+          {
+            "fecha": "2026-11-25",
+            "inicioLocal": "16:00",
+            "finLocal": "20:00"
+          }
+        ],
+        "inscripcion": {
+          "continuaDeclarada": null,
+          "apertura": null,
+          "botonVisible": true,
+          "estado": "abierta"
+        },
+        "plazas": null,
+        "evidencia": {
+          "url": "https://cibernarium.barcelonactiva.cat:443/ca/web/guest/formacions?p_p_id=cAct_INSTANCE_uhcx&p_p_lifecycle=2&p_p_state=normal&p_p_mode=view&p_p_cacheability=cacheLevelPage&_cAct_INSTANCE_uhcx_start=0&_cAct_INSTANCE_uhcx_end=15&_cAct_INSTANCE_uhcx_typeView=list&_cAct_INSTANCE_uhcx_scopeIds=22",
+          "observadoUTC": "2026-11-15T13:03:54.703461Z",
+          "origenFechaObservacion": "consulta-http",
+          "sha256Captura": "ea18ba78f9975bb3c4b613282496daae6a4a56638920fe936086876090c232df",
+          "normalizacionFechas": "intervalo-publicado",
+          "localizador": "activities[8].listEditions[0]"
+        }
+      }
+    },
+    {
+      "id": "1588897",
+      "titulo": "Treballa amb Copilot dins l'entorn Microsoft 365",
+      "inicio": "2026-11-26",
+      "fin": "2026-11-27",
+      "modalidad": "presencial",
+      "edicion": {
+        "idFuente": "1588897",
+        "identidadInterna": "ba-edicion-v1:a229ca2797f6e8f05285af26a6925c39f763ad2b24d8a288a7c42c4dfad83234",
+        "vinculacion": "id-edicion-publicado",
+        "modalidad": "en-linea",
+        "sincronia": "horario-fijo",
+        "horas": null,
+        "duracionPublicada": null,
+        "idioma": null,
+        "disponibilidad": null,
+        "sesiones": [
+          {
+            "fecha": "2026-11-26",
+            "inicioLocal": "14:00",
+            "finLocal": "18:00"
+          },
+          {
+            "fecha": "2026-11-27",
+            "inicioLocal": "14:00",
+            "finLocal": "18:00"
+          }
+        ],
+        "inscripcion": {
+          "continuaDeclarada": null,
+          "apertura": null,
+          "botonVisible": true,
+          "estado": "abierta"
+        },
+        "plazas": null,
+        "evidencia": {
+          "url": "https://cibernarium.barcelonactiva.cat:443/ca/web/guest/formacions?p_p_id=cAct_INSTANCE_uhcx&p_p_lifecycle=2&p_p_state=normal&p_p_mode=view&p_p_cacheability=cacheLevelPage&_cAct_INSTANCE_uhcx_start=0&_cAct_INSTANCE_uhcx_end=15&_cAct_INSTANCE_uhcx_typeView=list&_cAct_INSTANCE_uhcx_scopeIds=22",
+          "observadoUTC": "2026-11-15T13:03:54.703461Z",
+          "origenFechaObservacion": "consulta-http",
+          "sha256Captura": "ea18ba78f9975bb3c4b613282496daae6a4a56638920fe936086876090c232df",
+          "normalizacionFechas": "intervalo-publicado",
+          "localizador": "activities[10].listEditions[0]"
+        }
+      }
+    },
+    {
+      "id": "1604655",
+      "titulo": "Claude Nivell 1: Introducció a la intel·ligència artificial generativa",
+      "inicio": "2026-11-26",
+      "fin": "2026-11-26",
+      "modalidad": "presencial",
+      "edicion": {
+        "idFuente": "1604655",
+        "identidadInterna": "ba-edicion-v1:cec4a4e53beb36b830718f62d1fd582106c515adf6a428eb2b4c2241febab664",
+        "vinculacion": "id-edicion-publicado",
+        "modalidad": "en-linea",
+        "sincronia": "horario-fijo",
+        "horas": null,
+        "duracionPublicada": null,
+        "idioma": null,
+        "disponibilidad": null,
+        "sesiones": [
+          {
+            "fecha": "2026-11-26",
+            "inicioLocal": "15:00",
+            "finLocal": "18:00"
+          }
+        ],
+        "inscripcion": {
+          "continuaDeclarada": null,
+          "apertura": null,
+          "botonVisible": true,
+          "estado": null
+        },
+        "plazas": "sin-plazas",
+        "evidencia": {
+          "url": "https://cibernarium.barcelonactiva.cat:443/ca/web/guest/formacions?p_p_id=cAct_INSTANCE_uhcx&p_p_lifecycle=2&p_p_state=normal&p_p_mode=view&p_p_cacheability=cacheLevelPage&_cAct_INSTANCE_uhcx_start=0&_cAct_INSTANCE_uhcx_end=15&_cAct_INSTANCE_uhcx_typeView=list&_cAct_INSTANCE_uhcx_scopeIds=22",
+          "observadoUTC": "2026-11-15T13:03:54.703461Z",
+          "origenFechaObservacion": "consulta-http",
+          "sha256Captura": "ea18ba78f9975bb3c4b613282496daae6a4a56638920fe936086876090c232df",
+          "normalizacionFechas": "intervalo-publicado",
+          "localizador": "activities[9].listEditions[0]"
+        }
+      }
+    },
+    {
+      "id": "1588967",
+      "titulo": "Ciberseguretat en IA Generativa i Agents Autònoms Nivell 2",
+      "inicio": "2026-11-27",
+      "fin": "2026-12-04",
+      "modalidad": "presencial",
+      "edicion": {
+        "idFuente": "1588967",
+        "identidadInterna": "ba-edicion-v1:f03ebca5b0ea2bc6b4a68be239bac7d1b93b01a1fd6ee7be5d58e8769364bde2",
+        "vinculacion": "id-edicion-publicado",
+        "modalidad": "presencial",
+        "sincronia": "horario-fijo",
+        "horas": null,
+        "duracionPublicada": null,
+        "idioma": null,
+        "disponibilidad": null,
+        "sesiones": [
+          {
+            "fecha": "2026-11-27",
+            "inicioLocal": "09:30",
+            "finLocal": "12:30"
+          },
+          {
+            "fecha": "2026-12-04",
+            "inicioLocal": "09:30",
+            "finLocal": "12:30"
+          }
+        ],
+        "inscripcion": {
+          "continuaDeclarada": null,
+          "apertura": null,
+          "botonVisible": true,
+          "estado": "abierta"
+        },
+        "plazas": null,
+        "evidencia": {
+          "url": "https://cibernarium.barcelonactiva.cat:443/ca/web/guest/formacions?p_p_id=cAct_INSTANCE_uhcx&p_p_lifecycle=2&p_p_state=normal&p_p_mode=view&p_p_cacheability=cacheLevelPage&_cAct_INSTANCE_uhcx_start=0&_cAct_INSTANCE_uhcx_end=15&_cAct_INSTANCE_uhcx_typeView=list&_cAct_INSTANCE_uhcx_scopeIds=22",
+          "observadoUTC": "2026-11-15T13:03:54.703461Z",
+          "origenFechaObservacion": "consulta-http",
+          "sha256Captura": "ea18ba78f9975bb3c4b613282496daae6a4a56638920fe936086876090c232df",
+          "normalizacionFechas": "intervalo-publicado",
+          "localizador": "activities[11].listEditions[0]"
+        }
+      }
+    },
+    {
+      "id": "1595952",
+      "titulo": "Enginyeria de prompts per a la intel·ligència artificial (IA)",
+      "inicio": "2026-11-30",
+      "fin": "2026-12-02",
+      "modalidad": "presencial",
+      "edicion": {
+        "idFuente": "1595952",
+        "identidadInterna": "ba-edicion-v1:699d4b78081705eeb3cdcd26ab666e98d8a8d5e4ac3bcac56b4be254aee73938",
+        "vinculacion": "id-edicion-publicado",
+        "modalidad": "en-linea",
+        "sincronia": "horario-fijo",
+        "horas": null,
+        "duracionPublicada": null,
+        "idioma": null,
+        "disponibilidad": null,
+        "sesiones": [
+          {
+            "fecha": "2026-11-30",
+            "inicioLocal": "16:00",
+            "finLocal": "19:00"
+          },
+          {
+            "fecha": "2026-12-01",
+            "inicioLocal": "16:00",
+            "finLocal": "19:00"
+          },
+          {
+            "fecha": "2026-12-02",
+            "inicioLocal": "16:00",
+            "finLocal": "19:00"
+          }
+        ],
+        "inscripcion": {
+          "continuaDeclarada": null,
+          "apertura": null,
+          "botonVisible": true,
+          "estado": "abierta"
+        },
+        "plazas": null,
+        "evidencia": {
+          "url": "https://cibernarium.barcelonactiva.cat:443/ca/web/guest/formacions?p_p_id=cAct_INSTANCE_uhcx&p_p_lifecycle=2&p_p_state=normal&p_p_mode=view&p_p_cacheability=cacheLevelPage&_cAct_INSTANCE_uhcx_start=0&_cAct_INSTANCE_uhcx_end=15&_cAct_INSTANCE_uhcx_typeView=list&_cAct_INSTANCE_uhcx_scopeIds=22",
+          "observadoUTC": "2026-11-15T13:03:54.703461Z",
+          "origenFechaObservacion": "consulta-http",
+          "sha256Captura": "ea18ba78f9975bb3c4b613282496daae6a4a56638920fe936086876090c232df",
+          "normalizacionFechas": "intervalo-publicado",
+          "localizador": "activities[12].listEditions[1]"
+        }
+      }
+    },
+    {
+      "id": "1604719",
+      "titulo": "Enginyeria de prompts per a la intel·ligència artificial (IA)",
+      "inicio": "2026-11-30",
+      "fin": "2026-12-04",
+      "modalidad": "presencial",
+      "edicion": {
+        "idFuente": "1604719",
+        "identidadInterna": "ba-edicion-v1:c45c9ce74d42091fbd4befa27f3df3892d82dcef1740132dda26f169f745355d",
+        "vinculacion": "id-edicion-publicado",
+        "modalidad": "en-linea",
+        "sincronia": "horario-fijo",
+        "horas": null,
+        "duracionPublicada": null,
+        "idioma": null,
+        "disponibilidad": null,
+        "sesiones": [
+          {
+            "fecha": "2026-11-30",
+            "inicioLocal": "09:30",
+            "finLocal": "12:30"
+          },
+          {
+            "fecha": "2026-12-03",
+            "inicioLocal": "09:30",
+            "finLocal": "12:30"
+          },
+          {
+            "fecha": "2026-12-04",
+            "inicioLocal": "09:30",
+            "finLocal": "12:30"
+          }
+        ],
+        "inscripcion": {
+          "continuaDeclarada": null,
+          "apertura": null,
+          "botonVisible": null,
+          "estado": "abierta"
+        },
+        "plazas": null,
+        "evidencia": {
+          "url": "https://cibernarium.barcelonactiva.cat:443/ca/web/guest/formacions?p_p_id=cAct_INSTANCE_uhcx&p_p_lifecycle=2&p_p_state=normal&p_p_mode=view&p_p_cacheability=cacheLevelPage&_cAct_INSTANCE_uhcx_start=0&_cAct_INSTANCE_uhcx_end=15&_cAct_INSTANCE_uhcx_typeView=list&_cAct_INSTANCE_uhcx_scopeIds=22",
+          "observadoUTC": "2026-11-15T10:58:20.377738Z",
+          "origenFechaObservacion": "consulta-http",
+          "sha256Captura": "473c1f9ad03b1ae9203ecc7399cfefb9ac5197b8fae01a2a58e999471ac58301",
+          "normalizacionFechas": "intervalo-publicado",
+          "localizador": "activities[12].listEditions[0]"
+        }
+      }
+    },
+    {
+      "id": "1604720",
+      "titulo": "Ciberseguretat en IA Generativa i Agents Autònoms Nivell 1: Fonaments i riscos",
+      "inicio": "2026-11-30",
+      "fin": "2026-12-02",
+      "modalidad": "presencial",
+      "edicion": {
+        "idFuente": "1604720",
+        "identidadInterna": "ba-edicion-v1:d152304863b9b652d31440f0acfd0df787fceb9cde9df43a6787ac7831424d58",
+        "vinculacion": "id-edicion-publicado",
+        "modalidad": "en-linea",
+        "sincronia": "horario-fijo",
+        "horas": null,
+        "duracionPublicada": null,
+        "idioma": null,
+        "disponibilidad": null,
+        "sesiones": [
+          {
+            "fecha": "2026-11-30",
+            "inicioLocal": "16:00",
+            "finLocal": "19:00"
+          },
+          {
+            "fecha": "2026-12-02",
+            "inicioLocal": "16:00",
+            "finLocal": "19:00"
+          }
+        ],
+        "inscripcion": {
+          "continuaDeclarada": null,
+          "apertura": null,
+          "botonVisible": true,
+          "estado": null
+        },
+        "plazas": "sin-plazas",
+        "evidencia": {
+          "url": "https://cibernarium.barcelonactiva.cat:443/ca/web/guest/formacions?p_p_id=cAct_INSTANCE_uhcx&p_p_lifecycle=2&p_p_state=normal&p_p_mode=view&p_p_cacheability=cacheLevelPage&_cAct_INSTANCE_uhcx_start=0&_cAct_INSTANCE_uhcx_end=15&_cAct_INSTANCE_uhcx_typeView=list&_cAct_INSTANCE_uhcx_scopeIds=22",
+          "observadoUTC": "2026-11-15T13:03:54.703461Z",
+          "origenFechaObservacion": "consulta-http",
+          "sha256Captura": "ea18ba78f9975bb3c4b613282496daae6a4a56638920fe936086876090c232df",
+          "normalizacionFechas": "intervalo-publicado",
+          "localizador": "activities[13].listEditions[0]"
+        }
+      }
+    },
+    {
+      "id": "1598433",
+      "titulo": "Storytelling: Creació d'històries interactives amb IA per comunicar projectes",
+      "inicio": "2026-12-03",
+      "fin": "2026-12-03",
+      "modalidad": "presencial",
+      "edicion": {
+        "idFuente": "1598433",
+        "identidadInterna": "ba-edicion-v1:a7dbbc5d08d0c9572dea1890524aaef286fe8c0acf05a403b9bcba048be05222",
+        "vinculacion": "id-edicion-publicado",
+        "modalidad": "presencial",
+        "sincronia": "horario-fijo",
+        "horas": null,
+        "duracionPublicada": null,
+        "idioma": null,
+        "disponibilidad": null,
+        "sesiones": [
+          {
+            "fecha": "2026-12-03",
+            "inicioLocal": "15:30",
+            "finLocal": "19:30"
+          }
+        ],
+        "inscripcion": {
+          "continuaDeclarada": null,
+          "apertura": null,
+          "botonVisible": true,
+          "estado": "apertura-futura"
+        },
+        "plazas": null,
+        "evidencia": {
+          "url": "https://cibernarium.barcelonactiva.cat:443/ca/web/guest/formacions?p_p_id=cAct_INSTANCE_uhcx&p_p_lifecycle=2&p_p_state=normal&p_p_mode=view&p_p_cacheability=cacheLevelPage&_cAct_INSTANCE_uhcx_start=0&_cAct_INSTANCE_uhcx_end=15&_cAct_INSTANCE_uhcx_typeView=list&_cAct_INSTANCE_uhcx_scopeIds=22",
+          "observadoUTC": "2026-11-15T13:03:54.703461Z",
+          "origenFechaObservacion": "consulta-http",
+          "sha256Captura": "ea18ba78f9975bb3c4b613282496daae6a4a56638920fe936086876090c232df",
+          "normalizacionFechas": "intervalo-publicado",
+          "localizador": "activities[14].listEditions[0]"
+        }
+      }
+    },
+    {
+      "id": "1597291",
+      "titulo": "Adobe Illustrator i IA avançat: Preparació i accés a la certificació Adobe Professional ACP-2025X2",
+      "inicio": "2026-12-09",
+      "fin": "2026-12-11",
+      "modalidad": "presencial",
+      "edicion": {
+        "idFuente": "1597291",
+        "identidadInterna": "ba-edicion-v1:00f534b66eca037f03668da5bee3bd4a74c3eeb49f6c0c597289330aebd3446d",
+        "vinculacion": "id-edicion-publicado",
+        "modalidad": "en-linea",
+        "sincronia": "horario-fijo",
+        "horas": null,
+        "duracionPublicada": null,
+        "idioma": null,
+        "disponibilidad": null,
+        "sesiones": [
+          {
+            "fecha": "2026-12-09",
+            "inicioLocal": "10:00",
+            "finLocal": "13:00"
+          },
+          {
+            "fecha": "2026-12-10",
+            "inicioLocal": "10:00",
+            "finLocal": "13:00"
+          },
+          {
+            "fecha": "2026-12-11",
+            "inicioLocal": "10:00",
+            "finLocal": "13:00"
+          }
+        ],
+        "inscripcion": {
+          "continuaDeclarada": null,
+          "apertura": null,
+          "botonVisible": true,
+          "estado": "apertura-futura"
+        },
+        "plazas": null,
+        "evidencia": {
+          "url": "https://cibernarium.barcelonactiva.cat:443/ca/web/guest/formacions?p_p_id=cAct_INSTANCE_uhcx&p_p_lifecycle=2&p_p_state=normal&p_p_mode=view&p_p_cacheability=cacheLevelPage&_cAct_INSTANCE_uhcx_start=15&_cAct_INSTANCE_uhcx_end=30&_cAct_INSTANCE_uhcx_typeView=list&_cAct_INSTANCE_uhcx_scopeIds=22",
+          "observadoUTC": "2026-11-15T13:03:58.661722Z",
+          "origenFechaObservacion": "consulta-http",
+          "sha256Captura": "fe2c828df534d0cf66c96e414697f3ad5f647016bb42b0724babb2edbdda6da1",
+          "normalizacionFechas": "intervalo-publicado",
+          "localizador": "activities[0].listEditions[0]"
+        }
+      }
+    },
+    {
+      "id": "1598435",
+      "titulo": "Creativitat amb Notion: Desenvolupa un jardí d'idees amb Intel·ligència Artificial",
+      "inicio": "2026-12-10",
+      "fin": "2026-12-10",
+      "modalidad": "presencial",
+      "edicion": {
+        "idFuente": "1598435",
+        "identidadInterna": "ba-edicion-v1:e382d57f5cb9f7e48a3a40f060fa2ac410d9e7183234b793bd58a47d13a800da",
+        "vinculacion": "id-edicion-publicado",
+        "modalidad": "presencial",
+        "sincronia": "horario-fijo",
+        "horas": null,
+        "duracionPublicada": null,
+        "idioma": null,
+        "disponibilidad": null,
+        "sesiones": [
+          {
+            "fecha": "2026-12-10",
+            "inicioLocal": "16:00",
+            "finLocal": "20:00"
+          }
+        ],
+        "inscripcion": {
+          "continuaDeclarada": null,
+          "apertura": null,
+          "botonVisible": true,
+          "estado": "apertura-futura"
+        },
+        "plazas": null,
+        "evidencia": {
+          "url": "https://cibernarium.barcelonactiva.cat:443/ca/web/guest/formacions?p_p_id=cAct_INSTANCE_uhcx&p_p_lifecycle=2&p_p_state=normal&p_p_mode=view&p_p_cacheability=cacheLevelPage&_cAct_INSTANCE_uhcx_start=15&_cAct_INSTANCE_uhcx_end=30&_cAct_INSTANCE_uhcx_typeView=list&_cAct_INSTANCE_uhcx_scopeIds=22",
+          "observadoUTC": "2026-11-15T13:03:58.661722Z",
+          "origenFechaObservacion": "consulta-http",
+          "sha256Captura": "fe2c828df534d0cf66c96e414697f3ad5f647016bb42b0724babb2edbdda6da1",
+          "normalizacionFechas": "intervalo-publicado",
+          "localizador": "activities[1].listEditions[0]"
+        }
+      }
+    },
+    {
+      "id": "1610693",
+      "titulo": "Dissenya amb Canva i la seva IA com un professional",
+      "inicio": "2026-12-14",
+      "fin": "2026-12-14",
+      "modalidad": "presencial",
+      "edicion": {
+        "idFuente": "1610693",
+        "identidadInterna": "ba-edicion-v1:edfac98489e6db25cbdbf1e06910c1762b39713757e041694b5726ed32656631",
+        "vinculacion": "id-edicion-publicado",
+        "modalidad": "en-linea",
+        "sincronia": "horario-fijo",
+        "horas": null,
+        "duracionPublicada": null,
+        "idioma": null,
+        "disponibilidad": null,
+        "sesiones": [
+          {
+            "fecha": "2026-12-14",
+            "inicioLocal": "10:00",
+            "finLocal": "14:00"
+          }
+        ],
+        "inscripcion": {
+          "continuaDeclarada": null,
+          "apertura": null,
+          "botonVisible": true,
+          "estado": "abierta"
+        },
+        "plazas": null,
+        "evidencia": {
+          "url": "https://cibernarium.barcelonactiva.cat:443/ca/web/guest/formacions?p_p_id=cAct_INSTANCE_uhcx&p_p_lifecycle=2&p_p_state=normal&p_p_mode=view&p_p_cacheability=cacheLevelPage&_cAct_INSTANCE_uhcx_start=15&_cAct_INSTANCE_uhcx_end=30&_cAct_INSTANCE_uhcx_typeView=list&_cAct_INSTANCE_uhcx_scopeIds=22",
+          "observadoUTC": "2026-11-15T13:03:58.661722Z",
+          "origenFechaObservacion": "consulta-http",
+          "sha256Captura": "fe2c828df534d0cf66c96e414697f3ad5f647016bb42b0724babb2edbdda6da1",
+          "normalizacionFechas": "intervalo-publicado",
+          "localizador": "activities[2].listEditions[0]"
+        }
+      }
+    },
+    {
+      "id": "1588484",
+      "titulo": "Vibe Coding: Desenvolupament assistit per IA per a persones programadores",
+      "inicio": "2026-12-21",
+      "fin": "2026-12-23",
+      "modalidad": "presencial",
+      "edicion": {
+        "idFuente": "1588484",
+        "identidadInterna": "ba-edicion-v1:c40e1b615d2f1ed9bb221b46075b04de972276aabdec35cf7fd3d086aac17dfb",
+        "vinculacion": "id-edicion-publicado",
+        "modalidad": "en-linea",
+        "sincronia": "horario-fijo",
+        "horas": null,
+        "duracionPublicada": null,
+        "idioma": null,
+        "disponibilidad": null,
+        "sesiones": [
+          {
+            "fecha": "2026-12-21",
+            "inicioLocal": "15:30",
+            "finLocal": "19:30"
+          },
+          {
+            "fecha": "2026-12-22",
+            "inicioLocal": "15:30",
+            "finLocal": "19:30"
+          },
+          {
+            "fecha": "2026-12-23",
+            "inicioLocal": "15:30",
+            "finLocal": "19:30"
+          }
+        ],
+        "inscripcion": {
+          "continuaDeclarada": null,
+          "apertura": null,
+          "botonVisible": true,
+          "estado": "apertura-futura"
+        },
+        "plazas": null,
+        "evidencia": {
+          "url": "https://cibernarium.barcelonactiva.cat:443/ca/web/guest/formacions?p_p_id=cAct_INSTANCE_uhcx&p_p_lifecycle=2&p_p_state=normal&p_p_mode=view&p_p_cacheability=cacheLevelPage&_cAct_INSTANCE_uhcx_start=15&_cAct_INSTANCE_uhcx_end=30&_cAct_INSTANCE_uhcx_typeView=list&_cAct_INSTANCE_uhcx_scopeIds=22",
+          "observadoUTC": "2026-11-15T13:03:58.661722Z",
+          "origenFechaObservacion": "consulta-http",
+          "sha256Captura": "fe2c828df534d0cf66c96e414697f3ad5f647016bb42b0724babb2edbdda6da1",
+          "normalizacionFechas": "intervalo-publicado",
+          "localizador": "activities[3].listEditions[0]"
+        }
+      }
+    },
+    {
+      "id": "1616391",
+      "titulo": "Noves tendències en intel·ligència artificial (IA)",
+      "inicio": "2027-02-03",
+      "fin": "2027-02-03",
+      "modalidad": "presencial",
+      "edicion": {
+        "idFuente": "1616391",
+        "identidadInterna": "ba-edicion-v1:9afb13ef47d558bf2be20d1a2d7206de53d0d97c31a914e0d3466c48abe6fc51",
+        "vinculacion": "id-edicion-publicado",
+        "modalidad": "presencial",
+        "sincronia": "horario-fijo",
+        "horas": null,
+        "duracionPublicada": null,
+        "idioma": null,
+        "disponibilidad": null,
+        "sesiones": [
+          {
+            "fecha": "2027-02-03",
+            "inicioLocal": "15:00",
+            "finLocal": "18:00"
+          }
+        ],
+        "inscripcion": {
+          "continuaDeclarada": null,
+          "apertura": null,
+          "botonVisible": true,
+          "estado": "apertura-futura"
+        },
+        "plazas": null,
+        "evidencia": {
+          "url": "https://cibernarium.barcelonactiva.cat:443/ca/web/guest/formacions?p_p_id=cAct_INSTANCE_uhcx&p_p_lifecycle=2&p_p_state=normal&p_p_mode=view&p_p_cacheability=cacheLevelPage&_cAct_INSTANCE_uhcx_start=15&_cAct_INSTANCE_uhcx_end=30&_cAct_INSTANCE_uhcx_typeView=list&_cAct_INSTANCE_uhcx_scopeIds=22",
+          "observadoUTC": "2026-11-15T13:03:58.661722Z",
+          "origenFechaObservacion": "consulta-http",
+          "sha256Captura": "fe2c828df534d0cf66c96e414697f3ad5f647016bb42b0724babb2edbdda6da1",
+          "normalizacionFechas": "intervalo-publicado",
+          "localizador": "activities[4].listEditions[0]"
         }
       }
     }

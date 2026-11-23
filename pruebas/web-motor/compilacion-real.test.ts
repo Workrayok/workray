@@ -13,6 +13,7 @@ import { ESTADO_HTTP } from '../../src/comun/estados-http.ts';
 import { crearMotorLocal, type MotorLocal } from '../../src/plataforma/navegador/motor.ts';
 import { RUTAS } from '../../src/plataforma/node/rutas.ts';
 import { limpiarDatosPersonales } from '../../src/seguridad/privacidad.ts';
+import { FECHA_DEL_INFORME } from '../ayudas/fecha-del-informe.ts';
 
 const ENTRADA = `${CARPETA_DEL_MOTOR}/src/plataforma/navegador/motor.js`;
 /** Una importación de un JSON con atributos: el Worker de WebKit no carga módulos JSON. */
@@ -121,7 +122,7 @@ async function comprobarRespuestas(web: string, t: TestContext): Promise<void> {
     for (const idioma of ['es', 'ca']) {
       const entrada = {
         isco08: '4226',
-        fecha: '2026-10-14',
+        fecha: FECHA_DEL_INFORME,
         sinIa: true,
         idioma,
         tareas: [{ id: 'uno', texto: 'Atender cada consulta', tiempo: 'mucho' }],

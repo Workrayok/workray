@@ -1,8 +1,19 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { idiomaClasificadoDelCurso, metadatosClasificados } from '../../web/recursos/catalogo-cursos/lector.js';
-import { presentarIdiomas } from '../../web/scripts/catalogo-cursos/idiomas.js';
+import {
+  idiomaClasificadoDelCurso,
+  idiomasDelCurso,
+  metadatosClasificados,
+  type OfertaCatalogo,
+  origenIdiomaDelCurso,
+} from '../../web/recursos/catalogo-cursos/lector.js';
+import { describirIdiomas, nombreIdioma } from '../../web/scripts/catalogo-cursos/descripcion-idioma.js';
 import { CATALOGO_CLASIFICACION as catalogo } from '../ayudas/catalogo-clasificacion.ts';
+
+/** El idioma de una oferta como lo escribe la ficha de Cursos: lo que el listado proyecta de ella, ya descrito. */
+function presentarIdiomas(oferta: OfertaCatalogo, idioma: 'es' | 'ca' | 'en') {
+  return describirIdiomas(idiomasDelCurso(oferta), origenIdiomaDelCurso(oferta), idioma);
+}
 
 test('las estimaciones conservan el aviso en fichas y en su texto compacto', () => {
   const estimadas = catalogo.ofertas.filter((o) => idiomaClasificadoDelCurso(o)?.origen === 'faro');
@@ -49,8 +60,16 @@ test('una declaración nueva prevalece sobre la estimación y desaparece su etiq
       idiomas_declarados: { ...oferta.hechos.idiomas_declarados, motivo: 'conocido' as const, valor: ['en'] },
     },
   };
-  assert.deepEqual(presentarIdiomas(corregida, 'es'), { valor: 'Inglés', nota: '', compacto: 'Inglés' });
-  assert.deepEqual(presentarIdiomas(corregida, 'en'), { valor: 'English', nota: '', compacto: 'English' });
+  assert.deepEqual(presentarIdiomas(corregida, 'es'), {
+    valor: 'Inglés',
+    nota: 'Idioma publicado para este curso.',
+    compacto: 'Inglés',
+  });
+  assert.deepEqual(presentarIdiomas(corregida, 'en'), {
+    valor: 'English',
+    nota: 'Language published for this course run.',
+    compacto: 'English',
+  });
 });
 
 test('una unidad sin revisión conserva los desconocidos en nivel e idioma de presentación', () => {
@@ -68,8 +87,7 @@ test('una unidad sin revisión conserva los desconocidos en nivel e idioma de pr
   }
 });
 
-test('los nombres de idioma de producción conservan las lenguas y los códigos no válidos', async () => {
-  const { nombreIdioma } = await import('../../web/scripts/catalogo-cursos/idiomas.js');
+test('los nombres de idioma de producción conservan las lenguas y los códigos no válidos', () => {
   assert.equal(nombreIdioma('es', 'es'), 'Castellano');
   assert.equal(nombreIdioma('es', 'ca'), 'Castellà');
   assert.equal(nombreIdioma('en', 'es'), 'Inglés');
@@ -77,6 +95,11 @@ test('los nombres de idioma de producción conservan las lenguas y los códigos 
   assert.equal(nombreIdioma('es', 'en'), 'Spanish');
   assert.equal(nombreIdioma('ca', 'en'), 'Catalan');
   assert.equal(nombreIdioma('fr', 'en'), 'French');
-  assert.equal(nombreIdioma('código no válido', 'es'), 'código no válido');
-  assert.equal(nombreIdioma('código no válido', 'ca'), 'código no válido');
+  // Un código que no está en la tabla se escribe tal cual, en mayúsculas; una variante regional, por su idioma.
+  assert.equal(nombreIdioma('xx', 'es'), 'XX');
+  assert.equal(nombreIdioma('zh-Hant', 'ca'), 'ZH-HANT');
+  assert.equal(nombreIdioma('Francés', 'es'), 'Francés');
+  assert.equal(nombreIdioma('en-GB', 'ca'), 'Anglès');
+  assert.equal(nombreIdioma('en-GB', 'en'), 'English');
+  assert.equal(nombreIdioma('fr', 'es'), 'Francés');
 });

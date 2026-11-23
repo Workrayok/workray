@@ -1,17 +1,34 @@
+import { TEXTOS_FORMACION as CA } from '../../../idiomas/ca/formacion.js';
+import { TEXTOS_FORMACION as EN } from '../../../idiomas/en/formacion.js';
+import { TEXTOS_FORMACION as ES } from '../../../idiomas/es/formacion.js';
 import { crear } from '../../dom.js';
-import { elector, fechaDelPlan, fechaOficial, regionDelPlan } from './textos-documento.js';
+import { diaDeAgenda, fechaIso, partesDelDia, partesEnZona, ZONA_BARCELONA } from '../../fechas.js';
+import { duracionDeEstudio } from './duracion-de-estudio.js';
+import { tituloDelCurso } from './ficha-oferta.js';
+import { elector, fechaDelPlan, fechaOficial, fechaOficialEnFrase } from './textos-documento.js';
 
 /** @import { PlanElegido } from './contrato.js' */
 /** @typedef {NonNullable<ReturnType<typeof import('./agenda.js').crearAgenda>['cronograma']>} Cronograma */
 const MS_DIA = 86_400_000;
 const DIAS_INICIALES = 7;
-const DIAS_SEMANA = 7;
-/** @param {number} minutos */
-function duracion(minutos) {
-  const h = Math.floor(minutos / 60);
-  const m = minutos % 60;
-  return [h ? `${h} h` : '', m ? `${m} min` : ''].filter(Boolean).join(' ') || '0 min';
-}
+/**
+ * La agenda cabe en su hoja por construcción, sea cual sea el plan: tiene un tope de filas. Una fila es lo que ocupa
+ * impresa una fecha con bloques de estudio, 22 px, porque la fecha y su tiempo van en una sola línea. Con los textos
+ * más largos, la segunda hoja mide 859 px sin ninguna fecha (con sus dos notas fijas) y el área útil de la página es de
+ * 1.039 px: siete filas suman 154 px y dejan la hoja en 1.013 px, con 26 px de margen para lo que cada motor mide de
+ * más. Con siete filas, un plan que estudia todos los días enseña sus siete primeros días enteros. Lo que no cabe está
+ * entero en el calendario que se descarga, y la nota de recorte lo dice.
+ */
+const FILAS_DE_LA_AGENDA = 7;
+/** Una sesión oficial escribe su inicio y su fin con fecha y hora: en la columna de su curso ocupa tres líneas, unos
+ * 57 px. Cuenta tres filas (66 px). */
+const FILAS_DE_SESION_OFICIAL = 3;
+/** La nota de las sesiones sin hora publicada ocupa unos 47 px con su separación: cuenta dos filas (44 px), y los
+ * 3 px de más caben en el margen de la hoja. */
+const FILAS_DE_LA_NOTA_SIN_HORA = 2;
+/** La nota de las fechas que no caben ocupa unos 62 px con dos líneas y 77 con tres, cuando dice cuándo empiezan los
+ * cursos que no se ven: cuenta tres filas (66 px), y lo que pasa de ellas cabe en el margen de la hoja. */
+const FILAS_DE_LA_NOTA_DE_RECORTE = 3;
 /** @typedef {{orden:string,diaMadrid:string,indice:number,oficial:boolean,fecha:string,tiempo:string,minutos:number}} FilaInicial */
 /** @param {string|null} fecha @returns {boolean} */
 export function horaConZonaValida(fecha) {
@@ -24,12 +41,7 @@ export function horaConZonaValida(fecha) {
 }
 /** @param {string} instante */
 function diaEnMadrid(instante) {
-  return new Intl.DateTimeFormat('sv-SE', {
-    timeZone: 'Europe/Madrid',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).format(new Date(instante));
+  return fechaIso(partesEnZona(instante, ZONA_BARCELONA));
 }
 /** @param {PlanElegido} plan @param {string|null} fecha */
 function sesionFutura(plan, fecha) {
@@ -63,8 +75,9 @@ function filasOficiales(plan, agenda) {
   }
   return filas;
 }
-/** @param {PlanElegido} plan @param {Cronograma} agenda @returns {FilaInicial[]} */
-function filasIniciales(plan, agenda) {
+/** Todas las fechas del plan, de estudio y oficiales, en orden de fecha y de curso.
+ * @param {PlanElegido} plan @param {Cronograma} agenda @returns {FilaInicial[]} */
+function filasDelPlan(plan, agenda) {
   const slots = agenda.semanas.flatMap((semana) => semana.slots);
   /** @type {FilaInicial[]} */
   const filas = slots.map((slot) => ({
@@ -73,7 +86,7 @@ function filasIniciales(plan, agenda) {
     indice: slot.indice,
     oficial: false,
     fecha: fechaDelPlan(slot.fecha, plan.idioma),
-    tiempo: duracion(slot.minutos),
+    tiempo: duracionDeEstudio(slot.minutos),
     minutos: slot.minutos,
   }));
   filas.push(...filasOficiales(plan, agenda));
@@ -87,6 +100,10 @@ function filasIniciales(plan, agenda) {
     }
     return Number(a.oficial) - Number(b.oficial) || a.indice - b.indice;
   });
+  return filas;
+}
+/** Los primeros días de cada curso, de estudio y oficiales por separado. @param {FilaInicial[]} filas */
+function filasIniciales(filas) {
   return filas.filter((fila) => {
     const primero = filas.find((f) => f.indice === fila.indice && f.oficial === fila.oficial)?.diaMadrid;
     return (
@@ -98,22 +115,25 @@ function filasIniciales(plan, agenda) {
 }
 /** @param {PlanElegido} plan @param {FilaInicial[]} filas @param {string} dia */
 function filaDia(plan, filas, dia) {
-  const fecha = new Date(`${dia}T12:00:00Z`);
-  const etiqueta = new Intl.DateTimeFormat(regionDelPlan(plan.idioma), {
-    weekday: 'short',
-    day: 'numeric',
-    month: 'short',
-    timeZone: 'UTC',
-  }).format(fecha);
+  const partes = partesDelDia(dia);
+  // Las tablas de fechas.js escriben el castellano y el catalán; el inglés, con la convención de Estados Unidos.
+  const etiqueta =
+    plan.idioma === 'en'
+      ? new Intl.DateTimeFormat('en-US', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }).format(
+          new Date(`${dia}T12:00:00Z`),
+        )
+      : diaDeAgenda(partes, plan.idioma);
   const delDia = filas.filter((fila) => fila.diaMadrid === dia);
   const total = delDia.reduce((suma, fila) => suma + fila.minutos, 0);
-  const diaSemana = ((fecha.getUTCDay() + DIAS_SEMANA - 1) % DIAS_SEMANA) + 1;
-  const capacidad = plan.disponibilidad?.dias.includes(diaSemana) ? plan.disponibilidad.minutosPorDia : 0;
+  const capacidad = plan.disponibilidad?.dias.includes(partes.diaSemana) ? plan.disponibilidad.minutosPorDia : 0;
   const encabezado = crear(
     'th',
     { scope: 'row' },
     crear('span', { textContent: etiqueta }),
-    crear('small', { className: 'pe-capacidad-dia', textContent: `${duracion(total)} / ${duracion(capacidad)}` }),
+    crear('small', {
+      className: 'pe-capacidad-dia',
+      textContent: `${duracionDeEstudio(total)} / ${duracionDeEstudio(capacidad)}`,
+    }),
   );
   return crear('tr', {}, encabezado, ...[0, 1].map((indice) => celdaCurso(plan, delDia, indice)));
 }
@@ -160,32 +180,143 @@ function tablaInicial(plan, primeras) {
     crear('tbody', {}, ...dias.map((dia) => filaDia(plan, primeras, dia))),
   );
 }
+/** Lo que ocupa una fecha: su celda más alta, con cada sesión oficial por lo que mide. @param {FilaInicial[]} delDia */
+function filasDeLaFecha(delDia) {
+  const celdas = [0, 1].map((indice) =>
+    delDia
+      .filter((fila) => fila.indice === indice)
+      .reduce((suma, fila) => suma + (fila.oficial ? FILAS_DE_SESION_OFICIAL : 1), 0),
+  );
+  return Math.max(1, ...celdas);
+}
+/** Las fechas que caben en `disponibles` filas, en su orden y sin saltarse ninguna.
+ * @param {string[]} dias @param {FilaInicial[]} filas @param {number} disponibles */
+function fechasQueCaben(dias, filas, disponibles) {
+  const caben = [];
+  let ocupadas = 0;
+  for (const dia of dias) {
+    ocupadas += filasDeLaFecha(filas.filter((fila) => fila.diaMadrid === dia));
+    if (ocupadas > disponibles) {
+      break;
+    }
+    caben.push(dia);
+  }
+  return caben;
+}
+/** Las fechas que se ven: todas las primeras si caben; si no, las que caben junto a la nota que dice dónde están las
+ * demás. @param {FilaInicial[]} primeras @param {boolean} dudosas */
+function fechasVisibles(primeras, dudosas) {
+  const dias = [...new Set(primeras.map((fila) => fila.diaMadrid))];
+  const disponibles = FILAS_DE_LA_AGENDA - (dudosas ? FILAS_DE_LA_NOTA_SIN_HORA : 0);
+  const todas = fechasQueCaben(dias, primeras, disponibles);
+  if (todas.length === dias.length) {
+    return { dias, recortada: false };
+  }
+  return { dias: fechasQueCaben(dias, primeras, disponibles - FILAS_DE_LA_NOTA_DE_RECORTE), recortada: true };
+}
+/** La nota que abre la agenda: qué fechas recoge y cómo se leen. */
+const NOTA_DE_LA_AGENDA = {
+  es: {
+    entera: 'Los primeros siete días de cada curso.',
+    recortada: 'Las primeras fechas de tus cursos.',
+    lectura:
+      'Junto a cada fecha ves el tiempo que te propones dedicar y el que tienes disponible. Las sesiones oficiales se indican aparte.',
+  },
+  ca: {
+    entera: 'Els primers set dies de cada curs.',
+    recortada: 'Les primeres dates dels teus cursos.',
+    lectura:
+      'Al costat de cada data veus el temps que et proposes dedicar-hi i el que tens disponible. Les sessions oficials s’indiquen a part.',
+  },
+  en: {
+    entera: 'The first seven days of each course.',
+    recortada: 'The first dates of your courses.',
+    lectura:
+      'Next to each date you see the time you plan to spend and the time you have available. Official sessions are listed separately.',
+  },
+};
+/** @param {boolean} recortada @param {PlanElegido['idioma']} idioma */
+function notaDeLaAgenda(recortada, idioma) {
+  const nota = NOTA_DE_LA_AGENDA[idioma];
+  return crear('p', {
+    className: 'pe-nota',
+    textContent: `${recortada ? nota.recortada : nota.entera} ${nota.lectura}`,
+  });
+}
+/** Las frases de la nota de las fechas que no caben, en cada idioma. */
+const TEXTOS_DEL_RECORTE = {
+  es: {
+    vistas: (/** @type {number} */ n) =>
+      n === 1 ? 'Aquí ves la primera fecha.' : `Aquí ves las ${n} primeras fechas.`,
+    inicio: (/** @type {number} */ curso, /** @type {string} */ fecha) => `El curso ${curso} empieza ${fecha}.`,
+    otras: (/** @type {number} */ n) => (n === 1 ? 'La otra fecha está' : `Las otras ${n} fechas están`),
+    todas: (/** @type {number} */ n) => (n === 1 ? 'Tu fecha está' : `Tus ${n} fechas están`),
+    donde: `en el calendario que puedes guardar con «${ES['formacion.calendario.boton']}» desde tu plan en pantalla.`,
+  },
+  ca: {
+    vistas: (/** @type {number} */ n) =>
+      n === 1 ? 'Aquí veus la primera data.' : `Aquí veus les ${n} primeres dates.`,
+    inicio: (/** @type {number} */ curso, /** @type {string} */ fecha) => `El curs ${curso} comença ${fecha}.`,
+    otras: (/** @type {number} */ n) => (n === 1 ? 'L’altra data és' : `Les altres ${n} dates són`),
+    todas: (/** @type {number} */ n) => (n === 1 ? 'La teva data és' : `Les teves ${n} dates són`),
+    donde: `al calendari que pots desar amb «${CA['formacion.calendario.boton']}» des del teu pla en pantalla.`,
+  },
+  en: {
+    vistas: (/** @type {number} */ n) =>
+      n === 1 ? 'Here you see the first date.' : `Here you see the first ${n} dates.`,
+    inicio: (/** @type {number} */ curso, /** @type {string} */ fecha) => `Course ${curso} starts ${fecha}.`,
+    otras: (/** @type {number} */ n) => (n === 1 ? 'The other date is' : `The other ${n} dates are`),
+    todas: (/** @type {number} */ n) => (n === 1 ? 'Your date is' : `Your ${n} dates are`),
+    donde: `in the calendar you can save with “${EN['formacion.calendario.boton']}” from your plan on screen.`,
+  },
+};
+/** Cuándo empieza cada curso que no tiene ninguna fecha entre las que se ven.
+ * @param {PlanElegido} plan @param {FilaInicial[]} filas @param {string[]} dias */
+function iniciosQueNoSeVen(plan, filas, dias) {
+  const textos = TEXTOS_DEL_RECORTE[plan.idioma];
+  return plan.elecciones.flatMap((_, indice) => {
+    const primera = filas.find((fila) => fila.indice === indice);
+    if (!primera || filas.some((fila) => fila.indice === indice && dias.includes(fila.diaMadrid))) {
+      return [];
+    }
+    return [textos.inicio(indice + 1, fechaOficialEnFrase(primera.orden, plan.idioma, 'el'))];
+  });
+}
+/** La nota de las fechas que no caben: cuántas se ven, cuándo empieza el curso que no se ve y dónde están las demás,
+ * que son todas las del plan menos las que se ven. @param {PlanElegido} plan @param {FilaInicial[]} filas
+ * @param {string[]} dias */
+function notaDeLoQueNoCabe(plan, filas, dias) {
+  const textos = TEXTOS_DEL_RECORTE[plan.idioma];
+  const vistas = dias.length;
+  const faltan = new Set(filas.map((fila) => fila.diaMadrid)).size - vistas;
+  const frases = [
+    ...(vistas ? [textos.vistas(vistas)] : []),
+    ...iniciosQueNoSeVen(plan, filas, dias),
+    `${vistas ? textos.otras(faltan) : textos.todas(faltan)} ${textos.donde}`,
+  ];
+  return crear('p', { className: 'pe-nota pe-agenda-recortada', textContent: frases.join(' ') });
+}
 /** @param {PlanElegido} plan @param {Cronograma} agenda */
 export function vistaAgendaInicial(plan, agenda) {
   const l = elector(plan.idioma);
-  const primeras = filasIniciales(plan, agenda);
+  const filas = filasDelPlan(plan, agenda);
+  const primeras = filasIniciales(filas);
   const dudosas = agenda.sesiones.some((sesion) => !horaConZonaValida(sesion.inicio));
+  const { dias, recortada } = fechasVisibles(primeras, dudosas);
   const seccion = crear(
     'section',
     { className: 'pe-arranque' },
     crear('h3', { textContent: l('Tus primeras sesiones', 'Les teves primeres sessions', 'Your first sessions') }),
-    crear('p', {
-      className: 'pe-nota',
-      textContent: l(
-        'Primeros siete días de cada curso · En cada fecha: reservas personales mostradas / disponibilidad. Las sesiones oficiales se indican aparte.',
-        'Primers set dies de cada curs · A cada data: reserves personals mostrades / disponibilitat. Les sessions oficials s’indiquen a part.',
-        'First seven days of each course · For each date: study time shown / time available. Official sessions are listed separately.',
-      ),
-    }),
+    notaDeLaAgenda(recortada, plan.idioma),
   );
   if (dudosas) {
     seccion.append(
       crear('p', {
         className: 'pe-nota',
         textContent: l(
-          'Confirma con el proveedor las sesiones sin hora y zona acreditadas.',
-          'Confirma amb el proveïdor les sessions sense hora i zona acreditades.',
-          'Confirm with the provider any sessions without a stated time and time zone.',
+          'Confirma con el proveedor las sesiones que no tienen hora publicada.',
+          'Confirma amb el proveïdor les sessions que no tenen hora publicada.',
+          'Check with the provider any sessions that have no published time.',
         ),
       }),
     );
@@ -196,31 +327,33 @@ export function vistaAgendaInicial(plan, agenda) {
         textContent: l(
           'Consulta el calendario con el proveedor.',
           'Consulta el calendari amb el proveïdor.',
-          'Check the calendar with the provider.',
+          'Check the schedule with the provider.',
         ),
       }),
     );
     return seccion;
   }
-  agregarAgenda(seccion, plan, agenda, primeras);
+  const visibles = primeras.filter((fila) => dias.includes(fila.diaMadrid));
+  agregarAgenda(seccion, plan, agenda, [
+    ...(visibles.length ? [tablaInicial(plan, visibles)] : []),
+    ...(recortada ? [notaDeLoQueNoCabe(plan, filas, dias)] : []),
+  ]);
   return seccion;
 }
 
-/** @param {HTMLElement} seccion @param {PlanElegido} plan @param {Cronograma} agenda @param {FilaInicial[]} primeras */
-function agregarAgenda(seccion, plan, agenda, primeras) {
+/** La leyenda, la tabla de las fechas que se ven con la nota de las que no caben al final y la nota provisional.
+ * @param {HTMLElement} seccion @param {PlanElegido} plan @param {Cronograma} agenda @param {HTMLElement[]} tabla */
+function agregarAgenda(seccion, plan, agenda, tabla) {
   const l = elector(plan.idioma);
   seccion.append(
     crear(
       'div',
       { className: 'pe-leyenda-agenda' },
       ...plan.elecciones.map((opcion, indice) =>
-        crear('p', {
-          className: `pe-leyenda-${indice}`,
-          textContent: `${indice + 1} · ${opcion.oferta.titulo_programa}`,
-        }),
+        crear('p', { className: `pe-leyenda-${indice}` }, `${indice + 1} · `, tituloDelCurso(opcion)),
       ),
     ),
-    tablaInicial(plan, primeras),
+    ...tabla,
   );
   if (agenda.cursos.some((curso) => curso.horasPublicadas === null || curso.provisional)) {
     seccion.append(
@@ -229,7 +362,7 @@ function agregarAgenda(seccion, plan, agenda, primeras) {
         textContent: l(
           'Esta agenda cubre el comienzo. Ajústala cuando consultes el programa y la duración.',
           'Aquesta agenda cobreix el començament. Ajusta-la quan consultis el programa i la durada.',
-          'This schedule covers the start. Adjust it once you have checked the program and the duration.',
+          'This schedule covers the start. Adjust it once you have checked the program and its length.',
         ),
       }),
     );

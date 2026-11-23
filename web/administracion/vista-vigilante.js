@@ -1,5 +1,8 @@
 // La vista conserva solo lo recibido en esta sesión y diferencia la observación de la evaluación.
 import { texto } from '../scripts/textos.js';
+import { diaUtc, fechaPanel } from './fechas-panel.js';
+import { crearVistaAvisos } from './vista-avisos.js';
+import { CLAVE_TEXTO_DE_LA_ACCION } from './vista-trabajos.js';
 
 /** @typedef {import('./vigilante-panel.js').VigilantePanel} Vigilante */
 /** @typedef {import('./vigilante-panel.js').HistorialVigilantePanel} Historial */
@@ -9,8 +12,7 @@ function fecha(valor) {
   if (valor === 0) {
     return texto('panel.no-consta');
   }
-  const fecha = new Date(valor);
-  return Number.isFinite(fecha.getTime()) ? fecha.toISOString() : texto('panel.no-consta');
+  return Number.isFinite(new Date(valor).getTime()) ? fechaPanel(valor) : texto('panel.no-consta');
 }
 /** @param {HTMLElement} destino @param {string} contenido */
 function parrafo(destino, contenido) {
@@ -23,8 +25,10 @@ const ACCIONES = Object.freeze({
   sin_trabajo_reservado: 'trabajo',
   trabajo_terminado_sin_resultado_admitido: 'trabajo',
   inicio_no_confirmado: 'trabajo',
+  inicio_rechazado: 'inicio-rechazado',
   inicio_confirmado_sin_cierre: 'trabajo',
   evento_esperado_sin_registro: 'programacion',
+  programacion_apagada: 'programacion-apagada',
   sin_observacion_correlacionada: 'mantenimiento',
   lectura_local_no_disponible: 'local',
   observacion_de_mantenimiento_antigua: 'mantenimiento',
@@ -76,14 +80,12 @@ function pintarTrabajo(destino, trabajo) {
     parrafo(destino, texto('panel.trabajo.sin-trabajos'));
     return;
   }
-  const acciones = {
-    'actualizar-datos': 'panel.trabajos.buscar',
-    'reintentar-pendientes': 'panel.trabajos.reintentar',
-    'comprobar-programada': 'panel.trabajo.programada',
-  };
   parrafo(
     destino,
-    texto('panel.trabajo.fecha-solicitud', { v0: texto(acciones[trabajo.accion]), v1: fecha(trabajo.creadoEn) }),
+    texto('panel.trabajo.fecha-solicitud', {
+      v0: texto(CLAVE_TEXTO_DE_LA_ACCION[trabajo.accion]),
+      v1: fecha(trabajo.creadoEn),
+    }),
   );
   parrafo(destino, texto('panel.vigilante.trabajo-actualizado', { fecha: fecha(trabajo.actualizadoEn) }));
   const estados = {
@@ -95,6 +97,73 @@ function pintarTrabajo(destino, trabajo) {
   const resultado = trabajo.resultado ? `panel.trabajo.resultado.${trabajo.resultado}` : estado;
   parrafo(destino, texto(resultado));
 }
+/**
+ * Una fila en lenguaje llano: cuándo, qué pasó y por qué. Si falló, en qué fase y por qué; si la reserva se hizo pero
+ * el lanzamiento no se confirmó, el motivo de la reserva va primero y la fila acaba con lo que hará Faro.
+ * @param {Vigilante['eventosProgramados'][number]} evento
+ */
+function filaDelEvento(evento) {
+  const comun = { fecha: fecha(evento.eventoEn), motivo: texto(`panel.vigilante.eventos.motivo.${evento.motivo}`) };
+  if (!evento.fase) {
+    return texto('panel.vigilante.eventos.fila', {
+      ...comun,
+      resultado: texto(`panel.vigilante.eventos.resultado.${evento.resultado}`),
+    });
+  }
+  const fallo = texto(`panel.vigilante.eventos.motivo-fallo.${evento.motivoFallo}`);
+  if (evento.resultado !== 'fallida') {
+    return texto('panel.vigilante.eventos.fila-despacho', { ...comun, fallo });
+  }
+  const fase = texto(`panel.vigilante.eventos.fase.${evento.fase}`);
+  return texto('panel.vigilante.eventos.fila', {
+    ...comun,
+    resultado: texto('panel.vigilante.eventos.resultado.fallida', { fase, fallo }),
+  });
+}
+/** Las comprobaciones programadas que registró el servidor, de la más reciente a la más antigua: cuándo, qué pasó y por
+ * qué, en lenguaje llano. @param {HTMLElement} destino @param {Vigilante['eventosProgramados']} eventos */
+function pintarEventosProgramados(destino, eventos) {
+  if (!eventos.length) {
+    parrafo(destino, texto('panel.vigilante.eventos.ninguno'));
+    return;
+  }
+  parrafo(destino, texto('panel.vigilante.eventos.titulo'));
+  const lista = document.createElement('ul');
+  for (const evento of eventos) {
+    const elemento = document.createElement('li');
+    elemento.textContent = filaDelEvento(evento);
+    lista.append(elemento);
+  }
+  destino.append(lista);
+}
+/** El motivo de un correo que no salió es el mismo que explica la tarjeta «Avisos»; el de la URL tiene su frase.
+ * @param {import('./vigilante-panel.js').CanalAvisoPanel} canal @param {import('./vigilante-panel.js').IntentoAvisoPanel} intento */
+function fraseDelIntento(canal, intento) {
+  const base = `panel.vigilante.avisos.${canal.canal}.intento`;
+  if (intento.resultado === 'enviado') {
+    return texto(`${base}.enviado`, { fecha: fecha(intento.en) });
+  }
+  return canal.canal === 'correo'
+    ? texto(`${base}.fallido`, { fecha: fecha(intento.en), motivo: texto(`panel.avisos.motivo.${intento.motivo}`) })
+    : texto(`${base}.fallido.${intento.motivo}`, { fecha: fecha(intento.en) });
+}
+/**
+ * Cada canal de avisos con su estado y su último intento. Sin `avisos` en la respuesta, ningún canal está configurado
+ * y no ha habido intentos.
+ * @param {HTMLElement} destino @param {Vigilante['avisos']} avisos
+ */
+function pintarAvisos(destino, avisos) {
+  if (!avisos) {
+    parrafo(destino, texto('panel.vigilante.avisos.ninguno'));
+    return;
+  }
+  for (const canal of avisos.canales) {
+    parrafo(destino, texto(`panel.vigilante.avisos.${canal.canal}.${canal.estado}`));
+    if (canal.ultimoIntento) {
+      parrafo(destino, fraseDelIntento(canal, canal.ultimoIntento));
+    }
+  }
+}
 /** @param {HTMLElement} destino @param {Vigilante} vigilante */
 function pintarEvaluacion(destino, vigilante) {
   parrafo(destino, texto('panel.vigilante.evaluado', { fecha: fecha(vigilante.evaluadoEn) }));
@@ -102,6 +171,9 @@ function pintarEvaluacion(destino, vigilante) {
   pintarAreas(destino, vigilante.areas);
   if (!vigilante.areas.some((area) => area.clave === 'programador')) {
     parrafo(destino, texto('panel.vigilante.programacion-no-evaluada'));
+  }
+  if (vigilante.pausaProgramadaHasta) {
+    parrafo(destino, texto('panel.vigilante.programacion-en-pausa', { fecha: diaUtc(vigilante.pausaProgramadaHasta) }));
   }
   parrafo(
     destino,
@@ -119,6 +191,8 @@ function pintarEvaluacion(destino, vigilante) {
     );
   }
   pintarTrabajo(destino, vigilante.ultimoTrabajo);
+  pintarEventosProgramados(destino, vigilante.eventosProgramados);
+  pintarAvisos(destino, vigilante.avisos);
 }
 /** @param {HTMLElement} destino @param {Vigilante|null} vigilante @param {Historial|null} historial @param {string|null} aviso */
 export function pintarVigilante(destino, vigilante, historial, aviso) {
@@ -249,7 +323,26 @@ class VistaVigilante {
     this.pintar();
   }
 }
-/** @param {Cliente} cliente */
+/**
+ * La tarjeta «Avisos» va con el vigilante: se enseña y se retira con la sesión, igual que él.
+ * @param {Cliente & import('./vista-avisos.js').ClienteAvisos} cliente
+ */
 export function crearVistaVigilante(cliente) {
-  return new VistaVigilante(cliente);
+  const vigilante = new VistaVigilante(cliente);
+  const avisos = crearVistaAvisos(cliente);
+  return {
+    /** @param {boolean} disponible @param {boolean} enCurso @param {string|null} [aviso] */
+    mostrar(disponible, enCurso, aviso = null) {
+      vigilante.mostrar(disponible, enCurso, aviso);
+      avisos.mostrar(enCurso, aviso);
+    },
+    retirar() {
+      vigilante.retirar();
+      avisos.retirar();
+    },
+    traducir() {
+      vigilante.traducir();
+      avisos.traducir();
+    },
+  };
 }

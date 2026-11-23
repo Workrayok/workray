@@ -1,7 +1,9 @@
 /** Ruta exclusiva del Worker local. El perfil de formación no sale del dispositivo. */
 import type { PeticionLocal } from '../../api/cuerpo-local.ts';
+import { respuestaDeError, TIPO_PROBLEMA } from '../../api/errores.ts';
 import { CatalogoNoValido, type EntregaCatalogo } from '../../catalogo-cursos/contrato.ts';
 import { esObjeto } from '../../comun/json.ts';
+import { RelojAtrasado } from '../../comun/reloj-atrasado.ts';
 import {
   AprendizajeNoValido,
   type CompaneroAprendizaje,
@@ -60,11 +62,11 @@ function preferencias(body: string | null): PreferenciasSeleccion {
   }
   return c as unknown as PreferenciasSeleccion;
 }
-function json(status: number, dato: unknown): Response {
+function json(status: number, dato: unknown, tipo = 'application/json'): Response {
   return new Response(JSON.stringify(dato), {
     status,
     headers: {
-      'content-type': 'application/json; charset=utf-8',
+      'content-type': `${tipo}; charset=utf-8`,
       'cache-control': 'no-store',
     },
   });
@@ -84,6 +86,10 @@ export async function responderFormacionLocal(
   } catch (error) {
     if (error instanceof PeticionFormacionInvalida) {
       return json(MAL, { error: 'Preferencias de formación no válidas' });
+    }
+    if (error instanceof RelojAtrasado) {
+      const { estado, cuerpo } = respuestaDeError(error);
+      return json(estado, cuerpo, TIPO_PROBLEMA);
     }
     if (error instanceof CatalogoNoValido || error instanceof AprendizajeNoValido) {
       return json(NO_DISPONIBLE, { error: 'La formación acreditada no está disponible' });

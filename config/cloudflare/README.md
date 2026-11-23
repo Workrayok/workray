@@ -16,6 +16,7 @@ Wrangler está fijado en las dependencias de desarrollo y en el archivo de bloqu
 | `config/cloudflare/wrangler.example.jsonc` | Plantilla de una instalación nueva compilada desde las fuentes, con la entrada privada `worker-privado.ts` | `npm run cloudflare:comprobar` |
 | `config/cloudflare/wrangler.unificado.example.jsonc` | La misma plantilla con la entrada oficial `worker-oficial.ts` | `npm run cloudflare:comprobar` |
 | `config/cloudflare/wrangler.cursos.example.jsonc` | Plantilla del Worker de Cursos desde las fuentes (`worker-cursos.ts`) | `npm run cloudflare:comprobar` |
+| `config/cloudflare/programacion.example.jsonc` | Fragmento de ejemplo del horario diario y de la variable que lo habilita, para añadir a la configuración completa de la entidad | Prueba de la programación |
 | `config/cloudflare/instalacion.example.json` | Plantilla del registro de instalación: estado remoto ya verificado de un entorno | `desplegar.ts --instalacion` |
 
 Las entradas de Worker de `src/plataforma/cloudflare/` se encadenan así:
@@ -190,10 +191,24 @@ rutas, recursos ni almacenes; usa la misma fecha y las mismas banderas de compat
 La compilación genera los dos: el principal en la raíz y el de Cursos en `cursos/` (`cursos/worker.mjs` y sus
 módulos `cursos/datos/`). La entrega los guarda en `worker/` y `worker-cursos/`. `npm run cloudflare:comprobar` da las cifras de ambos. Publicar los dos y crear el binding
 necesitan la cuenta de la entidad: el de Cursos se sube antes que el principal, para que el binding encuentre su
-servicio (con la orden de [Desplegar](#desplegar), primero `--servicio cursos` y después `principal`). Sin el binding, o si el de Cursos
-no está, el principal sigue sirviendo todo menos la formación. En el plan gratuito el tope de CPU por invocación es
+servicio (con la orden de [Desplegar](#desplegar), primero `--servicio cursos` y después `principal`). Sin el binding, si el de Cursos
+no está o si lleva otro paquete que el principal, el principal sigue sirviendo todo menos la formación: cada Worker
+lleva la huella de su paquete y no se combinan datos de dos versiones. En el plan gratuito el tope de CPU por invocación es
 corto. Con un plan de pago, `limits.cpu_ms` fijaría el del Worker de Cursos sin cambiar el del principal, pero el
 perfil de despliegue no admite hoy `limits`: hay que ampliarlo en una revisión antes de usarlo.
+
+La activación automática publica también este Worker, antes que el principal
+([actualización remota](../../docs/actualizacion-remota.md#activar-el-candidato-validado)). Lee su configuración del
+secreto del repositorio `FARO_CLOUDFLARE_CURSOS_CONFIGURACION_JSON`, en JSON estricto: la configuración real del
+Worker de Cursos de la instalación, que parte de `wrangler.cursos.example.jsonc` con su `account_id`. El adaptador
+de versiones (`herramientas/cloudflare/perfil-versiones.ts`) le aplica un perfil cerrado: solo admite `$schema`,
+`name`, `account_id`, `main`, `base_dir`, `compatibility_date`, `compatibility_flags` con
+`global_fetch_strictly_public`, `workers_dev: false`, `preview_urls: false`, las reglas Data del producto,
+`placement` y `observability`. Una configuración con recursos, almacenes, variables, rutas, horarios, enlaces del
+principal o `limits` (que el perfil de despliegue tampoco admite) se rechaza antes de cualquier efecto. El binding
+`CURSOS` de la configuración del principal tiene que apuntar a su `name`, distinto del principal: es la misma regla
+de la publicación a mano. El adaptador solo cambia `main` y `base_dir` para apuntar a `worker-cursos/` del artefacto
+verificado.
 
 ## Enrutamiento y datos
 
@@ -201,6 +216,8 @@ perfil de despliegue no admite hoy `limits`: hay que ampliarlo en una revisión 
 Es necesario para proteger el panel y sus recursos. `html_handling: none` y
 `not_found_handling: none` conservan las rutas exactas: no se redirigen páginas ni se devuelve
 una página pública como alternativa a una ruta privada inexistente.
+Una dirección que no existe la contesta el propio Worker: la carga de una página recibe un 404 con
+`web/no-existe.html` y lo demás, el 404 sin cuerpo (`src/plataforma/cloudflare/pagina-no-existe.ts`).
 
 Los JSON oficiales se incorporan como módulos `Data`, separados del código. El lector del
 paquete comprueba y consume sus bytes. No cambiar esta regla por una inclusión del JSON como
@@ -234,10 +251,20 @@ por sí sola no acredita esos controles del alojamiento.
 
 ## Programación de actualizaciones
 
-La plantilla no instala un horario. Para habilitar las comprobaciones diarias, añadir a la configuración
-completa de la entidad un único Cron Trigger, por ejemplo `"triggers": {"crons": ["15 4 * * *"]}`,
-y configurar `FARO_ACTUALIZACION_PROGRAMADA` con
-`{"version":1,"habilitada":true,"cron":"15 4 * * *"}`. El horario está en UTC y debe coincidir en ambos lugares.
+Las plantillas que se compilan no instalan un horario, porque no admiten variables de la entidad.
+`programacion.example.jsonc` trae el ejemplo que hay que añadir a la configuración completa de la entidad:
+
+```json
+{
+  "triggers": { "crons": ["15 4 * * *"] },
+  "vars": {
+    "FARO_ACTUALIZACION_PROGRAMADA": "{\"version\":1,\"habilitada\":true,\"cron\":\"15 4 * * *\"}"
+  }
+}
+```
+
+El horario está en UTC y debe coincidir en ambos lugares: un único minuto y una hora concretos, sin listas,
+rangos ni ceros iniciales. La variable puede declararse también como variable del alojamiento con el mismo texto.
 
 Aprovisionar el trigger mediante el alojamiento o `wrangler triggers deploy` con esa configuración completa.
 `versions upload` y `versions deploy` no instalan el horario. El adaptador de versiones conserva y valida

@@ -27,7 +27,13 @@ test('el mismo caso ficticio tiene textos catalanes explícitos y conserva todas
   assert.match(ca, /Concertar cites per als pacients/);
   assert.match(ca, /Calmar pacients nerviosos o enfadats/);
   assert.doesNotMatch(ca, /Concertar citas|Calmar a pacientes|Tus tareas|El mercado laboral/);
-  const cifras = (html: string) => html.replace(/<[^>]*>/g, '').match(/\d+(?:[.,]\d+)*/g);
+  // La línea de papel (ib-tareas-fuera) cuenta cuántas tareas caben en la hoja impresa y eso depende de la longitud de
+  // los textos de cada idioma: no es una cifra del informe.
+  const cifras = (html: string) =>
+    html
+      .replace(/<p class="ib-tareas-fuera">[^<]*<\/p>/g, '')
+      .replace(/<[^>]*>/g, '')
+      .match(/\d+(?:[.,]\d+)*/g);
   assert.deepEqual(cifras(ca), cifras(es));
 });
 

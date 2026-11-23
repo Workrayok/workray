@@ -8,6 +8,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from plataforma_datos.orquestacion import almacen_trabajos, estado_panel
+from plataforma_datos.orquestacion.instantanea_del_recibo import validar_instantanea
 from plataforma_datos.orquestacion.modulos import PRODUCTORES_CANDIDATOS, PRODUCTORES_LOCALES
 from plataforma_datos.orquestacion.piezas_de_la_actualizacion import FUENTES
 
@@ -33,7 +34,7 @@ class PruebaCatalogoPanel(unittest.TestCase):
         self.assertTrue(all(f["nombre"] and f["tema"] for f in datos["catalogoFuentes"]))
         self.assertTrue(all(f["ultimaOperacion"] is None for f in datos["fuentes"]))
         self.assertTrue(all(c["ultimaComprobacion"] is None for c in datos["comprobaciones"]["conjuntos"]))
-        almacen_trabajos._snapshot(datos)
+        validar_instantanea(datos)
 
     def test_lectura_de_contratos_previos_no_necesita_catalogo_retroactivo(self) -> None:
         """Los recibos anteriores no adquieren metadatos ni hechos de esta versión."""
@@ -42,7 +43,7 @@ class PruebaCatalogoPanel(unittest.TestCase):
             ruta = raiz / f"pruebas/fixtures/estado-datos-v{version}.json"
             datos = json.loads(ruta.read_text())
             antes = json.dumps(datos, sort_keys=True)
-            almacen_trabajos._snapshot(datos)
+            validar_instantanea(datos)
             self.assertEqual(json.dumps(datos, sort_keys=True), antes)
 
     def test_catalogo_no_acepta_promociones_ni_identidades_manipuladas(self) -> None:
@@ -58,8 +59,8 @@ class PruebaCatalogoPanel(unittest.TestCase):
             siguiente = next(f for f in mal["catalogoFuentes"] if f["modalidad"] == "operativa")
             siguiente[campo] = valor
             with self.subTest(campo=campo), self.assertRaises(almacen_trabajos.AlmacenTrabajoInvalido):
-                almacen_trabajos._snapshot(mal)
+                validar_instantanea(mal)
         mal = deepcopy(datos)
         mal["catalogoFuentes"].append(mal["catalogoFuentes"][0])
         with self.assertRaises(almacen_trabajos.AlmacenTrabajoInvalido):
-            almacen_trabajos._snapshot(mal)
+            validar_instantanea(mal)

@@ -1,8 +1,10 @@
-"""Entidades FUNDAE de la única SQLite admitida; no descubre ni renueva oferta.
+"""Entidades FUNDAE de la única SQLite admitida; las altas las da el censo de Digitalízate (censo_digitalizate.py).
+
+Un almacén recién sembrado no tiene ninguna: el censo completo es el que las incorpora.
 
 El catálogo 1 publica recursos y el 3 especialidades/modalidades/anuncios.
 La consulta no incluye otras fuentes ni convierte un anuncio en una edición.
-La salida histórica de lector.py permanece independiente e intacta.
+Las ediciones que publica lector.py no salen de aquí: salen de las fichas que descubre el índice (ediciones.py).
 """
 
 import json
@@ -57,7 +59,6 @@ def leer(entrada: almacen.EntradaCatalogo) -> dict:
                 (PUBLICADORES[1],),
             )
         ]
-    exigir(bool(programas), "FUNDAE sin entidades admitidas; requiere inicialización explícita")
     return {
         "schema_version": 1,
         "fuente_id": "fundae",

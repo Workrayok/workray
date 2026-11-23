@@ -10,7 +10,7 @@ import type { CursoCitilabOficial, MomentoCitilab } from '../../../compartido/co
 import type { DestinatariosCurso, MomentoCurso } from '../../../compartido/contratos/tipos-formacion.ts';
 import { nombreLegible } from '../../../src/dominio/nombres-legibles.ts';
 import type { Datos } from '../../../src/dominio/tipos-paquete.ts';
-import { cibernariumDelInforme } from './barcelona-activa.ts';
+import { cibernariumDelInforme, inscripcionAbiertaHoy } from './barcelona-activa.ts';
 import { consorciDe, formacionComprobada, programaOficial } from './enlaces-comprobados.ts';
 import { etiquetasDe } from './etiquetas-formacion.ts';
 import { fichaVigente } from './formacion-abierta.ts';
@@ -388,9 +388,9 @@ function formacionesDelCibernarium(datos: Datos, hoy: string): CursoDeLaBolsa[] 
     inicio: f.inicio,
     fin: f.fin,
     momento: f.inicio <= hoy ? ('iniciado' as const) : ('por-iniciar' as const),
-    // Solo la continuidad declarada en una ventana abierta confirma la inscripción; la vigencia de la revisión no.
-    inscripcion: f.inscripcionAbierta ? ('confirmada' as const) : ('sin-verificar' as const),
-    conFecha: f.inicio > hoy || f.inscripcionAbierta,
+    // Solo el botón visible hoy con la inscripción abierta confirma que se puede entrar; si no, queda sin verificar.
+    inscripcion: inscripcionAbiertaHoy(f) ? ('confirmada' as const) : ('sin-verificar' as const),
+    conFecha: f.inicio > hoy || inscripcionAbiertaHoy(f),
     plazo: null,
     destinatarios: null,
     paraQuien: null,

@@ -18,6 +18,7 @@ import re
 import zlib
 from pathlib import Path
 
+from plataforma_datos.comun.dia_de_consulta import dia_iso_en_cataluna
 from plataforma_datos.comun.nucleo import ORIGINALES, RAIZ
 
 ORIGINAL = ORIGINALES / "notas-cno11"
@@ -267,7 +268,7 @@ def principal() -> None:
         "licencia": procedencia["licencia"],
         "url": original["url"],
         "sha256": original["sha256"],
-        "consultado": original["descargado_utc"][:10],
+        "consultado": dia_iso_en_cataluna(original["descargado_utc"]),
         "nota": "Denominaciones de «Ejemplos de ocupaciones incluidas» y de «Ocupaciones afines no incluidas» (con el "
         "código del grupo al que remiten), extraídas del PDF sin elegir ni corregir.",
         "grupos": grupos,

@@ -20,17 +20,16 @@ export const ERRORES_RECORRIDO = {
   'recorrido.error.instalacion-no-coincide':
     'Lightkeeper no s’ha pogut carregar correctament en aquest dispositiu. Torna-ho a provar més tard.',
   'recorrido.error.motor-local':
-    'Lightkeeper no ha pogut respondre en aquest dispositiu. Torna a carregar la pàgina i torna-ho a provar; en recarregar s’esborra el que has fet.',
-  'recorrido.error.sin-conexion':
-    'El teu dispositiu no té connexió a internet. Pots llegir les seccions desades i fer el recorregut si ha acabat la descàrrega per fer-lo servir sense connexió. Torna a connectar-te per completar-la si cal.',
+    'Lightkeeper no ha pogut respondre en aquest dispositiu. Torna-ho a provar. Si continua sense respondre, torna a carregar la pàgina; en recarregar s’esborra el que has fet.',
+  'recorrido.error.reloj-atrasado':
+    'La data d’aquest dispositiu sembla endarrerida: és anterior a la de les dades de Lightkeeper. Corregeix la data i l’hora del dispositiu i torna-ho a provar.',
   'recorrido.error.sin-datos': 'Lightkeeper encara no ha acabat de preparar-se. Torna-ho a provar d’aquí a un moment.',
   'recorrido.error.bloqueo': 'Lightkeeper no ha pogut preparar-se. Torna-ho a provar.',
   'recorrido.error.service-worker-no-disponible':
     'Aquest navegador no permet preparar Lightkeeper. Fes servir un navegador compatible per continuar.',
   'recorrido.error.sin-service-worker':
     'No he pogut preparar Lightkeeper en aquest navegador. Torna a carregar la pàgina per tornar-ho a provar.',
-  'recorrido.error.servicio-no-disponible':
-    'Lightkeeper no ha pogut respondre ara mateix. Torna-ho a provar d’aquí a uns minuts.',
+  'recorrido.error.sin-resultado': 'Lightkeeper no ha pogut obtenir un resultat aquesta vegada. Torna-ho a provar.',
   'recorrido.error.sin-limpieza':
     'No he pogut preparar el text en aquest dispositiu. Pots cercar la teva ocupació a la classificació oficial o tornar a carregar la pàgina i tornar-ho a provar. En recarregar s’esborra el que has fet.',
   'recorrido.error.tarda': 'Lightkeeper triga massa a respondre. Torna-ho a provar d’aquí a uns minuts.',

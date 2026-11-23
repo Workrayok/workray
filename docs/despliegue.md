@@ -85,6 +85,11 @@ node herramientas/cloudflare/desplegar.ts publicar --entorno produccion --servic
 node herramientas/cloudflare/desplegar.ts publicar --entorno produccion --servicio principal --sha256 "$SHA256_ARTEFACTO" --instalacion "$REGISTRO_PRODUCCION"
 ```
 
+Cada Worker lleva la huella del paquete con el que se construyó. El principal la envía en cada consulta y el de Cursos
+solo responde con datos si coincide con la suya; si no coincide, o si una respuesta no dice qué paquete lleva, la
+formación figura como no disponible y el resto se sirve. Entre las dos publicaciones, o si falla la del principal, la
+formación queda así hasta que los dos Workers lleven el mismo paquete: nunca se combinan datos de dos versiones.
+
 Los dos registros son archivos privados de la entidad que declaran el estado ya verificado de cada entorno, incluido
 su origen exacto. Una
 instalación nueva aplica su migración inicial en la primera publicación del principal: la orden se detiene hasta que
@@ -115,8 +120,39 @@ privado. Configurar repositorio, revisión autorizada, permisos y almacén; tras
 manifiesto. El almacén de actualización nunca se sirve como recurso público.
 
 Primero lanzar una actualización manual desde el panel y comprobar el circuito completo: reserva, ejecución,
-admisión, conservación, activación y lectura de la versión realmente servida. Ensayar repetición sin cambios,
+admisión, conservación, activación y lectura de la versión realmente servida. El ejecutor exporta la variante que
+declara `FARO_CLOUDFLARE_VARIANTE` (`oficial` en producción) y la activación rechaza un artefacto de otra variante.
+La activación publica los dos Workers del artefacto en una sola intención, primero Cursos y después el principal, y
+solo se da por confirmada con los dos en el mismo paquete; entre una publicación y otra queda en una fase explícita
+y la formación figura como no disponible
+([fases y recuperación](actualizacion-remota.md#activar-el-candidato-validado)). Necesita, además de
+`FARO_CLOUDFLARE_CONFIGURACION_JSON` para el principal, el secreto `FARO_CLOUDFLARE_CURSOS_CONFIGURACION_JSON` con la
+configuración real del Worker de Cursos, y un `CLOUDFLARE_API_TOKEN` con permiso de versiones y despliegue sobre los
+dos. `FARO_ACTIVACION_AUTOMATICA` se pone en `si`, en el servidor y en el repositorio, solo con el servidor y el
+workflow de esta versión publicados, el Worker de Cursos ya desplegado con una sola versión al 100 %, los dos
+secretos configurados y una activación completa ensayada. Mientras tanto queda ausente o en `no`, y el artefacto
+validado se recupera del almacén privado y se publica a mano, primero Cursos y después el principal
+([publicar a mano un artefacto conservado](actualizacion-remota.md#publicar-a-mano-un-artefacto-conservado)). Ensayar
+repetición sin cambios,
 fallo aislado de una fuente y recuperación. Conservar la última entrega válida cuando no se pueda admitir otra.
+
+Una intención que no puede terminar se cierra como `abandonada` y libera la reserva
+([abandonar una intención](actualizacion-remota.md#abandonar-una-intención)). Se cierra sola cuando el adaptador
+demuestra que el efecto en curso no se hizo y los dos Workers sirven aún lo anterior; si no, queda detenida en su
+fase con el motivo, y el panel lo dice. A mano, quien administra la cierra desde el panel con «Cerrar esta
+publicación»: el servidor comprueba en GitHub que la ejecución terminó, despacha una ejecución nueva y esa ejecución
+la cierra si la web sirve otra vez lo anterior
+([cerrar una publicación desde el panel](actualizacion-remota.md#cerrar-una-publicación-desde-el-panel)). No hace
+falta que el artefacto siga conservado. Ensayar este cierre una vez en la instalación de la entidad antes de encender
+la activación automática. Un paquete abandonado por
+`rechazo-previo` se reintenta una sola vez, en la ejecución siguiente del mantenimiento, si su trabajo y su artefacto
+siguen conservados y no hubo otro trabajo en medio
+([reintento de una intención abandonada](actualizacion-remota.md#reintento-de-una-intención-abandonada)); uno
+abandonado a mano o por `rechazo-proveedor` no se reintenta solo. Mientras haya datos validados sin publicar, el
+panel lo dice con su fecha y el vigilante emite el aviso `datos_validados_sin_publicar`. Antes de encender la
+activación automática, comprobar también en la instalación de ensayo que una versión publicada con
+`desplegar.ts publicar … --intencion <solicitudId>` aparece con esa etiqueta y esa huella en
+`wrangler versions list --json`.
 
 Después configurar el horario UTC y el Cron Trigger coincidentes según la guía remota. El trigger por sí solo
 no instala el ejecutor ni habilita la activación. Antes de declarar operativa la actualización automática, ejecutar
@@ -152,6 +188,27 @@ sesión no confirmado» distingue ese caso del resultado incierto. Al terminar, 
 y su historial: la configuración anunciada no demuestra por sí sola que la autoridad esté preparada. La simulación
 local no acredita Access, el enlace del entorno, el cron ni la configuración de una cuenta real.
 
+### Avisos del vigilante
+
+Con el vigilante preparado, el mismo evento programado del Worker lo evalúa después de la programación diaria, también
+cuando la actualización ha fallado o la programación está apagada. Apagarla a propósito se declara con
+`"pausaHasta": "AAAA-MM-DD"` en `FARO_ACTUALIZACION_PROGRAMADA` (solo con `habilitada: false`); sin pausa, o con la pausa vencida, el vigilante lo
+avisa como incidencia. Si se quita el Cron Trigger no llega ningún evento: el vigilante no se evalúa solo y no avisa
+de nada, ni siquiera de que la programación esté apagada. Para recibir avisos, la entidad guarda como secreto del Worker principal
+`FARO_AVISO_URL`, una dirección `https://` sin usuario ni contraseña, y la conecta con el servicio que use (correo,
+mensajería o registro de incidencias):
+
+```sh
+npx wrangler secret put FARO_AVISO_URL
+```
+
+Sin ese secreto no se envía nada y el panel lo indica como «los avisos no están configurados». Una dirección que no
+es `https:` o que lleva credenciales no se usa: el intento queda como fallido con el motivo `destino-no-admitido`.
+El servicio que recibe los avisos debe admitir repeticiones del mismo aviso.
+Tras actualizar Faro, recarga el panel de administración si estaba abierto: uno anterior rechaza la respuesta del
+vigilante en cuanto lleva el estado de los avisos, un fallo programado o una pausa.
+Qué se envía, cuándo y qué ocurre si falla se describe en el [vigilante](../src/administracion/vigilante.md#avisos-desde-el-evento-programado).
+
 ## Actualizar una instalación activa
 
 Construir la siguiente entrega en otra carpeta y comprobarla antes de cambiar la versión servida. Conservar
@@ -159,6 +216,22 @@ enlaces del entorno, almacenes, revocaciones, configuración e inventarios. Una 
 administrativos: cualquier migración debe ser compatible con la versión que se pretenda recuperar. Si cambia una ruta
 interna del Durable Object, se publica primero la versión cuya autoridad atiende la ruta nueva y la antigua, y después
 la que cambia el cliente, porque en un despliegue gradual conviven las dos.
+
+Los recursos del panel se sirven con `cache-control: no-store`, así que cargar el panel trae siempre el JavaScript
+publicado. Un panel que ya estaba abierto al publicar conserva el anterior: si la versión nueva amplía el estado de
+la publicación de datos, al consultarla muestra «No se ha podido consultar la última publicación» hasta recargar la
+página. Recargar el panel abierto después de cada publicación.
+
+El estado de datos que lee el panel admite campos que solo viajan cuando tienen valor: `motivoAlmacen` en la fila del
+paquete; en la fila de una fuente por ediciones, `edicionNueva` (la edición nueva observada, hoy de la TIC-H) o
+`avisoEdicion`; y en la fila de seguimiento remoto de una fuente, `salidaParcial` (los motivos, de una lista cerrada, por
+los que su última salida no lo recoge todo) y `enlaces` (los enlaces de los cursos comprobados, ocultos y sin comprobar).
+Un validador anterior (el servidor sin actualizar, el JavaScript del panel en caché o el `_snapshot` del almacén de
+trabajos) rechaza la instantánea entera en cuanto aparece uno de ellos o un motivo de esa lista que no conoce. Por eso el
+orden es obligatorio:
+primero la web y el servidor con el validador nuevo (`src/administracion/estado-datos.js` y
+`edicion-nueva-datos.js`, publicados con `npm run comunes:generar`), y después la plataforma de datos que los produce
+(`plataforma_datos/orquestacion/estado_panel.py` y `ediciones_observadas.py`).
 
 El registro de la instalación declara los Workers y las migraciones ya aplicadas. La orden de despliegue rechaza
 otro nombre de Worker o un historial reescrito y exige nombrar cualquier migración nueva. Cambiar `name` en la

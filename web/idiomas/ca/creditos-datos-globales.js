@@ -38,7 +38,7 @@ export const TEXTOS_CREDITOS_DATOS_GLOBALES = {
   'creditos.fuente.eurostat-isoc-ai-iaiu.enlace': 'Pàgina del conjunt de dades a Eurostat',
   'creditos.fuente.eurostat-isoc-eb-ai.enlace': 'Pàgina del conjunt de dades a Eurostat',
   'creditos.grupo.eurostat.licencia':
-    'Avís de drets d’autor d’Eurostat (https://ec.europa.eu/eurostat/help/copyright-notice, consultat el 06/10/2026), que aplica la Decisió 2011/833/UE de la Comissió: reutilització autoritzada, també comercial, citant la font; una versió filtrada es cita amb l’enllaç del conjunt i la data de consulta.',
+    'Avís de drets d’autor d’Eurostat (https://ec.europa.eu/eurostat/help/copyright-notice, consulta: 06/10/2026), que aplica la Decisió 2011/833/UE de la Comissió: reutilització autoritzada, també comercial, citant la font; una versió filtrada es cita amb l’enllaç del conjunt i la data de consulta.',
   'creditos.fuente.eurostat-trng-lfse-04.cita':
     'Eurostat, trng_lfse_04 (https://doi.org/10.2908/TRNG_LFSE_04), versió filtrada, data de consulta: 11/10/2026',
   'creditos.fuente.eurostat-isoc-e-dii.cita':
@@ -188,7 +188,7 @@ export const TEXTOS_CREDITOS_DATOS_GLOBALES = {
   'creditos.fuente.casen.licencia':
     'Creative Commons Reconeixement 4.0 (CC BY 4.0, https://creativecommons.org/licenses/by/4.0/deed.ca), llicència de la Casen 2022 al portal de dades obertes del Ministerio de Desarrollo Social y Familia. Cita: «{0}».',
   'creditos.fuente.casen.uso':
-    'L’ocupació per tipus d’ocupació de Xile amb què se’n calcula l’exposició. Ministerio de Desarrollo Social y Familia, Encuesta Casen 2022 (base del 18/03/2024).',
+    'L’ocupació per tipus d’ocupació de Xile amb què se’n calcula l’exposició. Ministerio de Desarrollo Social y Familia, Encuesta Casen 2022 (base: 18/03/2024).',
   'creditos.fuente.dane-geih.conjunto': 'Gran Encuesta Integrada de Hogares (GEIH) 2024',
   'creditos.fuente.dane-geih.licencia':
     'DANE: ús autoritzat amb la cita textual de la font; les microdades no es redistribueixen, només es publiquen xifres agregades. Cita: «{0}».',

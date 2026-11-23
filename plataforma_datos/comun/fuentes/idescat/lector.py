@@ -18,6 +18,7 @@ import sys
 from types import MappingProxyType
 from typing import Any
 
+from plataforma_datos.comun.dia_de_consulta import dia_iso_en_cataluna
 from plataforma_datos.comun.entrada_salida import (
     ahora_utc,
     carpetas,
@@ -269,7 +270,7 @@ def validar() -> None:
     controles_de_huella(controles, ORIGINAL, procedencia)
     _controles(controles, datos, clasificaciones["isco08_es"], clasificaciones["cno11"])
     nombres_ca = nombres_cno11(datos["cco11"], datos["cno11_a_cco11"])
-    consultado = min(archivo["descargado_utc"][:10] for archivo in procedencia["archivos"])
+    consultado = min(dia_iso_en_cataluna(archivo["descargado_utc"]) for archivo in procedencia["archivos"])
     conjunto = {
         "fuente": procedencia["fuente"],
         "cita": CITA,

@@ -21,6 +21,7 @@ import plataforma_datos.mercado.fuentes.observatori.piezas.preparar_observatori 
 from plataforma_datos.comun import periodos
 from plataforma_datos.comun.entrada_salida import guardar_json, leer_jsonl
 from plataforma_datos.comun.nucleo import Controles, Descarga, FormatoInesperado, OriginalCambiado
+from plataforma_datos.mercado.pruebas.ayuda_textos_sin_fecha import fechas_esperadas
 
 
 def respuesta(items: list[dict[str, object]]) -> Descarga:
@@ -383,6 +384,18 @@ class PruebaConjuntoSinDatosSupuestos(unittest.TestCase):
         """Sin «actualització del dd/mm/aaaa» en la cita, la vigencia no toma el periodo como fecha de publicación."""
         with self.assertRaisesRegex(FormatoInesperado, "fecha de actualización"):
             conjunto_observatori.bloque_de_vigencia("2026-06", "Font: Observatori del Treball.")
+
+    def test_el_calendario_publicado_no_anuncia_ninguna_fecha(self) -> None:
+        """El texto de calendario de la vigencia no da ningún día, mes ni previsión, sea cual sea el periodo."""
+        for periodo, mes in (("2026-06", "juny"), ("2026-09", "setembre"), ("2026-12", "desembre")):
+            cita = (
+                "Font: Observatori del Treball i Model Productiu, Generalitat de Catalunya. Treball per ocupacions: "
+                f"dades a {mes} de 2026 (actualització del 22/01/2027)."
+            )
+            with self.subTest(periodo=periodo):
+                calendario = conjunto_observatori.bloque_de_vigencia(periodo, cita)["calendario"]
+                self.assertEqual(fechas_esperadas(calendario), [])
+                self.assertIn("cada semana", calendario)
 
     def test_sin_parte_de_indefinidos_no_hay_duracion_de_los_temporales(self) -> None:
         """Sin la parte de indefinidos no se sabe cuántos contratos fueron temporales: la duración media no sale."""

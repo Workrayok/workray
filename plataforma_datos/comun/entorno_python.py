@@ -1,4 +1,4 @@
-"""Versión de mantenimiento: una rama y su mínimo final declarados en .python-version.
+"""Contrato del intérprete de mantenimiento y del motor SQLite que carga.
 
 La versión completa del archivo sirve de pin del provisionador y de mínimo del producto dentro de esa misma
 rama. Una rama distinta o una prepublicación necesitan su validación; no se aceptan por ser numéricamente mayores.
@@ -7,16 +7,22 @@ Este módulo solo consulta el contrato local cuando se llama y también admite e
 
 import re
 import sys
+from contextlib import closing
 from pathlib import Path
 
 ARCHIVO_VERSION = Path(__file__).resolve().parents[2] / ".python-version"
 MAX_VERSION_BYTES = 64
 CAMPOS_VERSION_INFO = 5
 FORMATO_VERSION = re.compile(r"[1-9][0-9]*\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)")
+SQLITE_MINIMO = (3, 54, 1)
 
 
 class ErrorVersionPython(ValueError):
     """El runtime o su contrato local no permiten acreditar la versión de mantenimiento."""
+
+
+class ErrorSQLite(ValueError):
+    """El motor que carga el intérprete no acredita la versión y la búsqueda del catálogo."""
 
 
 def version_minima() -> tuple[int, int, int]:
@@ -63,8 +69,40 @@ def comprobar_python() -> str:
     return f"{minimo[0]}.{minimo[1]}"
 
 
+def comprobar_sqlite() -> str:
+    """Verifica por SQL la versión enlazada y una búsqueda FTS5 real en memoria.
+
+    Returns:
+        Versión del motor que ha creado y consultado el índice.
+
+    Raises:
+        ErrorSQLite: Si falta SQLite, su versión es antigua o FTS5 no devuelve la fila indexada.
+    """
+    try:
+        import sqlite3
+    except ImportError as error:
+        raise ErrorSQLite("El Python de Faro necesita el módulo sqlite3 con FTS5.") from error
+    try:
+        with closing(sqlite3.connect(":memory:")) as conexion:
+            actual = conexion.execute("SELECT sqlite_version()").fetchone()[0]
+            if (
+                re.fullmatch(r"[0-9]+(?:\.[0-9]+){2,3}", actual) is None
+                or tuple(map(int, actual.split("."))) < SQLITE_MINIMO
+            ):
+                minima = ".".join(map(str, SQLITE_MINIMO))
+                raise ErrorSQLite(f"Se requiere SQLite {minima} o posterior. El Python de Faro carga SQLite {actual}.")
+            conexion.execute("CREATE VIRTUAL TABLE indice USING fts5(texto)")
+            conexion.execute("INSERT INTO indice(rowid, texto) VALUES (1, 'Curso de datos'), (2, 'Aprendizaje')")
+            if conexion.execute("SELECT rowid FROM indice WHERE indice MATCH 'datos'").fetchall() != [(1,)]:
+                raise ErrorSQLite("La búsqueda FTS5 del Python de Faro no devuelve la fila indexada.")
+    except sqlite3.Error as error:
+        raise ErrorSQLite("El Python de Faro necesita SQLite con búsqueda FTS5 operativa.") from error
+    return actual
+
+
 if __name__ == "__main__":
     try:
         comprobar_python()
-    except ErrorVersionPython as error:
+        print(f"SQLite {comprobar_sqlite()} con FTS5 operativo.")
+    except (ErrorVersionPython, ErrorSQLite) as error:
         sys.exit(str(error))

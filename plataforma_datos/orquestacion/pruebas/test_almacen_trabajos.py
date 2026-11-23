@@ -2,12 +2,14 @@
 
 import hashlib
 import json
+import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
 
 from plataforma_datos.orquestacion import almacen_trabajos as trabajos
 from plataforma_datos.orquestacion import candidato
+from plataforma_datos.orquestacion import instantanea_del_recibo as instantanea
 
 SOLICITUD = "12345678-1234-4234-8234-123456789abc"
 OTRA = "87654321-1234-4234-8234-123456789abc"
@@ -50,7 +52,7 @@ def recibo(
     revision: int = 1,
     solicitud: str = SOLICITUD,
     resultado: str = "validado",
-    version: int = trabajos.VERSION_RECIBO_CATALOGO,
+    version: int = trabajos.VERSION_RECIBO_CONSERVADOS,
 ) -> bytes:
     """Crea con el productor del candidato un cuerpo completo que aceptaría el receptor.
 
@@ -58,7 +60,8 @@ def recibo(
         revision: Revisión de la reserva que completa el ejecutor operativo.
         solicitud: Identificador de la solicitud que completa el ejecutor operativo.
         resultado: Resultado del candidato.
-        version: Versión del recibo; la 1, sin catálogo, solo para la lectura de recibos ya conservados.
+        version: Versión del recibo; las anteriores a la 4 (sin «conservados») y la 1 (sin catálogo) solo para leer
+            recibos ya conservados.
 
     Returns:
         Bytes estables para reenviar.
@@ -74,9 +77,11 @@ def recibo(
         solicitudId=solicitud,
         revisionReserva=revision,
     )
+    if version < trabajos.VERSION_RECIBO_CONSERVADOS:
+        del cuerpo["conservados"]
     if version == 1:
         del cuerpo["catalogo"]
-        cuerpo["version"] = 1
+    cuerpo["version"] = version
     return serializar(cuerpo)
 
 
@@ -108,16 +113,21 @@ class Memoria:
         """Recupera bytes íntegros a un archivo exclusivo.
 
         Raises:
-            OSError: Si no existe el objeto.
+            FileNotFoundError: Si no existe el objeto, como el 404 del adaptador real.
+            OSError: Si falta la carpeta local de destino.
             ValueError: Si fallan la cota o la huella.
         """
         if clave not in self.objetos:
-            raise OSError("objeto ausente")
+            raise FileNotFoundError("objeto ausente")
         contenido = self.objetos[clave]
         if len(contenido) > bytes_maximos or hashlib.sha256(contenido).hexdigest() != sha256:
             raise ValueError("objeto no íntegro")
-        with destino_nuevo.open("xb") as archivo:
-            archivo.write(contenido)
+        try:
+            with destino_nuevo.open("xb") as archivo:
+                archivo.write(contenido)
+        except FileNotFoundError as error:
+            # Una carpeta local ausente no es un objeto ausente del almacén, como en el adaptador real.
+            raise OSError("carpeta local ausente") from error
         self.eventos.append(("recuperar", clave))
 
     def leer_control(self, clave: str, bytes_maximos: int) -> tuple[bytes, str] | None:
@@ -371,6 +381,31 @@ class PruebaAlmacenTrabajos(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.conservar(contenido, base=ref)
 
+    def test_replay_no_acepta_un_bloqueo_que_su_trabajo_no_dejo(self) -> None:
+        """Solo el bloqueo que dejó el propio trabajo puede aparecer apagado al repetir; nunca encendido de más."""
+        contenido = recibo(resultado="rechazado")
+        self.conservar(contenido)
+        ref = trabajos.leer_referencia(self.almacen)
+        self.assertFalse(ref["bloqueoOperativo"])
+        ref["bloqueoOperativo"] = True
+        self.almacen.objetos[trabajos.REFERENCIA] = serializar(ref)
+        self.almacen.eventos.clear()
+        with self.assertRaises(ValueError):
+            self.conservar(contenido, base=ref)
+        self.assertFalse(any(e[0] == "control" for e in self.almacen.eventos))
+
+    def test_doble_distingue_objeto_ausente_de_carpeta_local_ausente(self) -> None:
+        """Como el adaptador real, solo un objeto que no existe es FileNotFoundError; la carpeta que falta no."""
+        clave = f"generaciones/{self.base['sha256Manifiesto']}.json"
+        with tempfile.TemporaryDirectory() as nombre:
+            with self.assertRaises(FileNotFoundError):
+                self.almacen.recuperar("blobs/" + "0" * 64, Path(nombre) / "uno", "0" * 64, 8)
+            with self.assertRaises(OSError) as fallo:
+                self.almacen.recuperar(
+                    clave, Path(nombre) / "no-existe" / "m.json", self.base["sha256Manifiesto"], 2**20
+                )
+            self.assertNotIsInstance(fallo.exception, FileNotFoundError)
+
     def test_run_fuera_entero_seguro_rechaza_antes_de_io(self) -> None:
         """La identidad numérica mantiene el mismo dominio que OIDC y SQL del servidor."""
         for run in ("01", "0", "9007199254740992", "10000000000000000", "../1"):
@@ -378,17 +413,17 @@ class PruebaAlmacenTrabajos(unittest.TestCase):
                 self.conservar(run=run)
         self.assertEqual(self.almacen.eventos, [])
 
-    def test_rechazo_sin_generacion_bloquea_siguiente_motor_sin_mover_bases(self) -> None:
-        """No perder el intento fallido restaurando silenciosamente la base anterior."""
+    def test_rechazo_sin_generacion_deja_la_base_como_estaba_y_sin_bloqueo(self) -> None:
+        """El intento fallido se conserva en su recibo; la base sigue verificada y el trabajo siguiente avanza."""
         cuerpo = recibo(resultado="rechazado")
         d = trabajos.conservar_trabajo(cuerpo, "123", CODIGO, self.inicial, None, almacen=self.almacen)
         ref = trabajos.leer_referencia(self.almacen)
-        self.assertTrue(ref["bloqueoOperativo"])
+        self.assertFalse(ref["bloqueoOperativo"])
         self.assertEqual(ref["baseOperativa"], self.base)
         self.assertEqual(ref["ultimaValidada"], self.base)
         self.assertEqual(trabajos.conservar_trabajo(cuerpo, "123", CODIGO, ref, None, almacen=self.almacen), d)
-        with self.assertRaises(ValueError):
-            self.conservar(recibo(2, OTRA), base=ref)
+        self.conservar(recibo(2, OTRA), base=ref)
+        self.assertEqual(trabajos.leer_referencia(self.almacen)["revisionReserva"], 2)
 
     def test_sin_pendientes_referencia_base_sin_nueva_generacion(self) -> None:
         """No exporta una generación vacía ni altera la última validada al no ejecutar módulos."""
@@ -576,9 +611,66 @@ class PruebaPoliticaDeLasFuentesDelRecibo(unittest.TestCase):
 
     def test_politica_diaria_admitida_y_desconocida_rechazada(self) -> None:
         """Una fuente diaria con plazo de un día es válida; «cada-tanto» no lo es."""
-        trabajos._fuente({"id": "formacion", "politica": "diaria", "fecha": None, "plazoDias": 1})
+        instantanea._fuente({"id": "formacion", "politica": "diaria", "fecha": None, "plazoDias": 1})
         with self.assertRaises(trabajos.AlmacenTrabajoInvalido):
-            trabajos._fuente({"id": "formacion", "politica": "cada-tanto", "fecha": None, "plazoDias": 1})
+            instantanea._fuente({"id": "formacion", "politica": "cada-tanto", "fecha": None, "plazoDias": 1})
+
+    def test_codigo_del_almacen_solo_en_el_paquete_y_fuera_de_verde(self) -> None:
+        """La instantánea conservada admite el código cerrado en un paquete en ámbar; en otro caso, se rechaza."""
+        base = snapshot()
+        ambar = {"veredicto": "ámbar", "fallos": 1, "proximoReintento": "2026-10-16T14:20:01Z"}
+        instantanea.validar_instantanea(base)
+        valido = {
+            **base,
+            "modulos": [base["modulos"][0], {**base["modulos"][1], **ambar, "motivoAlmacen": "almacen-vacio"}],
+        }
+        instantanea.validar_instantanea(valido)
+        for modulos in (
+            [base["modulos"][0], {**base["modulos"][1], "motivoAlmacen": "almacen-vacio"}],
+            [base["modulos"][0], {**base["modulos"][1], **ambar, "motivoAlmacen": "almacen-roto"}],
+            [base["modulos"][0], {**base["modulos"][1], **ambar, "motivoAlmacen": None}],
+            [{**base["modulos"][0], **ambar, "motivoAlmacen": "almacen-vacio"}, base["modulos"][1]],
+        ):
+            with self.subTest(modulos=modulos), self.assertRaises(trabajos.AlmacenTrabajoInvalido):
+                instantanea.validar_instantanea({**base, "modulos": modulos})
+
+    def test_edicion_nueva_solo_en_una_fuente_por_ediciones_y_con_su_forma(self) -> None:
+        """La fila de una fuente por ediciones admite la observación cerrada; sin ella conserva su forma anterior."""
+        base = snapshot()
+        fuente = {**base["fuentes"][0], "politica": "edición"}
+        nueva = {
+            "estado": "publicada-sin-microdatos",
+            "anio": "2026",
+            "observadoEn": INSTANTE,
+            "huellaCatalogo": "a" * 64,
+        }
+        instantanea.validar_instantanea({**base, "fuentes": [fuente]})
+        instantanea.validar_instantanea({**base, "fuentes": [{**fuente, "edicionNueva": nueva}]})
+        con_descarte = {**fuente, "edicionNueva": nueva, "avisoEdicion": "observacion-anterior-descartada"}
+        instantanea.validar_instantanea({**base, "fuentes": [con_descarte]})
+        instantanea.validar_instantanea({**base, "fuentes": [{**fuente, "gruposEnSuGranGrupo": 2}]})
+        for aviso in ("edicion-no-verificable", "sin-contraste-con-la-tich"):
+            instantanea.validar_instantanea({**base, "fuentes": [{**fuente, "avisoEdicion": aviso}]})
+        for fila in (
+            {**base["fuentes"][0], "edicionNueva": nueva},
+            {**fuente, "edicionNueva": None},
+            {**fuente, "edicionNueva": {**nueva, "estado": "fallo"}},
+            {**fuente, "edicionNueva": {**nueva, "anio": "26"}},
+            {**fuente, "edicionNueva": {**nueva, "observadoEn": "2026-10-16"}},
+            {**fuente, "edicionNueva": {**nueva, "observadoEn": "2099-01-01T00:00:00Z"}},
+            {**fuente, "edicionNueva": {**nueva, "huellaCatalogo": "y" * 64}},
+            {**fuente, "edicionNueva": {**nueva, "extra": 1}},
+            {**fuente, "avisoEdicion": "otro"},
+            {**fuente, "avisoEdicion": None},
+            {**base["fuentes"][0], "avisoEdicion": "sin-contraste-con-la-tich"},
+            {**fuente, "edicionNueva": nueva, "avisoEdicion": "edicion-no-verificable"},
+            {**fuente, "avisoEdicion": "observacion-anterior-descartada"},
+            {**fuente, "gruposEnSuGranGrupo": 0},
+            {**fuente, "gruposEnSuGranGrupo": True},
+            {**base["fuentes"][0], "gruposEnSuGranGrupo": 1},
+        ):
+            with self.subTest(fila=fila), self.assertRaises(trabajos.AlmacenTrabajoInvalido):
+                instantanea.validar_instantanea({**base, "fuentes": [fila]})
 
 
 if __name__ == "__main__":

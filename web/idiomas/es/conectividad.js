@@ -18,7 +18,7 @@ export const TEXTOS_CONECTIVIDAD = {
   'conectividad.estado.confirmado': 'Estado confirmado por Lightkeeper.',
   'conectividad.estado.sin-conexion': 'No se puede comprobar sin conexión.',
   'conectividad.estado.no-disponible': 'No se ha podido comprobar el estado. Vuelve a intentarlo.',
-  'conectividad.comprobado': 'Comprobado a las {hora}',
+  'conectividad.comprobado': 'Comprobado {hora}',
   'conectividad.repetir': 'Volver a comprobar',
   'conectividad.sin-script':
     'Activa JavaScript para comprobar el estado actual. Esta página no deduce si un servicio está apagado.',

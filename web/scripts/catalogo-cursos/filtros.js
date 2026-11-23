@@ -5,7 +5,7 @@ import { texto, traducible } from '../textos.js';
 import { VALORES_FILTRO } from './parametros.js';
 
 /** @import { Desplegable } from '../desplegable-con-recuento.js' */
-/** @import { ConsultaCatalogo, FiltrosCatalogo } from '../../recursos/catalogo-cursos/lector.js' */
+/** @import { ConsultaListado, FiltrosCatalogo } from '../../recursos/catalogo-cursos/lector.js' */
 /** @param {string} etiqueta @param {string} clase @param {string} [clave] */
 function pieza(etiqueta, clase, clave) {
   const nodo = document.createElement(etiqueta);
@@ -112,7 +112,7 @@ export function leerFiltros(controles, consulta) {
     orden: valor('orden'),
   };
 }
-/** @param {readonly Desplegable[]} controles @param {ConsultaCatalogo} consulta */
+/** @param {readonly Desplegable[]} controles @param {ConsultaListado} consulta */
 export function actualizarCuentas(controles, consulta) {
   for (const control of controles) {
     const cuentas = consulta.cuentas.get(/** @type {'idioma'|'nivel'|'modalidad'|'tema'} */ (control.filtro));

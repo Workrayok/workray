@@ -69,7 +69,7 @@
       "clase": "cambiante",
       "alcance": "serie-abierta",
       "operacion": "descargar",
-      "intervalo_dias": 7
+      "intervalo_dias": 30
     }
   ],
   "dependencias": ["tich", "empresas"],

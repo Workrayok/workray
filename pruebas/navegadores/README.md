@@ -27,10 +27,9 @@ La prueba focal verifica firmas de llamada, una redirección HTTP→HTTPS, una C
 rechazo de esa misma CA cuando no se proporciona. Los dos PEM de esta carpeta son material público
 de prueba generado para loopback; nunca son credenciales ni una CA de una instalación real.
 
-En Linux hacen falta las bibliotecas de los tres motores. El workflow
-[`calidad.yml`](../../.github/workflows/calidad.yml) utiliza el preparador existente del producto, el CLI
-oficial y una configuración APT de UA genérica (sin atribuirle las tres pistas), sin entregar secretos al instalador. Su ejecución real
-en Linux requiere el ensayo correspondiente; tener este workflow no demuestra que haya pasado.
+En Ubuntu, los workflows de calidad y de actualización comparten el [preparador de navegadores](../../herramientas/mantenimiento/preparar-navegadores.sh).
+APT emplea la UA genérica. El CLI oficial de Playwright instala Chromium, Firefox y WebKit con el perfil de cuatro
+cabeceras. El preparador arranca y cierra los tres antes de registrar su caché para las pruebas del mismo job.
 
 El comando ejecuta Chromium, Firefox y WebKit en orden. Cada uno recibe un proceso independiente con
 cinco minutos de plazo, mediante el ejecutor de comprobaciones existente. Cada caso cierra sus contextos,
@@ -94,6 +93,16 @@ reintentos; la etiqueta de Biblioteca; el 409 `sesion_sustituida` y la retirada 
 Biblioteca con sus variantes de ruta (`/%62…`, `//…`, `/x/%2f../…`) y la restauración exacta de sus bytes. Llega al
 apartado de Secciones con el enlace de la barra del panel.
 
+`invitacion-portal.test.mjs` es de la batería de navegador de `npm run verificar` (suelta:
+`node scripts/verificar.ts --navegador pruebas/navegadores/invitacion-portal.test.mjs`, o `node --test` tras
+`npm run web:preparar`). Sirve la web construida (`.web-local/web`) tras la puerta real del portal
+(`responderAccesoPortal`) y comprueba en Chromium, Firefox y WebKit la invitación del piloto: el enlace
+`/inicio.html#invitacion=…` pasa la contraseña general con el fragmento intacto; la página real, con su `sitio.js` y su
+`invitacion.js`, lo retira de la dirección, lo guarda solo en `sessionStorage` y pone el enlace del pie; un enlace de
+socio pegado en `activar-acceso.html` llega a su activación sin que la invitación del piloto lo toque; y al responder
+la encuesta en la pestaña que abre el pie, la del recorrido olvida la invitación y retira su enlace. Ninguna petición
+lleva el código hasta el envío de la encuesta.
+
 `trabajador-de-cursos.test.mjs` es de la batería de navegador de `npm run verificar` (suelta:
 `node scripts/verificar.ts --navegador pruebas/navegadores/trabajador-de-cursos.test.mjs`). Comprueba en Chromium,
 Firefox y WebKit lo que la web publicada no expone: que la puerta de Cursos corta un cálculo que excede su límite, que
@@ -101,6 +110,40 @@ el recorrido responde sin esperarlo, que un trabajador bloqueado o averiado se s
 de otro trabajador o a un archivo indicado en los argumentos se rechaza sin tocar el trabajador. Empaqueta sus dos
 entradas con el empaquetador del motor publicado (`empaquetarEntradasDelMotor`) en una web temporal, con un motor de
 prueba, sin CSP ni service worker, y solo `127.0.0.1`.
+
+`fechas.test.mjs` es de la batería de navegador de `npm run verificar` (suelta:
+`node scripts/verificar.ts --navegador pruebas/navegadores/fechas.test.mjs`). Carga en Chromium, Firefox y WebKit,
+desde un servidor de `127.0.0.1` que solo sirve los módulos, el de fechas de la web (`web/scripts/fechas.js`), las
+cifras del recorrido (`recorrido/formato.js`) y las fechas del documento del plan (`textos-documento.js`), con la
+página en inglés, en árabe de Egipto y en tailandés con calendario budista, y en la zona de Auckland. Para los doce meses, los siete días de la semana, los cambios de hora de
+marzo y de octubre, la medianoche y el fin de año, en castellano y en catalán, cada formato tiene que dar en los tres
+exactamente el texto escrito a mano en `pruebas/comun/fechas-esperadas.ts`, el mismo que comprueba Node en
+`pruebas/comun/fechas.test.ts`. Comprueba también las cifras propias (`cifras.js`: punto de miles desde las cuatro
+cifras y coma decimal, con decimales fijos o variables), que escriben todas las cifras del sitio, y las listas de
+territorios (`Intl.ListFormat`), que dan el mismo texto en los tres. La hora del dispositivo se toma de sus números y
+sale en la zona de la página.
+
+`informe-impreso.test.mjs` es de la batería de navegador de `npm run verificar` (suelta:
+`node scripts/verificar.ts --navegador pruebas/navegadores/informe-impreso.test.mjs`). Compone en Node el informe breve
+de una oficinista con fecha posterior al 2/12/2027, en castellano y en catalán, para que la columna «Próxima fecha»
+lleve sus estados más largos (las normas ya en aplicación y la próxima encuesta TIC-H como fecha prevista, que sus
+filas declaran en `data-proxima`), y lo sirve desde `127.0.0.1` con las hojas de estilo que carga
+`informe-ejemplo.html`. Casos: el corriente (tres tareas oficiales), el habitual más cargado (las 12 tareas que Faro
+recoge de un relato, de 60 a 120 caracteres, escritas en el idioma del informe), el más largo que admite Faro (30 tareas
+de 300 caracteres, estimadas por Faro, inciertas y con sus dos frases de 220 caracteres) y los que más exigen a la
+estimación de `tareas-en-papel.ts` (letras anchas, palabras largas sin espacios, 30 tareas de una palabra, una mezcla
+y las tareas menos expuestas de 300 letras anchas, las dos o solo la segunda).
+Mide sin comparar textos. En Chromium, Firefox y WebKit, con el medio de impresión emulado: ninguna celda de «Qué
+vigilar» desborda en horizontal, ninguna hoja pasa del área útil de su página (el A4 menos los márgenes de
+`@page informe`, leídos de `informe-breve.css`), en pantalla están todas las tareas, la línea de papel sale solo si hay
+tareas fuera y sus cifras son las filas impresas y el total (igual con las tareas menos expuestas), con las 12 tareas se imprimen al menos 2, ninguna fila
+impresa puede partirse entre páginas y la hoja 2 empieza página. En Chromium, con el PDF real: exactamente 2 páginas en
+todos los casos, una por hoja, y cada tarea impresa entera en una sola página. Mide también el plan de formación tal
+como lo pinta la web (`crearDocumentoDelPlan`, con el plan de `pruebas/fixtures/plan-formacion.ts` y las hojas de
+estilo de `recorrido.html`): sin cursos, con uno, con dos y el más largo medido (objetivo, motivos y proveedor largos,
+estudio los siete días en bloques de 15 minutos y una acreditación de nombre largo). En los tres motores y en los dos
+idiomas ninguna hoja pasa del área útil de `@page formacion`; en Chromium el PDF tiene una página por hoja (una sin
+cursos, dos con ellos). Las medidas de cada hoja, de sus bloques y de sus filas quedan en el informe de la prueba.
 
 **Alcance de la candidata unificada:** detrás de un portal (la construcción privada y la oficial) la autoridad se
 comprueba siempre por red: sin red, cualquier navegación da la página de estado de Faro con 503, y la variante inactiva
@@ -203,8 +246,8 @@ reciben también al arrancar (`identidad-al-arrancar.ts`, que usan todos los lan
 - `descargas-js.mjs` (`npm run probar:descargas-js`) cuenta en el servidor los JavaScript que descarga cada escenario
   (portada, acceso, inicio, recorrido real e informe) en una primera visita con perfil limpio, en
   direcciones distintas y en peticiones, y falla si alguna de las dos cifras supera el presupuesto de su escenario.
-  El presupuesto (`presupuesto-descargas.mjs`) son las dos cifras medidas en el commit 0398a1b8, el máximo de
-  Chromium, Firefox y WebKit; un escenario sin presupuesto hace fallar la prueba antes de arrancar ningún navegador, y
+  El presupuesto (`presupuesto-descargas.mjs`) son las dos cifras medidas, el máximo de Chromium,
+  Firefox y WebKit; un escenario sin presupuesto hace fallar la prueba antes de arrancar ningún navegador, y
   el JSON guarda el presupuesto usado. `presupuesto-descargas.test.mjs` comprueba sus valores y su comparación sin
   navegador, con las pruebas de unidad de `verificar`. La portada y la pantalla de acceso las
   responde el Worker oficial, con el mismo servidor y los mismos criterios de JavaScript que el presupuesto de
@@ -557,7 +600,7 @@ Estos archivos no se ejecutan por sí solos: los importan los ensayos de esta ca
 | `modo-del-ensayo.ts` | El modo del ensayo según el destino de la construcción: privado con su Basic sintético; oficial o sin destino, rechazo. | `ensayo.ts`, `modo-del-ensayo.test.ts` |
 | `fixture.ts` | HTTP real sobre `dist/` con el Worker privado de la construcción, su clave de pruebas y SQLite sintético; emula los bindings, no Cloudflare. | `ensayo.ts`, `formacion.ts`, `observacion.ts`, `recorrido.ts`, `privado.test.ts`, `descargas-js.mjs`, `modulo-alterado.mjs`, `webmcp-paquete.mjs`, `actualizacion-sw.mjs` |
 | `paquete-comun.mjs` | Lo común de los ensayos del paquete: argumentos, arranque de cada motor con carpetas propias y el plazo común (`PLAZO_DE_ARRANQUE_MS`, que solo reexporta de `recursos-del-caso.mjs`), siempre por `arrancarConPlazo`, con `recursos` y sin ellos (el fallo de Playwright queda como causa; si no responde ni con el margen de respaldo, se terminan los procesos del arranque y se cierra el navegador que llegue tarde), cierre que no sustituye el error del cuerpo y termina el árbol del navegador si vence (con `recursos`, los de un caso de `node:test` con plazo, como `arranque-bloqueado.test.mjs` y `presupuesto-cache.test.mjs`, la carpeta y el navegador son recursos del caso, y la sesión los lleva a los perfiles de WebKit de `contextoConCache`), contexto limpio con la identidad web y el Basic sintético, instalación del service worker con plazo y mensaje en cada espera (`instalarServiceWorker`), espera del service worker activado, primer mensaje del recorrido y servicio de una construcción oficial con el Worker privado de otra. | `actualizacion-sw.mjs`, `arranque-bloqueado.test.mjs`, `bandera-catalana.test.mjs`, `cache-fiel.mjs`, `copia-en-el-dispositivo.mjs`, `descargas-js.mjs`, `instalacion-cuota.test.mjs`, `lanzar-con-plazo.test.ts`, `modulo-alterado.mjs`, `paso-a-privada.test.mjs`, `pensamiento-tarjeta.test.mjs`, `presupuesto-condiciones.mjs`, `presupuesto-medida.mjs`, `presupuesto-proceso-dobles.mjs`, `presupuesto-rendimiento.mjs`, `presupuesto-worker-oficial.test.mjs`, `recorrido-en-la-copia.test.mjs`, `webmcp-paquete.mjs` |
-| `recursos-del-caso.mjs` | Recursos de un caso (servidor, navegador o perfil, procesos y carpeta) que se cierran también si el caso vence: node:test ejecuta los `after` de un caso vencido, pero no el `finally` de su cuerpo. Cada cierre tiene su plazo; si el de un navegador vence, se terminan sus procesos (los líderes de grupo, con su árbol; los demás, por su PID verificado). `cerrarSinSustituir` y `avisarDelCierre` cierran desde un `finally` sin sustituir el error del cuerpo. `conPlazo` da a cada espera un plazo menor que el del caso y un mensaje con el paso en que se quedó. `PLAZO_DE_ARRANQUE_MS` (90 s, menor que los 120 s de un caso) es el plazo común de arranque de los navegadores. `lanzarConPlazo` arranca un navegador con ese plazo, que recibe también Playwright. Si no arranca, también porque vence ese plazo, falla diciendo qué motor y en qué prueba, seguido del fallo de Playwright, que queda como causa (el `TimeoutError` de un plazo vencido trae el registro de las fases del arranque). Si Playwright no responde ni pasado `MARGEN_DE_RESPALDO_MS` (5 s más, 95 s en total), un respaldo falla con el plazo, termina, como en un cierre vencido, los procesos hijos que aparecieron durante el arranque y cierra el navegador que llegue tarde. Con los recursos del caso, el navegador se cierra aunque el caso venza; `durante` anota el arranque como paso en curso y, si el caso vence o se cancela mientras tanto, su `after` lo escribe en stderr, porque node:test solo dice que el caso venció. Si el caso vence antes que el respaldo, su `after` fija los procesos que había: los que aparezcan después ya no se atribuyen a este caso y no se terminan; una vigilancia que empiece cuando el `after` ya limpió (`conSusProcesos` o `arrancarConPlazo` con los recursos del caso) queda fija y vacía desde el principio. Después del `after`, el cuerpo de un caso vencido ya no puede abrir recursos ni empezar pasos (`abrir` y `durante` fallan sin crear nada) y un recurso que llega tarde se cierra; los dos fallos se anotan también con `avisarDelCierre`, porque node:test ya no escucha ese cuerpo. Un cierre vencido sin procesos vistos no se da por forzado: dice que no se vieron procesos que forzar (`forzarLosVistos`). `arrancarConPlazo` da el mismo respaldo a otro arranque, como el de `arrancar` (`paquete-comun.mjs`) o un perfil persistente, siempre que ese arranque lleve el mismo plazo para Playwright. | `acceso-web-vista.test.mjs`, `arranque-bloqueado.test.mjs`, `bandera-catalana.test.mjs`, `barrera-descarga.test.ts`, `cache-fiel.mjs`, `caso-colgado.mjs`, `casos-de-cierre.mjs`, `csp-del-panel.ts`, `ensayo.ts`, `fragmento-acceso.mjs`, `instalacion-cuota.test.mjs`, `lanzar-con-plazo.test.ts`, `motor-empaquetado/navegador.ts`, `panel.test.mjs`, `paquete-comun.mjs`, `paso-a-privada.test.mjs`, `pensamiento-tarjeta.test.mjs`, `portada-publica.test.mjs`, `portal-oficial-miniflare.mjs`, `portal-preferencias.test.mjs`, `portal-remoto-oficial.mjs`, `presupuesto-cache.test.mjs`, `real-privada-remoto.mjs`, `recorrido-en-la-copia.test.mjs`, `recursos-del-caso.test.ts`, `remoto-formacion.mjs`, `textos-entrada.test.mjs`, `verificar-cortes.test.ts` |
+| `recursos-del-caso.mjs` | Recursos de un caso (servidor, navegador o perfil, procesos y carpeta) que se cierran también si el caso vence: node:test ejecuta los `after` de un caso vencido, pero no el `finally` de su cuerpo. Cada cierre tiene su plazo; si el de un navegador vence, se terminan sus procesos (los líderes de grupo, con su árbol; los demás, por su PID verificado). `cerrarSinSustituir` y `avisarDelCierre` cierran desde un `finally` sin sustituir el error del cuerpo. `conPlazo` da a cada espera un plazo menor que el del caso y un mensaje con el paso en que se quedó. `PLAZO_DE_ARRANQUE_MS` (90 s, menor que los 120 s de un caso) es el plazo común de arranque de los navegadores. `lanzarConPlazo` arranca un navegador con ese plazo, que recibe también Playwright. Si no arranca, también porque vence ese plazo, falla diciendo qué motor y en qué prueba, seguido del fallo de Playwright, que queda como causa (el `TimeoutError` de un plazo vencido trae el registro de las fases del arranque). Si Playwright no responde ni pasado `MARGEN_DE_RESPALDO_MS` (5 s más, 95 s en total), un respaldo falla con el plazo, termina, como en un cierre vencido, los procesos hijos que aparecieron durante el arranque y cierra el navegador que llegue tarde. Con los recursos del caso, el navegador se cierra aunque el caso venza; `durante` anota el arranque como paso en curso y, si el caso vence o se cancela mientras tanto, su `after` lo escribe en stderr, porque node:test solo dice que el caso venció. Si el caso vence antes que el respaldo, su `after` fija los procesos que había: los que aparezcan después ya no se atribuyen a este caso y no se terminan; una vigilancia que empiece cuando el `after` ya limpió (`conSusProcesos` o `arrancarConPlazo` con los recursos del caso) queda fija y vacía desde el principio. Después del `after`, el cuerpo de un caso vencido ya no puede abrir recursos ni empezar pasos (`abrir` y `durante` fallan sin crear nada) y un recurso que llega tarde se cierra; los dos fallos se anotan también con `avisarDelCierre`, porque node:test ya no escucha ese cuerpo. Un cierre vencido sin procesos vistos no se da por forzado: dice que no se vieron procesos que forzar (`forzarLosVistos`). `arrancarConPlazo` da el mismo respaldo a otro arranque, como el de `arrancar` (`paquete-comun.mjs`) o un perfil persistente, siempre que ese arranque lleve el mismo plazo para Playwright. | `acceso-web-vista.test.mjs`, `arranque-bloqueado.test.mjs`, `bandera-catalana.test.mjs`, `barrera-descarga.test.ts`, `cache-fiel.mjs`, `caso-colgado.mjs`, `casos-de-cierre.mjs`, `csp-del-panel.ts`, `ensayo.ts`, `fechas.test.mjs`, `fragmento-acceso.mjs`, `informe-impreso.test.mjs`, `instalacion-cuota.test.mjs`, `invitacion-portal.test.mjs`, `lanzar-con-plazo.test.ts`, `motor-empaquetado/navegador.ts`, `panel.test.mjs`, `paquete-comun.mjs`, `paso-a-privada.test.mjs`, `pensamiento-tarjeta.test.mjs`, `portada-publica.test.mjs`, `portal-oficial-miniflare.mjs`, `portal-preferencias.test.mjs`, `portal-remoto-oficial.mjs`, `presupuesto-cache.test.mjs`, `real-privada-remoto.mjs`, `recorrido-en-la-copia.test.mjs`, `recursos-del-caso.test.ts`, `remoto-formacion.mjs`, `textos-entrada.test.mjs`, `verificar-cortes.test.ts` |
 | `motores-en-orden.ts` | El orden de los motores de `ensayo.ts`: un fallo no impide el siguiente; una interrupción (Ctrl+C) guarda el resumen y detiene el ensayo. | `ensayo.ts`, `motores-en-orden.test.ts` |
 | `almacen.ts` | SQLite en memoria compartido por el panel Node y el binding compilado. | `fixture.ts`, `fixture-panel.ts` |
 | `identidad.ts` | Identidad sintética firmada, sin Access ni claves de la instalación. | `fixture-panel.ts` |

@@ -37,7 +37,7 @@ export const TEXTOS_INSTALACION = {
   'doctor.pdf.ayuda': 'In the window that opens, choose “Save as PDF.”',
   'doctor.correo': 'Send by email',
   'doctor.correo.ayuda': 'Your email app opens with the summary written in; attach the PDF before sending it.',
-  'doctor.correo.asunto': 'Check Lightkeeper: report from {fecha}',
+  'doctor.correo.asunto': 'Check Lightkeeper: report {fecha}',
   'doctor.correo.adjunto': 'The report is attached as a PDF.',
   'doctor.navegador.nombre': 'Browser',
   'doctor.navegador.completo.detalle': 'It has everything Lightkeeper needs.',
@@ -175,4 +175,11 @@ export const TEXTOS_INSTALACION = {
     'On Android, Firefox does not install it as an app: it can add a shortcut to the home screen that opens Lightkeeper in the browser. Look for it in the Firefox menu.',
   'instalar.alternativa':
     'If your browser does not let you install it, you can use Lightkeeper in a tab, with everything it offers, or install it from Brave, Chrome or Edge.',
+  'no-existe.descripcion':
+    'The address may be mistyped, or the page may have moved. You can go back to the home page and continue from there.',
+  'no-existe.texto':
+    'The address may be mistyped, or the page may have moved. You can go back to the home page and continue from there.',
+  'no-existe.titulo': 'Page not found · Lightkeeper',
+  'no-existe.titulo-principal': 'This page does not exist',
+  'no-existe.volver': 'Go to the home page',
 };

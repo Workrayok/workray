@@ -13,8 +13,10 @@ from typing import Any
 
 from plataforma_datos.comun.entrada_salida import json_compacto
 from plataforma_datos.comun.nucleo import ErrorFuente
+from plataforma_datos.orquestacion import diario_mantenimiento as diario
+from plataforma_datos.orquestacion import evidencias_censos, recuperar_ediciones
 from plataforma_datos.orquestacion.codigo_candidato import exportar_codigo, promover_directorio
-from plataforma_datos.orquestacion.generacion_operativa import REVISION, SHA256, restaurar_generacion
+from plataforma_datos.orquestacion.generacion_operativa import REVISION, SHA256, restaurar_base_candidata
 
 ERROR_GENERICO = "Candidato no aprovisionable."
 ARBOLES_OPERATIVOS = ("datos", "var")
@@ -60,6 +62,9 @@ def aprovisionar_candidato(  # noqa: PLR0913, PLR0917 - El contrato separa las e
     generacion: Path,
     revision_generacion: str,
     sha256_generacion: str,
+    *,
+    buscar_apoyo: recuperar_ediciones.BuscarApoyo | None = None,
+    apoyo: Path | None = None,
 ) -> dict[str, Any]:
     """Prepara y promueve exclusivamente un candidato completo en un destino nuevo.
 
@@ -69,6 +74,8 @@ def aprovisionar_candidato(  # noqa: PLR0913, PLR0917 - El contrato separa las e
         revision_codigo: SHA completo del código que debe exportarse.
         generacion: Generación local con manifiesto y contenido, obtenida por un canal privado autenticado.
         revision_generacion: Revisión esperada de la generación base; puede diferir de la del código.
+        buscar_apoyo: Recuperación privada de originales históricos acreditados.
+        apoyo: Lote local ya recibido en un ensayo aislado.
         sha256_generacion: Huella esperada del manifiesto, configurada fuera de sus propios bytes.
 
     Returns:
@@ -83,7 +90,28 @@ def aprovisionar_candidato(  # noqa: PLR0913, PLR0917 - El contrato separa las e
         codigo = temporal / "codigo"
         operativos = temporal / "operativos"
         resumen_codigo = exportar_codigo(checkout, codigo, revision_codigo)
-        resumen_generacion = restaurar_generacion(generacion, operativos, revision_generacion, sha256_generacion)
+        resumen_generacion = restaurar_base_candidata(
+            generacion, operativos, revision_generacion, sha256_generacion, codigo
+        )
+        indice = recuperar_ediciones.indice_del_sello(generacion, revision_generacion, sha256_generacion)
+        with diario.paso("originales-de-ediciones"):
+            restaurados = recuperar_ediciones.restaurar(
+                operativos,
+                buscar_apoyo or (lambda raiz, destino: recuperar_ediciones.construir(raiz, checkout, destino)),
+                apoyo=apoyo,
+                indice=indice,
+            )
+            if restaurados:
+                diario.anotar("originales-de-ediciones", "recuperados", archivos=restaurados)
+        with diario.paso("originales-de-censos"):
+            ausentes = {
+                r: h for r, h in evidencias_censos.referencias(operativos).items() if not (operativos / r).exists()
+            }
+            total = len(ausentes)
+            recuperar_ediciones.reponer_desde_sello(operativos, ausentes, indice)
+            _exigir(not ausentes)
+            if total:
+                diario.anotar("originales-de-censos", "recuperados-del-sello", archivos=total)
         _integrar(codigo, operativos)
         promover_directorio(codigo, destino_nuevo)
     return {"version": 1, "codigo": resumen_codigo, "generacion": resumen_generacion}

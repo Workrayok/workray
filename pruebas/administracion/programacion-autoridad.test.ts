@@ -83,6 +83,20 @@ async function fixture(t: TestContext) {
   await preparar(backend);
   return { db, sql, reloj, backend };
 }
+const EVIDENCIA_COMPLETADA = {
+  estado: 'completed',
+  evento: 'workflow_dispatch',
+  runId: '123',
+  runAttempt: '1',
+  repositorioId: CONFIANZA.repositorioId,
+  propietarioId: CONFIANZA.propietarioId,
+  sha: CONFIANZA.sha,
+  workflowPath: '.github/workflows/actualizar.yml',
+  conclusion: 'failure',
+} as const;
+function eventos(db: DatabaseSync) {
+  return db.prepare('SELECT * FROM administracion_programacion_eventos ORDER BY evento_en DESC').all();
+}
 function identidad(ahora = AHORA): IdentidadEjecucionGitHub {
   const { audiencia: _, ...pins } = CONFIANZA;
   return {
@@ -184,13 +198,15 @@ test('futuro no consume; tardío consume; ocupado consume aunque el trabajo term
   assert.equal(nueva.estado, 'nueva');
   const trabajo = nueva.trabajos.ultimoTrabajo;
   assert.ok(trabajo);
+  const referencia = { solicitudId: trabajo.solicitudId, revisionReserva: trabajo.revisionReserva };
+  await f.backend.confirmarInicio({ ...referencia, accion: 'comprobar-programada' }, identidad());
   f.reloj.ahora += DIA;
   const siguiente = { ...TICK, eventoEn: f.reloj.ahora };
-  assert.equal((await f.backend.reservarTrabajoProgramado(siguiente, CONFIANZA)).estado, 'omitida-ocupado');
-  await f.backend.anotarDespacho(
-    { solicitudId: trabajo.solicitudId, revisionReserva: trabajo.revisionReserva },
-    { estado: 'rechazada' },
-  );
+  // Vencida y con ejecución conocida: la autoridad pide consultar a GitHub sin consumir el evento.
+  assert.equal((await f.backend.reservarTrabajoProgramado(siguiente, CONFIANZA)).estado, 'pendiente-reconciliacion');
+  const tras = { ...siguiente, reconciliada: true } as const;
+  assert.equal((await f.backend.reservarTrabajoProgramado(tras, CONFIANZA)).estado, 'omitida-ocupado');
+  await f.backend.finalizarEjecucionSinRecibo(referencia, EVIDENCIA_COMPLETADA);
   assert.equal((await f.backend.reservarTrabajoProgramado(siguiente, CONFIANZA)).estado, 'repetida');
   assert.equal((await f.backend.leerTrabajoPrivado()).ultimoTrabajo?.solicitudId, trabajo.solicitudId);
 });
@@ -204,11 +220,11 @@ test('ventana seis horas inclusiva y reloj durable impide retroceso', async (t) 
   g.reloj.ahora += VENTANA_HORAS * HORA + 1;
   assert.equal((await g.backend.reservarTrabajoProgramado(TICK, CONFIANZA)).estado, 'omitida-tardia');
 });
-test('validado pendiente se protege; una instantánea reservada o en curso se protege; rechazo exacto permite nuevo', async (t) => {
+test('una instantánea reservada o en curso se protege; rechazo exacto permite nuevo', async (t) => {
   const f = await fixture(t);
   const solicitud = await candidato(f.backend);
-  assert.equal((await f.backend.reservarTrabajoProgramado(TICK, CONFIANZA)).estado, 'omitida-candidato');
   await f.backend.reservarActivacion(solicitud, identidad());
+  assert.equal((await f.backend.reservarTrabajoProgramado(TICK, CONFIANZA)).estado, 'omitida-candidato');
   const instantanea = await f.backend.leerActivacionPrivada();
   f.reloj.ahora += DIA;
   assert.equal(
@@ -231,7 +247,7 @@ test('validado pendiente se protege; una instantánea reservada o en curso se pr
     'nueva',
   );
 });
-test('confirmación de la instantánea exacta permite una nueva; una instantánea terminal ajena sigue protegiendo validado', async (t) => {
+test('confirmación de la instantánea exacta permite una nueva; una instantánea terminal ajena no detiene la comprobación', async (t) => {
   const f = await fixture(t);
   const solicitud = await candidato(f.backend);
   await f.backend.reservarActivacion(solicitud, identidad());
@@ -244,10 +260,14 @@ test('confirmación de la instantánea exacta permite una nueva; una instantáne
       huellaPaquete: 'c'.repeat(TAM_PAQUETE),
       sha256Artefacto: 'd'.repeat(TAM_HASH),
     },
-    anterior: { versionId: ID, deploymentId: ID },
+    anterior: { principal: { versionId: ID, deploymentId: ID }, cursos: { versionId: ID, deploymentId: ID } },
   };
   const pasos = [
     { tipo: 'preparar', evidencia },
+    { tipo: 'subiendo-cursos' },
+    { tipo: 'cursos-subida', versionIdCursos: ID },
+    { tipo: 'promoviendo-cursos' },
+    { tipo: 'cursos-confirmado', versionIdCursos: ID, deploymentIdCursos: ID },
     { tipo: 'subiendo' },
     { tipo: 'subida', versionId: ID },
     { tipo: 'promoviendo' },
@@ -265,12 +285,49 @@ test('confirmación de la instantánea exacta permite una nueva; una instantáne
   const documento = JSON.parse(fila.documento);
   documento.ultimaActivacion.trabajo.solicitudId = '22222222-2222-4222-8222-222222222222';
   f.db.prepare('UPDATE administracion_activacion SET documento=?').run(JSON.stringify(documento));
-  assert.equal((await f.backend.reservarTrabajoProgramado(TICK, CONFIANZA)).estado, 'omitida-candidato');
-  f.db.prepare('UPDATE administracion_activacion SET documento=?').run(fila.documento);
   f.reloj.ahora += DIA;
   assert.equal(
     (await f.backend.reservarTrabajoProgramado({ ...TICK, eventoEn: f.reloj.ahora }, CONFIANZA)).estado,
     'nueva',
+  );
+});
+test('una activación abandonada está resuelta: la comprobación diaria siguiente se reserva y puede reintentarla', async (t) => {
+  const f = await fixture(t);
+  const solicitud = await candidato(f.backend);
+  await f.backend.reservarActivacion(solicitud, identidad());
+  const anterior = { principal: { versionId: ID, deploymentId: ID }, cursos: { versionId: ID, deploymentId: ID } };
+  const revisionEsperada = (await f.backend.leerActivacionPrivada()).revision;
+  const abandono = { tipo: 'abandonar', motivo: 'rechazo-previo', observado: anterior } as const;
+  const cierre = await f.backend.registrarPasoActivacion(
+    { ...solicitud, revisionEsperada, paso: abandono },
+    identidad(),
+  );
+  assert.equal(cierre.estado, 'aplicado');
+  f.reloj.ahora += DIA;
+  const reserva = await f.backend.reservarTrabajoProgramado({ ...TICK, eventoEn: f.reloj.ahora }, CONFIANZA);
+  assert.equal(reserva.estado, 'nueva');
+});
+test('un candidato validado en plazo conserva su activación; el evento diario lo omite', async (t) => {
+  const f = await fixture(t);
+  const solicitud = await candidato(f.backend);
+  assert.equal((await f.backend.reservarTrabajoProgramado(TICK, CONFIANZA)).estado, 'omitida-candidato');
+  assert.deepEqual(
+    eventos(f.db).map(({ resultado, motivo }) => [resultado, motivo]),
+    [['omitida-candidato', 'candidato-en-plazo']],
+  );
+  assert.equal((await f.backend.reservarActivacion(solicitud, identidad())).estado, 'aplicado');
+});
+test('un candidato validado sin activar y fuera de plazo no detiene la comprobación diaria y el nuevo trabajo lo sustituye', async (t) => {
+  const f = await fixture(t);
+  const solicitud = await candidato(f.backend);
+  f.reloj.ahora += DIA;
+  const reserva = await f.backend.reservarTrabajoProgramado({ ...TICK, eventoEn: f.reloj.ahora }, CONFIANZA);
+  assert.equal(reserva.estado, 'nueva');
+  assert.equal(reserva.trabajos.ultimoTrabajo?.accion, 'comprobar-programada');
+  assert.notEqual(reserva.trabajos.ultimoTrabajo?.solicitudId, solicitud.solicitudId);
+  assert.deepEqual(
+    eventos(f.db).map(({ resultado, motivo }) => [resultado, motivo]),
+    [['nueva', 'sin-trabajo-pendiente']],
   );
 });
 test('fallo tras escribir trabajo revierte watermark y reserva juntos; pérdida no se reconstruye', async (t) => {

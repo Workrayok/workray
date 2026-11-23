@@ -7,9 +7,10 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import ca from '../../web/idiomas/ca.js';
 import es from '../../web/idiomas/es.js';
+import { conRutasRelativas } from '../ayudas/paginas-con-rutas-absolutas.ts';
 
 const WEB = new URL('../../web/', import.meta.url);
-const leer = (archivo: string) => readFileSync(new URL(archivo, WEB), 'utf8');
+const leer = (archivo: string) => conRutasRelativas(archivo, readFileSync(new URL(archivo, WEB), 'utf8'));
 /** acceso-api.html tiene su propio pie, sin la navegación del sitio. */
 const PAGINAS = readdirSync(WEB).filter((archivo) => archivo.endsWith('.html') && archivo !== 'acceso-api.html');
 /** Páginas que deben conservar el pie del sitio. */

@@ -15,7 +15,6 @@ import tempfile
 import time
 from collections.abc import Iterator
 from contextlib import contextmanager
-from dataclasses import dataclass, field
 from http import HTTPStatus
 from pathlib import Path
 from types import TracebackType
@@ -35,6 +34,13 @@ from plataforma_datos.comun.confianza_tls import ruta_ca_runtime_verificada
 from plataforma_datos.comun.nucleo import FormatoInesperado
 from plataforma_datos.comun.perfil_web import cabeceras_identidad
 from plataforma_datos.comun.red import registrar_redireccion, turno_por_dominio
+from plataforma_datos.orquestacion.configuracion_almacen_s3 import (
+    ERROR_INVALIDO,
+    AlmacenS3Invalido,
+    ConfiguracionAlmacenS3,
+    comprobar_configuracion,
+)
+from plataforma_datos.orquestacion.formas_del_diario import CLAVE_RESUMEN, MAX_RESUMEN
 
 MAX_OBJETO_BYTES = 4 * 1024**3
 TAM_BLOQUE = 64 * 1024
@@ -42,29 +48,30 @@ CONEXION_S = 5
 SOCKET_S = 10
 PLAZO_LECTURA_S = 300
 PLAZO_SUBIDA_S = 300
-MAX_PREFIJO = 200
-MAX_ACCESS_KEY = 256
-MAX_SECRET_KEY = 1024
 SHA256 = re.compile(r"[0-9a-f]{64}")
 CLAVE = re.compile(r"(?:blobs/([0-9a-f]{64})|(?:generaciones|artefactos)/([0-9a-f]{64})\.json)")
 MAX_CONTROL_BYTES = 8192
 MAX_ETAG = 1024
 REFERENCIA = "referencias/mantenimiento.json"
 CLAVE_CONTROL = re.compile(
-    r"(?:referencias/mantenimiento\.json|trabajos/"
+    r"(?:referencias/mantenimiento\.json|agrupaciones/v1/(?:generaciones|artefactos)/[0-9a-f]{64}\.sha256|"
+    r"diarios/[1-9][0-9]{0,15}/[1-9][0-9]{0,15}/(?:ejecutar|reanudar|activar|recuperar|reconciliar)\.json|"
+    rf"{CLAVE_RESUMEN.pattern}|"
+    r"inventarios/cursos/v1/[0-9a-f]{64}\.json|evidencias/fundae/v1/[0-9a-f]{64}\.sha256|"
+    r"(?:trabajos|desbloqueos)/"
     r"[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}/"
     r"[1-9][0-9]{0,15}/[1-9][0-9]{0,15}\.json)"
 )
-ERROR_INVALIDO = "Entrada del almacén privado no válida."
 ERROR_DISPONIBILIDAD = "Almacén privado no disponible."
-
-
-class AlmacenS3Invalido(ValueError):
-    """Entrada, destino o integridad que no cumple el contrato privado."""
+ERROR_AUSENTE = "El objeto pedido no existe en el almacén privado."
 
 
 class AlmacenS3NoDisponible(OSError):
     """No se pudo acreditar la operación; no autoriza reenviar automáticamente."""
+
+
+class AlmacenS3Ausente(AlmacenS3NoDisponible, FileNotFoundError):
+    """Una lectura recibió 404: el objeto no existe. Quien no lo distingue lo trata como no disponible."""
 
 
 class _ObjetoExistente(Exception):
@@ -100,52 +107,6 @@ class _CopiaConPlazo(io.BufferedReader):
 def _exigir(condicion: bool) -> None:
     if not condicion:
         raise AlmacenS3Invalido(ERROR_INVALIDO)
-
-
-@dataclass(frozen=True, kw_only=True)
-class ConfiguracionAlmacenS3:
-    """Configuración privada explícita; nunca consulta el entorno ni representa credenciales."""
-
-    endpoint: str
-    bucket: str
-    prefijo: str
-    region: str
-    access_key_id: str = field(repr=False)
-    secret_access_key: str = field(repr=False)
-
-    def __post_init__(self) -> None:
-        """Rechaza configuración inválida antes de construir cualquier cliente del SDK.
-
-        Raises:
-            AlmacenS3Invalido: Si falta una expectativa o tiene una forma no admitida.
-        """
-        try:
-            _configuracion(self)
-        except (TypeError, ValueError):
-            raise AlmacenS3Invalido(ERROR_INVALIDO) from None
-
-
-def _configuracion(configuracion: ConfiguracionAlmacenS3) -> None:
-    _exigir(isinstance(configuracion, ConfiguracionAlmacenS3))
-    _exigir(all(isinstance(getattr(configuracion, campo), str) for campo in configuracion.__dataclass_fields__))
-    endpoint = urlsplit(configuracion.endpoint)
-    _exigir(endpoint.scheme == "https" and bool(endpoint.hostname) and endpoint.netloc.isascii())
-    _exigir(endpoint.username is None and endpoint.password is None and not endpoint.path)
-    _exigir(not endpoint.query and not endpoint.fragment and endpoint.port != 0)
-    _exigir(endpoint.geturl() == configuracion.endpoint and not re.search(r"[\s\x00-\x1f\x7f]", configuracion.endpoint))
-    _exigir(re.fullmatch(r"[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]", configuracion.bucket) is not None)
-    _exigir(".." not in configuracion.bucket)
-    _exigir(isinstance(configuracion.prefijo, str) and len(configuracion.prefijo) <= MAX_PREFIJO)
-    for parte in configuracion.prefijo.split("/") if configuracion.prefijo else ():
-        _exigir(re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*", parte) is not None and parte not in (".", ".."))
-    _exigir(re.fullmatch(r"[a-z0-9][a-z0-9-]{0,62}", configuracion.region) is not None)
-    for valor, limite in (
-        (configuracion.access_key_id, MAX_ACCESS_KEY),
-        (configuracion.secret_access_key, MAX_SECRET_KEY),
-    ):
-        _exigir(
-            isinstance(valor, str) and 0 < len(valor) <= limite and re.fullmatch(r"[\x21-\x7e]+", valor) is not None
-        )
 
 
 def _cliente(configuracion: ConfiguracionAlmacenS3, agente: str) -> BaseClient:
@@ -191,10 +152,12 @@ def _clave(clave: str, sha256: str) -> None:
     _exigir(coincidencia is not None and sha256 in coincidencia.groups())
 
 
-def _control(clave: str) -> None:
+def _control(clave: str) -> int:
     _exigir(isinstance(clave, str) and CLAVE_CONTROL.fullmatch(clave) is not None)
-    if clave != REFERENCIA:
+    if clave.startswith(("trabajos/", "desbloqueos/")):
         _exigir(all(int(valor) <= 2**53 - 1 for valor in clave.removesuffix(".json").split("/")[2:]))
+    # Solo el resumen del diario supera el tope común de los controles.
+    return MAX_RESUMEN if CLAVE_RESUMEN.fullmatch(clave) else MAX_CONTROL_BYTES
 
 
 def _etag(valor: object) -> None:
@@ -243,7 +206,7 @@ class AlmacenS3:
     """Transporte síncrono con PUT condicional, GET cotejado y cierre definitivo del cliente."""
 
     def __init__(self, configuracion: ConfiguracionAlmacenS3) -> None:
-        _configuracion(configuracion)
+        comprobar_configuracion(configuracion)
         try:
             self._identidad = cabeceras_identidad()
             self._agente = self._identidad["User-Agent"]
@@ -339,6 +302,8 @@ class AlmacenS3:
             raise _ControlAusente()
         if request.method == "PUT" and respuesta.status_code == HTTPStatus.PRECONDITION_FAILED:
             raise _ObjetoExistente()
+        if request.method == "GET" and respuesta.status_code == HTTPStatus.NOT_FOUND:
+            raise AlmacenS3Ausente(ERROR_AUSENTE)
         if request.method != "PUT" or respuesta.status_code != HTTPStatus.OK:
             raise AlmacenS3NoDisponible(ERROR_DISPONIBILIDAD)
         # Evita que el parser del SDK acumule o registre un cuerpo PUT inesperado o un error del proveedor.
@@ -365,14 +330,17 @@ class AlmacenS3:
                 restante = comienzo + PLAZO_LECTURA_S - time.monotonic()
                 if restante <= 0:
                     raise AlmacenS3NoDisponible(ERROR_DISPONIBILIDAD)
-                cuerpo.set_socket_timeout(min(SOCKET_S, restante))
+                # Al llegar a Content-Length, urllib3 puede haber devuelto el socket al pool.
+                # La lectura final sigue comprobando el fin del cuerpo y su plazo total.
+                if total < longitud:
+                    cuerpo.set_socket_timeout(min(SOCKET_S, restante))
                 bloque = cuerpo.read(min(TAM_BLOQUE, limite - total + 1))
                 if time.monotonic() - comienzo >= PLAZO_LECTURA_S:
                     raise AlmacenS3NoDisponible(ERROR_DISPONIBILIDAD)
                 if not bloque:
                     break
                 total += len(bloque)
-                _exigir(total <= limite)
+                _exigir(total <= longitud)
                 huella.update(bloque)
                 if salida is not None:
                     salida.write(bloque)
@@ -392,8 +360,8 @@ class AlmacenS3:
             ValueError: Si el control o su ETag no tienen la forma admitida.
         """
         self._comprobar_abierto()
-        _control(clave)
-        _exigir(type(bytes_maximos) is int and 0 < bytes_maximos <= MAX_CONTROL_BYTES)
+        tope = _control(clave)
+        _exigir(type(bytes_maximos) is int and 0 < bytes_maximos <= tope)
         comienzo = time.monotonic()
         try:
             with self._peticion(clave, comienzo + PLAZO_LECTURA_S):
@@ -422,8 +390,8 @@ class AlmacenS3:
             AlmacenS3NoDisponible: Si el resultado del PUT es incierto o no admitido.
         """
         self._comprobar_abierto()
-        _control(clave)
-        _exigir(type(contenido) is bytes and 0 < len(contenido) <= MAX_CONTROL_BYTES)
+        tope = _control(clave)
+        _exigir(type(contenido) is bytes and 0 < len(contenido) <= tope)
         condicion = {"IfNoneMatch": "*"}
         if etag_esperado is not None:
             _exigir(clave == REFERENCIA)
@@ -491,25 +459,29 @@ class AlmacenS3:
         """Recupera a un archivo nuevo, acotado y verificado; nunca deja una salida final parcial.
 
         Raises:
+            AlmacenS3Ausente: Si la lectura recibe 404.
             AlmacenS3NoDisponible: Si no se acredita la lectura o la promoción del archivo.
         """
         self._comprobar_abierto()
         _clave(clave, sha256)
         _limite(bytes_maximos)
-        _destino_nuevo(destino_nuevo)
         temporal: Path | None = None
         try:
+            # Dentro del try: una carpeta local que desaparece es un fallo de disponibilidad, nunca un objeto ausente.
+            _destino_nuevo(destino_nuevo)
             with tempfile.NamedTemporaryFile(dir=destino_nuevo.parent, prefix=".objeto-", delete=False) as archivo:
                 temporal = Path(archivo.name)
                 self._descargar(clave, sha256, bytes_maximos, archivo)
                 archivo.flush()
                 os.fsync(archivo.fileno())
                 os.link(temporal, destino_nuevo, follow_symlinks=False)
+        except AlmacenS3Ausente:
+            raise
         except (BotoCoreError, ClientError, OSError):
             raise AlmacenS3NoDisponible(ERROR_DISPONIBILIDAD) from None
         finally:
             if temporal is not None:
-                temporal.unlink()
+                temporal.unlink(missing_ok=True)
 
     def close(self) -> None:
         """Libera el cliente una sola vez; ninguna operación posterior lo reabre."""

@@ -22,6 +22,7 @@ const vigilante = {
   incidencias: [],
   fechaDatos: [],
   ultimoTrabajo: null,
+  eventosProgramados: [],
 };
 
 test('comprobar una vez no actualiza datos y devuelve solo evidencia validada', async () => {

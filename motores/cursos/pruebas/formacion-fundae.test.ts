@@ -9,8 +9,6 @@ import { type EdicionFundae, edicionesAbiertasDeFundae, paraQuienDeFundae } from
 const CARPETA = fileURLToPath(new URL('../../../datos/', import.meta.url));
 const DATOS = cargarDatos(CARPETA);
 const HOY = '2026-10-21';
-/** Cuántas ediciones trae el paquete de datos de prueba. */
-const EDICIONES = 24;
 
 /** Una edición de prueba, intersectorial y para asalariadas y autónomas, con lo que se cambie. */
 function edicion(cambios: Partial<EdicionFundae> = {}): EdicionFundae {
@@ -32,8 +30,9 @@ function edicion(cambios: Partial<EdicionFundae> = {}): EdicionFundae {
 test('FUNDAE: el paquete trae sus ediciones, y solo las de plazo abierto cuentan', () => {
   const fundae = DATOS.fundae;
   assert.ok(fundae, 'el paquete trae fundae.json');
-  assert.equal(fundae.ediciones.length, EDICIONES);
-  assert.equal(edicionesAbiertasDeFundae(fundae, HOY).length, EDICIONES);
+  // Cada edición del paquete sale de una ficha que la daba por abierta el día de su consulta.
+  assert.ok(fundae.ediciones.length > 0);
+  assert.equal(edicionesAbiertasDeFundae(fundae, fundae.consulta).length, fundae.ediciones.length);
   // Antes de abrir y después de cerrar, no.
   const una = { ...fundae, ediciones: [edicion()] };
   assert.equal(edicionesAbiertasDeFundae(una, '2026-08-31').length, 0);

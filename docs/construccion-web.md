@@ -20,8 +20,8 @@ catálogos y manifiesto del dispositivo; el Worker recibe esa misma CSP durante 
 comprueban la salida antes de admitirla. El paquete publicado conserva los bytes y las huellas de `datos/`.
 
 La actualización operativa usa este mismo constructor con `--huella-paquete` tomada del recibo validado y
-`--solo-nuevo`: rechaza un paquete distinto y exige un destino nuevo fuera del producto. El ejecutor vuelve a
-contrastar el resumen antes de almacenarlo. La exportación manual de Cloudflare sigue la misma preparación;
+`--solo-nuevo`: rechaza un paquete distinto y exige un destino nuevo fuera del producto y la variante de la
+instalación en `--destino-cloudflare`. El ejecutor vuelve a contrastar el resumen antes de almacenarlo. La exportación manual de Cloudflare sigue la misma preparación;
 no mantiene una vía de publicación de la web fuente.
 
 ## Web local
@@ -64,6 +64,9 @@ La revisión declarada se toma de Git. Una copia sin Git puede indicar su revisi
 ```sh
 npm run construir -- --revision-codigo "$REVISION_CODIGO" --destino "../Salida Faro"
 ```
+
+En una entrega sin historial Git, `REVISION_CODIGO` es el SHA completo documentado de esa entrega. Tiene que
+corresponder al contenido recibido: no sustituye las huellas de los archivos ni se inventa para completar la orden.
 
 En `construir`, `--destino` indica la carpeta de salida y `--destino-cloudflare` la variante
 `privado` u `oficial`. En `cloudflare:artefacto`, la carpeta o el descriptor se indican como argumento
@@ -132,14 +135,37 @@ anterior se rechazan y no se reutilizan. Firmar y desplegar son operaciones post
 ## Utilidades compartidas
 
 `npm run comunes:generar` publica las utilidades de orden, tiempo y el formato del mensaje firmado desde `src/comun/`.
-También publica el validador del estado de datos del panel desde `src/administracion/estado-datos.js`; el servidor y
-el navegador comprueban el mismo contrato. Ese módulo privado queda fuera de los catálogos públicos y de la caché PWA.
-`npm run comunes:comprobar` comprueba sus bytes sin escribir. Las pruebas propias también detectan una publicación
+También publica el validador del estado de datos del panel desde `src/administracion/estado-datos.js`, con la lectura
+de la edición nueva que observa una fuente por ediciones en `src/administracion/edicion-nueva-datos.js`; el servidor y
+el navegador comprueban el mismo contrato. Esos módulos privados quedan fuera de los catálogos públicos y de la caché
+PWA. `npm run comunes:comprobar` comprueba sus bytes sin escribir. Las pruebas propias también detectan una publicación
 desactualizada. Los lectores de datos globales y el protocolo de API conservan sus órdenes `globales:*` y `api:*`.
 Modificar la fuente TypeScript y regenerar su publicación; no mantener a mano dos reglas equivalentes.
 
 Las bibliotecas de terceros mantienen sus archivos y licencias originales. El formato editorial se aplica al
 código propio; la integración comprueba sus interfaces y las huellas de los archivos incorporados.
+
+## Catálogo de cursos
+
+El catálogo de cursos pasa por cinco ubicaciones, de la fuente a la pantalla. `plataforma_datos/cursos/` lee cada
+fuente, admite el catálogo y prepara la entrega con el contrato público de
+`plataforma_datos/cursos/esquemas/entrega_catalogo.json`; su publicación (`publicar_catalogo.py`, descrita en
+[`PUBLICACION.md`](../plataforma_datos/cursos/PUBLICACION.md)) escribe la entrega en
+`web/datos/catalogo-cursos/<sha256>.json` y su referencia (ruta, huella, bytes y revisión) en
+`web/scripts/catalogo-cursos/referencia.js`. `src/catalogo-cursos/` es el [lector](../src/catalogo-cursos/README.md) de
+ese contrato: comprueba los bytes contra la referencia y devuelve una instantánea congelada.
+`node herramientas/web/catalogo-cursos.ts` empaqueta su entrada pública, `src/catalogo-cursos/publico.ts`, en
+`web/recursos/catalogo-cursos/lector.js`, un archivo generado que no se edita; `npm run web:comprobar` comprueba que
+está al día con su fuente. `web/scripts/catalogo-cursos/` es la página `web/cursos.html`: carga la entrega con ese lector y su
+referencia, y pinta filtros y fichas; el recorrido usa el mismo lector en el plan de formación. Fuera de esa cadena,
+`herramientas/catalogo-cursos/firmas-editoriales.ts` mantiene las guardas editoriales de
+`src/catalogo-cursos/clasificacion-revisada.json` a partir de la instantánea pública fijada en
+`pruebas/fixtures/catalogo-clasificacion-20261025.utf8`.
+La construcción captura una vez los bytes de esa revisión y de
+`src/catalogo-cursos/materias-revisadas.json`: el evaluador empaquetado y el diagnóstico
+usan la misma instantánea, y las dos huellas del diagnóstico identifican exactamente esos
+bytes. El diagnóstico distingue materia, nivel y contenido pendiente o cambiado; sus
+motivos indican por qué no se aplica una revisión, sin alterar el catálogo público.
 
 ## Biblioteca
 
@@ -166,7 +192,7 @@ npm run verificar
 
 El generador valida la estructura y las referencias antes de escribir. Actualiza la sección delimitada de
 `web/biblioteca.html` y `web/idiomas/{es,ca}/lecturas.js`; el resto de la página se mantiene. La comprobación no
-escribe. Los tres segmentos se leen como pestañas (`scripts/etapas.js`, variante «segmentos») y los filtros de
+escribe. Los tres segmentos se leen como pestañas (`web/scripts/etapas.js`, variante «segmentos») y los filtros de
 nivel y tipo se ejecutan en el navegador; sin JavaScript, todas las lecturas permanecen visibles.
 El catálogo no forma parte del paquete ocupacional. Su contrato admite fichas PDF locales en `web/fichas/`,
 pero el catálogo vigente no enlaza ninguna. Esta orden no reconstruye PDF ni descarga documentos externos.

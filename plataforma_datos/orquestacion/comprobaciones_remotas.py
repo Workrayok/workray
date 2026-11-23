@@ -145,7 +145,7 @@ def _validar_fuente(fuente: str, valor: object, reloj: datetime) -> None:
 def _validar_ciclo(valor: object, reloj: datetime) -> dict[str, Any]:
     ciclo = _objeto(valor, "id,modo,inicio_utc,fin_utc,resultado,paquete_preparado")
     _id_ciclo(ciclo["id"])
-    _exigir(ciclo["modo"] in ("manual", "programada") and ciclo["resultado"] in RESULTADOS_CICLO)
+    _exigir(ciclo["modo"] in ("manual", "programada", "vencidas") and ciclo["resultado"] in RESULTADOS_CICLO)
     _exigir(type(ciclo["paquete_preparado"]) is bool)
     inicio = _instante(ciclo["inicio_utc"])
     _exigir(inicio <= reloj)
@@ -455,7 +455,7 @@ def iniciar_ciclo(raiz: Path, ahora: datetime, modo: str) -> str:
     Returns:
         UUID de esta intención, separado del intento HTTP de cada evidencia.
     """
-    _exigir(modo in ("manual", "programada"))
+    _exigir(modo in ("manual", "programada", "vencidas"))
     registro = leer_registro(raiz)
     instante = _avanzar(registro, ahora)
     _interrumpir(registro, instante)

@@ -184,7 +184,7 @@ class PruebaAprovisionarCandidato(unittest.TestCase):
         for error in (OSError("fallo privado"), KeyboardInterrupt()):
             with self.subTest(error=type(error).__name__):
                 with (
-                    mock.patch.object(aprovisionamiento, "restaurar_generacion", side_effect=error),
+                    mock.patch.object(aprovisionamiento, "restaurar_base_candidata", side_effect=error),
                     self.assertRaises(type(error)),
                 ):
                     self.aprovisionar()
@@ -208,7 +208,7 @@ class PruebaAprovisionarCandidato(unittest.TestCase):
 
     def test_colision_de_arbol_o_entrada_operativa_ajena_rechaza_composicion(self) -> None:
         """Aunque un helper incumpla su contrato, no se mezclan árboles o raíces inesperadas."""
-        real = aprovisionamiento.restaurar_generacion
+        real = aprovisionamiento.restaurar_base_candidata
 
         def colision(*args: object) -> dict:
             resumen = real(*args)
@@ -223,7 +223,7 @@ class PruebaAprovisionarCandidato(unittest.TestCase):
         for defecto in ("colision", "extra"):
             with self.subTest(defecto=defecto):
                 with (
-                    mock.patch.object(aprovisionamiento, "restaurar_generacion", side_effect=colision),
+                    mock.patch.object(aprovisionamiento, "restaurar_base_candidata", side_effect=colision),
                     self.assertRaises(ValueError),
                 ):
                     self.aprovisionar()

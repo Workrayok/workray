@@ -51,6 +51,9 @@ async function instalacion(
     'src/plataforma/node/estado-datos.ts',
     'src/plataforma/node/rutas.ts',
     'src/administracion/estado-datos.js',
+    'src/administracion/lectura-estricta.js',
+    'src/administracion/retenidos-datos.js',
+    'src/administracion/edicion-nueva-datos.js',
   ]) {
     const destino = join(dir, ruta);
     mkdirSync(dirname(destino), { recursive: true });

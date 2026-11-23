@@ -6,6 +6,7 @@ import { autenticarSocio, huellaDelSecreto } from '../../src/api/socios/registro
 import {
   buscarSocio,
   consumirConsulta,
+  consumirCredencialGlobal,
   consumirToken,
   crearServidorDeSocios,
   destinoDe,
@@ -63,10 +64,10 @@ test('sin persistencia no se usan cuentas ni registro locales para un cliente p√
   almacen.fallo = true;
   await assert.rejects(buscarSocio(uno, SOCIO.id), AccesoPublicoNoDisponible);
   await assert.rejects(consumirConsulta(uno, SOCIO.id), AccesoPublicoNoDisponible);
-  await assert.rejects(async () => uno.limites.credencialesPorRed('198.51.100.1'), AccesoPublicoNoDisponible);
+  await assert.rejects(consumirCredencialGlobal(uno), AccesoPublicoNoDisponible);
 });
 
-test('credenciales de cualquier cliente se limitan durables antes de autenticar, sin persistir IP', async () => {
+test('las credenciales se limitan por red antes de autenticar, aparte del tope global y sin persistir IP', async () => {
   const almacen = new SociosDePrueba();
   const uno = await servidor(almacen);
   const dos = await servidor(almacen);
@@ -75,8 +76,11 @@ test('credenciales de cualquier cliente se limitan durables antes de autenticar,
   }
   assert.equal(await uno.limites.credencialesPorRed('198.51.100.1'), false);
   assert.equal(await dos.limites.credencialesPorRed('198.51.100.1'), true);
+  // El l√≠mite por red no gasta el tope global: lo gasta solo una credencial ya comprobada (consumirCredencialGlobal).
+  assert.equal(almacen.cuentas.size, 0);
   almacen.cuentas.set('credenciales:global', LIMITES_CONECTIVIDAD.credencialesGlobalesHora);
-  assert.equal(await dos.limites.credencialesPorRed('198.51.100.2'), false);
+  assert.equal(await consumirCredencialGlobal(dos), false);
+  assert.equal(await dos.limites.credencialesPorRed('198.51.100.2'), true);
   assert.equal(JSON.stringify([...almacen.cuentas]).includes('198.51.100.1'), false);
 });
 

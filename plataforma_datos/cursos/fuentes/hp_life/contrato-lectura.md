@@ -54,8 +54,7 @@ Contraste local de cierre: 37 identidades/códigos/títulos/idiomas y cuerpos HT
 Solo dos entradas usan árboles completos de negocio recién capturados (143 y
 431, derivados de privacidad con hash de respuesta separado). Las otras 35 usan
 los cuerpos históricos observados; no son 37 capturas HTTP completas recientes.
-El contraste y sus huellas se guardan fuera del producto en
-`tmp/lector-hp-life-20261022`.
+El contraste y sus huellas se guardan fuera del producto.
 
 Los extractos observados pueden conservar `http=None`: no se inventa un HTTP 200
 para reutilizar su negocio; esta excepción exige no conservar original ni

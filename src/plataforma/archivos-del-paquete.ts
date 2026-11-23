@@ -3,6 +3,7 @@
 
 import { sinTextoEnBase64 } from '../comun/vectores.ts';
 import { catalanConErratas, escoConErratas } from '../dominio/erratas-esco.ts';
+import { comprobarTich } from '../dominio/forma-del-dato-tich.ts';
 import type { Datos } from '../dominio/tipos-paquete.ts';
 import { conRelacionesCompactas } from './relaciones-esco.ts';
 
@@ -29,8 +30,9 @@ export const ARCHIVO_DE_CADA_PARTE = {
   oit: 'oit.json',
   // Las clasificaciones de ocupaciones y sus equivalencias.
   clasificaciones: 'clasificaciones.json',
-  // La tabla de la Cambra de Comerç por ocupación en Cataluña.
-  cambra: 'cambra.json',
+  // El nivel de exposición agregado del estudio del ODEE y la Cambra de Comerç, por ocupación: solo su parte
+  // pública, sin la tabla (plataforma_datos/ia_y_trabajo/fuentes/cambra/exportacion.py).
+  cambra: 'exposicion-cambra.json',
   // Los textos de las ocupaciones y tareas.
   textos: 'textos.json',
   // Los vectores de las ocupaciones de la OIT.
@@ -170,6 +172,8 @@ export const ARCHIVOS_DEL_PRIMER_ANALISIS: readonly string[] = [
 const PREPARAR: { [Parte in keyof Datos]?: (leida: NonNullable<Datos[Parte]>) => Datos[Parte] } = {
   // Con la fe de erratas de las etiquetas (dominio/erratas-esco.ts), igual que en Node (node/datos.ts).
   esco: (leida) => conRelacionesCompactas(escoConErratas(leida)),
+  // Un dato de la TIC-H mal formado no se carga: el informe no lo pintaría (dominio/forma-del-dato-tich.ts).
+  tich: comprobarTich,
   vectoresFormacion: (leidos) => ({
     ...leidos,
     especialidades: sinTextoEnBase64(leidos.especialidades),

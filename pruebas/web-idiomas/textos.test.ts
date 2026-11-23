@@ -55,6 +55,32 @@ test('el nombre de cada idioma está en los tres diccionarios', () => {
   }
 });
 
+// Claves cuyo castellano coincide con el de otra y cuyo catalán no puede coincidir, cada una con su motivo.
+const CON_TRADUCCION_PROPIA = new Map([
+  ['entender-ia.ejemplo.cifra.vocal', 'Ante una cifra que empieza por vocal, «el» se apostrofa: «l’».'],
+]);
+
+test('un mismo texto en castellano se dice de una sola manera en catalán en todo el sitio', () => {
+  const traducciones = new Map<string, Map<string, string[]>>();
+  for (const [clave, valor] of Object.entries(es)) {
+    if (CON_TRADUCCION_PROPIA.has(clave)) {
+      continue;
+    }
+    const variantes = traducciones.get(valor) ?? new Map<string, string[]>();
+    const traduccion = ca[clave] ?? '';
+    variantes.set(traduccion, [...(variantes.get(traduccion) ?? []), clave]);
+    traducciones.set(valor, variantes);
+  }
+  const dichasDeVariasManeras = [...traducciones]
+    .filter(([, variantes]) => variantes.size > 1)
+    .map(([valor, variantes]) => ({ es: valor, ca: Object.fromEntries(variantes) }));
+  assert.deepEqual(dichasDeVariasManeras, []);
+  for (const [clave, motivo] of CON_TRADUCCION_PROPIA) {
+    assert.ok(clave in es, `la excepción ${clave} sigue existiendo`);
+    assert.ok(motivo.trim(), `la excepción ${clave} dice por qué`);
+  }
+});
+
 test('resuelve marcadores anidados y versiones sin interpretar literales', () => {
   registrarDiccionario('es', { prueba: 'Resumen: {valor}', numero: '{n}', incompleta: 'Solo ES' });
   registrarDiccionario('ca', { prueba: 'Resum: {valor}', numero: '{n}' });

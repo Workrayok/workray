@@ -121,7 +121,7 @@ test('fechaLarga conserva los doce meses y las elisiones catalanas sin depender 
   for (const [mes, castellano, , catalanConDe] of MESES) {
     const fecha = `2026-${mes}-07`;
     assert.equal(fechaLarga(fecha), `7 de ${castellano} de 2026`);
-    assert.equal(fechaLarga(fecha, 'ca'), `7 ${catalanConDe} de 2026`);
+    assert.equal(fechaLarga(fecha, 'ca'), `7 ${catalanConDe} del 2026`);
     assert.equal(fechaConBarras(fecha), `07/${mes}/2026`);
     assert.equal(fechaConBarras(fecha, 'en'), `${mes}/07/2026`);
   }
@@ -130,7 +130,7 @@ test('fechaLarga conserva los doce meses y las elisiones catalanas sin depender 
 test('las fechas conservan día bisiesto y año escrito al convertir sus componentes', () => {
   assert.equal(fechaLarga('2000-02-29'), '29 de febrero de 2000');
   assert.equal(fechaLarga('0000-01-01'), '1 de enero de 0');
-  assert.equal(fechaLarga('9999-12-31', 'ca'), '31 de desembre de 9999');
+  assert.equal(fechaLarga('9999-12-31', 'ca'), '31 de desembre del 9999');
   assert.equal(fechaConBarras('0000-01-01'), '01/01/0000');
   assert.equal(fechaLarga('2026-09-27', 'en'), 'September 27, 2026');
   assert.equal(fechaLarga('2026-04-07', 'en'), 'April 7, 2026');

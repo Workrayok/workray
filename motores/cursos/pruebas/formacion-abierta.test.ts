@@ -208,7 +208,6 @@ test('el Cibernàrium entra en ambos modos activos aunque no quede ninguna ficha
           inicio: MANANA,
           fin: MANANA,
           modalidad: 'presencial',
-          inscripcionAbierta: false,
         },
       ],
       fuente: BARCELONA.cita,

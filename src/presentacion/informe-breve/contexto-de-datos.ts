@@ -1,4 +1,5 @@
 // Contexto consultable fuera de las hojas: metadatos de la fuente, sin completar cifras desconocidas.
+import { fechaNumerica, partesEnZona } from '../../comun/fechas.js';
 import type { Idioma } from '../../comun/idioma.ts';
 import { fechaEn } from '../../dominio/formato-en-idioma.ts';
 import type { InformeBreve } from '../../dominio/tipos-informe-breve.ts';
@@ -39,7 +40,7 @@ export function contextoDeDatos(breve: InformeBreve, idioma: Idioma): string {
   const capturas = empresas.capturas
     .map(
       (c) =>
-        `<li><a href="${escapar(c.tipo === 'tabla' && paginaDeLaTabla ? paginaDeLaTabla : c.url)}" target="_blank" rel="noopener noreferrer">${texto(idioma, c.tipo === 'tabla' ? 'Tabla oficial' : 'Notas metodológicas')}</a> · ${texto(idioma, 'Copia del {0}', escapar(fechaEn(idioma, c.descargado_utc.split('T')[0] ?? '')))}</li>`,
+        `<li><a href="${escapar(c.tipo === 'tabla' && paginaDeLaTabla ? paginaDeLaTabla : c.url)}" target="_blank" rel="noopener noreferrer">${texto(idioma, c.tipo === 'tabla' ? 'Tabla oficial' : 'Notas metodológicas')}</a> · ${texto(idioma, 'Copia: {0}', escapar(idioma === 'en' ? fechaEn(idioma, c.descargado_utc.split('T')[0] ?? '') : fechaNumerica(partesEnZona(c.descargado_utc))))}</li>`,
     )
     .join('');
   const resto = `
@@ -51,5 +52,5 @@ export function contextoDeDatos(breve: InformeBreve, idioma: Idioma): string {
     <p>${oficial(empresas.fuente, idioma)}</p><ul>${capturas}</ul>
   `;
   const primero = `<p>${texto(idioma, 'Describe empresas, no personas ni el uso de IA en tu puesto.')}</p>`;
-  return `<div class="ib-contexto metodo"><details>${desplegableDeConsulta(texto(idioma, 'Base de la encuesta empresarial'), primero, resto)}</details></div>`;
+  return `<div class="ib-contexto metodo"><details>${desplegableDeConsulta(texto(idioma, 'Base de la encuesta empresarial'), `${primero}${resto}`)}</details></div>`;
 }

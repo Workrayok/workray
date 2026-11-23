@@ -14,9 +14,10 @@ const IDs = [
   'panel-fuentes',
   'panel-actualizaciones',
   'panel-historial',
+  'panel-piloto',
 ];
 
-test('panel real mantiene sesión fija y agrupa sus controles en ocho segmentos', (t) => {
+test('panel real mantiene sesión fija y agrupa sus controles en nueve segmentos', (t) => {
   const p = abrirEtapas(t, html);
   assert.deepEqual(
     p.etapas.map((e) => e.id),

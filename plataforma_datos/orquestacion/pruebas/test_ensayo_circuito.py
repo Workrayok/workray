@@ -30,7 +30,9 @@ from pathlib import Path
 from unittest.mock import patch
 
 from plataforma_datos.cursos import almacen_catalogo as almacen
-from plataforma_datos.cursos import operacion_fuente, trozos_catalogo
+from plataforma_datos.cursos import operacion_fuente, sembrar_almacen, trozos_catalogo
+from plataforma_datos.cursos.fuentes.hp_life import gratuidad, indice
+from plataforma_datos.cursos.pruebas import ayuda_indice_hp as indice_hp
 from plataforma_datos.cursos.pruebas import test_cibernarium_paginas_fallidas as cibernarium
 from plataforma_datos.cursos.pruebas import test_fundae_fallos_por_unidad as fundae
 from plataforma_datos.cursos.pruebas import test_hp_life_fallos_por_unidad as hp
@@ -103,6 +105,10 @@ class EnsayoCircuitoCompleto(unittest.TestCase):
         self.temporales.mkdir()
         for nombre in VERSION_DEL_CODIGO:
             shutil.copytree(CODIGO / nombre, self.raiz / nombre, ignore=shutil.ignore_patterns(*RAIZ_SIN_ESTADO))
+        indicadores = self.raiz / "src/catalogo-cursos"
+        indicadores.mkdir(parents=True)
+        for nombre in ("indicadores-tema.json", "indicadores-objetivos.json"):
+            shutil.copyfile(CODIGO / "src/catalogo-cursos" / nombre, indicadores / nombre)
         (self.raiz / "datos").mkdir()
         # El panel exige las fichas preparadas de formación abierta, presentes en toda instalación: aquí, las sintéticas
         # de las pruebas de su lector, nunca las operativas de quien ejecuta el ensayo.
@@ -173,9 +179,24 @@ class EnsayoCircuitoCompleto(unittest.TestCase):
                 self.servidas[_sha(contenido)] = contenido
                 dato = {"estado": 200, "cuerpo": str(cuerpo), "tipo": HTML}
             plan["respuestas"][URL[id]] = dato
+        self.servir_indice_y_ayuda(carpeta, plan["respuestas"])
         ruta = carpeta / "plan.json"
         ruta.write_text(json.dumps(plan), encoding="utf-8")
         return ruta
+
+    @staticmethod
+    def servir_indice_y_ayuda(carpeta: Path, respuestas: dict[str, object]) -> None:
+        """Añade al plan el índice público de HP LIFE con los cursos del ensayo y su página de ayuda.
+
+        El índice cuadra con los cursos instalados, de modo que el censo es completo, y la ayuda trae la declaración
+        de gratuidad.
+        """
+        paginas = {indice.url_pagina(n): c for n, c in indice_hp.paginas([n for _u, n in UNIDADES.values()]).items()}
+        paginas[gratuidad.URL_AYUDA] = indice_hp.cuerpo_de_ayuda()
+        for numero, (url, cuerpo) in enumerate(paginas.items()):
+            archivo = carpeta / f"indice-{numero}.html"
+            archivo.write_bytes(cuerpo)
+            respuestas.setdefault(url, {"estado": 200, "cuerpo": str(archivo), "tipo": HTML})
 
     def plan_con_b_archivado(self, *, cortar_en: str | None = None) -> Path:
         """Plan de las rondas posteriores al cierre: A y C publicados, B archivado en su ficha.
@@ -375,7 +396,10 @@ class EnsayoCircuitoCompleto(unittest.TestCase):
         self.assertNotEqual(codigo, actualizar.CODIGO_ROJO, self.salida)
         self.assertEqual(modulos["hp_life"][0], actualizar.VERDE, modulos["hp_life"][1])
         self.assertEqual(modulos[actualizar.PAQUETE][0], actualizar.VERDE, self.salida)
-        self.assertEqual(sorted(self.consultas()[:3]), sorted(URL.values()))
+        # Cibernàrium tiene censo propio: sin identidades suyas en el almacén, también consulta su censo.
+        consultas = self.consultas()
+        self.assertTrue(any(url.startswith("https://cibernarium.barcelonactiva.cat") for url in consultas))
+        self.assertEqual(sorted([url for url in consultas if url in URL.values()][:3]), sorted(URL.values()))
         web = self.web()
         self.assertEqual(web[URL[A]]["titulo"], TITULO_A)
         for id in UNIDADES:
@@ -581,6 +605,52 @@ class EnsayoCircuitoCompleto(unittest.TestCase):
         web = self.recuperacion_al_dia_siguiente(web)
         self.marcas_parciales_de_cibernarium_y_fundae()
         self.cambio_del_codigo_que_admite(web)
+
+    def almacen_que_no_sirve(self, codigo: str) -> None:
+        """Un ciclo real con el almacén en ese estado: paso en rojo, paquete sin publicar, `web/` intacta y código."""
+        web = {
+            p.relative_to(self.raiz).as_posix(): _sha(p.read_bytes())
+            for p in (self.raiz / "web").rglob("*")
+            if p.is_file()
+        }
+        codigo_de_salida, modulos = self.actualizar(
+            self.plan(dict.fromkeys(UNIDADES, "Published")), "--solo", "hp_life"
+        )
+        self.assertEqual(codigo_de_salida, actualizar.CODIGO_AMBAR, self.salida)
+        veredicto, motivo, publicado = modulos[actualizar.PAQUETE]
+        self.assertNotEqual(veredicto, actualizar.VERDE, self.salida)
+        self.assertFalse(publicado, self.salida)
+        self.assertIn(f"Componer el catálogo admitido de Cursos en rojo (código 1): {codigo}", motivo)
+        self.assertEqual(
+            {
+                p.relative_to(self.raiz).as_posix(): _sha(p.read_bytes())
+                for p in (self.raiz / "web").rglob("*")
+                if p.is_file()
+            },
+            web,
+            "un paquete cuyo almacén no sirve no publica nada",
+        )
+        with redirect_stdout(StringIO()):
+            snapshot = estado_panel.estado_panel(self.raiz, datetime.now(UTC))
+        fila = next(f for f in snapshot["modulos"] if f["id"] == actualizar.PAQUETE)
+        self.assertEqual(fila["motivoAlmacen"], codigo)
+
+    def test_almacen_retirado_deja_el_paquete_sin_publicar_y_lo_dice_el_panel(self) -> None:
+        """Sin almacén de Cursos, la composición falla y el panel recibe «almacen-ausente»."""
+        shutil.move(self.raiz / almacen.RUTA, self.trabajo / "almacen-retirado")
+        self.almacen_que_no_sirve("almacen-ausente")
+        self.assertFalse((self.raiz / almacen.RUTA).exists())
+
+    def test_almacen_ilegible_deja_el_paquete_sin_publicar_y_lo_dice_el_panel(self) -> None:
+        """Con el control del almacén dañado, la composición falla y el panel recibe «almacen-ilegible»."""
+        (self.raiz / almacen.RUTA / almacen.CONTROL).write_text("{", encoding="utf-8")
+        self.almacen_que_no_sirve("almacen-ilegible")
+
+    def test_almacen_sembrado_sin_altas_deja_el_paquete_sin_publicar_y_lo_dice_el_panel(self) -> None:
+        """Sembrado y sin altas (HP LIFE no se aplica sin identidades), el panel recibe «almacen-vacio»."""
+        shutil.move(self.raiz / almacen.RUTA, self.trabajo / "almacen-retirado")
+        sembrar_almacen.sembrar(self.raiz)
+        self.almacen_que_no_sirve("almacen-vacio")
 
 
 if __name__ == "__main__":

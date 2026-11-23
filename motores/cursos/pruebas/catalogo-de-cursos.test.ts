@@ -18,6 +18,45 @@ const DATOS = cargarDatos(fileURLToPath(new URL('../../../datos/', import.meta.u
 const HOY = '2026-10-21';
 const CONSULTA = { hoy: HOY, oferta: OFERTA_POR_DEFECTO };
 const BOLSA = bolsaDeCursos(DATOS, HOY);
+assert.ok(DATOS.formacion);
+const CURSOS_CON_FECHA = 13;
+
+function nombreDelCurso(i: number): string {
+  if (i === 0) {
+    return 'Inteligencia artificial';
+  }
+  if (i === 1) {
+    return 'Gestión de proyectos';
+  }
+  return `Curso ${i}`;
+}
+const CONTROLADOS = {
+  ...DATOS,
+  formacion: {
+    ...DATOS.formacion,
+    cursos: Array.from({ length: 26 }, (_, i) => ({
+      id: `prueba-${i}`,
+      nombre: nombreDelCurso(i),
+      especialidades: [],
+      modalidad: i % 2 === 0 ? 'Teleformación' : 'Presencial',
+      municipio: 'Cornellà',
+      inicio: i < CURSOS_CON_FECHA ? '2026-11-01' : null,
+      fin: i < CURSOS_CON_FECHA ? '2026-12-01' : null,
+      horas: '20',
+      estado: 'Información',
+      centro: i === 1 ? 'Entidad Ágora' : 'Centro de prueba',
+      enlace: '',
+      destinatarios: 'en-busqueda-de-empleo' as const,
+    })),
+  },
+};
+delete CONTROLADOS.consorci;
+delete CONTROLADOS.fundae;
+delete CONTROLADOS.citilab;
+delete CONTROLADOS.barcelonaActiva;
+delete CONTROLADOS.formacionAbierta;
+delete CONTROLADOS.enlaces;
+const BOLSA_CONTROLADA = bolsaDeCursos(CONTROLADOS, HOY);
 const POR_PAGINA = 24;
 const PETICION_MAL_HECHA = 400;
 const CORRECTA = 200;
@@ -37,47 +76,46 @@ test('cursos: sin filtros, toda la bolsa en una lista, su primera página', () =
 });
 
 test('cursos: «cuándo» separa lo que tiene fecha de lo que hay que preguntar a la entidad', () => {
-  const conFecha = catalogoDeCursos(DATOS, { ...CONSULTA, filtros: { cuando: 'con-fecha' } });
-  const sinFecha = catalogoDeCursos(DATOS, { ...CONSULTA, filtros: { cuando: 'sin-fecha' } });
-  assert.ok(conFecha.total > 0 && sinFecha.total > 0);
-  assert.equal(conFecha.total + sinFecha.total, BOLSA.length);
+  const conFecha = catalogoDeCursos(CONTROLADOS, { ...CONSULTA, filtros: { cuando: 'con-fecha' } });
+  const sinFecha = catalogoDeCursos(CONTROLADOS, { ...CONSULTA, filtros: { cuando: 'sin-fecha' } });
+  assert.equal(conFecha.total, CURSOS_CON_FECHA);
+  assert.equal(sinFecha.total, CURSOS_CON_FECHA);
+  assert.equal(conFecha.total + sinFecha.total, BOLSA_CONTROLADA.length);
   assert.ok(conFecha.fichas.every((c) => c.conFecha));
   assert.ok(sinFecha.fichas.every((c) => !c.conFecha));
 });
 
 test('cursos: el recuento de cada opción es lo que queda al elegirla, con los demás filtros puestos', () => {
   const filtros = { modalidad: 'a-distancia' as const };
-  const pagina = catalogoDeCursos(DATOS, { ...CONSULTA, filtros });
+  const pagina = catalogoDeCursos(CONTROLADOS, { ...CONSULTA, filtros });
   // Con «a distancia» puesto, el recuento del tema «IA» es el total de pedir los dos filtros a la vez.
-  const conIa = catalogoDeCursos(DATOS, { ...CONSULTA, filtros: { ...filtros, tema: TEMA_IA } });
+  const conIa = catalogoDeCursos(CONTROLADOS, { ...CONSULTA, filtros: { ...filtros, tema: TEMA_IA } });
   assert.equal(pagina.recuentos.tema[TEMA_IA], conIa.total);
   // El recuento de la modalidad no cuenta su propio filtro: dice cuántos quedarían con cada opción.
-  const presencial = catalogoDeCursos(DATOS, { ...CONSULTA, filtros: { modalidad: 'presencial' } });
+  const presencial = catalogoDeCursos(CONTROLADOS, { ...CONSULTA, filtros: { modalidad: 'presencial' } });
   assert.equal(pagina.recuentos.modalidad.presencial, presencial.total);
   assert.equal(pagina.recuentos.modalidad['a-distancia'], pagina.total);
   assert.ok(Object.keys(pagina.recuentos.tema).every((familia) => familia !== '-'));
 });
 
 test('cursos: la búsqueda encuentra por nombre y por entidad, sin tildes ni mayúsculas', () => {
-  const chatgpt = catalogoDeCursos(DATOS, { ...CONSULTA, filtros: { texto: 'CHATGPT' } });
-  assert.ok(chatgpt.fichas.some((c) => c.fuente === 'fundae' && c.especialidad === 'IFCT0049'));
-  assert.ok(chatgpt.fichas.every((c) => /chatgpt/iu.test([c.nombre, ...c.entidades].join(' '))));
-  const uned = catalogoDeCursos(DATOS, { ...CONSULTA, filtros: { texto: 'uned competencias' } });
-  assert.ok(uned.total > 0);
-  assert.ok(uned.fichas.every((c) => c.entidades.includes('UNED')));
+  const porNombre = catalogoDeCursos(CONTROLADOS, { ...CONSULTA, filtros: { texto: 'GESTION PROYECTOS' } });
+  assert.deepEqual(ids(porNombre.fichas), ['soc:prueba-1']);
+  const porEntidad = catalogoDeCursos(CONTROLADOS, { ...CONSULTA, filtros: { texto: 'entidad agora' } });
+  assert.deepEqual(ids(porEntidad.fichas), ['soc:prueba-1']);
 });
 
 test('cursos: otra página; una página de más se queda en la última', () => {
-  const segunda = catalogoDeCursos(DATOS, { ...CONSULTA, pagina: 2 });
+  const segunda = catalogoDeCursos(CONTROLADOS, { ...CONSULTA, pagina: 2 });
   assert.equal(segunda.pagina, 2);
-  assert.deepEqual(ids(segunda.fichas), ids(BOLSA.slice(POR_PAGINA, 2 * POR_PAGINA)));
-  const deMas = catalogoDeCursos(DATOS, { ...CONSULTA, pagina: 100_000 });
+  assert.deepEqual(ids(segunda.fichas), ids(BOLSA_CONTROLADA.slice(POR_PAGINA, 2 * POR_PAGINA)));
+  const deMas = catalogoDeCursos(CONTROLADOS, { ...CONSULTA, pagina: 100_000 });
   assert.equal(deMas.pagina, deMas.paginas);
   assert.ok(deMas.fichas.length > 0);
 });
 
 test('GET /api/cursos: filtra y valida; un valor que no existe es una petición mal hecha', async () => {
-  const api = await crearApi({ datos: DATOS, origenesPermitidos: [] });
+  const api = await crearApi({ datos: CONTROLADOS, origenesPermitidos: [] });
   const pedir = (consulta: string) =>
     api(
       new Request(`https://faro.invalid/api/cursos${consulta}`, {

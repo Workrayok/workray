@@ -126,8 +126,12 @@ function jsonDeLaParte(parte: string): unknown {
   }
   try {
     return JSON.parse(descodificador.decode(bytes));
-  } catch {
-    // UTF-8 o JSON roto: no es un token de Faro, como cualquier otro que no cuadre.
+  } catch (error) {
+    // UTF-8 (TypeError del descodificador estricto) o JSON (SyntaxError) roto: no es un token de Faro, como cualquier
+    // otro que no cuadre.
+    if (!(error instanceof TypeError || error instanceof SyntaxError)) {
+      throw error;
+    }
     return null;
   }
 }
@@ -137,7 +141,11 @@ function destinoDeLectura(destino: Destino): boolean {
   let origen: string;
   try {
     origen = new URL(destino.emisor).origin;
-  } catch {
+  } catch (error) {
+    // Un emisor que no es una URL (TypeError) no es el de ninguna lectura.
+    if (!(error instanceof TypeError)) {
+      throw error;
+    }
     return false;
   }
   return destino.emisor === `${origen}${RUTA_SOCIOS}` && destino.audiencia === `${origen}${RUTA_CONSULTAS}`;

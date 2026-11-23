@@ -18,11 +18,10 @@ const PLAZO_3G_MIN = 45;
 /**
  * El límite total de cada escenario, en minutos, para todas sus esperas juntas (presupuesto-plazo.mjs): el mismo para
  * todas las construcciones. Sin red limitada la copia completa se guarda en segundos: 2 minutos, y 4 en la segunda
- * visita, que son dos visitas. En 4G lenta (200 kB/s) la copia completa de la construcción nueva, 25,09 MB en 287
- * peticiones, no puede bajar de 125 s y se midió en 131,5 s (Firefox) y 138,5 s (Chromium): 10 minutos son 4,3 veces
- * esa medida y dejan ver si una construcción que pide hasta unas cuatro veces más llega a completarla (la referencia
- * antigua no la completaba en 330 s). La 3G baja a la cuarta parte (50 kB/s, al menos 502 s para la misma copia):
- * el límite se escala igual, a 40 minutos.
+ * visita, que son dos visitas. En 4G lenta (200 kB/s) una copia completa de 25,09 MB en 287 peticiones no puede bajar
+ * de 125 s y se midió en 131,5 s (Firefox) y 138,5 s (Chromium): 10 minutos son 4,3 veces esa medida y dejan ver si
+ * una construcción que pide hasta unas cuatro veces más llega a completarla. La 3G baja a la cuarta parte (50 kB/s, al
+ * menos 502 s para la misma copia): el límite se escala igual, a 40 minutos.
  */
 const LIMITE_ESCRITORIO_MIN = 2;
 const LIMITE_SEGUNDA_VISITA_MIN = 4;

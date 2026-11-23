@@ -20,6 +20,7 @@ from html.parser import HTMLParser
 from types import MappingProxyType
 from typing import Any
 
+from plataforma_datos.comun.dia_de_consulta import dia_iso_en_cataluna
 from plataforma_datos.comun.entrada_salida import (
     ahora_utc,
     carpetas,
@@ -333,7 +334,7 @@ def _conjunto_validado(fichas: list[dict[str, Any]], procedencia: dict[str, Any]
         "fuente": NOMBRE_FUENTE,
         "cita": procedencia["cita"],
         "licencia": procedencia["licencia"],
-        "consulta": min(entrada["consultado_utc"] for entrada in procedencia["archivos"])[:10],
+        "consulta": min(dia_iso_en_cataluna(entrada["consultado_utc"]) for entrada in procedencia["archivos"]),
         "nota_porcentaje": NOTA_PORCENTAJE,
         "limites": LIMITES,
         "todo_a_cero": [ficha["cno"] for ficha in fichas if todo_a_cero(ficha)],

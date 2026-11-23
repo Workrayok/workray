@@ -38,6 +38,20 @@ class CanalesCatalogoPruebas(unittest.TestCase):
             parche.start()
             self.addCleanup(parche.stop)
 
+    def test_listas_de_proveedores_retirados_del_censo_actual_y_anterior_entran_en_el_indice(self) -> None:
+        """El exportador debe poder obtener las dos capturas de bajas desde la procedencia principal."""
+        antiguo = self.documento["auxiliares"]["catalogos"]
+        nuevo = self.documento["auxiliares"]["digitalizate"]
+        operacion.guardar_capturas_de_fuente(
+            self.original, "fundae", [], {"censo": {"empresas_baja": antiguo}}, censo={"empresas_baja": nuevo}
+        )
+        operacion.enlazar_canal("fundae", self.raiz)
+        padre = json.loads((self.original.parent / "procedencia.json").read_bytes())
+        enlaces = {r["archivo"]: r["sha256"] for r in padre["canales_operativos"]["catalogos"]}
+        for captura in (antiguo, nuevo):
+            for ref in operacion.referencias_de_captura(captura):
+                self.assertEqual(enlaces.get("catalogos/" + ref["archivo"]), ref["sha256"])
+
     def admitir(self) -> dict:
         """Ejecuta las dos etapas del canal y su lectura admitida.
 
@@ -54,7 +68,7 @@ class CanalesCatalogoPruebas(unittest.TestCase):
             r for cap in self.documento["auxiliares"].values() for r in cap.values() if isinstance(r, dict)
         ]
         guardar_json(self.original / "procedencia.json", self.documento)
-        operacion._enlazar_canal("fundae", self.raiz)
+        operacion.enlazar_canal("fundae", self.raiz)
         documento = json.loads((self.original.parent / "procedencia.json").read_bytes())
         self.assertEqual(documento["consulta"], "2026-10-21")
         self.assertTrue(

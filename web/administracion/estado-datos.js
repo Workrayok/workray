@@ -4,10 +4,13 @@
  * @typedef {'verde' | 'ámbar' | 'rojo'} VeredictoModuloDatos
  * @typedef {Readonly<{id:string,politica:PoliticaFuenteDatos,fecha:string|null,plazoDias:number|null}>} FuenteEstadoDatos
  * @typedef {Readonly<{fecha:string,huella:string}>} VersionBuenaDatos
- * @typedef {Readonly<{id:string,ultimoIntento:string|null,veredicto:VeredictoModuloDatos|null,ultimaVersionBuena:VersionBuenaDatos|null,fallos:number,proximoReintento:string|null}>} ModuloEstadoDatos
+ * @typedef {'almacen-ausente'|'almacen-ilegible'|'almacen-vacio'} MotivoAlmacenDatos
+ * @typedef {Readonly<{id:string,ultimoIntento:string|null,veredicto:VeredictoModuloDatos|null,ultimaVersionBuena:VersionBuenaDatos|null,fallos:number,proximoReintento:string|null,motivoAlmacen?:MotivoAlmacenDatos}>} ModuloEstadoDatos
  * @typedef {'en-curso'|'interrumpido'|'comprobada'|'completa'|'parcial'|'fallo'|'local'} ResultadoOperacionDatos
  * @typedef {Readonly<{ciclo:string,inicioEn:string,finEn:string|null,resultado:ResultadoOperacionDatos,remoto:boolean,ultimoIntentoRemotoEn:string|null,huellaEvidencia:string|null}>} OperacionFuenteDatos
- * @typedef {Readonly<FuenteEstadoDatos & {ultimaOperacion:OperacionFuenteDatos|null}>} FuenteEstadoDatosV2
+ * @typedef {import('./edicion-nueva-datos.js').EdicionNuevaDatos} EdicionNuevaDatos
+ * @typedef {import('./edicion-nueva-datos.js').AvisoEdicionDatos} AvisoEdicionDatos
+ * @typedef {Readonly<FuenteEstadoDatos & {ultimaOperacion:OperacionFuenteDatos|null,edicionNueva?:EdicionNuevaDatos,avisoEdicion?:AvisoEdicionDatos,gruposEnSuGranGrupo?:number,gruposSinClase?:number}>} FuenteEstadoDatosV2
  * @typedef {'copia-local'|'edicion-conocida'|'catalogo-actual'|'serie-abierta'|'descubre-edicion'|'contenido-actual-acotado'|'recurso-actual-sin-edicion'|'entradas-admitidas'|'productor-externo'} AlcanceComprobacionDatos
  * @typedef {'revision'|'descargar'|'integridad'|'recomponer'} OperacionComprobacionDatos
  * @typedef {Readonly<{fecha:string,ciclo:string,huellaEvidencia:string}>} UltimaComprobacionDatos
@@ -18,18 +21,42 @@
  * @typedef {Readonly<EstadoDatosComun & {version:2,fuentes:readonly FuenteEstadoDatosV2[],comprobaciones:ComprobacionesDatos}>} EstadoDatosPanelV2
  * @typedef {Readonly<{conjunto:string,operacion:OperacionFuenteDatos}>} IncidenciaRemotaDatos
  * @typedef {Readonly<{unidadesFallidas:number,unidadesEsperadas:number}>} ConsultaParcialDatos
+ * @typedef {'indice-caido'|'fichas-fallidas'|'tope-de-consultas'|'plazo-de-la-descarga'|'censo-digitalizate-sin-lista'|'censo-digitalizate-fichas-fallidas'|'censo-digitalizate-recuento-descuadrado'|'censo-digitalizate-forma-inesperada'|'censo-digitalizate-tope-de-proveedores'|'censo-digitalizate-contradice-al-indice'|'censo-digitalizate-sin-lista-de-baja'|'fundae-conjunto-sin-aplicar'|'censo-ia-parcial'|'censo-del-canal-sin-admitir-completo'|'pagina-de-ambitos-caida'|'portlet-no-encontrado'|'ambito-ia-sin-nombre'|'ambito-ia-cambiado'|'portlet-cambiado'|'codigo-de-inscripcion-desconocido'|'texto-de-plazas-desconocido'|'dominio-con-limite'|'indice-de-hp-life-sin-completar'|'ficha-integra-fuera-del-listado'|'ausente-del-listado-sin-confirmar'|'gratuidad-de-hp-life-sin-comprobar'|'curso-fuera-del-catalogo-con-su-pagina'|'curso-fuera-del-catalogo-sin-confirmar'|'estado-desconocido-en-el-catalogo'} MotivoSalidaParcialDatos
+ * @typedef {Readonly<{motivos:readonly MotivoSalidaParcialDatos[],descartadas:number,aRevisar:number}>} SalidaParcialDatos
  * @typedef {'censo-con-copias-fijadas'|'indices-sin-censo'} MotivoCoberturaLimitadaDatos
- * @typedef {Readonly<{fuente:string,ultimoIntento:OperacionFuenteDatos|null,incidenciasPendientes:readonly IncidenciaRemotaDatos[],fallosSeguidos?:number,proximaConsultaEn?:string|null,consultaParcial?:ConsultaParcialDatos|null,coberturaLimitada?:MotivoCoberturaLimitadaDatos|null}>} SeguimientoRemotoDatos
+ * @typedef {Readonly<{comprobados:number,ocultos:number,sinComprobar:number}>} EnlacesDatos
+ * @typedef {Readonly<{fuente:string,ultimoIntento:OperacionFuenteDatos|null,incidenciasPendientes:readonly IncidenciaRemotaDatos[],fallosSeguidos?:number,proximaConsultaEn?:string|null,consultaParcial?:ConsultaParcialDatos|null,coberturaLimitada?:MotivoCoberturaLimitadaDatos|null,salidaParcial?:SalidaParcialDatos,enlaces?:EnlacesDatos}>} SeguimientoRemotoDatos
  * @typedef {Readonly<EstadoDatosComun & {version:3,fuentes:readonly FuenteEstadoDatosV2[],comprobaciones:ComprobacionesDatos,seguimientoRemoto:readonly SeguimientoRemotoDatos[]}>} EstadoDatosPanelV3
  * @typedef {'cursos'|'ocupaciones'|'ia_y_trabajo'|'mercado'|'derechos'|'biblioteca'|'comun'|'derivados'} TemaFuenteDatos
  * @typedef {'operativa'|'candidata'|'lectura-candidata'|'productor-externo'|'productor-local'} ModalidadFuenteDatos
  * @typedef {Readonly<{id:string,nombre:string,tema:TemaFuenteDatos,modalidad:ModalidadFuenteDatos}>} IdentidadFuenteDatos
  * @typedef {Readonly<EstadoDatosComun & {version:4,fuentes:readonly FuenteEstadoDatosV2[],comprobaciones:ComprobacionesDatos,seguimientoRemoto:readonly SeguimientoRemotoDatos[]|null,catalogoFuentes:readonly IdentidadFuenteDatos[]}>} EstadoDatosPanelV4
  * @typedef {Readonly<Omit<EstadoDatosPanelV4,'version'|'formacionAbiertaCaduca'> & {version:5,formacionAbiertaRevisionPendiente:string|null}>} EstadoDatosPanelV5
- * @typedef {EstadoDatosPanelV1|EstadoDatosPanelV2|EstadoDatosPanelV3|EstadoDatosPanelV4|EstadoDatosPanelV5} EstadoDatosPanel
+ * @typedef {import('./retenidos-datos.js').RetenidosDatos} RetenidosDatos
+ * @typedef {Readonly<Omit<EstadoDatosPanelV5,'version'> & {version:6,retenidos:RetenidosDatos}>} EstadoDatosPanelV6
+ * @typedef {EstadoDatosPanelV1|EstadoDatosPanelV2|EstadoDatosPanelV3|EstadoDatosPanelV4|EstadoDatosPanelV5|EstadoDatosPanelV6} EstadoDatosPanel
  * @typedef {(senal:AbortSignal)=>Promise<EstadoDatosPanel>} LectorEstadoDatosPanel
  */
+import { clavesDeFuenteV2, conEdicionNueva, observadaAntesDe, sinEdicion } from './edicion-nueva-datos.js';
+
 /** Proyección de mantenimiento para el panel: datos cerrados, sin rutas, motivos ni registros técnicos. */
+
+import {
+  claveInstante,
+  entero,
+  exigir,
+  FIN_FECHA_ISO,
+  fecha,
+  huella,
+  id,
+  instante,
+  instantePreciso,
+  lista,
+  objeto,
+  opcional,
+  unoDe,
+} from './lectura-estricta.js';
+import { leerRetenidos } from './retenidos-datos.js';
 
 /** @type {readonly PoliticaFuenteDatos[]} */
 const POLITICAS = ['diaria', 'mensual', 'edición', 'fija', 'manual', 'redactada'];
@@ -39,6 +66,40 @@ const VEREDICTOS = ['verde', 'ámbar', 'rojo'];
 const RESULTADOS_OPERACION = ['en-curso', 'interrumpido', 'comprobada', 'completa', 'parcial', 'fallo', 'local'];
 /** @type {readonly MotivoCoberturaLimitadaDatos[]} */
 const MOTIVOS_COBERTURA_LIMITADA = ['censo-con-copias-fijadas', 'indices-sin-censo'];
+/** @type {readonly MotivoSalidaParcialDatos[]} */
+export const MOTIVOS_SALIDA_PARCIAL = [
+  'indice-caido',
+  'fichas-fallidas',
+  'tope-de-consultas',
+  'plazo-de-la-descarga',
+  'censo-digitalizate-sin-lista',
+  'censo-digitalizate-fichas-fallidas',
+  'censo-digitalizate-recuento-descuadrado',
+  'censo-digitalizate-forma-inesperada',
+  'censo-digitalizate-tope-de-proveedores',
+  'censo-digitalizate-contradice-al-indice',
+  'censo-digitalizate-sin-lista-de-baja',
+  'fundae-conjunto-sin-aplicar',
+  'censo-ia-parcial',
+  'censo-del-canal-sin-admitir-completo',
+  'pagina-de-ambitos-caida',
+  'portlet-no-encontrado',
+  'ambito-ia-sin-nombre',
+  'ambito-ia-cambiado',
+  'portlet-cambiado',
+  'codigo-de-inscripcion-desconocido',
+  'texto-de-plazas-desconocido',
+  'dominio-con-limite',
+  'indice-de-hp-life-sin-completar',
+  'ficha-integra-fuera-del-listado',
+  'ausente-del-listado-sin-confirmar',
+  'gratuidad-de-hp-life-sin-comprobar',
+  'curso-fuera-del-catalogo-con-su-pagina',
+  'curso-fuera-del-catalogo-sin-confirmar',
+  'estado-desconocido-en-el-catalogo',
+];
+/** @type {readonly MotivoAlmacenDatos[]} */
+export const MOTIVOS_ALMACEN = ['almacen-ausente', 'almacen-ilegible', 'almacen-vacio'];
 /** @type {readonly AlcanceComprobacionDatos[]} */
 const ALCANCES = [
   'copia-local',
@@ -54,12 +115,13 @@ const ALCANCES = [
 /** @type {readonly OperacionComprobacionDatos[]} */
 const OPERACIONES = ['revision', 'descargar', 'integridad', 'recomponer'];
 const ALCANCES_CON_REVISION = new Set(['edicion-conocida', 'contenido-actual-acotado', 'recurso-actual-sin-edicion']);
-const MAX_REGISTROS = 64;
 const VERSION_SEGUIMIENTO = 3;
 const VERSION_CATALOGO = 4;
 // La v5 solo renombra `formacionAbiertaCaduca` (un aviso, nunca una caducidad); cada versión se lee con su nombre.
 const VERSION_REVISION_PENDIENTE = 5;
-const VERSIONES = [1, 2, VERSION_SEGUIMIENTO, VERSION_CATALOGO, VERSION_REVISION_PENDIENTE];
+// La v6 añade los cambios retenidos que esperan a una persona; los lee retenidos-datos.js.
+const VERSION_RETENIDOS = 6;
+const VERSIONES = [1, 2, VERSION_SEGUIMIENTO, VERSION_CATALOGO, VERSION_REVISION_PENDIENTE, VERSION_RETENIDOS];
 /** @type {readonly TemaFuenteDatos[]} */
 const TEMAS = ['cursos', 'ocupaciones', 'ia_y_trabajo', 'mercado', 'derechos', 'biblioteca', 'comun', 'derivados'];
 /** @type {readonly ModalidadFuenteDatos[]} */
@@ -67,87 +129,6 @@ const MODALIDADES = ['operativa', 'candidata', 'lectura-candidata', 'productor-e
 const MAX_NOMBRE_FUENTE = 240;
 const PRIMER_CARACTER_VISIBLE = 32;
 const BORRADO_ASCII = 127;
-const FIN_SEGUNDOS_ISO = 19;
-const FIN_FECHA_ISO = 10;
-/** @param {boolean} condicion @returns {asserts condicion} */
-function exigir(condicion) {
-  if (!condicion) {
-    throw new Error('Estado de datos del panel no válido');
-  }
-}
-/** @param {unknown} entrada @param {readonly string[]} claves @returns {Record<string,unknown>} */
-function objeto(entrada, claves) {
-  exigir(entrada !== null && typeof entrada === 'object' && !Array.isArray(entrada));
-  const prototipo = Object.getPrototypeOf(entrada);
-  exigir((prototipo === Object.prototype || prototipo === null) && Object.getOwnPropertySymbols(entrada).length === 0);
-  exigir(Object.getOwnPropertyNames(entrada).length === claves.length);
-  /** @type {Record<string,unknown>} */
-  const copia = {};
-  for (const clave of claves) {
-    const descriptor = Object.getOwnPropertyDescriptor(entrada, clave);
-    exigir(descriptor !== undefined && 'value' in descriptor && descriptor.enumerable === true);
-    copia[clave] = descriptor.value;
-  }
-  return copia;
-}
-/** @param {unknown} entrada @param {boolean} [vacia] @returns {unknown[]} */
-function lista(entrada, vacia = false) {
-  exigir(Array.isArray(entrada) && Object.getPrototypeOf(entrada) === Array.prototype);
-  exigir(
-    (vacia || entrada.length > 0) &&
-      entrada.length <= MAX_REGISTROS &&
-      Object.getOwnPropertySymbols(entrada).length === 0,
-  );
-  exigir(Object.getOwnPropertyNames(entrada).length === entrada.length + 1);
-  /** @type {unknown[]} */
-  const copia = [];
-  for (let i = 0; i < entrada.length; i++) {
-    const descriptor = Object.getOwnPropertyDescriptor(entrada, String(i));
-    exigir(descriptor !== undefined && 'value' in descriptor && descriptor.enumerable === true);
-    copia.push(descriptor.value);
-  }
-  return copia;
-}
-/** @param {unknown} entrada @returns {string} */
-function fecha(entrada) {
-  exigir(typeof entrada === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(entrada));
-  const dia = new Date(`${entrada}T00:00:00Z`);
-  exigir(
-    Number.isFinite(dia.getTime()) && dia.getUTCFullYear() > 0 && dia.toISOString().slice(0, FIN_FECHA_ISO) === entrada,
-  );
-  return entrada;
-}
-/** @param {unknown} entrada @returns {string} */
-function instante(entrada) {
-  exigir(typeof entrada === 'string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/.test(entrada));
-  const valor = new Date(entrada);
-  exigir(
-    Number.isFinite(valor.getTime()) &&
-      valor.getUTCFullYear() > 0 &&
-      valor.toISOString().slice(0, FIN_SEGUNDOS_ISO) === entrada.slice(0, FIN_SEGUNDOS_ISO),
-  );
-  return entrada;
-}
-/** @template T @param {unknown} entrada @param {(dato:unknown)=>T} leer @returns {T|null} */
-function opcional(entrada, leer) {
-  return entrada === null ? null : leer(entrada);
-}
-/** @param {unknown} entrada @returns {number} */
-function entero(entrada) {
-  exigir(typeof entrada === 'number' && Number.isSafeInteger(entrada) && entrada >= 0);
-  return entrada;
-}
-/** @param {unknown} entrada @returns {string} */
-function id(entrada) {
-  exigir(typeof entrada === 'string' && /^[a-z][a-z0-9_]{0,63}$/.test(entrada));
-  return entrada;
-}
-/** @template {string} T @param {unknown} entrada @param {readonly T[]} valores @returns {T} */
-function unoDe(entrada, valores) {
-  const elegido = valores.find((valor) => valor === entrada);
-  exigir(elegido !== undefined);
-  return elegido;
-}
 /** @param {unknown} entrada @returns {FuenteEstadoDatos} */
 function fuente(entrada) {
   const valor = objeto(entrada, ['id', 'politica', 'fecha', 'plazoDias']);
@@ -165,24 +146,23 @@ function versionBuena(entrada) {
   exigir(typeof valor.huella === 'string' && /^[0-9a-f]{64}$/.test(valor.huella));
   return Object.freeze({ fecha: instante(valor.fecha), huella: valor.huella });
 }
-/** @param {unknown} entrada @returns {ModuloEstadoDatos} */
+const CAMPOS_MODULO = ['id', 'ultimoIntento', 'veredicto', 'ultimaVersionBuena', 'fallos', 'proximoReintento'];
+/** Un paquete en ámbar o rojo puede traer el código cerrado del fallo de su almacén de Cursos; si no, forma anterior.
+ * @param {unknown} entrada @returns {ModuloEstadoDatos} */
 function modulo(entrada) {
-  const valor = objeto(entrada, [
-    'id',
-    'ultimoIntento',
-    'veredicto',
-    'ultimaVersionBuena',
-    'fallos',
-    'proximoReintento',
-  ]);
-  return Object.freeze({
+  const conAlmacen = entrada !== null && typeof entrada === 'object' && Object.hasOwn(entrada, 'motivoAlmacen');
+  const valor = objeto(entrada, conAlmacen ? [...CAMPOS_MODULO, 'motivoAlmacen'] : CAMPOS_MODULO);
+  const fila = {
     id: id(valor.id),
     ultimoIntento: opcional(valor.ultimoIntento, instante),
     veredicto: opcional(valor.veredicto, (dato) => unoDe(dato, VEREDICTOS)),
     ultimaVersionBuena: opcional(valor.ultimaVersionBuena, versionBuena),
     fallos: entero(valor.fallos),
     proximoReintento: opcional(valor.proximoReintento, instante),
-  });
+  };
+  exigir(!conAlmacen || (fila.id === 'paquete' && (fila.veredicto === 'ámbar' || fila.veredicto === 'rojo')));
+  const motivoAlmacen = conAlmacen ? unoDe(valor.motivoAlmacen, MOTIVOS_ALMACEN) : null;
+  return Object.freeze(motivoAlmacen === null ? fila : { ...fila, motivoAlmacen });
 }
 /** @param {ModuloEstadoDatos} fila @param {string} observadoEn */
 function comprobarModulo(fila, observadoEn) {
@@ -210,29 +190,12 @@ function comprobarModulo(fila, observadoEn) {
   }
 }
 
-/** UTC con precisión explícita: Date valida el segundo civil y la comparación conserva los seis decimales. */
-/** @param {unknown} entrada @returns {string} */
-function instantePreciso(entrada) {
-  exigir(typeof entrada === 'string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{6})?Z$/.test(entrada));
-  instante(`${entrada.slice(0, FIN_SEGUNDOS_ISO)}Z`);
-  return entrada;
-}
-/** Clave solo para ordenar instantes ya validados; nunca sustituye el valor de entrada. */
-/** @param {string} valor @returns {string} */
-function claveInstante(valor) {
-  return valor.length === FIN_SEGUNDOS_ISO + 1 ? `${valor.slice(0, FIN_SEGUNDOS_ISO)}.000000Z` : valor;
-}
 /** @param {unknown} entrada @returns {string} */
 function ciclo(entrada) {
   exigir(
     typeof entrada === 'string' &&
       /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(entrada),
   );
-  return entrada;
-}
-/** @param {unknown} entrada @returns {string} */
-function huella(entrada) {
-  exigir(typeof entrada === 'string' && /^[0-9a-f]{64}$/.test(entrada));
   return entrada;
 }
 /** @param {unknown} entrada @returns {boolean} */
@@ -277,11 +240,12 @@ function operacionFuente(entrada) {
   }
   return fila;
 }
-/** @param {unknown} entrada @returns {FuenteEstadoDatosV2} */
+/** Una fuente por ediciones trae la edición nueva observada o su aviso solo si los hay; si no, su forma anterior.
+ * @param {unknown} entrada @returns {FuenteEstadoDatosV2} */
 function fuenteV2(entrada) {
-  const valor = objeto(entrada, ['id', 'politica', 'fecha', 'plazoDias', 'ultimaOperacion']);
-  const { ultimaOperacion, ...base } = valor;
-  return Object.freeze({ ...fuente(base), ultimaOperacion: opcional(ultimaOperacion, operacionFuente) });
+  const { ultimaOperacion, ...resto } = objeto(entrada, clavesDeFuenteV2(entrada));
+  const fila = conEdicionNueva(fuente(sinEdicion(resto)), resto);
+  return Object.freeze({ ...fila, ultimaOperacion: opcional(ultimaOperacion, operacionFuente) });
 }
 /** @param {unknown} entrada @returns {UltimaComprobacionDatos} */
 function ultimaComprobacion(entrada) {
@@ -409,7 +373,7 @@ function comprobarCorrespondencia(fuentes, modulos, observadoEn) {
   exigir(
     idsModulos.size === idsFuentes.size + 1 &&
       idsModulos.has('paquete') &&
-      fuentes.every((fila) => idsModulos.has(fila.id)),
+      fuentes.every((fila) => idsModulos.has(fila.id) && observadaAntesDe(fila, observadoEn)),
   );
 }
 
@@ -461,6 +425,29 @@ function coberturaDeLaFuente(valor, ultimo) {
   exigir(ultimo?.resultado !== 'comprobada' || motivo === null);
   return { coberturaLimitada: motivo };
 }
+/** Lo que la salida publicada no recoge: solo viaja con valor, como `motivoAlmacen`.
+ * @param {unknown} entrada @returns {SalidaParcialDatos}
+ */
+function salidaParcial(entrada) {
+  const valor = objeto(entrada, ['motivos', 'descartadas', 'aRevisar']);
+  const motivos = lista(valor.motivos, true).map((m) => unoDe(m, MOTIVOS_SALIDA_PARCIAL));
+  exigir(new Set(motivos).size === motivos.length);
+  const descartadas = entero(valor.descartadas);
+  const aRevisar = entero(valor.aRevisar);
+  exigir(motivos.length > 0 || descartadas > 0 || aRevisar > 0);
+  return Object.freeze({ motivos: Object.freeze(motivos), descartadas, aRevisar });
+}
+/** Los enlaces de la formación que la comprobación dice haber comprobado, ocultado y dejado sin comprobar: solo viaja con valor.
+ * @param {unknown} entrada @returns {EnlacesDatos}
+ */
+function enlaces(entrada) {
+  const valor = objeto(entrada, ['comprobados', 'ocultos', 'sinComprobar']);
+  const comprobados = entero(valor.comprobados);
+  const ocultos = entero(valor.ocultos);
+  const sinComprobar = entero(valor.sinComprobar);
+  exigir(ocultos <= comprobados + sinComprobar);
+  return Object.freeze({ comprobados, ocultos, sinComprobar });
+}
 /** Las observaciones guardadas antes de los avisos o de la cobertura conservan su forma cerrada anterior.
  * @param {unknown} entrada @returns {SeguimientoRemotoDatos}
  */
@@ -473,7 +460,13 @@ function seguimientoRemoto(entrada) {
   if (conCobertura) {
     campos = CAMPOS_SEGUIMIENTO;
   }
-  const valor = objeto(entrada, campos);
+  const conSalida = presente('salidaParcial');
+  const conEnlaces = presente('enlaces');
+  const valor = objeto(entrada, [
+    ...campos,
+    ...(conSalida ? ['salidaParcial'] : []),
+    ...(conEnlaces ? ['enlaces'] : []),
+  ]);
   const ultimo = opcional(valor.ultimoIntento, operacionFuente);
   exigir(ultimo === null || ultimo.remoto);
   exigir(conCobertura || ultimo?.resultado !== 'completa');
@@ -487,6 +480,8 @@ function seguimientoRemoto(entrada) {
     incidenciasPendientes: Object.freeze(pendientes),
     ...(conAvisos ? avisosDeConsulta(valor, ultimo) : {}),
     ...(conCobertura ? coberturaDeLaFuente(valor, ultimo) : {}),
+    ...(conSalida ? { salidaParcial: salidaParcial(valor.salidaParcial) } : {}),
+    ...(conEnlaces ? { enlaces: enlaces(valor.enlaces) } : {}),
   });
 }
 /** @param {SeguimientoRemotoDatos} fila @param {ComprobacionesDatos} registro */
@@ -550,6 +545,9 @@ function entradaVersionada(entrada) {
   if (version >= VERSION_CATALOGO) {
     claves.push('catalogoFuentes');
   }
+  if (version >= VERSION_RETENIDOS) {
+    claves.push('retenidos');
+  }
   const valor = objeto(entrada, claves);
   return { version, valor, revisionPendiente: valor[revision] };
 }
@@ -578,7 +576,7 @@ function catalogoFuentes(entrada, fuentes) {
   return Object.freeze(filas);
 }
 
-/** @param {Record<string,unknown>} valor @param {EstadoDatosComun} comun @param {readonly FuenteEstadoDatosV2[]} fuentesV2 @param {ComprobacionesDatos} registro @returns {EstadoDatosPanelV4|EstadoDatosPanelV5} */
+/** @param {Record<string,unknown>} valor @param {EstadoDatosComun} comun @param {readonly FuenteEstadoDatosV2[]} fuentesV2 @param {ComprobacionesDatos} registro @returns {EstadoDatosPanelV4|EstadoDatosPanelV5|EstadoDatosPanelV6} */
 function estadoConCatalogo(valor, comun, fuentesV2, registro) {
   const seguimiento =
     valor.seguimientoRemoto === null ? null : Object.freeze(lista(valor.seguimientoRemoto).map(seguimientoRemoto));
@@ -595,7 +593,11 @@ function estadoConCatalogo(valor, comun, fuentesV2, registro) {
     return Object.freeze({ version: 4, ...comun, ...cola });
   }
   const { formacionAbiertaCaduca, ...resto } = comun;
-  return Object.freeze({ version: 5, ...resto, formacionAbiertaRevisionPendiente: formacionAbiertaCaduca, ...cola });
+  const conRevision = { ...resto, formacionAbiertaRevisionPendiente: formacionAbiertaCaduca, ...cola };
+  if (valor.version === VERSION_REVISION_PENDIENTE) {
+    return Object.freeze({ version: 5, ...conRevision });
+  }
+  return Object.freeze({ version: 6, ...conRevision, retenidos: leerRetenidos(valor.retenidos) });
 }
 
 /** Devuelve una copia completa e inmutable; no corrige fechas, listas incompletas ni propiedades desconocidas. */

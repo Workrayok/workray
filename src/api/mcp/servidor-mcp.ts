@@ -150,7 +150,10 @@ export async function leerJson(peticion: Request): Promise<unknown> {
   }
   try {
     return JSON.parse(texto);
-  } catch {
+  } catch (error) {
+    if (!(error instanceof SyntaxError)) {
+      throw error;
+    }
     throw new ErrorMcp(CODIGO.json, 'Parse error', ESTADO_HTTP.solicitudIncorrecta);
   }
 }

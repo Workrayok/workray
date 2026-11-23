@@ -1,4 +1,5 @@
 import { crear } from '../../dom.js';
+import { fechaCompleta, mesYAnio, partesUtc } from '../../fechas.js';
 import { escribir, escribirAtributo } from '../../idioma.js';
 import { conVersiones } from '../../textos.js';
 import { diasDelMes, fechaConTecla, fechaUTC, moverMes } from './fechas-selector.js';
@@ -114,16 +115,18 @@ class Calendario {
   }
   /** @param {string} valor */
   literal(valor) {
-    const formato = (/** @type {string} */ idioma) =>
-      new Intl.DateTimeFormat(idioma, { dateStyle: 'full', timeZone: 'UTC' }).format(fechaUTC(valor));
-    return conVersiones({ es: formato('es'), ca: formato('ca'), en: formato('en-US') });
+    const partes = partesUtc(fechaUTC(valor));
+    const ingles = new Intl.DateTimeFormat('en-US', { dateStyle: 'full', timeZone: 'UTC' }).format(fechaUTC(valor));
+    return conVersiones({ es: fechaCompleta(partes, 'es'), ca: fechaCompleta(partes, 'ca'), en: ingles });
   }
   /** @param {boolean} enfocar */
   pintar(enfocar) {
     const { huecos, dias } = diasDelMes(this.foco);
-    const mes = (/** @type {string} */ idioma) =>
-      new Intl.DateTimeFormat(idioma, { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(fechaUTC(this.foco));
-    const nombre = conVersiones({ es: mes('es'), ca: mes('ca'), en: mes('en-US') });
+    const partes = partesUtc(fechaUTC(this.foco));
+    const ingles = new Intl.DateTimeFormat('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(
+      fechaUTC(this.foco),
+    );
+    const nombre = conVersiones({ es: mesYAnio(partes, 'es'), ca: mesYAnio(partes, 'ca'), en: ingles });
     escribir(this.mes, nombre);
     escribirAtributo(this.rejilla, 'aria-label', nombre);
     this.rejilla.replaceChildren(

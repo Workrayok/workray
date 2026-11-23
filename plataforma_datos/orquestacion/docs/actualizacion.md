@@ -2,9 +2,10 @@
 
 ## Actualización por módulos
 
-`actualizar.py` coordina las fuentes con `modulos.py` (dependencias) y
-`piezas_de_la_actualizacion.py` (políticas y comparación). Requiere macOS o Linux, Python y Node
-con las dependencias del producto instaladas, y las entradas operativas de cada fuente.
+`actualizar.py` coordina las fuentes con `modulos.py` (dependencias),
+`piezas_de_la_actualizacion.py` (políticas y comparación), `oferta_soc_del_paquete.py` (contrato de la oferta SOC),
+`cuarentena_del_paquete.py` (cuarentena y aceptaciones) y `area_de_ensayo.py` (copia aislada del producto). Requiere
+macOS o Linux, Python y Node con las dependencias del producto instaladas, y las entradas operativas de cada fuente.
 No es una instalación inicial ni una orden de despliegue: actualiza una copia operativa ya preparada.
 
 ```sh
@@ -65,29 +66,40 @@ intervención antes de continuar. Si falla el exportador, el área se conserva p
 
 Cada módulo admite sus carpetas operativas completas o conserva la versión anterior. Los módulos
 siguientes leen únicamente versiones admitidas; una dependencia modificada obliga a revalidar las
-versiones conservadas que la usan. Las carpetas nuevas o desaparecidas requieren revisión explícita.
-El módulo final exporta el paquete e incorpora el global admitido, contrastándolo de nuevo con sus
-veinte agregados. Construye los datos globales de la web, el informe de ejemplo y el paquete publicado.
-Después ejecuta `npm run verificar` y `npm run web:preparar`: este último construye la web local (mapas,
-catálogos, el motor empaquetado y su manifiesto) y coteja los artefactos construidos, no solo sus fuentes;
-la web construida no forma parte de la entrega.
+versiones conservadas que la usan.
+
+La primera publicación de un módulo del registro es automática: si todas sus órdenes salen en verde y una carpeta
+que declara (`modulos.carpetas`) todavía no existe en lo publicado, la sustitución la crea con el mismo diario que
+protege las demás. Un corte o un fallo antes de que el diario conste como hecho retira lo creado y deja lo publicado
+como estaba; el estado del módulo queda en verde, con la huella de lo publicado. Siguen necesitando revisión explícita,
+y el módulo queda en ámbar con el motivo, una carpeta publicada que el módulo ya no produce («desaparece») y una ruta
+que cambia entre archivo y carpeta. El paquete no crea rutas nuevas por su cuenta. Un ensayo no publica nada, tampoco
+la primera vez.
+
+El módulo final exporta el paquete y lo compara con el publicado; después aplica la
+[cuarentena](#cuarentena-de-un-archivo-del-paquete), compone el catálogo de Cursos e incorpora el global admitido,
+contrastándolo de nuevo con sus veinte agregados. Construye los datos globales de la web, el informe de ejemplo y el paquete publicado.
+Después ejecuta `npm run web:preparar`, que construye la web local (mapas, catálogos, el motor empaquetado y su
+manifiesto) y coteja los artefactos construidos, no solo sus fuentes, y `npm run verificar:datos`, que comprueba con
+ese paquete todo lo que lo lee (scripts/verificar-datos.ts y
+[qué comprueba el ciclo](../../../docs/actualizacion-remota.md#qué-comprueba-el-ciclo)); la batería completa,
+`npm run verificar`, es la que exige publicar el código. La web construida no forma parte de la entrega.
 Con todas las comprobaciones correctas, sustituye `datos/` y `web/` con un único
 diario recuperable. `src/plataforma/mapa-de-modulos.ts` no se promueve: es una plantilla neutra que no cambia. No firma
 ni despliega la entrega.
 La construcción local requiere `web/firmas/` sin firmas anteriores; no las elimina automáticamente.
-Se detiene la sustitución si desaparece un archivo declarado, pierde más del 20 % de entradas o cambia
-una entrada fijada o vinculada a vectores que deban regenerarse. No se ajustan cifras para superar los controles.
+Se detiene la sustitución si desaparece un archivo declarado o cambia una entrada fijada o vinculada
+a vectores que deban regenerarse. No se ajustan cifras para superar los controles.
 La oferta SOC admite una excepción delimitada: pueden cambiar los cursos, la fecha de su copia y sus
 dos contadores de cobertura si ambos documentos cumplen el contrato conocido y conservan íntegros
-los catálogos, las correspondencias, las citas y su orden. Una pérdida superior al 20 % de cursos
-también detiene la sustitución, aunque el catálogo de especialidades tenga más entradas.
+los catálogos, las correspondencias, las citas y su orden.
 
 | Código de salida | Resultado |
 | --- | --- |
 | `0` | Verde: los módulos ejecutados se admitieron o no cambiaron; un ensayo lo indica. |
 | `3` | Ámbar: al menos un módulo conserva su última versión admitida. |
 | `1` | Rojo: no se puede continuar con coherencia o el cerrojo está ocupado. |
-| `2` | Argumentos de la orden incorrectos. |
+| `2` | Argumentos de la orden incorrectos, o se acepta un archivo que no está en cuarentena. |
 
 `estado_de_la_actualizacion.py` y `informe_de_la_actualizacion.py` escriben estado e informes
 Markdown/JSON en `var/actualizacion/ejecuciones/`. Los módulos en ámbar se reintentan tras 1, 2, 4 y,
@@ -102,6 +114,38 @@ que ya no cabe consta sin detalle, pero consta.
 Los avisos quedan en `avisos.log`. Opcionalmente, `FARO_AVISO` señala un ejecutable del administrador,
 invocado sin shell y con el mensaje como único argumento; sus errores también se registran.
 El programa de aviso es configuración de mantenimiento y no se propaga a las órdenes de las fuentes.
+
+### Cuarentena de un archivo del paquete
+
+Un archivo que pierde más del 20 % de sus entradas, o de sus cursos SOC aunque el catálogo de especialidades
+tenga más entradas, queda en cuarentena: conserva su versión publicada y el resto del paquete sigue. Con él se
+conservan los archivos que salen de alguna de sus mismas carpetas de entrada (por ejemplo, `formacion.json` y
+`correspondencia-eures.json`), según los orígenes de los manifiestos. La cuarentena se aplica en el área justo
+después de exportar, así que la composición, `npm run web:preparar` y `npm run verificar:datos` comprueban el paquete
+que se publicaría; si no es coherente, el paquete queda en ámbar y no se sustituye nada. Si la versión publicada
+no coincide con su manifiesto o el estado de la cuarentena no se puede leer (también si no es JSON), tampoco se
+sustituye; ese estado se lee en cada actualización antes de publicar, haya pérdidas o no.
+
+El umbral no decide lo que se publica: avisa y conserva lo último bueno. Al publicar, la cuarentena queda en
+`var/actualizacion/ejecuciones/cuarentena.json` con las cifras de antes y después, el grupo conservado, desde
+cuándo y la última observación; `npm run datos:estado` la muestra en `cuarentena`, y cada archivo que entra en
+ella deja un aviso en `avisos.log` (y en `FARO_AVISO`). El motivo del módulo `paquete` en `estado.json` y la
+comparación del informe JSON (`cuarentena`, `aceptados`) dicen qué se conservó y qué cambio aceptado entró.
+Un archivo sale de la cuarentena cuando la fuente deja de dar la pérdida o cuando una persona acepta su cambio:
+
+```sh
+.venv/bin/python -m plataforma_datos.orquestacion.actualizar --aceptar-cuarentena formacion.json
+```
+
+La orden no actualiza: registra la aceptación, bajo el cerrojo, para la siguiente ejecución, que publica el
+cambio si el paquete pasa sus comprobaciones y lo anota. Aceptar es aceptar que el archivo baje hasta las cifras
+que se vieron (`perdidas`). Una ejecución posterior lo publica si la versión publicada sigue siendo la misma que al
+aceptar, el archivo nuevo no trae menos entradas que las aceptadas en ninguna de sus cuentas y toda cuenta que hoy
+supera el umbral figura entre las aceptadas; los bytes pueden ser otros (si se vio «5 → 2», vale 2 o más; no vale 1).
+Si trae menos, o una pérdida que no se vio al aceptar (por ejemplo, se aceptaron entradas y ahora bajan los cursos
+SOC), el archivo sigue en cuarentena sin aceptación, con las cifras nuevas registradas y un aviso con las cifras
+aceptadas y las nuevas. `exportado_sha256` registra la versión nueva que se vio, como
+evidencia; no tiene que coincidir. Si un archivo aceptado va con otro que sigue en cuarentena, se conserva con él.
 
 ### Consultas periódicas contra las fuentes
 
@@ -120,9 +164,12 @@ tareas periódicas ni activan versiones; su alcance y recuperación se describen
 
 ### Candidato para un ejecutor de mantenimiento
 
-`candidato.py` ofrece tres acciones cerradas: `actualizar-datos`, `reintentar-pendientes` y
-`comprobar-programada`. La última selecciona las consultas vencidas y se utiliza desde el programador
-interno del alojamiento; no es una acción libre del navegador.
+`candidato.py` ofrece cinco acciones cerradas: `actualizar-datos`, `reintentar-pendientes`,
+`comprobar-programada`, `comprobar-vencidas` y `actualizar-cursos`. `comprobar-programada` selecciona las consultas
+vencidas y se utiliza desde el programador interno del alojamiento; no es una acción libre del navegador.
+`comprobar-vencidas` hace la misma selección pedida a demanda, y `actualizar-cursos` busca a demanda solo en las
+fuentes de cursos que se leen a diario. Lo que hace cada una está en «Qué hace cada acción en el motor», en
+[Ejecutor de actualización](../../../docs/actualizacion-remota.md).
 Trabaja sobre una instalación privada completa, con dependencias y entradas operativas presentes,
 reservada para esa ejecución y que no sirve tráfico. La ruta es configuración del ejecutor;
 no se acepta una ruta ni una orden enviada desde el navegador.
@@ -135,7 +182,14 @@ no se acepta una ruta ni una orden enviada desde el navegador.
 El recibo debe estar fuera del candidato y no existir todavía. Describe el resultado y el estado
 de fuentes y módulos, sin rutas, mensajes internos ni registros libres. Un candidato validado
 incluye la identidad del paquete obtenida del mismo lector que utiliza Faro y un cotejo de
-sus artefactos. Un resultado ámbar conserva su diagnóstico y se rechaza para la activación;
+sus artefactos. Un resultado ámbar sin ningún rojo y con el paquete en verde también se valida: se publica lo que
+sí se actualizó y cada módulo que falló conserva su última versión publicada, entera (la actualización la restaura y
+la comprueba por huella). Esto incluye las fuentes del catálogo de Cursos cuya consulta falla: sus originales nuevos se
+guardan, pero la composición solo lee el conjunto admitido y los originales que este cita por huella. El recibo v4
+lo dice en `conservados`: `[{"id": "<módulo>", "fecha": "<fecha de la versión conservada>" | null}]`, los módulos
+en ámbar de `estado.modulos`, en su orden. Los recibos v1, v2 y v3 siguen siendo legibles; solo la v4 valida en
+ámbar. Un ámbar sin paquete nuevo (nada llega a publicarse), un ámbar con el paquete sin publicar o un rojo se
+rechazan con su diagnóstico y con `conservados`; los validadores rechazan además un validado con algún módulo en rojo;
 un reintento sin pendientes o una comprobación programada sin selección no ejecutan la cadena ni
 declaran un nuevo paquete. Los recibos nuevos usan la versión 2; los anteriores siguen siendo legibles
 y se reenvían sin convertirlos ni cambiar sus bytes.
@@ -148,9 +202,9 @@ operativo coherente, autenticar el resultado y comprobar por separado la activac
 
 `generacion_operativa.py` reúne el paquete vigente de `datos/` y las entradas que necesita la cadena
 periódica en `var/actualizacion/`. Incluye originales declarados con su procedencia, preparados,
-conjuntos admitidos, revisiones e historial funcional del Consorci. Conserva el estado de ejecución
-y el registro privado de comprobaciones si existen; una instalación sin intentos mantiene esa ausencia,
-sin fabricar un resultado correcto. Un registro presente defectuoso impide trasladar la generación.
+conjuntos admitidos, revisiones e historial funcional del Consorci. Conserva el estado de ejecución,
+el registro privado de comprobaciones y el estado de la cuarentena si existen; una instalación sin intentos mantiene
+esa ausencia, sin fabricar un resultado correcto. Un registro presente defectuoso impide trasladar la generación.
 
 La exportación toma el cerrojo de actualización y exige que no haya sustituciones pendientes de
 recuperación. Escribe en un directorio nuevo `manifiesto.json` y `contenido/`. El manifiesto vincula
@@ -244,6 +298,10 @@ Además requiere las revisiones, la captura SEPE de formación y los conjuntos a
 | `ia_nacional_che` | — |
 | `ia_nacional_isr` | — |
 | `ia_nacional_kor` | — |
+| `epa` | — |
+| `eaes` | — |
+| `ofertas` | — |
+| `enlaces` | `consorci`, `formacion` |
 | `datos_globales` | `clasificaciones`, `idescat`, `empresas`, `territorios`, `mundo_eurostat`, `ilostat`, `tic_llars`, `clima_empresarial`, `ue_eurostat`, `decada_digital`, `eurobarometro`, `ceo_panel`, `ia_nacional_isl`, `ia_nacional_gbr`, `ia_nacional_bra`, `ia_nacional_che`, `ia_nacional_isr`, `ia_nacional_kor` |
 | `paquete` | Todos los módulos y las entradas externas admitidas. |
 

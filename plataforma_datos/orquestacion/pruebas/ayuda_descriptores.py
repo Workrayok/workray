@@ -16,11 +16,11 @@ REFERENCIAS = Path(fuentes.__file__).parent / "pruebas"
 # Cada referencia es independiente de las fichas que vigila y se fija por su huella: regenerarla desde los
 # descriptores la convertiría en una copia de lo que se prueba, y la huella lo hace visible.
 HUELLAS_DE_REFERENCIA = {
-    "operacion-cursos-v1.json": "d223cb05096cea2c2c586e08150fb79209a049fbd1a66ce752d52e31307a1346",
-    "operacion-derechos-comun-derivados-v1.json": "53624a5c2b76c2ac541cb7275482b80f76c4f022a1a899a1c1311335a5fd8914",
-    "operacion-ia-trabajo-v1.json": "2cffeb13f3ca69446058c247757474b315a02c2a2a20c7a08b9c78c5ff911383",
-    "operacion-mercado-v1.json": "313a1fdb6012e43f3af17d5dcb85981fb1bfda09195b6abe6a8437700d3d549e",
-    "operacion-ocupaciones-v1.json": "adfff27fefb162a4a568d9f93f124e19aa5a3d5bed18b60fb2b776666fb50a4a",
+    "operacion-cursos-v1.json": "34a47eeca4c60c9c6e09672bc37857640a6dd5a5e907457801aaf35f19dec5a8",
+    "operacion-derechos-comun-derivados-v1.json": "057e35f7cfd06d59af94e1025f3ace570b702e226f4b437a08225a95d33c943a",
+    "operacion-ia-trabajo-v1.json": "207500a5fa02ea1de184e28b73d540d5710ba0b11472387a3577104aea488208",
+    "operacion-mercado-v1.json": "1b543ad89baf4d24cfb91442fcdf6113075b7bd2d890410bf2ca8d69ade6bd75",
+    "operacion-ocupaciones-v1.json": "610ca8d20e60391a66bf9e9456bcfe94a86af25851a4979e7e560c24a9c6b508",
 }
 
 

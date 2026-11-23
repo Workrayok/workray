@@ -20,8 +20,8 @@ function senalConTiempo(milisegundos) {
 
 /**
  * Una señal que se corta en cuanto se corta cualquiera de `senales`, con su mismo motivo. Los oyentes de las señales
- * de origen solo se retiran cuando se corta la nueva; si nunca se corta, siguen colgados de las originales, algo
- * aceptable en un relleno de vida corta.
+ * de origen se retiran cuando se corta la nueva: quien la usa para una sola petición le añade una señal propia que
+ * corta al terminarla (recorrido/api/transporte.js), para no dejarlos colgados de una señal que dura más.
  * @param {AbortSignal[]} senales Las señales de origen.
  * @returns {AbortSignal} La señal que se corta con la primera que se corte.
  */

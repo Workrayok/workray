@@ -11,9 +11,9 @@ export const TEXTOS_LECTURAS = {
   'biblioteca.antetitulo': 'Lectures i informes',
   'biblioteca.aviso':
     'Selecció de l’equip de Lightkeeper, revisada el 7/10/2026. Cap d’aquestes entitats no ha revisat Lightkeeper ni l’avala. Els resums són nostres: davant de qualsevol dubte, val el document original.',
-  'biblioteca.comprobado': 'Comprovat el {fecha}',
+  'biblioteca.comprobado': 'Comprovat: {fecha}',
   'biblioteca.comprobado-con-incidencia':
-    'Comprovat el {fecha}. A la darrera revisió, aquest enllaç no va respondre com s’esperava. Si no s’obre, cerca el document pel seu títol al web de la font.',
+    'Comprovat: {fecha}. A la darrera revisió, aquest enllaç no va respondre com s’esperava. Si no s’obre, cerca el document pel seu títol al web de la font.',
   'biblioteca.cuenta': 'Es mostren {vistas} de {total} lectures.',
   'biblioteca.descripcion':
     'Biblioteca de Lightkeeper: lectures breus i informes sobre la IA i la feina, cadascun amb la seva font, la seva data i un resum propi.',
@@ -21,11 +21,11 @@ export const TEXTOS_LECTURAS = {
     'A la darrera revisió, aquest enllaç no va respondre com s’esperava. Si no s’obre, cerca el document pel seu títol al web de la font.',
   'biblioteca.enlace-no-disponible': 'Enllaç no disponible',
   'biblioteca.entradilla': 'Lectures breus i informes sobre la IA i la feina, de fonts oficials i de recerca.',
-  'biblioteca.filtrar-por': 'Filtra per',
+  'biblioteca.filtrar-por': 'Filtrar per',
   'biblioteca.filtros': 'Filtra la biblioteca',
   'biblioteca.pagina': 'Pàgina {numero} de {total}',
   'biblioteca.paginas': 'Pàgines',
-  'biblioteca.quitar-filtros': 'Treure filtres',
+  'biblioteca.quitar-filtros': 'Treure els filtres',
   'biblioteca.recuento': '{total} lectures',
   'biblioteca.recuento-parcial': '{vistas} de {total} lectures',
   'biblioteca.segmentos': 'Apartats de la biblioteca',

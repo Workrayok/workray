@@ -174,6 +174,8 @@ export class AlmacenDePrueba {
   valores = new Map<string, unknown>();
   modo: Modo = 'contesta';
   escrituras = 0;
+  private readonly avisoDeEscritura = Promise.withResolvers<void>();
+  readonly primeraEscritura = this.avisoDeEscritura.promise;
   aperturas = 0;
   abiertas = 0;
   /** Las transacciones de lectura y escritura creadas. */
@@ -209,6 +211,9 @@ export class AlmacenDePrueba {
   }
 
   pedir(clase: Clase, hacer: () => unknown, transaccion?: TransaccionDePrueba): Peticion {
+    if (clase === 'escribir') {
+      this.avisoDeEscritura.resolve();
+    }
     const peticion: Peticion = {};
     const contestar = () => {
       if (this.falla(clase)) {

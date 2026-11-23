@@ -53,11 +53,20 @@ def contexto(original: Path, auxiliares: ObjetoJson) -> ObjetoJson:
         Declaraciones, método y eventos propios; no usa relojes o archivos históricos.
     """
     actuales = adquisicion.interpretar_auxiliares(original, auxiliares)
-    capturas = {k: adquisicion.pagina(original, fila)[1] for k, fila in actuales.items() if k != "alias"}
+    capturas = {
+        k: adquisicion.pagina(original, fila)[1]
+        for k, fila in actuales.items()
+        if k != "alias" and not k.startswith("ruta:")
+    }
     return {
         "metodo_confirmado": actuales["componente"]["lectura"]["confirmado"],
         "declaraciones": actuales["declaraciones"]["lectura"]["declaraciones"],
         "capturas": capturas,
+        "rutas": {
+            k: {"lectura": fila["lectura"], "captura": adquisicion.comun.leer_recibo(original, fila)}
+            for k, fila in actuales.items()
+            if k.startswith("ruta:") and fila["lectura"] is not None
+        },
         "alias": (
             {
                 "vinculado": actuales["alias"]["lectura"]["vinculado"],
@@ -147,12 +156,13 @@ def construir(material: lector.MaterialCiber, *, programa: ObjetoJson, ctx: Obje
     prefijo = material.localizador
     pruebas = [_apoyo(api, prefijo + "/id", alcance="identidad"), _apoyo(api, prefijo)]
     for nombre, meta in ctx["capturas"].items():
-        pruebas.append(_apoyo(meta, "metodo:" + metodo_interfaz.METODO + ":" + nombre))
+        localizador = ctx["localizador_ruta"] if nombre == "ruta" else "metodo:" + metodo_interfaz.METODO + ":" + nombre
+        pruebas.append(_apoyo(meta, localizador))
     apoyos_metodo = list(range(2, len(pruebas)))
     declaraciones = ctx["declaraciones"]
     metodo = ctx["metodo_confirmado"] is True
     publicado = material.material_publicado
-    activo = publicado.get("status") == "Disponible" and publicado.get("erased") is False
+    activo = material.disponible
     completo = material.tipo_material == "Autoformación" and bool(texto_publicado(publicado.get("aprenderContent")))
     destinatario = texto_publicado(publicado.get("paraTiContent"))
     familiar = destinatario is not None and DESTINATARIO_FAMILIAR.search(destinatario) is not None
@@ -191,9 +201,14 @@ def _observacion(
     criterios = {k: {**v, "apoyos": [mapa[i] for i in v["apoyos"]]} for k, v in criterios.items()}
     cap = material.captura
     fechas = [{"inicio_utc": cap.inicio_utc, "fin_utc": cap.recibido_utc}, *ctx["capturas"].values()]
+    # Una segunda interpretación del mismo cuerpo no sobrescribe la observación
+    # inmutable que el lector anterior registró al desconocer esta interfaz.
+    revision = metodo_interfaz.METODO
+    if ctx["metodo_confirmado"] and ctx["capturas"]["componente"]["cuerpo_sha256"] != metodo_interfaz.COMPONENTE_SHA256:
+        revision = "ciber-oferta-autoformacion-publicada:2"
     identidad = "\n".join(
         (
-            metodo_interfaz.METODO,
+            revision,
             programa["id"],
             cap.sha256,
             cap.recibido_utc,
@@ -201,7 +216,7 @@ def _observacion(
         )
     )
     return {
-        "id": metodo_interfaz.METODO + ":" + hashlib.sha256(identidad.encode()).hexdigest(),
+        "id": revision + ":" + hashlib.sha256(identidad.encode()).hexdigest(),
         "tipo": "ficha",
         "resultado": "correcta",
         "url_consultada": cap.url,
@@ -226,6 +241,38 @@ def _observacion(
 
 
 METODO_FALLO = "cibervoluntarios-pagina-fallida-v1"
+
+
+def fallo_solo_de_interfaz(
+    material: lector.MaterialCiber, obs: ObjetoJson, ctx: ObjetoJson, recibo: str
+) -> ObjetoJson | None:
+    """Distingue un visor desconocido de un cambio en la oferta.
+
+    Returns:
+        El intento fallido cuando el resto de la evidencia permite conservar la comprobación anterior.
+    """
+    criterios = obs["detalle"][oferta_continua.CAMPO]["criterios"]
+    if (
+        ctx["metodo_confirmado"]
+        or not material.disponible
+        or material.tipo_material != "Autoformación"
+        or not texto_publicado(material.material_publicado.get("aprenderContent"))
+        or not _destino_publicado(material)
+        or criterios["destinatarios_constatados"]["valor"] is not True
+        or criterios["formacion_gratuita"]["valor"] is False
+        or not all(ctx["declaraciones"].get(k) for k in ("formacion", "requisitos", "registro"))
+    ):
+        return None
+    meta = ctx["capturas"]["componente"]
+    return observacion_de_fallo(
+        id="ciber-interfaz-no-reconocida:" + obs["id"].rsplit(":", 1)[1],
+        intentado_el=meta["inicio_utc"],
+        terminado_el=meta["fin_utc"],
+        url=meta["url"],
+        motivo="interfaz_de_inscripcion_no_reconocida",
+        sha256=recibo,
+        localizador="/http",
+    )
 
 
 def construir_observacion_fallo(intento: ObjetoJson, intento_sha256: str, *, oferta: ObjetoJson) -> ObjetoJson:

@@ -6,7 +6,6 @@ import { dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { CONTACTO_PUBLICO } from '../../compartido/contacto-publico.js';
 import { FUENTES_DE_CURSOS, OPCIONES_DE_CURSOS } from '../../compartido/contratos/filtros-de-cursos.ts';
-import { ESQUEMA_CLASIFICAR, ESQUEMA_INFORME } from '../../src/api/esquemas.ts';
 import {
   ESQUEMA_SALIDA_CATALOGO_DATOS_GLOBALES,
   ESQUEMA_SALIDA_CONSULTAR_DATOS_GLOBALES,
@@ -16,7 +15,6 @@ import {
   ESQUEMA_ESPECIALIDAD_RELACIONADA,
   ESQUEMA_FORMACION_RELACIONADA,
 } from '../../src/api/esquemas-formacion.ts';
-import { ESQUEMA_INFORME_BREVE, ESQUEMA_INFORME_SERIALIZADO } from '../../src/api/esquemas-informe.ts';
 import { RUTA_ESTADO_CONECTIVIDAD } from '../../src/api/estado-conectividad.ts';
 import {
   CABECERA_CONTRATO,
@@ -51,21 +49,14 @@ type EsquemaOpenApi = Esquema & { const?: unknown; description?: string };
 /** El contenido publicado no coincide con la fuente vigente. */
 class PublicacionDesactualizada extends Error {}
 
-/** Una operación de la API: su método, su ruta (con sus parámetros entre llaves) y lo que recibe y responde. */
+/** Una operación de la API: su método, su ruta (con sus parámetros entre llaves) y lo que responde. */
 export interface Operacion {
-  metodo: 'GET' | 'POST';
+  metodo: 'GET';
   ruta: string;
   resumen: string;
   /** Un camino concreto de la ruta, para comprobarlo contra el patrón del motor (api/api.ts, RUTAS_API). */
   ejemplo: string;
   parametros?: Objeto[];
-  /** El JSON Schema del cuerpo, el mismo con que la API lo valida (api/esquemas.ts). */
-  cuerpo?: Esquema;
-  /**
-   * Un cuerpo de ejemplo que la API acepta (una ocupación que existe en el paquete): con él, quien prueba la API desde
-   * el contrato llega a su respuesta y no solo a un 400.
-   */
-  ejemploDelCuerpo?: Objeto;
   respuesta: Esquema;
   errores: readonly number[];
 }
@@ -80,23 +71,12 @@ const IDIOMA_DE_LA_CONSULTA = {
   schema: { type: 'string', enum: [...IDIOMAS] },
 };
 const AVISOS = { type: 'array', items: { type: 'object' }, description: 'Avisos para la persona (dominio/avisos).' };
-/** La ocupación ESCO de los cuerpos de ejemplo, que está en el paquete: recepcionista de centro de atención médica. */
-const OCUPACION_DE_EJEMPLO = '4226.1.1';
-/** Los errores de las consultas y de las rutas con cuerpo de entrada. */
+/** Los errores de las consultas. */
 const LECTURA: readonly number[] = [
   ESTADO_HTTP.solicitudIncorrecta,
   ESTADO_HTTP.noEncontrado,
   ESTADO_HTTP.conflicto,
   ESTADO_HTTP.demasiadasPeticiones,
-];
-const ESCRITURA: readonly number[] = [
-  ESTADO_HTTP.solicitudIncorrecta,
-  ESTADO_HTTP.prohibido,
-  ESTADO_HTTP.conflicto,
-  ESTADO_HTTP.tipoNoAdmitido,
-  ESTADO_HTTP.demasiadasPeticiones,
-  ESTADO_HTTP.noDisponible,
-  ESTADO_HTTP.tiempoAgotado,
 ];
 
 /** Un esquema de objeto con sus propiedades y, si las hay, las requeridas. */
@@ -243,59 +223,6 @@ export const OPERACIONES: readonly Operacion[] = [
     ),
     errores: LECTURA,
   },
-  {
-    metodo: 'POST',
-    ruta: '/api/informe',
-    ejemplo: '/api/informe',
-    resumen: 'El informe de las tareas confirmadas, con sus estimaciones firmadas',
-    parametros: [
-      {
-        name: 'formato',
-        in: 'query',
-        required: false,
-        schema: { enum: ['html', 'breve'] },
-        description:
-          'Con html, el HTML laboral «La IA y tu trabajo» de dos hojas para incrustarlo, conservando el informe JSON completo y su formación; con breve, además las cifras (breve), sin solicitar formación al motor. Ambos HTML presentan la IA y el mercado laboral. La hoja de ruta de formación se solicita por separado. Otro valor: 400.',
-      },
-    ],
-    cuerpo: ESQUEMA_INFORME,
-    ejemploDelCuerpo: {
-      ocupacionEsco: OCUPACION_DE_EJEMPLO,
-      fecha: '2026-10-07',
-      tareas: [{ id: 'a', texto: 'Atender a los pacientes en la recepción', tiempo: 'mucho' }],
-    },
-    respuesta: objeto(
-      {
-        informe: ESQUEMA_INFORME_SERIALIZADO,
-        breve: ESQUEMA_INFORME_BREVE,
-        html: { type: 'string' },
-        avisos: AVISOS,
-      },
-      ['informe'],
-    ),
-    errores: ESCRITURA,
-  },
-
-  {
-    metodo: 'POST',
-    ruta: '/api/clasificar',
-    ejemplo: '/api/clasificar',
-    resumen: 'El grupo de la CIUO-08 de lo que la persona dice de su trabajo',
-    cuerpo: ESQUEMA_CLASIFICAR,
-    ejemploDelCuerpo: { texto: 'Soy recepcionista en un centro de salud', idioma: 'es' },
-    respuesta: objeto({
-      decision: {},
-      grupos: { type: 'array' },
-      candidatas: { type: 'array', description: 'Con idioma ca o en, con los campos de idioma de /api/grupos.' },
-      busqueda: {
-        type: 'object',
-        description:
-          'Opcional: pistasDeSector (lugar de trabajo o institución, no el oficio) y necesitaPrecision (la búsqueda es una sola palabra genérica).',
-      },
-      avisos: AVISOS,
-    }),
-    errores: ESCRITURA,
-  },
 ];
 
 /** Las respuestas de error de una operación: todas en Problem Details; 429 y 503, con Retry-After. */
@@ -324,21 +251,12 @@ function parametrosConEjemplo(operacion: Operacion): Objeto[] {
   );
 }
 
-/** El cuerpo de la petición: su esquema y, si lo hay, su ejemplo. */
-function cuerpoDeLaPeticion(esquema: Esquema, ejemplo: Objeto | undefined): Objeto {
-  return {
-    required: true,
-    content: { 'application/json': { schema: esquema, ...(ejemplo ? { example: ejemplo } : {}) } },
-  };
-}
-
 /** Una operación en la forma de OpenAPI. */
 function operacionOpenApi(operacion: Operacion): Objeto {
   const contrato = { $ref: '#/components/parameters/Contrato' };
   return {
     summary: operacion.resumen,
     parameters: [contrato, ...parametrosConEjemplo(operacion)],
-    ...(operacion.cuerpo ? { requestBody: cuerpoDeLaPeticion(operacion.cuerpo, operacion.ejemploDelCuerpo) } : {}),
     responses: {
       200: {
         description: 'Correcto',
@@ -452,7 +370,7 @@ export function documentoOpenApi(): Objeto {
       title: 'API de Lightkeeper',
       version: VERSION_FARO,
       description:
-        'Consultas factuales e informes de Lightkeeper. Las respuestas conservan su procedencia y sus límites. ' +
+        'Consultas factuales de Lightkeeper. Las respuestas conservan su procedencia y sus límites. ' +
         'Los errores siguen Problem Details (RFC 9457), salvo los cuerpos específicos de OAuth y activación. ' +
         `La cabecera ${CABECERA_CONTRATO} declara la versión del contrato; una versión distinta responde 409.`,
       license: { name: 'Apache 2.0', identifier: 'Apache-2.0' },

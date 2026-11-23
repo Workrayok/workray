@@ -6,6 +6,7 @@
 import { type CodigoErrorDeProcesamiento, ErrorDeProcesamiento } from '../comun/error-de-procesamiento.ts';
 import { ESTADO_HTTP } from '../comun/estados-http.ts';
 import { RAIZ_DE_LOS_PROBLEMAS } from '../comun/protocolo-web.ts';
+import { RelojAtrasado } from '../comun/reloj-atrasado.ts';
 import { MS_POR_SEGUNDO } from '../comun/tiempo.ts';
 import { EntradaInvalida } from '../dominio/errores.ts';
 import { VENTANA_LIMITADOR_MS } from '../seguridad/limitador.ts';
@@ -141,6 +142,15 @@ const RESPUESTAS_FIJAS: readonly (readonly [new (...argumentos: never[]) => Erro
       ESTADO_HTTP.conflicto,
       'contrato',
       'Esta página de Lightkeeper es de una versión anterior: recárgala para seguir.',
+    ),
+  ],
+  [
+    RelojAtrasado,
+    problema(
+      ESTADO_HTTP.solicitudIncorrecta,
+      'reloj_atrasado',
+      'La fecha de este dispositivo es anterior a la de los datos de Faro. Corrige la fecha y la hora del dispositivo y vuelve a intentarlo.',
+      { error: 'fecha del dispositivo atrasada' },
     ),
   ],
 ];

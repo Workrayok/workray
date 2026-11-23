@@ -4,6 +4,7 @@ import contextlib
 import io
 import os
 import signal
+import subprocess
 import sys
 import tempfile
 import time
@@ -230,6 +231,26 @@ class PruebaAislamientoDeLaActualizacion(unittest.TestCase):
                     actualizar.main(["--pausa", valor])
                 self.assertEqual(fallo.exception.code, 2)
                 ejecutar.assert_not_called()
+
+    def test_la_comprobacion_de_los_datos_cabe_en_el_plazo_de_una_orden(self) -> None:
+        """El límite de una orden cubre los plazos internos de verificar:datos y cada timeout informa el aplicado.
+
+        Seis controles de 2 min, la batería Node de 18 y la Python de 10 (scripts/verificar-datos.ts).
+        """
+        verificar = list(actualizar.COMPROBACIONES[0].orden)
+        self.assertEqual(verificar, ["npm", "run", "verificar:datos"])
+        self.assertGreater(actualizar.TOPE_POR_ORDEN, (6 * 2 + 18 + 10) * 60)
+        for orden, tope in ((verificar, 45 * 60), (["npm", "run", "construir"], 45 * 60)):
+            with (
+                self.subTest(orden=orden),
+                mock.patch.object(
+                    actualizar, "ejecutar_con_plazo", side_effect=subprocess.TimeoutExpired(orden, tope)
+                ) as lanzar,
+            ):
+                resultado = actualizar.ejecutar_orden(orden, Path.cwd())
+                self.assertEqual(lanzar.call_args.args[2], tope)
+                self.assertEqual(resultado.codigo, actualizar.CODIGO_TIEMPO_AGOTADO)
+                self.assertIn(str(tope), resultado.salida)
 
     def test_el_plazo_detiene_tambien_el_descendiente(self) -> None:
         """El PID observado pertenece al hijo creado por el programa sintético, nunca a una búsqueda global."""

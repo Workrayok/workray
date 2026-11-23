@@ -4,9 +4,12 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import type { EntregaCatalogo, OfertaCatalogo, ReferenciaEntregaCatalogo } from '../../src/catalogo-cursos/contrato.ts';
+import indicadores from '../../src/catalogo-cursos/indicadores-tema.json' with { type: 'json' };
 import { leerCatalogo } from '../../src/catalogo-cursos/lectura.ts';
 import { ESTADO_HTTP } from '../../src/comun/estados-http.ts';
+import { jsonCanonico } from '../../src/comun/jcs.ts';
 import { esObjeto } from '../../src/comun/json.ts';
+import { RAIZ_DE_LOS_PROBLEMAS } from '../../src/comun/protocolo-web.ts';
 import { responderFormacionLocal } from '../../src/plataforma/navegador/ruta-formacion.ts';
 import type { AfirmacionAprendizaje, RevisionAprendizaje } from '../../src/seleccion-formacion/aprendizaje.ts';
 import { cargarCompanero } from '../../src/seleccion-formacion/carga.ts';
@@ -167,6 +170,96 @@ test('Lee el contrato nativo, conserva null y congela la instantánea sin fabric
   assert.ok(Object.isFrozen(c.fichas[0]?.aprendizaje.afirmaciones));
   assert.equal(c.registro_json, REGISTRO);
 });
+
+function edicionConMateria(actividad: string): OfertaCatalogo {
+  const base = oferta();
+  const referencia = base.referencias[0];
+  assert.ok(referencia);
+  const captura = {
+    url: referencia.url,
+    sha256: referencia.sha256,
+    capturado_utc: referencia.fecha_referencia,
+    localizador: '/activities/0',
+  };
+  const programa_id = `cibernarium:${actividad}`;
+  const id = `cibernarium-edicion:${actividad}`;
+  return {
+    ...base,
+    unidad: { tipo: 'edicion', programa_id, id },
+    titulo_programa: 'Taller práctico',
+    proveedor_id: 'cibernarium',
+    evidencia_materia: {
+      version: 1,
+      actividad_id: actividad,
+      programa_id,
+      edicion_id: id,
+      vinculo: captura,
+      contenido: {
+        ...captura,
+        metodo: 'cibernarium-descripcion-api-v1',
+        sha256_captura: captura.sha256,
+        temas_sugeridos: ['ia'],
+        reglas_sha256: createHash('sha256').update(jsonCanonico(indicadores)).digest('hex'),
+      },
+      censo_ia: null,
+      estado_censo: 'sin-evidencia',
+    },
+  };
+}
+
+test('las nuevas materias coinciden con los bloques del catálogo y por sí solas no forman un camino', () => {
+  const primera = edicionConMateria('101');
+  const segunda = edicionConMateria('102');
+  const digital = { ...edicionConMateria('103'), titulo_programa: 'Excel práctico', evidencia_materia: null };
+  const excluida = edicionConMateria('104');
+  const idioma = edicionConMateria('105');
+  const sinIdioma = {
+    ...idioma,
+    hechos: { ...idioma.hechos, idiomas_declarados: { ...idioma.hechos.idiomas_declarados, valor: null } },
+  };
+  const datos = {
+    ...BASE,
+    proveedores: [{ id: 'cibernarium', nombre: 'Cibernàrium' }],
+    ofertas: [primera, segunda, digital, excluida, sinIdioma],
+  };
+  const preferencias = { ...P, excluidos: [excluida.unidad.programa_id] };
+  const resultado = seleccionarFormacion(datos, leer(), preferencias, AHORA);
+  // Un idioma que no consta no descarta el curso: se propone, detrás de los que lo publican, diciendo que falta.
+  assert.deepEqual(
+    resultado.opciones.ia.map((opcion) => opcion.oferta),
+    [primera, segunda, sinIdioma],
+  );
+  assert.deepEqual(
+    resultado.opciones.ia.map((opcion) => opcion.porConfirmar),
+    [[], [], ['idioma']],
+  );
+  assert.deepEqual(
+    resultado.opciones.digital.map((opcion) => opcion.oferta),
+    [digital],
+  );
+  assert.equal(resultado.camino, null);
+  assert.deepEqual(resultado.complementarios, []);
+  assert.deepEqual(seleccionarFormacion(structuredClone(datos), leer(), preferencias, AHORA), resultado);
+});
+test('Entre dos ofertas del mismo programa, el camino toma aquella de la que consta todo', () => {
+  const completa = oferta();
+  const sinRegistro = {
+    ...completa,
+    unidad: { ...completa.unidad, id: `${completa.unidad.id}-sin-registro` },
+    hechos: {
+      ...completa.hechos,
+      requiere_registro_previo: {
+        ...completa.hechos.requiere_registro_previo,
+        valor: null,
+        motivo: 'no_consta_en_evidencia',
+      },
+    },
+  } as OfertaCatalogo;
+  const datos = { ...BASE, ofertas: [sinRegistro, completa] };
+  assert.equal(seleccionarFormacion(datos, leer(), P, AHORA).camino?.recursos[0]?.oferta, completa);
+  const soloSinRegistro = { ...BASE, ofertas: [sinRegistro] };
+  assert.equal(seleccionarFormacion(soloSinRegistro, leer(), P, AHORA).camino?.recursos[0]?.oferta, sinRegistro);
+});
 test('Un camino parcial muestra el hueco, sin prometer completar una etapa', () => {
   const s = seleccionarFormacion(catalogo(), leer(), P, AHORA);
   assert.equal(s.estado, 'parcial');
@@ -248,12 +341,10 @@ test('Solo el límite publicado retira después de cargar; la antigüedad no, y 
   assert.equal(seleccionarFormacion(limitada, leer(), P, Date.parse(limite)).estado, 'sin_oferta');
   assert.throws(() => seleccionarFormacion(catalogo(), leer(), P, Number.NaN));
 });
-test('Los filtros duros no aceptan idiomas, modalidad, costes o registro desconocidos', () => {
+test('Los filtros duros no aceptan costes desconocidos ni una modalidad o un registro que la persona no quiere', () => {
   for (const [campo, valor] of [
-    ['idiomas_declarados', null],
     ['coste_formacion_tipo', null],
     ['coste_formacion', COSTE_POSITIVO],
-    ['requiere_registro_previo', null],
   ] as const) {
     const o = oferta();
     const alterada = {
@@ -266,7 +357,18 @@ test('Los filtros duros no aceptan idiomas, modalidad, costes o registro descono
     assert.equal(seleccionarFormacion(catalogo(alterada), leer(), P, AHORA).estado, 'sin_oferta');
   }
   assert.equal(seleccionarFormacion(catalogo(), leer(), { ...P, aceptaRegistro: false }, AHORA).estado, 'sin_oferta');
-  assert.equal(seleccionarFormacion(catalogo(), leer(), { ...P, modalidad: 'presencial' }, AHORA).estado, 'sin_oferta');
+  const o = oferta();
+  const enLinea = {
+    ...o,
+    hechos: { ...o.hechos, modalidad: { ...o.hechos.modalidad, valor: 'en-linea', motivo: 'conocido' } },
+  };
+  const presencial = { ...P, modalidad: 'presencial' } as const;
+  assert.equal(
+    seleccionarFormacion(catalogo(enLinea as OfertaCatalogo), leer(), presencial, AHORA).estado,
+    'sin_oferta',
+  );
+  // Una modalidad que la oferta no publica no es una contradicción: el curso se propone.
+  assert.equal(seleccionarFormacion(catalogo(), leer(), presencial, AHORA).estado, 'parcial');
 });
 test('Una modalidad mixta no satisface una necesidad exclusivamente remota o presencial', () => {
   const o = oferta();
@@ -277,7 +379,7 @@ test('Una modalidad mixta no satisface una necesidad exclusivamente remota o pre
   for (const modalidad of ['presencial', 'en-linea'] as const) {
     const s = seleccionarFormacion(catalogo(mixta), leer(), { ...P, modalidad }, AHORA);
     assert.equal(s.estado, 'sin_oferta');
-    assert.equal(s.descartes[0]?.motivo, 'modalidad_no_acreditada');
+    assert.equal(s.descartes[0]?.motivo, 'modalidad_no_coincide');
   }
 });
 test('Un requisito publicado necesita confirmación explícita de la persona', () => {
@@ -405,6 +507,16 @@ test('Fallo de publicación se distingue de abstención, y un error interno no s
     (e) => e === interno,
   );
 });
+test('Con el reloj anterior al corte, la ruta local responde el problema de la fecha atrasada y no el de formación no disponible', async () => {
+  const fuente = async () => ({ catalogo: catalogo(), companero: leer() });
+  const atrasado = await responderFormacionLocal(peticionLocal(), fuente, Date.parse('2020-01-01T00:00:00Z'));
+  assert.equal(atrasado.status, ESTADO_HTTP.solicitudIncorrecta);
+  assert.match(atrasado.headers.get('content-type') ?? '', /^application\/problem\+json(;|$)/u);
+  const cuerpo: unknown = await atrasado.json();
+  assert.ok(esObjeto(cuerpo));
+  assert.equal(cuerpo.type, `${RAIZ_DE_LOS_PROBLEMAS}reloj_atrasado`);
+  assert.equal((await responderFormacionLocal(peticionLocal(), fuente, AHORA)).status, ESTADO_HTTP.correcto);
+});
 test('El transporte del compañero solo pide su ruta fija con credenciales del mismo origen y sin perfil; controla bytes y tipo MIME', async () => {
   const { bytes, ref } = empaquetar(companero());
   const publicacion = { ...ref, ruta: `datos/catalogo-aprendizaje/${ref.sha256}.json` };
@@ -502,7 +614,7 @@ test('Las cadenas con subtags arbitrarios no acreditan ni siquiera el idioma pre
   }
 });
 
-test('Idioma desconocido, no acreditado o solo observado en material no acredita el curso', () => {
+test('Un idioma declarado que no se reconoce o que no es el de la persona no acredita el curso', () => {
   const o = oferta();
   for (const idioma of [
     { ...o.hechos.idiomas_declarados, valor: ['Español e inglés'] },
@@ -510,8 +622,6 @@ test('Idioma desconocido, no acreditado o solo observado en material no acredita
     { ...o.hechos.idiomas_declarados, valor: ['es--ES'] },
     { ...o.hechos.idiomas_declarados, valor: ['es-abcdefghi'] },
     { ...o.hechos.idiomas_declarados, valor: ['Castilian / English'] },
-    { ...o.hechos.idiomas_declarados, valor: ['Español'], motivo: 'no_consta_en_evidencia' as const },
-    { ...o.hechos.idiomas_declarados, valor: ['es'], alcance: 'material_observado' as const },
     { ...o.hechos.idiomas_declarados, valor: ['en'] },
   ]) {
     const alterada = {

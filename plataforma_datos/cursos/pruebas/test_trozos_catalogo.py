@@ -94,6 +94,29 @@ class TrozosPruebas(unittest.TestCase):
         ruta_pequena = self.conservar(pequeno)
         self.assertEqual(ruta_pequena.read_bytes(), pequeno)
 
+    def test_fichas_medianas_reutilizan_la_plantilla_con_huellas_independientes(self) -> None:
+        """Una nueva edición comparte los trozos del HTML y conserva su propio original verificable."""
+        plantilla = b"<!doctype html>\n" + self.cuerpo[: 3 * trozos.MAX_TROZO_FICHA]
+        edicion = plantilla + b"\n<p>Plazas disponibles</p>"
+        primera = self.conservar(plantilla)
+        sha = hashlib.sha256(edicion).hexdigest()
+        segunda = self.area.parent / "conservadas" / (sha + ".ref")
+        trozos.conservar(segunda, edicion, sha)
+        manifiesto = self.manifiesto(segunda)
+        piezas = {h for h, _ in self.manifiesto(primera)["trozos"]}
+        self.assertTrue(piezas.intersection(h for h, _ in manifiesto["trozos"]))
+        self.assertEqual(trozos.leer(segunda, sha, limite=len(edicion)), edicion)
+        conservados = {p.name for p in trozos.carpeta_trozos(segunda).iterdir()}
+        trozos.conservar(segunda, edicion, sha)
+        self.assertEqual(conservados, {p.name for p in trozos.carpeta_trozos(segunda).iterdir()})
+        self.assertEqual(self.manifiesto(segunda), manifiesto)
+
+        # La procedencia estructurada sigue disponible para los lectores de sus controles.
+        referencia = self.area.parent / "conservadas" / "registro.ref"
+        cuerpo = b'{"html":"' + b"a" * trozos.UMBRAL_FICHA + b'"}'
+        trozos.conservar(referencia, cuerpo, hashlib.sha256(cuerpo).hexdigest())
+        self.assertEqual(referencia.read_bytes(), cuerpo)
+
     def test_cortes_deterministas_y_estables_ante_una_insercion(self) -> None:
         """Una inserción solo cambia los trozos que la rodean."""
         self.assertEqual(trozos.cortes(self.cuerpo), trozos.cortes(bytes(self.cuerpo)))
@@ -172,6 +195,23 @@ class TrozosPruebas(unittest.TestCase):
         ruta.write_bytes(trozos.MAGIA + b"{no json")
         with self.assertRaisesRegex(ErrorTrozos, "no válido"):
             trozos.leer(ruta, self.sha, limite=admision.MAX_ENTRADA)
+
+    def test_cuerpo_sin_marca_solo_pide_el_prefijo_para_distinguir_un_manifiesto(self) -> None:
+        """La detección de formato puede terminar antes de leer el cuerpo que después se verificará por SHA."""
+        cuerpo = b"contenido original de la captura" * 100
+        ruta = self.area / "captura.body"
+        ruta.write_bytes(cuerpo)
+        sha = hashlib.sha256(cuerpo).hexdigest()
+        with (
+            ruta.open("rb") as archivo,
+            patch.object(archivo, "read", wraps=archivo.read) as leer,
+            patch.object(Path, "open", return_value=archivo),
+        ):
+            self.assertIsNone(trozos.manifiesto_de(ruta, sha, limite=len(cuerpo)))
+            leer.assert_called_once_with(len(trozos.MAGIA))
+        self.assertEqual(trozos.leer(ruta, sha, limite=len(cuerpo)), cuerpo)
+        with self.assertRaises(ErrorTrozos):
+            trozos.leer(ruta, "0" * 64, limite=len(cuerpo))
 
     def test_cuerpo_entero_que_empieza_como_manifiesto_sigue_siendo_entero(self) -> None:
         """La marca no basta: un cuerpo con su propia huella se lee entero."""
@@ -282,7 +322,9 @@ class OriginalesPorTrozosPruebas(unittest.TestCase):
         self.assertEqual(operacion_fuente.leer_conservado(self.original, archivo, maximo_bytes=maximo), self.cuerpo)
         recibo = recepciones.conservar_bytes(self.original / "metadatos", self.cuerpo[: trozos.UMBRAL], ".json")
         self.assertFalse(recibo.ruta.read_bytes().startswith(trozos.MAGIA))
-        self.assertEqual(operacion_fuente._ref(ref.ruta, self.original, ref.sha256)["sha256"], self.sha)
+        self.assertEqual(
+            operacion_fuente.referencia_conservada(ref.ruta, self.original, ref.sha256)["sha256"], self.sha
+        )
 
     def test_recepcion_cita_el_cuerpo_por_su_huella_original(self) -> None:
         """El recibo de una consulta nunca cita la huella del manifiesto."""

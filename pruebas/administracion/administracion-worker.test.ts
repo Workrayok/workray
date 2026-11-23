@@ -159,7 +159,7 @@ function cambiar(env: ReturnType<typeof fixture>['env'], jwt: string, token: str
   return (revisionEsperada: number, politica: PoliticaControles) =>
     worker.fetch(panel('controles/cambiar', jwt, token, { revisionEsperada, politica }), env);
 }
-async function tokenOidc(clave: CryptoKey) {
+async function tokenOidc(clave: CryptoKey, cambios: Record<string, unknown> = {}) {
   const ahora = Math.floor(Date.now() / MS_POR_SEGUNDO);
   const claims = {
     iss: 'https://token.actions.githubusercontent.com',
@@ -176,6 +176,7 @@ async function tokenOidc(clave: CryptoKey) {
     iat: ahora,
     nbf: ahora,
     exp: ahora + VIDA_JWT_S,
+    ...cambios,
   };
   const cabecera = Buffer.from(JSON.stringify({ alg: 'RS256', kid: 'sintetica' })).toString('base64url');
   const entrada = `${cabecera}.${Buffer.from(JSON.stringify(claims)).toString('base64url')}`;
@@ -212,7 +213,7 @@ async function equipo() {
   return {
     firmar,
     pedir,
-    firmarOidc: () => tokenOidc(par.privateKey),
+    firmarOidc: (cambios?: Record<string, unknown>) => tokenOidc(par.privateKey, cambios),
     jwks: { keys: [{ ...publica, kid: 'sintetica' }] },
   };
 }
@@ -254,6 +255,32 @@ test('panel real con conectividad OFF sustituye sesión y exige identidad en cad
     assert.equal((await worker.fetch(panel('controles/leer', '', nuevo), f.env)).status, PROHIBIDO);
     assert.equal((await worker.fetch(panel('controles/leer', jwt, nuevo), f.env)).status, EXITO);
     assert.equal(f.rutas.filter((ruta) => ruta === '/panel/preparar').length, 1);
+    assert.deepEqual(f.estaticos, []);
+  } finally {
+    f.db.close();
+  }
+});
+
+test('Worker: el destino de los avisos está montado y se lee y se cambia dentro de la sesión', async (t) => {
+  t.mock.method(globalThis, 'fetch', identidad.pedir);
+  const f = fixture();
+  try {
+    const jwt = await identidad.firmar();
+    const sesion = await abrir(f.env, jwt);
+    const leido = await worker.fetch(panel('avisos/leer', jwt, sesion), f.env);
+    assert.equal(leido.status, EXITO);
+    assert.deepEqual(objeto(await leido.json()).destino, {
+      version: 1,
+      correo: null,
+      revision: 0,
+      cambiadoEn: null,
+      verificacion: 'sin_destino',
+    });
+    const cambio = { revisionEsperada: 0, correo: 'persona@example.org' };
+    assert.equal((await worker.fetch(panel('avisos/cambiar', jwt, sesion, cambio), f.env)).status, EXITO);
+    const guardado = objeto(await (await worker.fetch(panel('avisos/leer', jwt, sesion), f.env)).json());
+    assert.equal(objeto(guardado.destino).correo, 'persona@example.org');
+    assert.ok(f.rutas.includes('/avisos/cambiar-sesion'));
     assert.deepEqual(f.estaticos, []);
   } finally {
     f.db.close();
@@ -803,6 +830,59 @@ test('política de vigilante inválida no bloquea el panel ni prepara autoridade
       0,
     );
     assert.equal((await worker.fetch(panel('datos/trabajo', jwt, token), f.env)).status, EXITO);
+  } finally {
+    f.db.close();
+  }
+});
+
+const DESTINO_AVISO = 'https://avisos.example/faro';
+/** Vigilante preparado por su procedimiento, sesión abierta y una reserva despachada que espera su inicio. */
+async function reservaConVigilante(f: ReturnType<typeof fixture>) {
+  const jwt = await identidad.firmar();
+  await abrir(f.env, jwt);
+  const cliente = new AlmacenVigilanteDurable(f.env.REGISTRO_SOCIOS);
+  await cliente.prepararTrabajos();
+  await cliente.prepararActivacion();
+  await prepararVigilanteRemoto(async (ruta, token) => (await worker.fetch(panel(ruta, jwt, token), f.env)).json());
+  const sesion = await abrir(f.env, jwt);
+  const solicitud = await worker.fetch(panel('datos/actualizar', jwt, sesion, SOLICITUD_ACTUALIZACION), f.env);
+  assert.equal(solicitud.status, ACEPTADA);
+  return jwt;
+}
+test('Worker: un inicio rechazado responde el mismo 401 y deja un solo aviso en waitUntil', async (t) => {
+  type Aviso = { decisiones: { clave: string; motivo: string }[] };
+  const avisos: Aviso[] = [];
+  const transporte = transporteActualizacion([]);
+  t.mock.method(globalThis, 'fetch', async (entrada: Parameters<typeof fetch>[0], opciones?: RequestInit) => {
+    const peticion = new Request(entrada, opciones);
+    if (peticion.url !== DESTINO_AVISO) {
+      return transporte(entrada, opciones);
+    }
+    avisos.push((await peticion.json()) as Aviso);
+    return new Response(null, { status: ACEPTADA });
+  });
+  const config = { ...CONFIG_VIGILANTE, activadoEn: Date.now() - MS_POR_SEGUNDO };
+  const f = fixture({
+    FARO_VIGILANTE: JSON.stringify(config),
+    FARO_ACTUALIZACION_GITHUB: CONFIGURACION_ACTUALIZACION,
+    FARO_ACTUALIZACION_GITHUB_TOKEN: 'token-sintetico-privado',
+    FARO_AVISO_URL: DESTINO_AVISO,
+  });
+  try {
+    const jwt = await reservaConVigilante(f);
+    const tareas: Promise<unknown>[] = [];
+    const contexto = { waitUntil: (tarea: Promise<unknown>) => void tareas.push(tarea) };
+    const inicio = { solicitudId: SOLICITUD_ACTUALIZACION.solicitudId, revisionReserva: 1, accion: 'actualizar-datos' };
+    const otra = await identidad.firmarOidc({ sha: 'e'.repeat(TAM_SHA) });
+    for (const token of [otra, otra, jwt]) {
+      const respuesta = await worker.fetch(callback(inicio, token, '/mantenimiento/inicio'), f.env, contexto);
+      assert.equal(respuesta.status, NO_AUTENTICADO);
+      assert.deepEqual(await respuesta.json(), { error: 'no_autorizado' });
+    }
+    assert.equal(tareas.length, 1);
+    await Promise.all(tareas);
+    assert.equal(avisos.length, 1);
+    assert.ok(avisos[0]?.decisiones.some((d) => d.clave === 'ejecutor' && d.motivo === 'inicio_rechazado'));
   } finally {
     f.db.close();
   }

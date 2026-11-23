@@ -22,6 +22,8 @@ Lector estático: `plataforma_datos.mercado.fuentes.empresas.lector`. Casa de da
   Ubicación: https://www.ine.es/dyngs/INEbase/es/operacion.htm?c=Estadistica_C&cid=1254736176743&menu=resultados&idp=1254735576692. Licencia: Creative Commons Reconocimiento 4.0 (CC BY 4.0), según el aviso legal del INE (https://www.ine.es/dyngs/AYU/index.htm?cid=125): citar la fuente («Elaboración propia con datos extraídos del sitio web del INE: www.ine.es»), mencionar la fecha de la última actualización y no sugerir que el INE participa, patrocina o apoya la reutilización.
 - `eurostat` (familia): isoc_eb_ain2 España e isoc_r_eb_ain2 Cataluña, con marcas y definición conservadas.
   Ubicación: https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data. Licencia: Aviso de copyright de Eurostat (https://ec.europa.eu/eurostat/help/copyright-notice, consultado el 06/10/2026), que aplica la Decisión 2011/833/UE de la Comisión: reutilización autorizada, también comercial, citando la fuente; una versión filtrada se cita con el enlace del conjunto y la fecha de consulta.
+- `calendario-ine` (url): Calendario de publicaciones del INE (iCalendar): da la fecha de publicación de cada edición de la encuesta y, si ya la trae, la de la siguiente; se captura con los demás originales.
+  Ubicación: https://www.ine.es/dynt3/Calendario/calendario.ics. Licencia: Creative Commons Reconocimiento 4.0 (CC BY 4.0), según el aviso legal del INE (https://www.ine.es/dyngs/AYU/index.htm?cid=125): citar la fuente («Elaboración propia con datos extraídos del sitio web del INE: www.ine.es»), mencionar la fecha de la última actualización y no sugerir que el INE participa, patrocina o apoya la reutilización.
 - `contratos` (familia): empresas-eticce2026.json y empresas-cnae2025.json; rutas y SHA contractuales permanecen actuales.
   Ubicación: plataforma_datos/mercado/fuentes/empresas/contratos/. Licencia: desconocida; no acreditada por este descriptor.
 - `contrato-plantilla-tic` (archivo): Firma, literales, bases y periodos revisados de plantilla TIC; sus bytes se vinculan por SHA cuando se admite ese bloque.
@@ -32,7 +34,7 @@ La licencia del código está en `LICENSE`; no concede derechos sobre recursos e
 ## Canales utilizados
 
 - `oficial` (remoto): HTML de descubrimiento y API estadísticas, sin cuentas configuradas por el lector.
-  Recursos: ine-eticce, eurostat. Autenticación: No se configura autenticación de cuenta en el lector.
+  Recursos: ine-eticce, eurostat, calendario-ine. Autenticación: No se configura autenticación de cuenta en el lector.
   - Vincula índice, capítulos, tablas y notas INE y recursos Eurostat según el contrato aplicable, con edición, definición y periodos comprobados.
   - El permiso de sustituir bytes no autoriza cambiar metodología; la continuidad Eurostat conserva su periodo y su procedencia histórica, con contraste declarado pendiente cuando corresponde.
 - `contratos` (local): Admisión contractual CNAE-2025 y ETICCE.
@@ -47,7 +49,7 @@ Originales: `empresas`.
 
 | Conjunto | Clase | Alcance | Operación | Intervalo de consulta (días UTC) |
 | --- | --- | --- | --- | --- |
-| empresas | cambiante | descubre-edicion | descargar | 7 |
+| empresas | cambiante | descubre-edicion | descargar | 30 |
 
 El intervalo de consulta no es la frecuencia de publicación ni acredita una tarea instalada.
 Dependencias: sectores.

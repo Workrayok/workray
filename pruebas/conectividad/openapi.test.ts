@@ -9,15 +9,13 @@ import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { artefactosDeContrato, documentoOpenApi, OPERACIONES } from '../../herramientas/api/openapi.ts';
 import { rutasDeSocios } from '../../herramientas/api/openapi-socios.ts';
-import { ESQUEMA_CONSULTA_FORMACION, ESQUEMA_FORMACION_RELACIONADA } from '../../src/api/esquemas-formacion.ts';
-import { ESQUEMA_INFORME_SERIALIZADO, ESQUEMA_TAREA_INFORME } from '../../src/api/esquemas-informe.ts';
+import { ESQUEMA_CONSULTA_FORMACION } from '../../src/api/esquemas-formacion.ts';
 import { HERRAMIENTAS, HERRAMIENTAS_DATOS_GLOBALES } from '../../src/api/mcp/definiciones.ts';
 import { CONTRATO_SIN_CABECERA } from '../../src/api/metadatos-http.ts';
 import { AMBITO_DE_LECTURA, RUTA_CONSULTAS, RUTA_TOKEN } from '../../src/api/socios/metadatos.ts';
 import { validar } from '../../src/comun/esquema.ts';
 import { camposDe } from '../../src/comun/json.ts';
 import * as protocolo from '../../src/comun/protocolo-web.ts';
-import { VERSION_INFORME } from '../../src/dominio/tipos-informe.ts';
 import * as protocoloPublicado from '../../web/scripts/protocolo-web.js';
 
 const GENERADOR = fileURLToPath(new URL('../../herramientas/api/openapi.ts', import.meta.url));
@@ -39,7 +37,8 @@ test('cada ejemplo REST corresponde a una ruta y conserva sus alias y exclusione
       1,
     );
   }
-  for (const camino of ['//api/salud', '/api/ocupaciones/abc', '/api/entender', '/api/enlazar', '/api/estimar']) {
+  const sinRuta = ['//api/salud', '/api/ocupaciones/abc', '/api/entender', '/api/enlazar', '/api/estimar'];
+  for (const camino of [...sinRuta, '/api/informe', '/api/clasificar']) {
     assert.equal(
       RUTAS_API.some((ruta) => ruta.patron.test(camino)),
       false,
@@ -76,10 +75,7 @@ test('el contrato REST exige la versión vigente; la versión implícita histór
   assert.equal(contrato.name, protocolo.CABECERA_CONTRATO);
 });
 
-test('informe REST, consulta de socios y definición MCP publican los mismos esquemas de formación', () => {
-  const informe = OPERACIONES.find(({ ruta }) => ruta === '/api/informe');
-  assert.ok(informe);
-  assert.equal(informe.respuesta.properties?.informe?.properties?.formacion, ESQUEMA_FORMACION_RELACIONADA);
+test('la consulta de socios y la definición MCP publican el mismo esquema de formación', () => {
   const herramienta = HERRAMIENTAS.find(({ name }) => name === 'formacion_oficial');
   assert.ok(herramienta);
   assert.equal(herramienta.outputSchema, ESQUEMA_CONSULTA_FORMACION);
@@ -87,17 +83,6 @@ test('informe REST, consulta de socios y definición MCP publican los mismos esq
   const respuesta = camposDe(camposDe(camposDe(ruta.get).responses)['200']);
   const json = camposDe(camposDe(respuesta.content)['application/json']);
   assert.equal(json.schema, ESQUEMA_CONSULTA_FORMACION);
-});
-
-test('REST publica Informe 2 y el motivo de una tarea sin nota sin ampliar las consultas MCP', () => {
-  assert.equal(VERSION_INFORME, 2);
-  const informe = OPERACIONES.find(({ ruta }) => ruta === '/api/informe');
-  assert.ok(informe);
-  assert.equal(informe.respuesta.properties?.informe, ESQUEMA_INFORME_SERIALIZADO);
-  assert.deepEqual(ESQUEMA_INFORME_SERIALIZADO.properties?.version?.enum, [VERSION_INFORME]);
-  assert.equal(ESQUEMA_INFORME_SERIALIZADO.properties?.tareas?.items, ESQUEMA_TAREA_INFORME);
-  assert.deepEqual(ESQUEMA_TAREA_INFORME.properties?.motivoSinNota?.enum, ['estimacion-no-disponible']);
-  assert.equal(ESQUEMA_TAREA_INFORME.required?.includes('motivoSinNota'), false);
 });
 
 test('la comprobación funciona desde otro directorio y una opción desconocida falla antes de escribir', () => {
@@ -138,7 +123,7 @@ test('salud publica disponibilidad, versión e interruptores sin campos de prove
 test('OpenAPI anuncia consultas factuales y no ofrece rutas ni ámbitos generativos', () => {
   const documento = documentoOpenApi();
   const paths = camposDe(documento.paths);
-  for (const ruta of ['/api/entender', '/api/enlazar', '/api/estimar']) {
+  for (const ruta of ['/api/entender', '/api/enlazar', '/api/estimar', '/api/informe', '/api/clasificar']) {
     assert.equal(Object.hasOwn(paths, ruta), false, ruta);
   }
   assert.ok(Object.keys(paths).every((ruta) => !ruta.startsWith('/api/socios/v1/operaciones/')));
@@ -171,28 +156,4 @@ test('las dos consultas globales publican entradas y salidas completas comunes, 
       assert.equal(campo.required, inputSchema.required?.includes(String(campo.name)) ?? false);
     }
   }
-});
-
-test('el breve publica su versión y la comparación de recuentos con grupos, sin una tasa de colocación', () => {
-  const informe = OPERACIONES.find(({ ruta }) => ruta === '/api/informe');
-  assert.ok(informe);
-  const breve = informe.respuesta.properties?.breve;
-  assert.ok(breve);
-  const comparacion = {
-    gruposCno: ['7899'],
-    personasContratadas: 20,
-    personasDemandantes: 10,
-    contratadasPorDemandante: 2,
-    anteriorContratadasPorDemandante: null,
-    variacion: null,
-    direccion: 'sin-dato',
-    periodo: '12 meses a junio de 2026',
-  };
-  assert.deepEqual(validar({ version: 2, mercado: { comparacionContratacionDemanda: comparacion } }, breve), []);
-  assert.deepEqual(validar({ version: 2, mercado: { comparacionContratacionDemanda: null } }, breve), []);
-  assert.ok(validar({ version: 1, mercado: { encuentranContrato: { deCada10: 20 } } }, breve).length);
-  assert.ok(
-    validar({ version: 2, mercado: { comparacionContratacionDemanda: { ...comparacion, gruposCno: [] } } }, breve)
-      .length,
-  );
 });

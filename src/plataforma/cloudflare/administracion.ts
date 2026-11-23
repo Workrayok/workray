@@ -1,16 +1,22 @@
 import { capturarConfiguracionVigilante } from '../../administracion/configuracion-vigilante.ts';
 import { vigilanteConConfiguracionInvalida } from '../../administracion/http-vigilante.ts';
-import { AlmacenVigilanteDurable } from '../acceso-publico/vigilante-cliente-durable.ts';
+import { AlmacenDemandaDurable } from '../acceso-publico/demanda-cliente-durable.ts';
+import type { AlmacenVigilanteDurable } from '../acceso-publico/vigilante-cliente-durable.ts';
 /** Montaje privado independiente de la IA. Configuración e identidad se validan antes del primer acceso SQL. */
 
 import { configuracionAdministrativaDelEntorno } from '../../administracion/configuracion.ts';
 import { configuracionActivacionDiferida } from '../../administracion/configuracion-activacion.ts';
 import { configuracionActualizacionDiferida } from '../../administracion/configuracion-actualizacion.ts';
 import { configuracionProgramadaDiferida } from '../../administracion/configuracion-programada.ts';
+import { destinoAvisoDelEntorno } from '../../administracion/envio-aviso.ts';
+import { type CanalCorreo, canalCorreoDelEntorno, type EnlaceCorreo } from '../../administracion/envio-aviso-correo.ts';
 import type { LectorEstadoDatosPanel } from '../../administracion/estado-datos.js';
+import { conPruebaDeCorreo } from '../../administracion/prueba-aviso-correo.ts';
 import type { OpcionesDeSocios } from '../../api/socios/servidor-socios.ts';
 import type { VariablesDelEntorno } from '../../comun/entorno.ts';
+import { AlmacenEncuestaDurable } from '../../encuesta/cliente-durable.ts';
 import { guardiaAdministrativaDelEntorno } from '../acceso-administrativo.ts';
+import { AlmacenAvisosDestinoDurable } from '../acceso-publico/avisos-destino-cliente-durable.ts';
 import type { AlmacenPublicoDurable, EspacioAccesoPublicoDurable } from '../acceso-publico/durable.ts';
 import {
   type AdministracionMontada,
@@ -19,13 +25,17 @@ import {
   politicaInicialAdministrativa,
 } from '../administracion.ts';
 import { crearServidorWebAdministrativo, type ResponderRecursoAdministrativo } from '../administracion-web.ts';
+import { crearAvisoProgramado, type ResultadoAvisoProgramado } from '../aviso-programado.ts';
 import { opcionesDelEntorno } from '../configuracion.ts';
 import { variablesDelServicio } from '../variables-del-servicio.ts';
+import { crearAvisoInicioRechazado } from './aviso-inicio-rechazado.ts';
 
 export interface AdministracionCloudflare {
   readonly responderRecurso: ResponderRecursoAdministrativo;
   readonly obtenerPanel: () => Promise<AdministracionMontada>;
   readonly socios: OpcionesDeSocios;
+  /** Solo con el vigilante habilitado: lo evalúa tras la programación diaria y envía el aviso que toque. */
+  readonly avisarVigilante?: () => Promise<ResultadoAvisoProgramado>;
 }
 /** Un fallo SQL no invalida la composición de datos; se reintenta sin cambiar la instancia pública. */
 function panelDiferido(opciones: OpcionesMontajeAdministrativo): () => Promise<AdministracionMontada> {
@@ -81,9 +91,51 @@ function capacidadVigilanteCloudflare(
   }
   return {};
 }
+/**
+ * El evento diario y el inicio rechazado avisan por los mismos canales y con el mismo registro de lo avisado. Con
+ * `FARO_VIGILANTE` no válida también se avisa: es una incidencia de la que nadie se enteraría.
+ */
+function avisosCloudflare(
+  variables: VariablesDelEntorno,
+  almacenes: Readonly<{ vigilante: AlmacenVigilanteDurable; destino: AlmacenAvisosDestinoDurable }>,
+  estado: ReturnType<typeof capturarConfiguracionVigilante>,
+  canal: Readonly<{ panel: string; correo: CanalCorreo | undefined }>,
+) {
+  if (!(estado.configuracion?.habilitado || estado.invalida)) {
+    return {};
+  }
+  const destino = () => destinoAvisoDelEntorno(variables);
+  const correo = canal.correo && { canal: canal.correo, destino: () => almacenes.destino.leerDestinoParaAvisar() };
+  const avisarVigilante = crearAvisoProgramado({
+    autoridad: almacenes.vigilante,
+    destino,
+    panel: canal.panel,
+    ...(correo ? { correo } : {}),
+  });
+  const avisarInicioRechazado = crearAvisoInicioRechazado(avisarVigilante, destino, correo !== undefined);
+  return { avisarVigilante, avisarInicioRechazado };
+}
+/** Sin aviso propio, el inicio rechazado lo avisa el evento diario. */
+function actualizacionCloudflare(
+  configuracion: ReturnType<typeof configuracionActualizacionDiferida>,
+  avisarInicioRechazado?: () => Promise<void>,
+) {
+  if (!configuracion) {
+    return {};
+  }
+  return { actualizacion: { configuracion, ...(avisarInicioRechazado ? { avisarInicioRechazado } : {}) } };
+}
+function canalCorreoCloudflare(variables: VariablesDelEntorno, origen: string, enlace?: EnlaceCorreo) {
+  return {
+    panel: new URL('/administracion/', origen).href,
+    correo: canalCorreoDelEntorno(variables, origen, enlace),
+  };
+}
+/** `enlaceCorreo`: el enlace `send_email` del entorno (`AVISOS_CORREO`); sin él no hay canal de correo. */
 export async function prepararAdministracionCloudflare(
   variables: VariablesDelEntorno,
   espacio: EspacioAccesoPublicoDurable | undefined,
+  enlaceCorreo?: EnlaceCorreo,
 ): Promise<AdministracionCloudflare> {
   const configuracion = configuracionAdministrativaDelEntorno(variables);
   if (!configuracion) {
@@ -97,9 +149,11 @@ export async function prepararAdministracionCloudflare(
   if (!espacio) {
     throw new Error('La administración requiere REGISTRO_SOCIOS');
   }
-  const almacen = new AlmacenVigilanteDurable(espacio);
+  const almacen = new AlmacenDemandaDurable(espacio);
   const estadoVigilante = capturarConfiguracionVigilante(variables);
-  const inicial = politicaInicialAdministrativa(variables);
+  const correo = canalCorreoCloudflare(variables, configuracion.origen, enlaceCorreo);
+  const destinoAvisos = new AlmacenAvisosDestinoDurable(espacio);
+  const avisos = avisosCloudflare(variables, { vigilante: almacen, destino: destinoAvisos }, estadoVigilante, correo);
   const obtenerPanel = panelDiferido({
     configuracion,
     guardiaAdministrativa,
@@ -110,16 +164,20 @@ export async function prepararAdministracionCloudflare(
     recorrido: almacen,
     instituciones: almacen,
     accesos: almacen,
+    encuesta: new AlmacenEncuestaDurable(espacio),
+    avisos: conPruebaDeCorreo(destinoAvisos, { canal: correo.correo, panel: correo.panel }),
     trabajos: almacen,
     leerEstadoDatos: lectorDatosRecibidos(almacen),
     almacenActivacion: almacen,
     ...(activacionHabilitada ? { activacionHabilitada } : {}),
-    ...(actualizacion ? { actualizacion: { configuracion: actualizacion } } : {}),
+    demanda: { almacen, configuracion: variables.FARO_ACTUALIZACION_DEMANDA },
+    ...actualizacionCloudflare(actualizacion, avisos.avisarInicioRechazado),
     ...(programada ? { programada: { configuracion: programada, almacen } } : {}),
-    inicial,
+    inicial: politicaInicialAdministrativa(variables),
   });
   return {
     obtenerPanel,
+    ...(avisos.avisarVigilante ? { avisarVigilante: avisos.avisarVigilante } : {}),
     socios: { almacen, instituciones: almacen, accesos: almacen },
     responderRecurso: crearServidorWebAdministrativo({ configuracion, guardiaAdministrativa }),
   };

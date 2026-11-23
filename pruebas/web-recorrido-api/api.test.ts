@@ -17,7 +17,7 @@ import { cuerpo, FECHA, HTML, OCUPACION, prepararApi, respuesta } from './ayudas
 const CONFLICTO = 409;
 const FICHA = { isco08: '4226', titulo: 'Recepcionistas', tareas: [], ocupaciones: [] };
 const RESPUESTAS: Record<string, unknown> = {
-  '/api/informe?formato=breve': { html: HTML, avisos: [] },
+  '/api/informe?formato=breve&reloj=dispositivo': { html: HTML, avisos: [] },
   '/api/grupos/4226': FICHA,
   '/api/grupos?padre=42': { hijos: [] },
 };
@@ -47,7 +47,7 @@ test('fachada: tres rutas/métodos/cuerpos y cabecera del contrato vigente exact
     [
       [
         'POST',
-        '/api/informe?formato=breve',
+        '/api/informe?formato=breve&reloj=dispositivo',
         {
           ...ocupacion,
           isco08Secundario: '4229',

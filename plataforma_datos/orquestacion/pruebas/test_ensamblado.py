@@ -24,8 +24,8 @@ PASOS = (
     "globales:generar",
     "lecturas:generar",
     "informe:ejemplo",
-    "verificar",
     "web:preparar",
+    "verificar:datos",
 )
 
 

@@ -1,10 +1,3 @@
-/** Declaración general del proveedor, conservada aparte de los hechos de la oferta. */
-export const RITMO_HP_LIFE = Object.freeze({
-  fuente: 'https://www.life-global.org/es/help',
-  comprobadoEl: '2026-10-28',
-  alcance: 'declaracion_general',
-});
-
 /** Solo suple la ausencia de sincronía individual; los datos específicos prevalecen.
  * @param {import('./contrato.js').OpcionPlan} opcion */
 export function ritmoGeneralHpLife(opcion) {

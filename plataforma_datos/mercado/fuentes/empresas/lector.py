@@ -34,7 +34,7 @@ import hashlib
 import json
 import re
 import sys
-from datetime import date, datetime
+from datetime import date
 from html.parser import HTMLParser
 from typing import Any
 from urllib.error import HTTPError, URLError
@@ -42,6 +42,7 @@ from urllib.parse import urljoin, urlsplit
 
 import plataforma_datos.mercado.fuentes.empresas.piezas.contrato_eticce as contrato_eticce
 from plataforma_datos.comun import vigencia
+from plataforma_datos.comun.dia_de_consulta import dia_de_consulta
 from plataforma_datos.comun.entrada_salida import (
     Json,
     ahora_utc,
@@ -55,17 +56,12 @@ from plataforma_datos.comun.entrada_salida import (
     original,
     ruta_del_conjunto,
 )
-from plataforma_datos.comun.estadisticas import (
-    API_TEMPUS,
-    CITA_INE,
-    LICENCIA_INE,
-    LICENCIA_TEXTO_INE,
-)
+from plataforma_datos.comun.estadisticas import API_TEMPUS, CITA_INE, LICENCIA_INE, LICENCIA_TEXTO_INE
 from plataforma_datos.comun.estadisticas import SITIO_INE as INEBASE
 from plataforma_datos.comun.nucleo import Controles, Descarga, FormatoInesperado, ReglaDeCambio, exigir
 from plataforma_datos.comun.observacion_remota import observar_original
 from plataforma_datos.comun.red import conservar_o_sustituir, descargar_url, registro_descarga, registros_previos
-from plataforma_datos.mercado.fuentes.empresas.piezas import plantilla_tic
+from plataforma_datos.mercado.fuentes.empresas.piezas import calendario_ine, plantilla_tic
 from plataforma_datos.mercado.fuentes.empresas.piezas.cifras_empresas import (
     agregados_eurostat,
     cifras_de_cataluna,
@@ -167,8 +163,7 @@ def _descargar_eurostat(
     datos = conservar_o_sustituir(ORIGINAL / archivo["archivo"], descarga, regla)
     observar_original(archivo["url"], descarga, datos)
     registro = registro_descarga(archivo, descarga, datos, previo)
-    consulta = datetime.fromisoformat(registro["descargado_utc"]).strftime("%d/%m/%Y")
-    return registro, {"actualizado": fecha, "consulta": consulta}
+    return registro, {"actualizado": fecha, "consulta": dia_de_consulta(registro["descargado_utc"])}
 
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -711,7 +706,12 @@ def descargar(aceptar_cambio: bool = False) -> None:
         cataluna, actualizacion_cataluna = _descargar_eurostat(
             archivo_de_eurostat_cataluna(publicada["anio"]), previos, aceptar_cambio
         )
-    registros.extend(_descargar_plantilla(publicada, previos, aceptar_cambio))
+    registros.extend(
+        [
+            *_descargar_plantilla(publicada, previos, aceptar_cambio),
+            *calendario_ine.descargar(ORIGINAL, publicada["anio"], previos),
+        ]
+    )
     guardar_json(
         PROCEDENCIA,
         {

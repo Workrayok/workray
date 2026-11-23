@@ -71,14 +71,33 @@ test('GET fijo identifica run, repositorio, propietario, código y workflow ante
   assert.equal(pedidos.length, 1);
   const peticion = pedidos[0];
   assert.ok(peticion);
-  assert.equal(peticion.url, 'https://api.github.com/repos/entidad/herramienta/actions/runs/123');
+  assert.equal(peticion.url, 'https://api.github.com/repos/entidad/herramienta/actions/runs/123/attempts/1');
   assert.equal(peticion.method, 'GET');
-  assert.equal(peticion.redirect, 'error');
+  assert.equal(peticion.redirect, 'manual');
   assert.equal(peticion.headers.get('user-agent'), IDENTIDAD_WEB['User-Agent']);
   assert.equal(peticion.headers.get('authorization'), 'Bearer secreto-sintetico');
   assert.equal(JSON.stringify(resultado).includes('secreto-sintetico'), false);
   for (const path of [run.path, `${run.path}@main`, `${run.path}@refs/heads/main`]) {
     assert.equal((await lector({ ...run, path })(trabajo, senal())).estado, 'completada');
+  }
+});
+
+test('una repetición del workflow conserva el fin comprobable del primer intento sin recibo', async () => {
+  const consultar = crearConsultorEjecucionGitHub({
+    obtenerToken: async () => 'sintetico',
+    pedir: async (entrada) => {
+      assert.ok(entrada instanceof Request);
+      return Response.json(
+        entrada.url.endsWith('/attempts/1')
+          ? { ...run, conclusion: 'timed_out' }
+          : { ...run, run_attempt: 2, status: 'in_progress', conclusion: null },
+      );
+    },
+  });
+  const resultado = await consultar(trabajo, senal());
+  assert.equal(resultado.estado, 'completada');
+  if (resultado.estado === 'completada') {
+    assert.deepEqual([resultado.evidencia.runAttempt, resultado.evidencia.conclusion], ['1', 'timed_out']);
   }
 });
 

@@ -503,6 +503,13 @@ test('las referencias: ocho, con el artículo 14 del Reglamento y sin citas suel
     Array.from({ length: REFERENCIAS }, (_, posicion) => posicion + 1),
   );
   assert.match(es['entender-ia.referencia.5'] ?? '', /Artículos 3\.1, 4, 14 y 113/);
+  // Los artículos 4 y 113 se citan con su redacción vigente, la del Reglamento (UE) 2026/1744, y con su enlace.
+  const vigenteEs = /Los artículos 4 y 113 se citan con la redacción que les da el Reglamento \(UE\) 2026\/1744/;
+  const vigenteCa = /Els articles 4 i 113 es citen amb la redacció que els dona el Reglament \(UE\) 2026\/1744/;
+  assert.match(es['entender-ia.referencia.5'] ?? '', vigenteEs);
+  assert.match(ca['entender-ia.referencia.5'] ?? '', vigenteCa);
+  assert.match(PAGINA.replace(/\s+/g, ' '), vigenteEs);
+  assert.match(PAGINA, /<li id="ref-5".*?href="https:\/\/eur-lex\.europa\.eu\/eli\/reg\/2026\/1744\/oj".*?<\/li/s);
   const citadas = new Set([...PAGINA.matchAll(/href="#ref-(\d+)"/g)].map(([, n]) => Number(n)));
   assert.deepEqual(
     [...citadas].sort((a, b) => a - b),

@@ -8,7 +8,7 @@ import plataforma_datos.mercado.fuentes.empresas.piezas.contrato_eticce as contr
 from plataforma_datos.comun.estadisticas import API_TEMPUS
 from plataforma_datos.comun.nucleo import FormatoInesperado
 from plataforma_datos.comun.observacion_remota import VERSION_VINCULADA, identidad_recurso
-from plataforma_datos.mercado.fuentes.empresas.piezas import plantilla_tic
+from plataforma_datos.mercado.fuentes.empresas.piezas import calendario_ine, plantilla_tic
 from plataforma_datos.orquestacion.cobertura_originales import (
     carpeta_originales,
     leer_procedencia,
@@ -86,6 +86,8 @@ def _comprobar(raiz: Path, evidencia: dict) -> None:
         ]
     if "plantilla_tic" in edicion:
         archivos += [*plantilla_tic.archivos(edicion), *plantilla_tic.archivos(edicion, notas=True)]
+    # El calendario de publicaciones del INE, del que salen las fechas de la edición.
+    archivos.append(calendario_ine.CALENDARIO)
     esperadas = len(empresas.CAPITULOS) + 1 + len(archivos)
     _exigir(len(peticiones) == len(evidencia["peticiones"]) == esperadas)
     _exigir(set(registros) == {archivo["archivo"] for archivo in archivos})
@@ -120,7 +122,7 @@ def _comprobar_contrato(edicion: dict, nombre: str, cuerpo: bytes) -> None:
 
 
 def comprobada(raiz: Path, evidencia: dict) -> bool:
-    """Exige los cuerpos exactos de la edición: once en el contrato histórico y quince en el revisado.
+    """Exige los cuerpos exactos de la edición: doce en el contrato histórico y dieciséis en el revisado.
 
     El padre valida el recibo v2 del intento vigente y llama solo después de admitir las tres etapas. Aquí se
     recalculan edición y consultas desde los HTML vinculados; no basta con confiar en las URL de procedencia.

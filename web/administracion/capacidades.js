@@ -27,17 +27,31 @@ export function consultarCapacidades(recibir) {
     .catch(() => {});
 }
 
-/** Al abrir, consulta las dos políticas sin reemplazar un borrador que ya se esté editando.
- * @param {Pick<ReturnType<typeof import('./cliente.js').crearClientePanel>, 'abrir'|'consultarSecciones'>} cliente
+/** Al abrir, consulta las dos políticas sin reemplazar un borrador que ya se esté editando y, después, las lecturas del
+ * apartado Servicio (datos y, si la instalación actualiza datos, trabajo y publicación), para que la entidad vea el
+ * estado sin tener que pedirlo. Cada lectura espera a la anterior y se omite si la sesión ya no está activa.
+ * @param {Pick<ReturnType<typeof import('./cliente.js').crearClientePanel>, 'abrir'|'consultarSecciones'|'consultarDatos'|'consultarTrabajo'|'consultarActivacion'>} cliente
  * @param {()=>boolean} tieneBorrador @param {()=>import('./cliente.js').EstadoClientePanel|null} ultimo
- * @param {()=>Promise<void>|undefined} consultarRecorrido */
-export async function abrirPanelYConsultar(cliente, tieneBorrador, ultimo, consultarRecorrido) {
+ * @param {{recorrido:()=>Promise<void>|undefined,actualizacion:boolean}} lecturas */
+export async function abrirPanelYConsultar(cliente, tieneBorrador, ultimo, lecturas) {
   const estado = await cliente.abrir();
   if (estado?.estado === 'activa' && !estado.secciones && !tieneBorrador()) {
     await cliente.consultarSecciones();
   }
-  const actual = ultimo();
-  if (actual?.estado === 'activa' && !actual.ocupado) {
-    await consultarRecorrido();
+  const disponible = () => {
+    const actual = ultimo();
+    return actual?.estado === 'activa' && !actual.ocupado;
+  };
+  if (disponible()) {
+    await lecturas.recorrido();
+  }
+  if (disponible()) {
+    await cliente.consultarDatos();
+  }
+  if (lecturas.actualizacion && disponible()) {
+    await cliente.consultarTrabajo();
+  }
+  if (lecturas.actualizacion && disponible()) {
+    await cliente.consultarActivacion();
   }
 }

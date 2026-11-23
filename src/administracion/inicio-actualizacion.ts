@@ -4,7 +4,7 @@ import { dentroDelPlazo } from '../api/plazo.ts';
 import { ESTADO_HTTP } from '../comun/estados-http.ts';
 import { cabecerasDeDesafio } from '../seguridad/desafio-http.ts';
 import { validarOrigenAdministrativo } from './configuracion.ts';
-import { type ConfianzaOidcGitHub, crearVerificadorOidcGitHub } from './oidc-github.ts';
+import { type ConfianzaOidcGitHub, crearClasificadorOidcGitHub, type IdentidadEjecucionGitHub } from './oidc-github.ts';
 import {
   type AlmacenTrabajosActualizacion,
   type InicioTrabajo,
@@ -20,12 +20,16 @@ export const MAX_INICIO_ACTUALIZACION_BYTES = 4096;
 const MS_SEGUNDO = 1000;
 const PLAZO_MS = 5000;
 const MAX_TOKEN = 16_384;
+/** Mantiene viva una tarea después de responder (en Cloudflare, `waitUntil` de la petición). */
+export type EnSegundoPlano = (tarea: Promise<unknown>) => void;
 interface OpcionesReceptorInicio {
   readonly origen: string;
   readonly permitirHttpLocal?: boolean;
   readonly almacen: AlmacenTrabajosActualizacion;
   readonly pedir?: typeof fetch;
   readonly ahora?: () => number;
+  /** Evalúa el vigilante y envía el aviso que toque; no debe rechazar, porque nadie espera su resultado. */
+  readonly avisarRechazo?: () => Promise<void>;
 }
 class RechazoInicio extends Error {
   readonly estado: number;
@@ -146,6 +150,39 @@ function respuestaDelError(error: unknown, peticion: Request): Response {
     ? respuesta(ESTADO_HTTP.tiempoAgotado, 'plazo_agotado')
     : respuesta(ESTADO_HTTP.noDisponible, 'no_disponible');
 }
+/** El run es el primero de su ejecución, el de la reserva si ya consta, y su token no es anterior a la reserva. */
+function runDeLaReserva(identidad: IdentidadEjecucionGitHub, trabajo: TrabajoPrivado): boolean {
+  return (
+    identidad.runAttempt === '1' &&
+    (trabajo.runId === null || trabajo.runId === identidad.runId) &&
+    identidad.emitidoEn * MS_SEGUNDO >= trabajo.creadoEn - MARGEN_RELOJ_GITHUB_MS
+  );
+}
+interface RechazoConEvidencia {
+  readonly almacen: AlmacenTrabajosActualizacion;
+  readonly trabajo: TrabajoPrivado;
+  readonly inicio: InicioTrabajo;
+  readonly identidad: IdentidadEjecucionGitHub;
+}
+interface AvisoDelRechazo {
+  readonly avisarRechazo: (() => Promise<void>) | undefined;
+  readonly enSegundoPlano: EnSegundoPlano | undefined;
+}
+/**
+ * Anota el hecho si la reserva aún no lo tiene. Solo el primer registro avisa, y en segundo plano: la respuesta no
+ * espera al aviso ni depende de él, y el hecho ya está guardado cuando el aviso empieza.
+ */
+async function anotarRechazo(rechazo: RechazoConEvidencia, aviso: AvisoDelRechazo, senal: AbortSignal) {
+  if (rechazo.trabajo.inicioRechazado !== undefined) {
+    return;
+  }
+  const { almacen, inicio, identidad } = rechazo;
+  const anotado = leerResultadoTransicionTrabajo(await almacen.anotarInicioRechazado(inicio, identidad));
+  if (anotado.estado === 'aplicado' && aviso.avisarRechazo && aviso.enSegundoPlano) {
+    aviso.enSegundoPlano(aviso.avisarRechazo());
+  }
+  senal.throwIfAborted();
+}
 function descartarCuerpo(peticion: Request): void {
   if (!peticion.bodyUsed) {
     void peticion.body?.cancel().catch(() => undefined);
@@ -156,6 +193,8 @@ function descartarCuerpo(peticion: Request): void {
  * plazo propio compartido; la retirada de un receptor no cancela a otro. El plazo exterior y las comprobaciones
  * tras cada espera impiden confirmar un inicio tardío de una petición retirada.
  * Repetir el mismo inicio es seguro; solo una respuesta confirmada permite al workflow continuar.
+ * Un run de este repositorio firmado para otra revisión recibe el mismo 401 que cualquier permiso negado; solo deja
+ * en la reserva el hecho `revision_no_autorizada`, una vez, para que el vigilante lo diga sin esperar un plazo.
  */
 export function crearReceptorInicioActualizacion({
   origen: entradaOrigen,
@@ -163,29 +202,31 @@ export function crearReceptorInicioActualizacion({
   almacen,
   pedir = fetch,
   ahora = Date.now,
-}: OpcionesReceptorInicio): (peticion: Request) => Promise<Response> {
+  avisarRechazo,
+}: OpcionesReceptorInicio): (peticion: Request, enSegundoPlano?: EnSegundoPlano) => Promise<Response> {
   const origen = validarOrigenAdministrativo(entradaOrigen, permitirHttpLocal);
-  let cache: { clave: string; verificar: ReturnType<typeof crearVerificadorOidcGitHub> } | undefined;
+  let cache: { clave: string; verificar: ReturnType<typeof crearClasificadorOidcGitHub> } | undefined;
   const verificador = (confianza: ConfianzaOidcGitHub) => {
     const clave = JSON.stringify(confianza);
     if (cache?.clave !== clave) {
-      cache = { clave, verificar: crearVerificadorOidcGitHub(confianza, pedir, ahora) };
+      cache = { clave, verificar: crearClasificadorOidcGitHub(confianza, pedir, ahora) };
     }
     return cache.verificar;
   };
-  const procesar = async (peticion: Request, token: string, senal: AbortSignal): Promise<Response> => {
+  const procesar = async (peticion: Request, token: string, senal: AbortSignal, enSegundoPlano?: EnSegundoPlano) => {
     const inicio = await leerCuerpo(peticion, senal);
     senal.throwIfAborted();
     const privado = leerEstadoTrabajosPrivado(await almacen.leerTrabajoPrivado());
     senal.throwIfAborted();
     const trabajo = trabajoDelInicio(privado.ultimoTrabajo, inicio);
-    const identidad = await verificador(trabajo.confianza)(token);
+    const verificacion = await verificador(trabajo.confianza)(token);
     senal.throwIfAborted();
-    if (
-      identidad?.runAttempt !== '1' ||
-      (trabajo.runId !== null && trabajo.runId !== identidad.runId) ||
-      identidad.emitidoEn * MS_SEGUNDO < trabajo.creadoEn - MARGEN_RELOJ_GITHUB_MS
-    ) {
+    if (verificacion.estado === 'rechazada' || !runDeLaReserva(verificacion.identidad, trabajo)) {
+      throw new RechazoInicio(ESTADO_HTTP.noAutenticado, 'no_autorizado');
+    }
+    const { identidad } = verificacion;
+    if (verificacion.estado === 'revision_no_autorizada') {
+      await anotarRechazo({ almacen, trabajo, inicio, identidad }, { avisarRechazo, enSegundoPlano }, senal);
       throw new RechazoInicio(ESTADO_HTTP.noAutenticado, 'no_autorizado');
     }
     const resultado = leerResultadoTransicionTrabajo(await almacen.confirmarInicio(inicio, identidad));
@@ -194,10 +235,14 @@ export function crearReceptorInicioActualizacion({
       ? respuesta(ESTADO_HTTP.conflicto, 'conflicto')
       : respuesta(ESTADO_HTTP.correcto, resultado.estado);
   };
-  return async (peticion) => {
+  return async (peticion, enSegundoPlano) => {
     try {
       const token = frontera(peticion, origen);
-      return await dentroDelPlazo((senal) => procesar(peticion, token, senal), PLAZO_MS, peticion.signal);
+      return await dentroDelPlazo(
+        (senal) => procesar(peticion, token, senal, enSegundoPlano),
+        PLAZO_MS,
+        peticion.signal,
+      );
     } catch (error) {
       return respuestaDelError(error, peticion);
     } finally {

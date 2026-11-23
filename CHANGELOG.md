@@ -37,8 +37,6 @@ The first version of Faro, without an announced release date. Its notes are kept
 - Clasificación de formación con materias, niveles e idiomas, distinguiendo declaraciones de las fuentes y orientaciones de Faro.
 - Transferencia de originales grandes conservados por trozos, con comprobación del contenido y de cada archivo de la entrega.
 - Verificación de la instalación, de los recursos generados y de las rutas de archivos servidos; pruebas editoriales separadas de las actualizaciones del catálogo.
-- Las consultas de cursos canceladas se retiran de la cola o detienen su trabajador, sin impedir las consultas posteriores.
-- La composición del catálogo resuelve la carpeta temporal del sistema antes de validar su frontera de escritura, incluidos los alias habituales de macOS.
 
 Las estimaciones orientan y no predicen la pérdida individual de empleo. La configuración del alojamiento,
 la adquisición periódica y la publicación de cada catálogo requieren su activación y comprobaciones propias;

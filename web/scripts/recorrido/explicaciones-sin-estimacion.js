@@ -1,4 +1,4 @@
-// Explicaciones de tareas que el informe no pudo estimar, sin citar textos sensibles.
+// Explicaciones de las tareas que van sin nota en el informe, sin citar textos sensibles.
 import { traducible } from '../textos.js';
 import { MOTIVOS_DE_FALLO } from './api/errores.js';
 import { estado } from './estado.js';

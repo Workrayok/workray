@@ -14,6 +14,7 @@ import plataforma_datos.mercado.fuentes.sectores.lector as sectores
 from plataforma_datos.comun import entrada_salida
 from plataforma_datos.comun.entrada_salida import guardar_json, leer_json, leer_jsonl, sha256
 from plataforma_datos.comun.nucleo import CON_ERRORES, Controles, Descarga, FormatoInesperado
+from plataforma_datos.mercado.pruebas.ayuda_textos_sin_fecha import fechas_esperadas
 
 
 class PruebaReglas(unittest.TestCase):
@@ -287,6 +288,12 @@ class PruebaControles(unittest.TestCase):
         for codigo, actividad in CASOS:
             self.assertEqual(cataluna[codigo]["sectores"][0][0], actividad)
         self.assertEqual(conjunto["vigencia"]["periodo"], "2021-01-01")
+
+    def test_el_calendario_publicado_no_anuncia_ninguna_fecha(self) -> None:
+        """El texto de calendario del conjunto dice lo que es verdad sin fecha: ningún día, mes ni previsión."""
+        conjunto = sectores._conjunto_validado(self.grupos, self.resumen["actividades"], FECHA_CONSULTA)
+        self.assertEqual(fechas_esperadas(conjunto["vigencia"]["calendario"]), [])
+        self.assertIn("el INE aún no ha publicado la fecha del siguiente", conjunto["vigencia"]["calendario"])
 
     def test_descargar_sin_aceptar_cambio_no_consulta_la_api(self) -> None:
         """Conservar la copia registrada no solicita otra perturbación."""

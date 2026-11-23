@@ -1,11 +1,15 @@
 """Pruebas de la fuente de Citilab: los hechos que se sacan del texto de cada ficha y las fichas que no se usan."""
 
+import json
+import tempfile
 import unittest
+from pathlib import Path
 from typing import Any
 from unittest import mock
 
 import plataforma_datos.cursos.fuentes.citilab.lector as citilab
 from plataforma_datos.comun.nucleo import FormatoInesperado
+from plataforma_datos.cursos.fuentes.citilab import lectura_de_fechas, paginacion
 
 # Una ficha como la publica la API de Citilab: secciones con encabezados y estilos por medio (texto inventado).
 CONTENIDO = """
@@ -232,8 +236,8 @@ class PruebaFronteraDeLaApi(unittest.TestCase):
             with (
                 self.subTest(valor=valor),
                 mock.patch.object(citilab, "procedencia", return_value={"copia": "2026-10-06"}),
-                mock.patch.object(citilab, "ultimo_original"),
-                mock.patch.object(citilab, "leer_json", side_effect=[valor, [], []]),
+                mock.patch.object(paginacion, "ultimo_original"),
+                mock.patch.object(paginacion, "leer_json", side_effect=[valor, [], []]),
                 self.assertRaisesRegex(FormatoInesperado, "formacio"),
             ):
                 citilab.leer_copia()
@@ -260,9 +264,9 @@ class PruebaFronteraDeLaApi(unittest.TestCase):
                 with (
                     self.subTest(recurso=recurso, valor=valor),
                     mock.patch.object(citilab, "procedencia", return_value={"copia": "2026-10-06"}),
-                    mock.patch.object(citilab, "ultimo_original"),
+                    mock.patch.object(paginacion, "ultimo_original"),
                     mock.patch.object(
-                        citilab, "leer_json", side_effect=[[], recursos["public"], recursos["tipus-formacio"]]
+                        paginacion, "leer_json", side_effect=[[], recursos["public"], recursos["tipus-formacio"]]
                     ),
                     self.assertRaisesRegex(FormatoInesperado, recurso),
                 ):
@@ -273,8 +277,8 @@ class PruebaFronteraDeLaApi(unittest.TestCase):
         fichas = [ficha(id=2), ficha(id=1)]
         with (
             mock.patch.object(citilab, "procedencia", return_value={"copia": "2026-10-06"}),
-            mock.patch.object(citilab, "ultimo_original"),
-            mock.patch.object(citilab, "leer_json", side_effect=[fichas, [{"id": 541, "slug": "adults"}], []]),
+            mock.patch.object(paginacion, "ultimo_original"),
+            mock.patch.object(paginacion, "leer_json", side_effect=[fichas, [{"id": 541, "slug": "adults"}], []]),
         ):
             copia = citilab.leer_copia()
         self.assertEqual(copia, ("2026-10-06", fichas, {"public": {541: "adults"}, "tipus-formacio": {}}))
@@ -326,8 +330,11 @@ class PruebaFronteraDeLaApi(unittest.TestCase):
             for identificador in (1, 2)
         ]
         with (
-            mock.patch.object(citilab, "leer_json", return_value={"copia": "2026-10-06", "cursos": cursos}),
+            mock.patch.object(
+                citilab, "leer_json", return_value={"copia": "2026-10-06", "cursos": cursos, "lectura_de_fechas": []}
+            ),
             mock.patch.object(citilab, "_controles", return_value=citilab.Controles()),
+            mock.patch.object(citilab, "guardar_pendientes"),
             mock.patch.object(citilab, "cerrar_validacion") as cerrar,
         ):
             citilab.validar()
@@ -339,6 +346,176 @@ class PruebaFronteraDeLaApi(unittest.TestCase):
                 for identificador in (1, 2)
             ],
         )
+
+
+class PruebaRangosYListasDeSesiones(unittest.TestCase):
+    """Un rango o una lista de días con un mismo mes da inicio, el primero, y fin, el último."""
+
+    def test_rango_lista_y_dos_fechas_en_una_linea(self) -> None:
+        """«Del 3 al 5», «3, 10 i 17» y «entre … i …» ya no dejan el fin vacío."""
+        for linea, esperado in (
+            ("Del 3 al 5 de març de 2026", ("2026-03-03", "2026-03-05")),
+            ("Sessions: 3, 10 i 17 de març de 2026", ("2026-03-03", "2026-03-17")),
+            ("entre el 13 d'octubre de 2026 i el 10 de juny de 2027", ("2026-10-13", "2027-06-10")),
+            ("20 d'octubre de 2026, de 17:15h a 18:45h", ("2026-10-20", None)),
+        ):
+            with self.subTest(linea=linea):
+                self.assertEqual(citilab.fechas([linea]), esperado)
+
+    def test_numeros_que_no_son_dias_no_se_leen_como_fechas(self) -> None:
+        """Un grupo, una sesión, unas plazas o una franja horaria antes de la fecha no inventan días: solo la fecha."""
+        for linea, esperado in (
+            ("Grup 1, 3 de març de 2026", ["2026-03-03"]),
+            ("Sessió 2, 10 de març de 2026", ["2026-03-10"]),
+            ("Places: 15, 3 de març de 2026", ["2026-03-03"]),
+            ("Dijous de 16 a 18, 5 de març de 2026", ["2026-03-05"]),
+            ("De 10 a 12 i 3 de març de 2026", ["2026-03-03"]),
+            ("Els dies 3 i 5 de març de 2026", ["2026-03-03", "2026-03-05"]),
+        ):
+            with self.subTest(linea=linea):
+                self.assertEqual(citilab.fechas_de_linea(linea), esperado)
+
+    def test_un_dia_imposible_de_la_lista_no_se_inventa(self) -> None:
+        """«30 i 31 de febrer» no da fechas; los demás días válidos de la lista sí."""
+        self.assertEqual(citilab.fechas_de_linea("27, 28 i 31 de febrer de 2026"), ["2026-02-27", "2026-02-28"])
+
+
+class PruebaLecturaDeFechasSostenida(unittest.TestCase):
+    """Se detecta que el lector deja de reconocer fechas que la ficha trae, no que cambie cuántos cursos tienen fin."""
+
+    # Fichas como las de Citilab: con inicio y final, periódicas (sin fechas) y con fechas en otra redacción.
+    CON_FIN = CONTENIDO
+    PERIODICA = CONTENIDO.replace("<p>Inici (primera sessió): 1 d&#8217;octubre de 2026</p>", "").replace(
+        "<p>Final (última sessió): 24 de novembre de 2026</p>", ""
+    )
+    SIN_ANYO = CONTENIDO.replace("1 d&#8217;octubre de 2026", "1 d&#8217;octubre").replace(
+        "24 de novembre de 2026", "24 de novembre"
+    )
+
+    def _preparados(self, contenidos: list[str]) -> dict[str, Any]:
+        """Prepara cursos y su lectura de fechas como lo hace `preparar`, desde fichas de prueba.
+
+        Returns:
+            La copia preparada, con los hechos y la lectura de fechas de cada ficha.
+        """
+        fichas = [ficha(id=numero, content={"rendered": texto}) for numero, texto in enumerate(contenidos, 1)]
+        cursos = [{**citilab.hechos(f, VOCABULARIOS), "excluido": None} for f in fichas]
+        lectura = [
+            lectura_de_fechas.revision_de_fechas(
+                f["id"], f["content"]["rendered"], citilab._duracion(f), c["inicio"], c["fin"]
+            )
+            for f, c in zip(fichas, cursos, strict=True)
+        ]
+        return {"copia": "2026-10-06", "cursos": cursos, "lectura_de_fechas": lectura}
+
+    def _controles(self, preparados: dict[str, Any], carpeta: Path) -> citilab.Controles:
+        """Ejecuta los controles reales con una carpeta de originales propia.
+
+        Returns:
+            Los controles de la copia.
+        """
+        with (
+            mock.patch.object(citilab, "procedencia", return_value={"copia": "2026-10-06"}),
+            mock.patch.object(citilab, "controles_de_huella"),
+            mock.patch.object(citilab, "ORIGINAL", carpeta),
+        ):
+            return citilab._controles(preparados)
+
+    def test_la_muestra_real_admite_cursos_que_terminan_o_periodicos_nuevos(self) -> None:
+        """De 3 con fin entre 9 a 2 entre 8, o a 3 entre 12, no ha cambiado la redacción: no se detiene."""
+        with tempfile.TemporaryDirectory() as temporal:
+            for con_fin, periodicas in ((3, 6), (2, 6), (3, 9)):
+                with self.subTest(con_fin=con_fin, cursos=con_fin + periodicas):
+                    preparados = self._preparados([self.CON_FIN] * con_fin + [self.PERIODICA] * periodicas)
+                    self.assertEqual(sum(c["fin"] is not None for c in preparados["cursos"]), con_fin)
+                    controles = self._controles(preparados, Path(temporal))
+                    self.assertTrue(controles.admitido, controles.fallidos)
+
+    def test_fechas_en_otra_redaccion_detienen_la_validacion(self) -> None:
+        """Una ficha que nombra fechas sin el año se queda sin fin: el control falla y nombra la ficha."""
+        with tempfile.TemporaryDirectory() as temporal:
+            preparados = self._preparados([self.CON_FIN] * 3 + [self.PERIODICA] * 5 + [self.SIN_ANYO])
+            controles = self._controles(preparados, Path(temporal))
+        self.assertFalse(controles.admitido)
+        self.assertTrue(any("ids 9" in fallo for fallo in controles.fallidos), controles.fallidos)
+
+    @staticmethod
+    def _duracion(*lineas: str) -> str:
+        """Una ficha de público adulto con solo estas líneas en «DURADA I HORARI».
+
+        Returns:
+            El HTML de la ficha.
+        """
+        cabecera = (
+            "<p><strong>A QUI S&#8217;ADREÇA?</strong></p><p>Públic adult</p><p><strong>DURADA I HORARI</strong></p>"
+        )
+        return cabecera + "".join(f"<p>{linea}</p>" for linea in lineas)
+
+    def _avisa(self, *lineas: str) -> bool:
+        """Si la lectura de fechas de una ficha con esa duración pide revisarla.
+
+        Returns:
+            El aviso de la ficha.
+        """
+        return self._preparados([self._duracion(*lineas)])["lectura_de_fechas"][0]["fechas_sin_leer"]
+
+    def test_otras_redacciones_del_fin_avisan(self) -> None:
+        """Numéricas, abreviadas, en castellano o con el inicio leído y el final no: el fin queda vacío y se avisa."""
+        for lineas in (
+            ("Inici: 01/10/2026", "Final: 24/11/2026"),
+            ("Final: 24 de nov. de 2026",),
+            ("Inicio: 1 de octubre de 2026", "Final: 24 de noviembre de 2026"),
+            ("Inici: 1 d&#8217;octubre de 2026", "Final: 24/11/2026"),
+            ("Inici: 1 d&#8217;octubre", "Final: 24 de novembre"),
+            ("Final: 24-11-26",),
+        ):
+            with self.subTest(lineas=lineas):
+                self.assertTrue(self._avisa(*lineas))
+
+    def test_fechas_leidas_o_ausentes_no_avisan(self) -> None:
+        """Un curso de un día, uno periódico, días de la semana o meses sin día no piden revisión."""
+        for lineas in (
+            ("Data: 15 d&#8217;octubre de 2026, de 10:00 a 12:00 hores",),
+            ("Formació contínua (1 dia a la setmana)", "Dimarts, d&#8217;11 a 13 hores"),
+            ("Dilluns, dimarts i dijous, de 16:00 a 18:00 hores",),
+            ("16 hores: 16 sessions", "De setembre a gener", "Dilluns de 17:15 a 18:15h"),
+            ("Dimarts de 16 a 18 h, d&#8217;octubre a desembre",),
+            ("4 dimarts de març, de 10 a 12 h",),
+            ("Dimarts 10.00-12.00 h",),
+            ("Inici: 1 d&#8217;octubre de 2026", "Final: 24 de novembre de 2026"),
+        ):
+            with self.subTest(lineas=lineas):
+                self.assertFalse(self._avisa(*lineas))
+
+    def test_confirmar_la_lista_revisada_la_admite_solo_para_ese_texto(self) -> None:
+        """Una persona confirma con la huella de la lista; si la ficha cambia, vuelve a detenerse."""
+        with tempfile.TemporaryDirectory() as temporal:
+            carpeta = Path(temporal)
+            preparados = self._preparados([self.CON_FIN, self.SIN_ANYO])
+            pendientes = lectura_de_fechas.fichas_sin_confirmar(preparados, {1, 2}, carpeta)
+            lectura_de_fechas.guardar_pendientes(carpeta, pendientes)
+            with self.assertRaisesRegex(FormatoInesperado, "no son las revisadas"):
+                lectura_de_fechas.confirmar(carpeta, "0" * 64)
+            huella = lectura_de_fechas.huella_de_pendientes(pendientes)
+            self.assertEqual(lectura_de_fechas.confirmar(carpeta, huella), 1)
+            lectura_de_fechas.guardar_pendientes(carpeta, pendientes)
+            self.assertEqual(lectura_de_fechas.confirmar(carpeta, huella), 1)
+            confirmadas = json.loads((carpeta / lectura_de_fechas.CONFIRMADAS).read_text())["fichas"]
+            self.assertEqual(len(confirmadas), 1)
+            self.assertFalse((carpeta / lectura_de_fechas.PENDIENTES).exists())
+            self.assertTrue(self._controles(preparados, carpeta).admitido)
+            cambiada = self._preparados([self.CON_FIN, self.SIN_ANYO.replace("Grup de matí", "Grup del matí")])
+            self.assertFalse(self._controles(cambiada, carpeta).admitido)
+            with self.assertRaisesRegex(FormatoInesperado, "no hay fichas pendientes"):
+                lectura_de_fechas.confirmar(carpeta, huella)
+
+    def test_sin_lectura_de_fechas_hay_que_volver_a_preparar(self) -> None:
+        """Una copia preparada sin la lectura de fechas no pasa en silencio."""
+        with (
+            tempfile.TemporaryDirectory() as temporal,
+            self.assertRaisesRegex(FormatoInesperado, "vuelve a prepararla"),
+        ):
+            lectura_de_fechas.fichas_sin_confirmar({"cursos": []}, set(), Path(temporal))
 
 
 if __name__ == "__main__":

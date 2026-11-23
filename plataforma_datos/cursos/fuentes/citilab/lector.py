@@ -17,11 +17,8 @@ Uso: python3 -m plataforma_datos.cursos.fuentes.citilab.lector {descargar,prepar
 """
 
 import html
-import json
 import re
 import sys
-import time
-from collections.abc import Mapping
 from datetime import date
 from typing import Any, NamedTuple
 from urllib.parse import urlsplit
@@ -34,41 +31,28 @@ from plataforma_datos.comun.entrada_salida import (
     hoy_utc,
     leer_json,
     procedencia,
-    ultimo_original,
 )
-from plataforma_datos.comun.nucleo import ARCHIVO_DE_PROCEDENCIA, ArchivoDescargable, Controles, exigir
+from plataforma_datos.comun.nucleo import ARCHIVO_DE_PROCEDENCIA, Controles, exigir
 from plataforma_datos.comun.periodos import MESES_CA
-from plataforma_datos.comun.red import descargar_originales
+from plataforma_datos.cursos.fuentes.citilab import lectura
+from plataforma_datos.cursos.fuentes.citilab.constantes import CONSULTAS, FUENTE, LICENCIA, VOCABULARIOS
+from plataforma_datos.cursos.fuentes.citilab.lectura_de_fechas import (
+    control_de_fechas,
+    fichas_sin_confirmar,
+    guardar_pendientes,
+    revision_de_fechas,
+)
+from plataforma_datos.cursos.fuentes.citilab.paginacion import descargar_recurso, leer_coleccion
 from plataforma_datos.orquestacion.admision import cerrar_validacion
 from plataforma_datos.orquestacion.ordenes import principal_fuente_con_descarga
 
-FUENTE = "citilab"
 ORIGINAL, PREPARADO, VALIDADO = carpetas(FUENTE)
 PROCEDENCIA = ORIGINAL / ARCHIVO_DE_PROCEDENCIA
 CURSOS = PREPARADO / "cursos.json"
-API = "https://www.citilab.eu/wp-json/wp/v2"
 # Página pública con todas las formaciones: donde la persona ve lo que el informe no muestra.
 LISTADO = "https://www.citilab.eu/formacio-tecnologia-informacio-comunicacio/"
-# Segundos entre dos peticiones a la API de la web de Citilab, la misma pausa que la cadena guarda con el BOE.
-PAUSA_ENTRE_PETICIONES_S = 2.0
-# Elementos por petición: se exige una colección menor y totales WordPress coherentes antes de conservarla.
-POR_PAGINA = 100
 NOMBRE_FUENTE = "Citilab · fichas de formación de citilab.eu"
-LICENCIA = (
-    "Condiciones de uso de citilab.eu (https://www.citilab.eu/condicions-dus/, fechadas el 23/09/2026 y "
-    "consultadas el 06/10/2026), apartado 7: «Sólo se autoriza la utilización de los contenidos del dominio web con "
-    "fines informativos y de servicio, siempre que se cite o se haga referencia a la fuente». Faro muestra solo "
-    "hechos, con la fuente y el enlace a la ficha; sin descripciones, imágenes ni logos."
-)
 CITA = "Fuente: Citilab (citilab.eu)"
-# Los dos vocabularios de la API con que Citilab clasifica las fichas (CONSULTAS los pide, `leer_copia` los lee).
-VOCABULARIOS = ("public", "tipus-formacio")
-# Las tres consultas de una copia: las fichas y los dos vocabularios con que Citilab las clasifica.
-CONSULTAS = (
-    ("formacio", "id,modified,link,title,content,public,estat,tipus-formacio", "Fichas de formación"),
-    (VOCABULARIOS[0], "id,slug,name", "Vocabulario «a quién se dirige»"),
-    (VOCABULARIOS[1], "id,slug,name", "Vocabulario «tipo de formación»"),
-)
 # Públicos que admiten a personas adultas. Los demás (8–12, 12–16, +6, familias, escuelas…) son de infancia y juventud.
 PUBLICOS_ADULTOS = frozenset(
     {
@@ -93,6 +77,14 @@ LINEA_DEL_MUNICIPIO = LINEAS_DEL_LUGAR - 1
 # Inicio y fin de un curso sin «Inici» ni «Final»: la primera y la última de al menos dos fechas de sesión.
 MIN_FECHAS_DE_SESIONES = 2
 FECHA = re.compile(r"(\d{1,2})\s+(?:de\s+|d')(" + "|".join(map(re.escape, MESES)) + r")\s+de\s+(\d{4})")
+# Días que comparten mes y año con la fecha que los sigue: «del 3 al 5 de març de 2026», «3, 10 i 17 de març de 2026».
+# Solo cuando la redacción dice sin duda que son días: la cadena empieza la línea o la introduce «del», «els dies»,
+# «dies», «sessions:» o «entre» (o su forma en castellano) y termina en «i», «al» o «a». Así no se leen como días un
+# grupo, una sesión, unas plazas ni una franja horaria («de 10 a 12 i 3 de març»): ante la duda, solo la fecha completa.
+DIAS_PREVIOS = re.compile(
+    r"(?:^|\b(?:del|els dies|dies|sessions:|entre|los días|días|sesiones:)\s+)"
+    r"((?:\d{1,2}\s*,\s*)*\d{1,2}\s+(?:i|y|al|a)\s+)$"
+)
 FRANJA = re.compile(r"\bd(?:e\s+|')(\d{1,2})(?::(\d{2}))?\s*h?\s+a\s+(\d{1,2})(?::(\d{2}))?")
 DIA = re.compile(r"\b(" + "|".join(map(re.escape, DIAS)) + r")\b")
 HORAS = re.compile(r"^(\d+(?:[.,]\d+)?)\s*hores")
@@ -178,11 +170,38 @@ def fecha(linea: str) -> str | None:
     if not encontrada:
         return None
     dia, mes, anio = encontrada.groups()
+    return _fecha_iso(anio, mes, dia)
+
+
+def _fecha_iso(anio: str, mes: str, dia: str) -> str | None:
+    """Una fecha leída en AAAA-MM-DD.
+
+    Returns:
+        La fecha, o None si es imposible («31 de febrer»): no se inventa, la ficha se queda sin esa fecha.
+    """
     try:
         return date(int(anio), MESES[mes], int(dia)).isoformat()
     except ValueError:
-        # Una fecha imposible en la ficha («31 de febrer»): no se inventa, la ficha se queda sin esa fecha.
         return None
+
+
+def fechas_de_linea(linea: str) -> list[str]:
+    """Todas las fechas de una línea, también los días de un rango o de una lista que comparten mes y año.
+
+    Returns:
+        Las fechas AAAA-MM-DD posibles, en el orden de la línea.
+    """
+    texto, leidas, desde = linea.lower(), [], 0
+    for encontrada in FECHA.finditer(texto):
+        dia, mes, anio = encontrada.groups()
+        # `^` solo vale al principio de la línea, no tras la fecha anterior: la búsqueda empieza en `desde`.
+        previos = DIAS_PREVIOS.search(texto, desde, encontrada.start())
+        for numero in [*(re.findall(r"\d{1,2}", previos.group(1)) if previos else []), dia]:
+            leida = _fecha_iso(anio, mes, numero)
+            if leida:
+                leidas.append(leida)
+        desde = encontrada.end()
+    return leidas
 
 
 def fechas(duracion: list[str]) -> tuple[str | None, str | None]:
@@ -195,7 +214,7 @@ def fechas(duracion: list[str]) -> tuple[str | None, str | None]:
     fin = next((fecha(linea) for linea in duracion if linea.lower().startswith("final")), None)
     if inicio or fin:
         return inicio, fin
-    todas = sorted(leida for leida in (fecha(linea) for linea in duracion) if leida)
+    todas = sorted(leida for linea in duracion for leida in fechas_de_linea(linea))
     if len(todas) >= MIN_FECHAS_DE_SESIONES:
         return todas[0], todas[-1]
     return (todas[0] if todas else None), None
@@ -425,6 +444,15 @@ def hechos(ficha: dict[str, Any], vocabularios: dict[str, dict[int, str]]) -> di
     }
 
 
+def _duracion(ficha: dict[str, Any]) -> list[str]:
+    """Las líneas de la sección de duración y horario de una ficha, de donde salen sus fechas.
+
+    Returns:
+        Las líneas de la sección, o ninguna si la ficha no la tiene.
+    """
+    return secciones(lineas(ficha["content"]["rendered"])).get("duracion", [])
+
+
 def motivo_de_exclusion(curso: dict[str, Any]) -> str | None:
     """Por qué una ficha no se usa: en castellano o solo para infancia y juventud; None si se usa.
 
@@ -441,59 +469,43 @@ def motivo_de_exclusion(curso: dict[str, Any]) -> str | None:
 # ---------------------------------------------------------------------------------------------------------------------
 
 
-def archivos_de_la_copia(dia: str) -> list[ArchivoDescargable]:
-    """Los tres originales de una copia, con su dirección en la API.
+def calendario_de_la_ficha(ficha: dict[str, Any]) -> lectura.Calendario:
+    """Las líneas de duración de una ficha y las fechas de inicio y de fin que se leen de ellas.
 
     Returns:
-        Los tres archivos descargables, con su nombre, su dirección y su licencia.
+        Las líneas, el inicio y el fin (cada fecha None si no consta).
     """
-    return [
-        {
-            "archivo": f"{recurso}-{dia}.json",
-            "nivel": "oficial",
-            "titulo": titulo,
-            "url": f"{API}/{recurso}?per_page={POR_PAGINA}&_fields={campos}",
-            "licencia": LICENCIA,
-        }
-        for recurso, campos, titulo in CONSULTAS
-    ]
+    duracion = _duracion(ficha)
+    return duracion, *fechas(duracion)
 
 
-def comprobar_coleccion(datos: bytes, cabeceras: Mapping[str, str]) -> None:
-    """Exige toda la colección pública de una sola página, también para los dos vocabularios.
+def descargar(aceptar_cambio: bool = False, hoy: date | None = None) -> lectura.Resultado:
+    """Descarga la copia del día, página a página y con una pausa entre peticiones, y registra su procedencia.
 
-    Los totales se usan durante la descarga; no se guardan cabeceras ni se deduce disponibilidad de los cursos.
-    Una colección que alcance el límite requiere implementar paginación antes de poder aceptarla.
+    Con la copia ya guardada emite la lectura de sus fichas; si no se puede emitir, el resultado lo dice y nada más
+    cambia. Una página caída detiene la descarga antes de emitir: sin copia entera no hay lectura.
+
+    Returns:
+        La lectura emitida y los problemas que impidieron emitirla, si los hubo.
     """
-    try:
-        coleccion = json.loads(datos.decode("utf-8"))
-    except (ValueError, RecursionError):
-        exigir(False, "citilab: la colección no es JSON UTF-8 válido")
-    exigir(isinstance(coleccion, list), "citilab: la colección no es una lista")
-    exigir(len(coleccion) < POR_PAGINA, "citilab: la colección alcanza el límite de una página")
-    totales = []
-    for nombre in ("x-wp-total", "x-wp-totalpages"):
-        valores = [valor for clave, valor in cabeceras.items() if clave.lower() == nombre]
-        exigir(
-            len(valores) == 1
-            and isinstance(valores[0], str)
-            and re.fullmatch(r"0|[1-9][0-9]{0,8}", valores[0]) is not None,
-            f"citilab: {nombre} ausente, repetido o no es un entero decimal estricto",
-        )
-        totales.append(int(valores[0]))
-    exigir(totales == [len(coleccion), int(bool(coleccion))], "citilab: cuerpo y totales de paginación no concuerdan")
-
-
-def descargar(aceptar_cambio: bool = False, hoy: date | None = None) -> None:
-    """Descarga la copia del día, una petición por recurso con una pausa entre ellas, y registra su procedencia."""
     dia = (hoy or hoy_utc()).isoformat()
-    registros = []
-    for archivo in archivos_de_la_copia(dia):
-        registros += descargar_originales([archivo], ORIGINAL, aceptar_cambio, comprobar=comprobar_coleccion)
-        time.sleep(PAUSA_ENTRE_PETICIONES_S)
+    registros: list[dict[str, Any]] = []
+    totales: dict[str, dict[str, int]] = {}
+    for recurso, campos, titulo in CONSULTAS:
+        del_recurso, totales[recurso] = descargar_recurso(ORIGINAL, (recurso, campos, titulo), dia, aceptar_cambio)
+        registros += del_recurso
     guardar_json(
-        PROCEDENCIA, {"fuente": NOMBRE_FUENTE, "licencia": LICENCIA, "cita": CITA, "copia": dia, "archivos": registros}
+        PROCEDENCIA,
+        {
+            "fuente": NOMBRE_FUENTE,
+            "licencia": LICENCIA,
+            "cita": CITA,
+            "copia": dia,
+            "totales": totales,
+            "archivos": registros,
+        },
     )
+    return lectura.emitir(ORIGINAL, registros, totales, calendario_de_la_ficha)
 
 
 class CopiaDeCitilab(NamedTuple):
@@ -504,13 +516,13 @@ class CopiaDeCitilab(NamedTuple):
     vocabularios: dict[str, dict[int, str]]
 
 
-def _leer_vocabulario(recurso: str, dia: str) -> dict[int, str]:
+def _leer_vocabulario(registrada: dict[str, Any], recurso: str) -> dict[int, str]:
     """Lee un vocabulario con ids únicos y slugs de texto.
 
     Returns:
         El mapa id → slug sin conversiones ni términos sobrescritos.
     """
-    terminos = leer_json(ultimo_original(FUENTE, rf"{recurso}-{dia}\.json"))
+    terminos = leer_coleccion(registrada, recurso)
     contexto = f"{FUENTE}: vocabulario «{recurso}»"
     exigir(isinstance(terminos, list), f"{contexto}: no es una lista")
     vocabulario: dict[int, str] = {}
@@ -530,11 +542,10 @@ def leer_copia() -> CopiaDeCitilab:
     Returns:
         La fecha de la copia, sus fichas y, por recurso, el vocabulario id → slug.
     """
-    dia = procedencia(FUENTE)["copia"]
-    fichas = leer_json(ultimo_original(FUENTE, rf"formacio-{dia}\.json"))
-    exigir(isinstance(fichas, list), f"{FUENTE}: «formacio» no es una lista de fichas")
-    vocabularios = {recurso: _leer_vocabulario(recurso, dia) for recurso in VOCABULARIOS}
-    return CopiaDeCitilab(dia, fichas, vocabularios)
+    registrada = procedencia(FUENTE)
+    fichas = leer_coleccion(registrada, CONSULTAS[0][0])
+    vocabularios = {recurso: _leer_vocabulario(registrada, recurso) for recurso in VOCABULARIOS}
+    return CopiaDeCitilab(registrada["copia"], fichas, vocabularios)
 
 
 def _exigir_identificadores_unicos(cursos: list[dict[str, Any]]) -> None:
@@ -545,12 +556,16 @@ def _exigir_identificadores_unicos(cursos: list[dict[str, Any]]) -> None:
 def preparar() -> None:
     """Saca los hechos de cada ficha y los guarda con el motivo de las que no se usan."""
     dia, fichas, vocabularios = leer_copia()
-    exigir(len(fichas) < POR_PAGINA, f"la copia tiene {len(fichas)} fichas: puede estar cortada")
     cursos = sorted((hechos(ficha, vocabularios) for ficha in fichas), key=lambda curso: curso["id"])
     _exigir_identificadores_unicos(cursos)
     for curso in cursos:
         curso["excluido"] = motivo_de_exclusion(curso)
-    guardar_json(CURSOS, {"copia": dia, "listado": LISTADO, "cursos": cursos})
+    leidas = {curso["id"]: (curso["inicio"], curso["fin"]) for curso in cursos}
+    revisiones = [
+        revision_de_fechas(ficha["id"], ficha["content"]["rendered"], _duracion(ficha), *leidas[ficha["id"]])
+        for ficha in sorted(fichas, key=lambda ficha: ficha["id"])
+    ]
+    guardar_json(CURSOS, {"copia": dia, "listado": LISTADO, "cursos": cursos, "lectura_de_fechas": revisiones})
     usados = [curso for curso in cursos if not curso["excluido"]]
     print(f"Copia del {dia}: {len(fichas)} fichas, {len(usados)} para personas adultas en catalán")
 
@@ -588,6 +603,8 @@ def _controles(preparados: dict[str, Any]) -> Controles:
         all(curso["coste"]["gratuito"] is not False or curso["coste"]["precio_eur"] is not None for curso in usados),
         "cada curso de pago dice su precio",
     )
+    pendientes = fichas_sin_confirmar(preparados, {curso["id"] for curso in usados}, ORIGINAL)
+    controles.comprobar(*control_de_fechas(pendientes))
     return controles
 
 
@@ -624,6 +641,7 @@ def validar() -> None:
         "controles": controles.lista,
     }
     conjunto = {"fuente": CITA, "copia": preparados["copia"], "listado": LISTADO, "cursos": usados}
+    guardar_pendientes(ORIGINAL, fichas_sin_confirmar(preparados, {curso["id"] for curso in usados}, ORIGINAL))
     cerrar_validacion(FUENTE, informe, controles, lambda: conjunto)
 
 

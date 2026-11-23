@@ -10,6 +10,7 @@ const rutas = new Map<string, ReadonlySet<string>>([
   ['/api/socios/v1/introspeccion', new Set(['POST'])],
   ['/.well-known/oauth-authorization-server/api/socios/v1', new Set(['GET'])],
   ['/mantenimiento/inicio', new Set(['POST'])],
+  ['/mantenimiento/reserva', new Set(['POST'])],
   ['/mantenimiento/resultado', new Set(['POST'])],
   ['/mantenimiento/activacion', new Set(['POST'])],
   ['/mantenimiento/construccion', new Set(['GET'])],

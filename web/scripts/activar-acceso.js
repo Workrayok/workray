@@ -2,6 +2,7 @@ import { retirarFragmento, tomarInvitacion } from './conectividad/fragmento.js';
 import './sitio.js';
 import { crearActivacion } from './conectividad/invitacion.js';
 import { porId } from './dom.js';
+import { conArticulo, fechaLargaConHora, partesLocales } from './fechas.js';
 import { alCambiarIdioma } from './idioma.js';
 import { idiomaActual, texto } from './textos.js';
 
@@ -24,6 +25,20 @@ const copiar = porId('activacion-copiar', HTMLButtonElement);
 let ultimo = { estado: 'consultando' };
 let nombre = '';
 
+/** «el 25 de noviembre de 2026 a las 10:00», con la hora del dispositivo y el artículo que pide el día.
+ * @param {string} caducaEn */
+function caducidad(caducaEn) {
+  const elegido = idiomaActual();
+  // Las tablas propias de fechas.js escriben castellano y catalán; el inglés lo escribe Intl con la región de EE. UU.
+  if (elegido === 'en') {
+    return new Intl.DateTimeFormat(REGION_DEL_IDIOMA.en, { dateStyle: 'long', timeStyle: 'short' }).format(
+      new Date(caducaEn),
+    );
+  }
+  const idioma = elegido;
+  const partes = partesLocales(caducaEn);
+  return conArticulo(fechaLargaConHora(partes, idioma), partes.dia, idioma, 'el');
+}
 /** @param {EstadoActivacion} estado */
 function pintar(estado) {
   ultimo = estado;
@@ -43,10 +58,7 @@ function pintar(estado) {
   if (estado.estado === 'preparada') {
     fecha.dateTime = estado.lectura.caducaEn;
     fecha.textContent = texto('activacion.caduca', {
-      fecha: new Intl.DateTimeFormat(REGION_DEL_IDIOMA[idiomaActual()], {
-        dateStyle: 'long',
-        timeStyle: 'short',
-      }).format(new Date(estado.lectura.caducaEn)),
+      fecha: caducidad(estado.lectura.caducaEn),
     });
   } else {
     fecha.removeAttribute('datetime');

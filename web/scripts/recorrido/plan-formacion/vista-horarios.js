@@ -1,8 +1,10 @@
+import { cifraHasta } from '../../cifras.js';
 import { crear } from '../../dom.js';
 import { evaluarHorarios } from './compatibilidad-horarios.js';
-import { elector, fechaDelPlan, fechaOficial, regionDelPlan } from './textos-documento.js';
+import { elector, fechaOficial, fechaOficialEnFrase } from './textos-documento.js';
 
-/** @import { PlanElegido, OpcionPlan } from './contrato.js' */
+/** @import { PlanElegido } from './contrato.js' */
+/** @import { OpcionPlan } from '../../../../src/seleccion-formacion/contrato.ts' */
 /** @typedef {ReturnType<typeof evaluarHorarios>} Horarios */
 const TEXTOS = {
   es: {
@@ -53,12 +55,15 @@ function cargaPublicada(plan, horarios) {
   if (!mayor) {
     return null;
   }
-  const horas = new Intl.NumberFormat(regionDelPlan(plan.idioma), { maximumFractionDigits: 1 }).format(mayor.horas);
-  const semana = fechaDelPlan(mayor.inicio, plan.idioma);
+  const horas =
+    plan.idioma === 'en'
+      ? new Intl.NumberFormat('en-US', { maximumFractionDigits: 1 }).format(mayor.horas)
+      : cifraHasta(mayor.horas, 1);
+  const semana = fechaOficialEnFrase(mayor.inicio, plan.idioma, 'de');
   return elector(plan.idioma)(
-    `La semana con más sesiones publicadas, la del ${semana}, suma ${horas} h de clase. El tiempo de práctica va aparte.`,
-    `La setmana amb més sessions publicades, la del ${semana}, suma ${horas} h de classe. El temps de pràctica va a part.`,
-    `The week with the most published sessions, starting ${semana}, adds up to ${horas} h of class. Practice time is extra.`,
+    `La semana con más sesiones publicadas, la ${semana}, suma ${horas} h de clase. El tiempo de práctica va aparte.`,
+    `La setmana amb més sessions publicades, la ${semana}, suma ${horas} h de classe. El temps de pràctica va a part.`,
+    `The week with the most published sessions, the week ${semana}, adds up to ${horas} h of class. Practice time is extra.`,
   );
 }
 /** @param {PlanElegido} plan @param {Horarios} [horarios] */

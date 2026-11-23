@@ -107,6 +107,11 @@ test('los manifiestos ES/CA identifican la misma aplicación, inicio y ámbito',
   for (const campo of ['id', 'scope', 'start_url', 'display', 'background_color', 'theme_color']) {
     assert.equal(es[campo], ca[campo], campo);
   }
+  // La aplicación instalada arranca en el fondo del modo noche de tokens.css, el tema con el que abre Faro.
+  const fondoDeNoche = /--color-fondo: light-dark\(#[0-9a-f]+, (#[0-9a-f]+)\);/u.exec(leer('estilos/tokens.css'))?.[1];
+  assert.ok(fondoDeNoche);
+  assert.equal(es.background_color, fondoDeNoche);
+  assert.equal(es.theme_color, fondoDeNoche);
   assert.equal(es.id, './');
   assert.equal(es.scope, './');
   assert.equal(es.start_url, './inicio.html');

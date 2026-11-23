@@ -1,4 +1,4 @@
-"""Políticas de actualización por fuente, comparación y renovación manual.
+"""Políticas de actualización por fuente, comparación, cuarentena de archivos del paquete y renovación manual.
 
 Las políticas diaria y mensual aceptan versiones nuevas bajo sus controles.
 La política de edición descarga sin aceptar cambios hasta una revisión explícita.
@@ -17,7 +17,8 @@ from plataforma_datos.comun.entrada_salida import Json, hoy_utc
 from plataforma_datos.comun.nucleo import DATOS_RELATIVOS, PAQUETE, RAIZ, exigir
 from plataforma_datos.contratos.fuentes import PoliticaActualizacion as Fuente
 from plataforma_datos.contratos.fuentes import cargar_fuente
-from plataforma_datos.cursos.fuentes.formacion.constantes import DESTINATARIOS_POR_TIPO, FICHA_CURSO, PATRON_CURSOS
+from plataforma_datos.cursos.fuentes.formacion.constantes import PATRON_CURSOS
+from plataforma_datos.orquestacion.oferta_soc_del_paquete import comparar_oferta_soc, fecha_soc, sin_claves_repetidas
 
 DIARIA = "diaria"
 MENSUAL = "mensual"
@@ -33,17 +34,15 @@ CARPETA_DE_INFORMES = (DATOS_RELATIVOS / "ejecuciones").as_posix()
 # Los informes fechados de esa carpeta (AAAA-MM-DD-HHMMSS.json, hora UTC; los anteriores a los segundos, HHMM); a su
 # lado viven el estado, el diario y el cerrojo.
 NOMBRE_DE_INFORME = re.compile(r"\d{4}-\d{2}-\d{2}-\d{4}(?:\d{2})?\.json")
-# Un archivo del paquete que pierde más de esta parte de sus entradas para la actualización: es más probable un cambio
-# de formato en la fuente que una caída real.
+# Un archivo del paquete que pierde más de esta parte de sus entradas o de sus cursos SOC queda en cuarentena: es más
+# probable un cambio de formato en la fuente que una caída real, pero solo una persona puede decidirlo. Mientras decide,
+# ese archivo conserva su versión publicada y el resto del paquete se publica; el umbral avisa, no decide.
 PERDIDA_MAXIMA = 0.20
 # Entrada fijada de los análisis publicados (reglas del repositorio): no cambia sin decisión.
 FIJADOS = ("formacion.json",)
 # Archivos de los que salen los vectores de significado, que escribe otra herramienta (con coste): si cambian, quedan
 # desfasados y hay que regenerarlos a propósito.
 CON_VECTORES = ("oit.json", "formacion.json")
-# Contrato revisado de la oferta: un campo nuevo del exportador no recibe esta excepción automáticamente.
-CAMPOS_CURSO_SOC = "id,nombre,especialidades,modalidad,municipio,inicio,fin,horas,estado,centro,enlace,destinatarios"
-CAMPOS_RELACION_EURES = ("codigo", "relacion", "etiqueta")
 ORIGINALES_CATALOGOS_FORMACION = (
     "eures-esco-cosispe-es.csv",
     "soc-especialidades.json",
@@ -98,12 +97,48 @@ class FilaDeOriginales(TypedDict):
     quitados: list[str]
 
 
+class Perdida(TypedDict):
+    """Un archivo del paquete que pierde más de PERDIDA_MAXIMA de sus entradas o de sus cursos SOC."""
+
+    archivo: str
+    medida: Literal["entradas", "cursos SOC"]
+    antes: int
+    despues: int
+
+
+class EnCuarentena(TypedDict):
+    """Un archivo que supera el umbral y conserva su versión publicada, con los que deben ir con él (él incluido).
+
+    `exportado_sha256` es la huella de la versión nueva que no se publica: la que una persona puede aceptar.
+    """
+
+    archivo: str
+    grupo: list[str]
+    exportado_sha256: str
+
+
 class Comparacion(NamedTuple):
-    """Qué cambia entre lo vigente y lo nuevo: archivos del paquete (`None` si no se exportó), originales y alarmas."""
+    """Qué cambia entre lo vigente y lo nuevo y qué conserva su versión publicada.
+
+    `alarmas` detienen la sustitución del paquete. `perdidas` son avisos del umbral: sus archivos van a `cuarentena`
+    (con los que deben ir juntos) salvo los que una persona aceptó, que constan en `aceptados`.
+    """
 
     paquete: list[FilaDelPaquete] | None
     originales: list[FilaDeOriginales]
     alarmas: list[str]
+    perdidas: tuple[Perdida, ...] = ()
+    cuarentena: tuple[EnCuarentena, ...] = ()
+    aceptados: tuple[str, ...] = ()
+
+    @property
+    def retenidos(self) -> frozenset[str]:
+        """Todos los archivos que conservan su versión publicada.
+
+        Returns:
+            La unión de los grupos en cuarentena.
+        """
+        return frozenset(nombre for retenido in self.cuarentena for nombre in retenido["grupo"])
 
 
 FUENTES: dict[str, Fuente] = {
@@ -160,6 +195,10 @@ FUENTES: dict[str, Fuente] = {
     "ia_nacional_che": cargar_fuente("ia_nacional_che", tema="ia_y_trabajo").actualizacion,
     "ia_nacional_isr": cargar_fuente("ia_nacional_isr", tema="ia_y_trabajo").actualizacion,
     "ia_nacional_kor": cargar_fuente("ia_nacional_kor", tema="ia_y_trabajo").actualizacion,
+    "epa": cargar_fuente("epa", tema="mercado").actualizacion,
+    "eaes": cargar_fuente("eaes", tema="mercado").actualizacion,
+    "ofertas": cargar_fuente("ofertas", tema="mercado").actualizacion,
+    "enlaces": cargar_fuente("enlaces").actualizacion,
     # Sin originales: se compone con lo validado de sus fuentes, así que cambia cuando cambia una de ellas.
     "datos_globales": cargar_fuente("datos_globales", tema="derivados").actualizacion,
 }
@@ -283,197 +322,74 @@ def fila_del_paquete(
     }
 
 
-def _objeto_con_campos(valor: Json, campos: str) -> bool:
-    """Reconoce una forma cerrada antes de conceder la excepción SOC.
+def _oferta_de_formacion(
+    fila: FilaDelPaquete, paquetes: tuple[Path, Path] | None
+) -> tuple[bool, tuple[int, int] | None]:
+    """La excepción de oferta SOC solo se estudia para formacion.json cuando cambia.
 
     Returns:
-        Si es un objeto con exactamente los campos indicados.
+        Lo mismo que comparar_oferta_soc, o ninguna excepción para cualquier otro archivo.
     """
-    return isinstance(valor, dict) and set(valor) == set(campos.split(","))
-
-
-def _fecha_soc(valor: Json) -> bool:
-    """Reconoce una fecha ISO real.
-
-    Returns:
-        Si el valor es una fecha completa de calendario.
-    """
-    if not isinstance(valor, str) or re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", valor) is None:
-        return False
-    try:
-        date.fromisoformat(valor)
-    except ValueError:
-        return False
-    return True
-
-
-def _curso_soc_conocido(curso: Json) -> bool:
-    """Reconoce los campos exportados de un curso, sin ignorar ampliaciones del contrato.
-
-    Returns:
-        Si conserva la forma conocida, identidad, fechas y destinatarios admitidos.
-    """
-    if not _objeto_con_campos(curso, CAMPOS_CURSO_SOC) or not isinstance(curso, dict):
-        return False
-    textos = set(CAMPOS_CURSO_SOC.split(",")) - {"especialidades", "inicio", "fin", "destinatarios"}
-    return (
-        all(isinstance(curso[campo], str) for campo in textos)
-        and bool(curso["id"])
-        and isinstance(curso["enlace"], str)
-        and curso["enlace"].startswith(FICHA_CURSO)
-        and (curso["horas"] == "" or re.fullmatch(r"[1-9][0-9]*", curso["horas"]) is not None)
-        and isinstance(curso["especialidades"], list)
-        and all(isinstance(codigo, str) for codigo in curso["especialidades"])
-        and all(curso[campo] is None or _fecha_soc(curso[campo]) for campo in ("inicio", "fin"))
-        and (not curso["inicio"] or not curso["fin"] or curso["inicio"] <= curso["fin"])
-        and curso["destinatarios"] in (None, *DESTINATARIOS_POR_TIPO.values())
-    )
-
-
-def _catalogo_formacion_conocido(datos: dict[str, Json]) -> bool:
-    """Comprueba la forma de los insumos fijados del catálogo.
-
-    Returns:
-        Si las especialidades y correspondencias tienen sus campos y tipos conocidos.
-    """
-    campos = "nombre,nivel,horas,familia,modalidad,ocupaciones,ficha"
-    for especialidad in datos["especialidades"].values():
-        if not (
-            _objeto_con_campos(especialidad, campos)
-            and all(isinstance(valor, str) for clave, valor in especialidad.items() if clave != "ocupaciones")
-            and isinstance(especialidad["ocupaciones"], list)
-            and all(isinstance(codigo, str) for codigo in especialidad["ocupaciones"])
-        ):
-            return False
-    for relaciones in datos["ocupaciones"].values():
-        if not isinstance(relaciones, list):
-            return False
-        for relacion in relaciones:
-            if not (
-                isinstance(relacion, list)
-                and len(relacion) == len(CAMPOS_RELACION_EURES)
-                and all(isinstance(v, str) for v in relacion)
-                and relacion[1] in ("exacta", "cercana", "amplia", "estrecha")
-            ):
-                return False
-    return True
-
-
-def _formacion_con_oferta_conocida(datos: Json) -> bool:
-    """Comprueba el contrato cerrado y los contadores que sí puede renovar la oferta.
-
-    Returns:
-        Si el documento admite una comparación semántica de oferta SOC.
-    """
-    if not _objeto_con_campos(datos, "fuentes,fecha_cursos,cobertura,ocupaciones,especialidades,cursos"):
-        return False
-    if not isinstance(datos, dict):
-        return False
-    cobertura, cursos = datos["cobertura"], datos["cursos"]
-    campos = "ocupaciones_con_especialidad_sepe,ocupaciones_esco,cursos_con_relacion_oficial,cursos"
-    return (
-        _objeto_con_campos(datos["fuentes"], "sepe,soc,eures")
-        and isinstance(datos["fuentes"], dict)
-        and all(isinstance(cita, str) for cita in datos["fuentes"].values())
-        and isinstance(datos["ocupaciones"], dict)
-        and isinstance(datos["especialidades"], dict)
-        and _catalogo_formacion_conocido(datos)
-        and _fecha_soc(datos["fecha_cursos"])
-        and _objeto_con_campos(cobertura, campos)
-        and isinstance(cobertura, dict)
-        and all(type(valor) is int and valor >= 0 for valor in cobertura.values())
-        and isinstance(cursos, list)
-        and bool(cursos)
-        and all(_curso_soc_conocido(curso) for curso in cursos)
-        and len({curso["id"] for curso in cursos}) == len(cursos)
-        and cobertura["cursos"] == len(cursos)
-        and cobertura["cursos_con_relacion_oficial"]
-        == sum(
-            any(datos["especialidades"].get(codigo, {}).get("ocupaciones") for codigo in curso["especialidades"])
-            for curso in cursos
-        )
-    )
-
-
-def _sin_claves_repetidas(pares: list[tuple[str, Json]]) -> dict[str, Json]:
-    """Lee objetos JSON sin perder claves duplicadas.
-
-    Returns:
-        El objeto completo, con el orden de sus claves.
-
-    Raises:
-        ValueError: Si una clave se repite.
-    """
-    resultado: dict[str, Json] = {}
-    for clave, valor in pares:
-        if clave in resultado:
-            raise ValueError("Clave JSON repetida")
-        resultado[clave] = valor
-    return resultado
-
-
-def _proyeccion_fijada_formacion(ruta: Path) -> tuple[str, int] | None:
-    """Retira únicamente la oferta variable de un documento conocido.
-
-    Returns:
-        El complemento serializado con su orden y el número de cursos, o None si no es verificable.
-    """
-    try:
-        datos = json.loads(ruta.read_text(encoding="utf-8"), object_pairs_hook=_sin_claves_repetidas)
-    except (OSError, ValueError, RecursionError):
-        return None
-    if not _formacion_con_oferta_conocida(datos):
-        return None
-    cursos = len(datos["cursos"])
-    del datos["cursos"], datos["fecha_cursos"]
-    del datos["cobertura"]["cursos"], datos["cobertura"]["cursos_con_relacion_oficial"]
-    # No ordenar claves: el catálogo y los desempates estables conservan su orden, además del contenido íntegro.
-    return json.dumps(datos, ensure_ascii=False, allow_nan=False, separators=(",", ":")), cursos
-
-
-def _comparar_oferta_soc(paquetes: tuple[Path, Path] | None) -> tuple[bool, tuple[int, int] | None]:
-    """Compara el contenido fijado real, además de los manifiestos y sus recuentos.
-
-    Returns:
-        Si solo cambia oferta y sus dos recuentos explícitos; sin documentos verificables, ninguna excepción.
-    """
-    if paquetes is None:
-        return False, None
-    antes, despues = (_proyeccion_fijada_formacion(carpeta / "formacion.json") for carpeta in paquetes)
-    if antes is None or despues is None:
-        return False, None
-    return antes[0] == despues[0], (antes[1], despues[1])
+    if fila["estado"] == CAMBIA and fila["archivo"] == "formacion.json":
+        return comparar_oferta_soc(paquetes)
+    return False, None
 
 
 def alarmas_del_paquete(filas: list[FilaDelPaquete], *, paquetes: tuple[Path, Path] | None = None) -> Iterator[str]:
-    """Recorre las alarmas de la comparación (criterios del README, «Actualización por módulos»).
+    """Recorre las alarmas que detienen la sustitución (criterios del README, «Actualización por módulos»).
 
     Args:
         filas: Las filas de la comparación del paquete.
         paquetes: Carpetas comparadas; sin ellas no se concede la excepción de oferta SOC.
 
     Yields:
-        Una alarma por archivo que desaparece, entrada fijada o con vectores que cambia, o pérdida de entradas mayor
-        que PERDIDA_MAXIMA.
+        Una alarma por archivo que desaparece o por entrada fijada o con vectores que cambia.
     """
     for fila in filas:
         nombre, estado = fila["archivo"], fila["estado"]
         if estado == DESAPARECE:
             yield f"{nombre} desaparece del paquete"
-        solo_oferta, cursos = (
-            _comparar_oferta_soc(paquetes) if estado == CAMBIA and nombre == "formacion.json" else (False, None)
-        )
+        solo_oferta, _ = _oferta_de_formacion(fila, paquetes)
         if estado == CAMBIA and nombre in FIJADOS and not solo_oferta:
             yield f"{nombre} cambia y es una entrada fijada de los análisis publicados"
         if estado == CAMBIA and nombre in CON_VECTORES and not solo_oferta:
             yield f"{nombre} cambia: los vectores de significado quedarían desfasados (regenerarlos a propósito)"
+
+
+def perdidas_del_paquete(
+    filas: list[FilaDelPaquete], *, paquetes: tuple[Path, Path] | None = None
+) -> Iterator[Perdida]:
+    """Recorre los archivos que pierden más de PERDIDA_MAXIMA de sus cursos SOC o de sus entradas.
+
+    Args:
+        filas: Las filas de la comparación del paquete.
+        paquetes: Carpetas comparadas; sin ellas no se cuentan los cursos SOC.
+
+    Yields:
+        Una pérdida por medida que supera el umbral, con sus cifras de antes y después.
+    """
+    for fila in filas:
+        nombre = fila["archivo"]
+        _, cursos = _oferta_de_formacion(fila, paquetes)
         if cursos and cursos[1] < (1 - PERDIDA_MAXIMA) * cursos[0]:
-            yield f"{nombre} pierde más del {PERDIDA_MAXIMA * 100:.0f} % de sus cursos SOC ({cursos[0]} → {cursos[1]})"
+            yield {"archivo": nombre, "medida": "cursos SOC", "antes": cursos[0], "despues": cursos[1]}
         # Un archivo que cambia está en los dos manifiestos: tiene los dos lados.
-        if estado == CAMBIA and fila["antes"] and fila["despues"]:
+        if fila["estado"] == CAMBIA and fila["antes"] and fila["despues"]:
             antes, despues = fila["antes"]["entradas"], fila["despues"]["entradas"]
             if despues < (1 - PERDIDA_MAXIMA) * antes:
-                yield f"{nombre} pierde más del {PERDIDA_MAXIMA * 100:.0f} % de sus entradas ({antes} → {despues})"
+                yield {"archivo": nombre, "medida": "entradas", "antes": antes, "despues": despues}
+
+
+def texto_de_perdida(perdida: Perdida) -> str:
+    """Describe una pérdida para el informe y los avisos.
+
+    Returns:
+        Una frase con el archivo, la medida y sus cifras de antes y después.
+    """
+    return (
+        f"{perdida['archivo']} pierde más del {PERDIDA_MAXIMA * 100:.0f} % de sus {perdida['medida']} "
+        f"({perdida['antes']} → {perdida['despues']})"
+    )
 
 
 def huellas_de_originales(procedencia: Json) -> dict[str, str]:
@@ -555,7 +471,12 @@ def comparar(raiz: Path, area: Path, exportado: bool = True) -> Comparacion:
         )
     nombres = list(manifiestos[0]) + [nombre for nombre in manifiestos[1] if nombre not in manifiestos[0]]
     filas = [fila_del_paquete(nombre, vigente, nuevo, manifiestos) for nombre in nombres]
-    return Comparacion(filas, originales, list(alarmas_del_paquete(filas, paquetes=(vigente, nuevo))))
+    return Comparacion(
+        filas,
+        originales,
+        list(alarmas_del_paquete(filas, paquetes=(vigente, nuevo))),
+        tuple(perdidas_del_paquete(filas, paquetes=(vigente, nuevo))),
+    )
 
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -603,7 +524,7 @@ def _fecha_catalogos_formacion(raiz: Path) -> date | None:
         documentos = [
             json.loads(
                 (originales / nombre / "procedencia.json").read_text(encoding="utf-8"),
-                object_pairs_hook=_sin_claves_repetidas,
+                object_pairs_hook=sin_claves_repetidas,
             )
             for nombre in ("formacion", "sepe")
         ]
@@ -623,7 +544,7 @@ def _fecha_catalogos_formacion(raiz: Path) -> date | None:
             return None
         fechas[archivo] = entrada.get("descargado")
     valores = [*fechas.values(), sepe.get("descargado")]
-    if set(fechas) != set(ORIGINALES_CATALOGOS_FORMACION) or not all(_fecha_soc(valor) for valor in valores):
+    if set(fechas) != set(ORIGINALES_CATALOGOS_FORMACION) or not all(fecha_soc(valor) for valor in valores):
         return None
     return min(date.fromisoformat(valor) for valor in valores)
 

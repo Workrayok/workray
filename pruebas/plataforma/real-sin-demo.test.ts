@@ -10,6 +10,7 @@
  *   `CHECK(modo IN ('real','demo'))` de la tabla del modo, los tipos cerrados que la reflejan (`VarianteRecorrido` en
  *   src/plataforma/variantes-recorrido.ts y `ModoRecorrido` en src/administracion/recorrido.ts) y las lecturas y
  *   validaciones de ese mismo valor guardado.
+ * - La portada anuncia el estreno privado del 1 de diciembre. Se descuentan únicamente los cinco rótulos aprobados.
  * - TRANSITORIO: lo que todavía se genera con la demo dentro y se resuelve en la construcción por página. Esa lista se
  *   vacía; una entrada que ya no aparece en su archivo falla hasta que se retira.
  *
@@ -39,7 +40,34 @@ const REVISADOS = /\.(?:[cm]?[jt]s|html|md|json|py|sh)$/u;
 const FIN_DE_FRASE = /(?<=[.!?])\s+(?=[^a-záéíóúñ])/u;
 const SECCIONES_DEL_REGISTRO = 'web/scripts/secciones-contrato.js';
 const GENERADOS_DESDE_EL_REGISTRO = new Set(['web/scripts/variantes-disponibles.js', SECCIONES_DEL_REGISTRO]);
-const PAGINAS_REALES = 19;
+/** La lista medida de pruebas nombra archivos de prueba por su ruta; no es un texto del producto que hable de la demo. */
+const LISTAS_DE_ARCHIVOS_DE_PRUEBA = ['scripts/pruebas-que-leen-datos.json'];
+/** Lo que la guardia no lee: se genera desde el registro o solo enumera archivos. */
+const FUERA_DE_LA_GUARDIA = new Set([...GENERADOS_DESDE_EL_REGISTRO, ...LISTAS_DE_ARCHIVOS_DE_PRUEBA]);
+/** Las páginas de la web, por su nombre: una página nueva o retirada se ve aquí y pasa la misma guardia que las demás. */
+const PAGINAS_REALES = [
+  'accesibilidad.html',
+  'activar-acceso.html',
+  'biblioteca.html',
+  'conectividad.html',
+  'creditos.html',
+  'cursos.html',
+  'datos-globales-mundo.html',
+  'datos-globales-ue.html',
+  'datos-globales.html',
+  'doctor.html',
+  'encuesta.html',
+  'entender-ia.html',
+  'informacion-y-creditos.html',
+  'informe-ejemplo.html',
+  'inicio.html',
+  'instalar.html',
+  'no-existe.html',
+  'que-es-faro.html',
+  'recorrido.html',
+  'sin-conexion.html',
+  'verificable.html',
+].map((nombre) => `web/${nombre}`);
 const ANCHO_DE_LA_CITA = 100;
 
 interface Admitida {
@@ -112,6 +140,29 @@ const CONTRATO_HEREDADO: readonly Admitida[] = [
 
 const TRANSITORIO: readonly Admitida[] = [];
 
+const PORTADA = 'src/plataforma/cloudflare/portada-publica.ts';
+const ROTULOS_DEL_ESTRENO = [
+  "cuenta: 'La demo privada comienza en',",
+  "iniciada: 'La demo privada ha comenzado',",
+  "cuenta: 'La demo privada comença d’aquí a',",
+  "iniciada: 'La demo privada ha començat',",
+  'id="cuenta" role="timer" aria-label="Compte enrere de la demo privada"',
+];
+
+function sinRotulosDelEstreno(archivo: string, texto: string, vistos: Set<string>): string {
+  if (archivo !== PORTADA) {
+    return texto;
+  }
+  let resto = texto;
+  for (const rotulo of ROTULOS_DEL_ESTRENO) {
+    if (resto.includes(rotulo)) {
+      vistos.add(rotulo);
+      resto = resto.replace(rotulo, '');
+    }
+  }
+  return resto;
+}
+
 function archivosDe(carpeta: string): string[] {
   const absoluta = join(RAIZ, carpeta);
   if (!existsSync(absoluta)) {
@@ -178,15 +229,19 @@ const GUARDIA = 'el real no nombra la demo fuera del contrato heredado y de la l
 
 test(GUARDIA, () => {
   const usadas = new Set<Admitida>();
+  const rotulosVistos = new Set<string>();
   const fuera: string[] = [];
   const archivos = revisados();
-  assert.equal(archivos.filter((ruta) => /^web\/[^/]+\.html$/u.test(ruta)).length, PAGINAS_REALES);
+  assert.deepEqual(
+    archivos.filter((ruta) => /^web\/[^/]+\.html$/u.test(ruta)),
+    PAGINAS_REALES,
+  );
   for (const archivo of archivos) {
-    if (GENERADOS_DESDE_EL_REGISTRO.has(archivo)) {
+    if (FUERA_DE_LA_GUARDIA.has(archivo)) {
       continue;
     }
     for (const { linea, texto } of unidades(archivo, readFileSync(join(RAIZ, archivo), 'utf8'))) {
-      if (!NOMBRA_LA_DEMO.test(texto)) {
+      if (!NOMBRA_LA_DEMO.test(sinRotulosDelEstreno(archivo, texto, rotulosVistos))) {
         continue;
       }
       const admitida = ADMITIDAS.map((lista) => admitidaPor(lista, archivo, texto)).find(Boolean);
@@ -197,6 +252,10 @@ test(GUARDIA, () => {
       }
     }
   }
+  assert.deepEqual(
+    ROTULOS_DEL_ESTRENO.filter((rotulo) => !rotulosVistos.has(rotulo)),
+    [],
+  );
   const conFugas = new Set(fuera.map((fuga) => fuga.slice(0, fuga.indexOf(':'))));
   assert.deepEqual(
     fuera,
@@ -211,6 +270,12 @@ test(GUARDIA, () => {
     [],
     'Estas entradas ya no aparecen en su archivo: retíralas de la lista.',
   );
+});
+
+test('el rótulo del estreno solo ampara esas palabras en el archivo de la portada', () => {
+  const rotulo = ROTULOS_DEL_ESTRENO[0] ?? '';
+  assert.match(sinRotulosDelEstreno('otro.ts', rotulo, new Set()), NOMBRA_LA_DEMO);
+  assert.match(sinRotulosDelEstreno(PORTADA, `${rotulo} abrirDemo();`, new Set()), NOMBRA_LA_DEMO);
 });
 
 test('las variantes de la web son exactamente las del registro, con sus textos', async () => {

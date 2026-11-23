@@ -1,4 +1,5 @@
 import { capturarConfiguracionVigilante } from '../../administracion/configuracion-vigilante.ts';
+import { RUTA_DE_LA_ENCUESTA, responderEncuesta } from '../../encuesta/entrada-cloudflare.ts';
 import type { EspacioAccesoPublicoDurable } from '../acceso-publico/durable.ts';
 import { AlmacenRecorridoDurable } from '../acceso-publico/recorrido-cliente-durable.ts';
 import type { CapacidadesPanel } from '../administracion.ts';
@@ -7,6 +8,7 @@ import { accesoNoDisponible, responderAccesoRecorrido } from './acceso-recorrido
 import { type VarianteEntrada, varianteDeRuta } from './entrada-recorrido.ts';
 import { identificadoresLimiteRecorrido } from './limite-recorrido.ts';
 import { RUTA_MODO_RECORRIDO, responderModoRecorrido } from './modo-publico.ts';
+import { respuestaNoExiste } from './pagina-no-existe.ts';
 // Import estático a propósito: el Worker del motor se evalúa al arrancar el aislado, no dentro de una petición. Con
 // import() diferido, esbuild lo marca como iniciado antes de evaluarlo y un aislado cortado a mitad de esa evaluación
 // respondería después sin él. La carga pesada (buscador y paquete) se hace al montar la API y se puede repetir.
@@ -39,11 +41,14 @@ export async function responderUnificado(solicitud: Request, variables: EntornoP
   if (pathname === RUTA_MODO_RECORRIDO) {
     return responderModoRecorrido(solicitud, espacio);
   }
+  if (pathname === RUTA_DE_LA_ENCUESTA) {
+    return responderEncuesta(solicitud, espacio);
+  }
   let variante: VarianteEntrada | null;
   try {
     variante = varianteDeRuta(pathname);
   } catch {
-    return new Response(null, { status: 404 });
+    return respuestaNoExiste(solicitud, entorno.ASSETS);
   }
   if (!variante) {
     return worker.fetch(solicitud, entorno);

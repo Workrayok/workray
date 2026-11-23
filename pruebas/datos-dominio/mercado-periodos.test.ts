@@ -57,6 +57,7 @@ function componer(periodo: string, idioma: Idioma) {
 }
 
 for (const idioma of ['es', 'ca'] as const) {
+  const alcance = idioma === 'ca' ? 'Catalunya · Indefinits i temporals' : 'Cataluña · Indefinidos y temporales';
   for (const [mes, es, ca] of [
     ['septiembre', 'octubre a septiembre', 'octubre a setembre'],
     ['diciembre', 'enero a diciembre', 'gener a desembre'],
@@ -73,7 +74,7 @@ for (const idioma of ['es', 'ca'] as const) {
       assert.deepEqual(anual.publicado, [false, false, false, false, false, true]);
       assert.equal(anual.etiquetas.at(-1), mes === 'diciembre' ? '2026' : '2025-26');
       const html = renderizarInformeBreve(breve, informe, { incrustado: true });
-      assert.ok(html.includes(`<small>De ${rotulo}.</small>`));
+      assert.ok(html.includes(`<small>${alcance}, de ${rotulo}.</small>`));
       assert.ok(html.includes(`${idioma === 'ca' ? 'Contractes per any' : 'Contratos por año'}, de ${rotulo}:`));
       assert.doesNotMatch(html, /de julio a junio/iu);
       assert.doesNotThrow(() => informeAdmitido(html));
@@ -85,7 +86,7 @@ for (const idioma of ['es', 'ca'] as const) {
     assert.ok(breve.mercado.anual);
     assert.equal(Object.hasOwn(breve.mercado.anual, 'periodo'), false);
     const html = renderizarInformeBreve(breve, informe, { incrustado: true });
-    assert.ok(html.includes(idioma === 'ca' ? '<small>De juliol a juny.</small>' : '<small>De julio a junio.</small>'));
+    assert.ok(html.includes(`<small>${alcance}, de ${idioma === 'ca' ? 'juliol a juny' : 'julio a junio'}.</small>`));
     assert.ok(
       html.includes(idioma === 'ca' ? 'Contractes per any, de juliol a juny:' : 'Contratos por año, de julio a junio:'),
     );

@@ -58,6 +58,15 @@ test('los recursos operativos publicados se sirven pero no entran en ningún cat
   assert.deepEqual([...todos].sort(), [...PUBLICOS].sort());
 });
 
+test('la página de una dirección que no existe se publica pero no entra en ninguna lista de la copia', () => {
+  const listas = listasDeLaCopia(['inicio.html', 'no-existe.html', 'sin-conexion.html']);
+  assert.deepEqual(listas, { archivos: ['inicio.html', 'sin-conexion.html'], bajoDemanda: [], comprobados: [] });
+  const publicados = archivosPublicados();
+  assert.ok(publicados.includes('no-existe.html'));
+  const deVerdad = listasDeLaCopia(publicados);
+  assert.ok(![...deVerdad.archivos, ...deVerdad.bajoDemanda, ...deVerdad.comprobados].includes('no-existe.html'));
+});
+
 test('conserva familias públicas, fotos bajo demanda y publicaciones compartidas protegidas', () => {
   const entrada = [
     'inicio.html',

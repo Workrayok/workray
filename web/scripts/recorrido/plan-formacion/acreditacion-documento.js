@@ -1,5 +1,5 @@
 import { crear } from '../../dom.js';
-import { textoDocumento } from './textos-documento.js';
+import { fechaDelPlan, textoDocumento } from './textos-documento.js';
 
 /** @import { PlanElegido } from './contrato.js' */
 /** Un siguiente paso de orientación, separado de los cursos y sin prometer una acreditación.
@@ -30,7 +30,7 @@ export function bloqueDeAcreditacion(plan) {
       crear(
         'small',
         { className: 'pe-comprobado' },
-        `${t('comprobado')}: ${opcion.comprobado} · `,
+        `${t('comprobado')}: ${fechaDelPlan(opcion.comprobado, plan.idioma)} · `,
         enlace(opcion.enlaceBoe, t('acreditacionNorma')),
       ),
     ),

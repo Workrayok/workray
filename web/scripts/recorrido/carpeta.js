@@ -169,21 +169,22 @@ function accionesDeLaHoja() {
 /**
  * La tarjeta de la hoja de ruta: su lugar, el plan y sus cursos y, con su documento pintado (`lista`), «Leer» y
  * «Guardar en PDF o imprimir». Sin documento, dice que no se ha podido preparar (Faro lo cuenta en el chat).
- * @param {number} cursos @param {boolean} lista @returns {HTMLElement}
+ * @param {number} cursos de 0 a 2 @param {boolean} lista @returns {HTMLElement}
  */
 export function crearTarjetaDeLaHoja(cursos, lista) {
   const icono = soloVisible(crear('span', { className: 'rc-doc-icono', textContent: 'A4' }));
+  // Sin cursos la hoja es una sola página con recursos para seguir aprendiendo; con uno o dos, son dos páginas.
+  const hojas =
+    cursos === 0
+      ? traducible('recorrido.documento.hoja')
+      : traducible('recorrido.documento.hojas', { numero: formatearNumero(2) });
+  const contenido = ['formacion.carpeta.sin-cursos', 'recorrido.carpeta.hoja-un-curso'][cursos];
   const detalle = crear(
     'span',
     {},
-    escribir(crear('span'), traducible('recorrido.documento.hojas', { numero: formatearNumero(2) })),
+    escribir(crear('span'), hojas),
     document.createTextNode(' · '),
-    escribir(
-      crear('span'),
-      traducible(cursos === 1 ? 'recorrido.carpeta.hoja-un-curso' : 'recorrido.carpeta.hoja-cursos', {
-        numero: formatearNumero(cursos),
-      }),
-    ),
+    escribir(crear('span'), traducible(contenido ?? 'recorrido.carpeta.hoja-dos-cursos')),
   );
   const cabeza = crear(
     'div',

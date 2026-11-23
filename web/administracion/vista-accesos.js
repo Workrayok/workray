@@ -1,6 +1,9 @@
 // Una página global, dividida por canal. Los recuentos diarios no se presentan como filas individuales de consulta.
+
+import { cifra } from '../scripts/cifras.js';
 import { crear, porId } from '../scripts/dom.js';
-import { idiomaActual, texto } from '../scripts/textos.js';
+import { texto } from '../scripts/textos.js';
+import { diaUtc, fechaPanel } from './fechas-panel.js';
 import { consultaVisible, resultadoVisible } from './presentacion-accesos.js';
 import { textoHumano as humano } from './textos-accesos-humanos.js';
 
@@ -8,16 +11,14 @@ import { textoHumano as humano } from './textos-accesos-humanos.js';
 /** @typedef {Extract<EstadoClientePanel,{estado:'activa'}>} EstadoActivo */
 /** @typedef {import('../../src/administracion/accesos.ts').PaginaAccesos} PaginaAccesos */
 /** @typedef {(pagina?:number)=>Promise<EstadoClientePanel>} Consultar */
-/** @param {string} iso @param {boolean} [diaria] */
+/** Los instantes se leen en hora de Cataluña; los recuentos diarios conservan el día con el que el servidor los agrupa.
+ * @param {string} iso @param {boolean} [diaria] */
 function fecha(iso, diaria = false) {
   const instante = diaria ? `${iso}T00:00:00.000Z` : iso;
-  const opciones = diaria
-    ? { dateStyle: /** @type {const} */ ('medium'), timeZone: 'UTC' }
-    : { dateStyle: /** @type {const} */ ('medium'), timeStyle: /** @type {const} */ ('short'), timeZone: 'UTC' };
   return crear('time', {
     dateTime: instante,
     title: instante,
-    textContent: new Intl.DateTimeFormat(idiomaActual(), opciones).format(new Date(instante)),
+    textContent: diaria ? diaUtc(iso) : fechaPanel(iso),
   });
 }
 /** @param {'api'|'mcp'|'a2a'} canal */
@@ -66,7 +67,6 @@ function tabla(canal, cabeceras, filas) {
 }
 /** @param {PaginaAccesos} pagina */
 function tablas(pagina) {
-  const numero = new Intl.NumberFormat(idiomaActual());
   const api = tabla(
     'api',
     ['panel.accesos.fecha', 'panel.accesos.institucion', 'panel.accesos.consulta', 'panel.accesos.resultado'],
@@ -81,13 +81,13 @@ function tablas(pagina) {
       f.categoriaCliente === 'declarado'
         ? (f.clienteDeclarado ?? '')
         : texto(`panel.accesos.cliente.${f.categoriaCliente}`),
-      numero.format(f.consultas),
+      cifra(f.consultas),
     ]),
   );
   const a2a = tabla(
     'a2a',
     ['panel.accesos.dia', 'panel.accesos.habilidad', 'panel.accesos.consultas'],
-    pagina.a2a.map((f) => [fecha(f.dia, true), consultaVisible(f.habilidad), numero.format(f.consultas)]),
+    pagina.a2a.map((f) => [fecha(f.dia, true), consultaVisible(f.habilidad), cifra(f.consultas)]),
   );
   return [api, mcp, a2a];
 }

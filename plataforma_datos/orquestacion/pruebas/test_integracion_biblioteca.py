@@ -1,6 +1,7 @@
 """Biblioteca cruza su productor real, el exportador común y la recuperación del paquete."""
 
 import json
+import shutil
 import tempfile
 import unittest
 from pathlib import Path
@@ -9,7 +10,7 @@ from unittest import mock
 from plataforma_datos.biblioteca.fuentes.enlaces_lecturas import lector as enlaces
 from plataforma_datos.biblioteca.fuentes.lecturas import lector
 from plataforma_datos.comun import entrada_salida
-from plataforma_datos.comun.nucleo import ArchivoFaltante, ValidacionFallida
+from plataforma_datos.comun.nucleo import RAIZ, ArchivoFaltante, ValidacionFallida
 from plataforma_datos.orquestacion import exportar_paquete, modulos
 from plataforma_datos.orquestacion.catalogo_de_datos import construir_catalogo
 
@@ -36,6 +37,7 @@ class IntegracionBiblioteca(unittest.TestCase):
                 exportar_paquete, "paquetes", return_value={"oit.json": exportar_paquete.Paquete({"v": 1}, [])}
             ),
             mock.patch.object(exportar_paquete, "entrada_escrita_por_herramienta", return_value=None),
+            mock.patch.object(exportar_paquete, "enlaces_publicados", return_value=None),
         )
         for parche in parches:
             parche.start()
@@ -120,7 +122,18 @@ class IntegracionBiblioteca(unittest.TestCase):
     def test_productor_declarado_y_trazable_sin_acreditar_vigencia_remota(self) -> None:
         """El inventario atribuye las referencias editoriales a su productor, no a un rastreo."""
         self.assertEqual(modulos.comprobar_registro(), [])
-        nodos = {n["id"]: n for n in construir_catalogo()["nodos"]}
+        inventario = self.raiz / "inventario"
+        for nombre in (
+            "datos/manifiesto.json",
+            "datos/lecturas.json",
+            "src/plataforma/archivos-del-paquete.ts",
+            "src/comun/nombres-propios.ts",
+            "motores/ocupaciones/src/recorrido/pantalla/previa-fusion.ts",
+        ):
+            destino = inventario / nombre
+            destino.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(RAIZ / nombre, destino)
+        nodos = {n["id"]: n for n in construir_catalogo(inventario)["nodos"]}
         salida = nodos["archivo:datos/lecturas.json"]
         self.assertEqual(salida["productor"], "fuente:lecturas")
         self.assertEqual(salida["cobertura_productor"], "adaptador-declarado-sin-ejecucion-acreditada")

@@ -50,5 +50,5 @@ export function contextoCensal(contexto: ContextoSectorial | null, idioma: Idiom
   <p>${texto(idioma, 'No incluye a quienes no tienen lugar de trabajo consignado; el INE imputa la ocupación en casi una de cada cinco personas.')}</p>
   <p>${publicado(contexto.fuente, idioma)}</p>
   `;
-  return `<div class="ib-contexto ib-contexto-censal metodo"><details>${desplegableDeConsulta(titulo, alcance(contexto, idioma), resto)}</details></div>`;
+  return `<div class="ib-contexto ib-contexto-censal metodo"><details>${desplegableDeConsulta(titulo, `${alcance(contexto, idioma)}${resto}`)}</details></div>`;
 }

@@ -63,6 +63,7 @@ CODIGO = (
     "cursos/contrato_fichas.py",
     "cursos/vigencia.py",
     "cursos/oferta_continua.py",
+    "cursos/retirada_proveedor.py",
     "cursos/normalizar_destinatarios.py",
     "cursos/contrato_aprendizaje.py",
     "cursos/tipos_json.py",
@@ -156,6 +157,24 @@ def firma_codigo() -> ObjetoJson:
     return {p.relative_to(RAIZ).as_posix(): _sha(p) for p in archivos}
 
 
+def entrada_regular_ajena_al_destino(entrada: Path, destino: Path) -> bool:
+    """Descarta una colisión entre archivos cuando ya existe la carpeta del destino.
+
+    Un archivo regular no puede contener un destino con carpeta existente. Si el destino existe,
+    el sistema compara sus identidades físicas, incluso con otras grafías o enlaces duros.
+
+    Returns:
+        True solo si esta entrada regular no puede coincidir con el destino ni contenerlo.
+    """
+    try:
+        if not destino.parent.is_dir() or entrada.is_symlink() or not entrada.is_file():
+            return False
+        return not destino.exists() or not destino.samefile(entrada)
+    except OSError:
+        # Una ruta cambiada o ilegible pasa por la comprobación completa.
+        return False
+
+
 def _frontera(solicitud: SolicitudAdmision, indexadas: tuple[Path, ...] = ()) -> None:
     destino = solicitud.validacion_destino
     exigir_ruta_sin_enlaces(destino)
@@ -167,6 +186,8 @@ def _frontera(solicitud: SolicitudAdmision, indexadas: tuple[Path, ...] = ()) ->
     entradas.extend(RAIZ / "plataforma_datos" / nombre for nombre in CODIGO)
     entradas.extend(ESQUEMA.parent / nombre for nombre in CONTRATOS)
     for entrada in entradas:
+        if entrada_regular_ajena_al_destino(entrada, destino):
+            continue
         exigir(not destino.resolve().is_relative_to(entrada.resolve()), "Destino sobre una entrada protegida")
         exigir(not (destino.exists() and entrada.exists() and destino.samefile(entrada)), "Alias duro de entrada")
 

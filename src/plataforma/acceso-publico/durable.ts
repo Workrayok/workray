@@ -10,14 +10,7 @@ import {
 import {
   type AlmacenRecuperacionActivacion,
   type EstadoActivacionPrivado,
-  type EvidenciaIntentoActivacionCompletado,
   leerEstadoActivacionPrivado,
-  leerEvidenciaIntentoActivacion,
-  leerRegistroPasoActivacion,
-  leerSolicitudActivacion,
-  type RegistroPasoActivacion,
-  type ResultadoTransicionActivacion,
-  type SolicitudActivacion,
 } from '../../administracion/activacion.ts';
 import type { CatalogoPrivado } from '../../administracion/catalogo-privado.js';
 import {
@@ -42,6 +35,7 @@ import {
   VigilanteNoDisponible,
 } from '../../administracion/errores-vigilante.ts';
 import type { EstadoDatosPanel } from '../../administracion/estado-datos.js';
+import type { FalloProgramado } from '../../administracion/fallo-programado.ts';
 import {
   type AlmacenInstituciones,
   ID_INSTITUCION,
@@ -68,12 +62,9 @@ import {
   type IdentidadEjecucionGitHub,
   leerConfianzaOidcGitHub,
 } from '../../administracion/oidc-github.ts';
-import {
-  type AlmacenTrabajosProgramados,
-  leerResultadoReservaTrabajoProgramado,
-  leerSolicitudTrabajoProgramado,
-  type ResultadoReservaTrabajoProgramado,
-  type SolicitudTrabajoProgramado,
+import type {
+  AlmacenTrabajosProgramados,
+  SolicitudTrabajoProgramado,
 } from '../../administracion/programacion-trabajos.ts';
 import {
   type AlmacenSeccionesPanel,
@@ -129,14 +120,20 @@ import type { VariablesDelEntorno } from '../../comun/entorno.ts';
 import { ESTADO_HTTP } from '../../comun/estados-http.ts';
 import { esRutaAccesosDurable, MAX_RESPUESTA_ACCESOS, operarAccesosDurable } from './accesos-durable.ts';
 import {
-  esRutaActivacionDurable,
-  leerPasoRecuperacionActivacionDurable,
-  leerPasoRegistradoActivacionDurable,
-  leerRecuperacionActivacionDurable,
-  leerReservaActivacionDurable,
-  operarActivacionDurable,
-} from './activacion-durable.ts';
+  type ArgumentosCierre,
+  type ArgumentosPaso,
+  type ArgumentosRecuperacion,
+  type ArgumentosReserva,
+  cerrarSolicitadaEnDurable,
+  recuperarActivacionEnDurable,
+  registrarPasoEnDurable,
+  reservarActivacionEnDurable,
+  type SolicitudCierreActivacion,
+  solicitarCierreEnDurable,
+} from './activacion-almacen.ts';
+import { esRutaActivacionDurable, operarActivacionDurable } from './activacion-durable.ts';
 import { esRutaAutoridadPanel, operarAutoridadPanel } from './autoridad-panel-durable.ts';
+import { AlmacenSesionAvisosSqlite, responderPanelConSesionDurable } from './avisos-destino-durable.ts';
 import { accesosDiferidos, institucionesDiferidas } from './capacidades-diferidas.ts';
 import {
   esRutaEjecucion,
@@ -157,11 +154,11 @@ import {
   type ProgramadorAlarmaDurable,
   programadorDelObjetoDurable,
 } from './mantenimiento-durable.ts';
+import { registrarFalloDurable, reservarProgramadaDurable } from './programacion-almacen.ts';
 import { responderOperacionPrivada } from './respuesta-durable.ts';
 import { operarSesionDurable } from './sesion-durable.ts';
 import { esRutaSesionPortal, operarSesionPortal } from './sesion-portal-durable.ts';
 import { AlmacenSesionPortalSqlite } from './sesion-portal-sqlite.ts';
-import { AlmacenSesionRecorridoSqlite } from './sesion-recorrido-sqlite.ts';
 import { AlmacenPublicoSqlite, esJtiPublico, type FilaSql, type SqlAccesoPublico, type ValorSql } from './sqlite.ts';
 import {
   esRutaTrabajosDurable,
@@ -172,6 +169,7 @@ import {
   leerRetiradaDurable,
   leerTransicionDespachoDurable,
   leerTransicionInicioDurable,
+  leerTransicionInicioRechazadoDurable,
   leerTransicionReciboDurable,
   leerTransicionSinReciboDurable,
   operarTrabajosDurable,
@@ -274,33 +272,34 @@ function responder(valor: unknown, status: number = ESTADO_HTTP.correcto): Respo
     headers: { 'content-type': 'application/json', 'cache-control': 'no-store' },
   });
 }
+/** El SQL del registro sobre el almacenamiento del objeto durable: el mismo para todas sus partes. */
+export function sqlDelObjetoDurable(storage: EstadoAccesoPublicoDurable['storage']): SqlAccesoPublico {
+  return {
+    filas: (sentencia, ...valores) => storage.sql.exec(sentencia, ...valores).toArray(),
+    ejecutar: (sentencia, ...valores) => void storage.sql.exec(sentencia, ...valores).toArray(),
+    transaccion: (accion) => storage.transactionSync(accion),
+  };
+}
 /** SQLite DO real en producción; el ensayo local sustituye exclusivamente el motor SQL, sin simular su despliegue. */
 export class AccesoPublicoDurable {
   private readonly almacen: AlmacenPublicoSqlite;
-  private readonly sesion: AlmacenSesionRecorridoSqlite;
+  private readonly sesion: AlmacenSesionAvisosSqlite;
   private readonly sesionPortal: AlmacenSesionPortalSqlite;
   private readonly variablesVigilante: VariablesDelEntorno;
   private readonly mantenimiento: ProgramadorAlarmaDurable;
   private readonly instituciones: AlmacenInstituciones;
   private readonly accesos: AlmacenAccesos;
   constructor(estado: EstadoAccesoPublicoDurable, _entorno: VariablesDelEntorno) {
-    const storage = estado.storage;
-    const sql: SqlAccesoPublico = {
-      filas: (sentencia, ...valores) => storage.sql.exec(sentencia, ...valores).toArray(),
-      ejecutar: (sentencia, ...valores) => {
-        storage.sql.exec(sentencia, ...valores).toArray();
-      },
-      transaccion: (accion) => storage.transactionSync(accion),
-    };
+    const sql = sqlDelObjetoDurable(estado.storage);
     this.variablesVigilante = _entorno;
     this.almacen = new AlmacenPublicoSqlite(sql, {
       maxClientes: LIMITES_CONECTIVIDAD.instituciones,
     });
-    this.sesion = new AlmacenSesionRecorridoSqlite(sql, {
+    this.sesion = new AlmacenSesionAvisosSqlite(sql, {
       cubrir: (fecha, escribir) => this.mantenimiento.cubrir(fecha, escribir),
     });
     this.sesionPortal = new AlmacenSesionPortalSqlite(sql);
-    this.mantenimiento = programadorDelObjetoDurable(storage, sql, this.sesion, this.sesionPortal);
+    this.mantenimiento = programadorDelObjetoDurable(estado.storage, sql, this.sesion, this.sesionPortal);
     this.instituciones = institucionesDiferidas(this.sesion);
     this.accesos = accesosDiferidos(accesosConAlarma(this.sesion, this.mantenimiento), () =>
       this.instituciones.prepararInstituciones(),
@@ -369,7 +368,10 @@ export class AccesoPublicoDurable {
     if (esRutaAutoridadPanel(ruta)) {
       return responderOperacionPrivada(await operarAutoridadPanel(this.sesion, ruta, cuerpo), MAX_RESPUESTA);
     }
-    return this.operarPublico(ruta, cuerpo);
+    return (
+      (await responderPanelConSesionDurable(this.sesion, ruta, cuerpo, this.variablesVigilante)) ??
+      this.operarPublico(ruta, cuerpo)
+    );
   }
   private async operarPublico(ruta: string, cuerpo: unknown): Promise<Response> {
     switch (ruta) {
@@ -773,13 +775,11 @@ export class AlmacenPublicoDurable
       objeto(v, 'correcto') && v.correcto === true ? true : undefined,
     );
   }
-  async reservarTrabajoProgramado(
-    entrada: SolicitudTrabajoProgramado,
-    entradaConfianza: ConfianzaOidcGitHub,
-  ): Promise<ResultadoReservaTrabajoProgramado> {
-    const solicitud = leerSolicitudTrabajoProgramado(entrada);
-    const confianza = leerConfianzaOidcGitHub(entradaConfianza);
-    return this.enviar('/trabajos/programada', { solicitud, confianza }, leerResultadoReservaTrabajoProgramado);
+  async reservarTrabajoProgramado(entrada: SolicitudTrabajoProgramado, confianza: ConfianzaOidcGitHub) {
+    return reservarProgramadaDurable((ruta, cuerpo, leer) => this.enviar(ruta, cuerpo, leer), entrada, confianza);
+  }
+  async registrarFalloProgramado(fallo: FalloProgramado) {
+    return registrarFalloDurable((ruta, cuerpo, leer) => this.enviar(ruta, cuerpo, leer), fallo);
   }
   async prepararActivacion(): Promise<void> {
     await this.escribir('/activacion/preparar', {});
@@ -787,47 +787,23 @@ export class AlmacenPublicoDurable
   async leerActivacionPrivada(): Promise<EstadoActivacionPrivado> {
     return this.enviar('/activacion/leer', {}, leerEstadoActivacionPrivado);
   }
-  async reservarActivacion(
-    entrada: SolicitudActivacion,
-    identidad: IdentidadEjecucionGitHub,
-  ): Promise<ResultadoTransicionActivacion> {
-    const solicitud = leerSolicitudActivacion(entrada);
-    const comprobada = leerIdentidadTrabajoDurable(identidad);
-    return this.enviar('/activacion/reservar', { solicitud, identidad: comprobada }, (valor) =>
-      leerReservaActivacionDurable(valor, solicitud),
-    );
+  async reservarActivacion(...argumentos: ArgumentosReserva) {
+    return reservarActivacionEnDurable((ruta, cuerpo, leer) => this.enviar(ruta, cuerpo, leer), ...argumentos);
   }
-  async recuperarActivacion(
-    entrada: SolicitudActivacion,
-    identidad: IdentidadEjecucionGitHub,
-    anterior: EvidenciaIntentoActivacionCompletado,
-  ): Promise<ResultadoTransicionActivacion> {
-    const solicitud = leerSolicitudActivacion(entrada);
-    const comprobada = leerIdentidadTrabajoDurable(identidad);
-    const evidencia = leerEvidenciaIntentoActivacion(anterior);
-    return this.enviar('/activacion/recuperar', { solicitud, identidad: comprobada, anterior: evidencia }, (valor) =>
-      leerRecuperacionActivacionDurable(valor, solicitud, comprobada, evidencia),
-    );
+  async recuperarActivacion(...argumentos: ArgumentosRecuperacion) {
+    return recuperarActivacionEnDurable((ruta, cuerpo, leer) => this.enviar(ruta, cuerpo, leer), ...argumentos);
   }
-  async registrarPasoRecuperacionActivacion(
-    entrada: RegistroPasoActivacion,
-    identidad: IdentidadEjecucionGitHub,
-  ): Promise<ResultadoTransicionActivacion> {
-    const registro = leerRegistroPasoActivacion(entrada);
-    const comprobada = leerIdentidadTrabajoDurable(identidad);
-    return this.enviar('/activacion/paso-recuperacion', { registro, identidad: comprobada }, (valor) =>
-      leerPasoRecuperacionActivacionDurable(valor, registro, comprobada),
-    );
+  async registrarPasoRecuperacionActivacion(...argumentos: ArgumentosPaso) {
+    return registrarPasoEnDurable((ruta, cuerpo, leer) => this.enviar(ruta, cuerpo, leer), true, ...argumentos);
   }
-  async registrarPasoActivacion(
-    entrada: RegistroPasoActivacion,
-    identidad: IdentidadEjecucionGitHub,
-  ): Promise<ResultadoTransicionActivacion> {
-    const registro = leerRegistroPasoActivacion(entrada);
-    const comprobada = leerIdentidadTrabajoDurable(identidad);
-    return this.enviar('/activacion/paso', { registro, identidad: comprobada }, (valor) =>
-      leerPasoRegistradoActivacionDurable(valor, registro),
-    );
+  async solicitarCierreActivacion(solicitud: SolicitudCierreActivacion) {
+    return solicitarCierreEnDurable((ruta, cuerpo, leer) => this.enviar(ruta, cuerpo, leer), solicitud);
+  }
+  async cerrarActivacionSolicitada(...argumentos: ArgumentosCierre) {
+    return cerrarSolicitadaEnDurable((ruta, cuerpo, leer) => this.enviar(ruta, cuerpo, leer), ...argumentos);
+  }
+  async registrarPasoActivacion(...argumentos: ArgumentosPaso) {
+    return registrarPasoEnDurable((ruta, cuerpo, leer) => this.enviar(ruta, cuerpo, leer), false, ...argumentos);
   }
   async leerTrabajoDeSesion(entrada: AccesoSesionPanel): Promise<ResultadoLecturaTrabajo> {
     return this.enviar('/trabajos/leer', { acceso: leerAccesoSesionPanel(entrada) }, leerResultadoLecturaTrabajo);
@@ -886,6 +862,16 @@ export class AlmacenPublicoDurable
     const identidad = leerIdentidadTrabajoDurable(entradaIdentidad);
     return this.enviar('/trabajos/inicio', { inicio, identidad }, (v) =>
       leerTransicionInicioDurable(v, inicio, identidad),
+    );
+  }
+  async anotarInicioRechazado(
+    entradaInicio: InicioTrabajo,
+    entradaIdentidad: IdentidadEjecucionGitHub,
+  ): Promise<ResultadoTransicionTrabajo> {
+    const inicio = leerInicioTrabajo(entradaInicio);
+    const identidad = leerIdentidadTrabajoDurable(entradaIdentidad);
+    return this.enviar('/trabajos/inicio-rechazado', { inicio, identidad }, (v) =>
+      leerTransicionInicioRechazadoDurable(v, inicio),
     );
   }
   async retirarTrabajoDeSesion(

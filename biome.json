@@ -13,6 +13,9 @@
       "!package-lock.json",
       "!datos",
       "!var/actualizacion",
+      "!plataforma_datos/ia_y_trabajo/pruebas/datos/*.html",
+      "!plataforma_datos/cursos/pruebas/capturas_hp_life_indice/*.html",
+      "!plataforma_datos/cursos/pruebas/capturas_ciber_bajas/*.html",
       "!web/recursos/catalogo-cursos/lector.js",
       "!web/terceros/firebase",
       "!web/terceros/noble",
@@ -99,12 +102,6 @@
     },
     {
       "includes": ["plataforma_datos/biblioteca/fuentes/lecturas/catalogo.json"],
-      "formatter": {
-        "enabled": false
-      }
-    },
-    {
-      "includes": ["web/*/respuestas/*.json"],
       "formatter": {
         "enabled": false
       }
@@ -349,6 +346,22 @@
               "level": "error",
               "options": {
                 "maxLines": 546,
+                "skipBlankLines": true
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["src/presentacion/informe-breve/idioma.ts", "src/presentacion/informe-breve/idioma-en.ts"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noExcessiveLinesPerFile": {
+              "level": "error",
+              "options": {
+                "maxLines": 427,
                 "skipBlankLines": true
               }
             }
@@ -700,7 +713,7 @@
             "noExcessiveLinesPerFile": {
               "level": "error",
               "options": {
-                "maxLines": 520,
+                "maxLines": 524,
                 "skipBlankLines": true
               }
             }
@@ -732,7 +745,7 @@
             "noExcessiveLinesPerFile": {
               "level": "error",
               "options": {
-                "maxLines": 423,
+                "maxLines": 424,
                 "skipBlankLines": true
               }
             }

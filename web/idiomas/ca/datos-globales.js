@@ -346,7 +346,7 @@ export const TEXTOS_DATOS_GLOBALES = {
   'datos-globales.opinion.ficha.preguntas':
     'QB5: «Fins a quin punt veu de manera positiva o negativa l’ús de robots i intel·ligència artificial al lloc de treball?» Suma de «molt» i «força positiva». QB6.1: «Per l’ús de robots i intel·ligència artificial, desapareixeran més llocs de treball dels que es crearan.» Suma de «totalment» i «més aviat d’acord».',
   'datos-globales.opinion.ficha.encuesta':
-    'Comissió Europea, Eurobaròmetre especial 554, «Artificial Intelligence and the future of work» (onada 101.4). Entrevistes del 25/04 al 22/05/2024 a persones de 15 anys o més: 1.000 a Espanya, 1.603 a Alemanya, 1.002 a França i 1.037 a Itàlia. Publicat el 2025.',
+    'Comissió Europea, Eurobaròmetre especial 554, «Artificial Intelligence and the future of work» (onada 101.4). Entrevistes a persones de 15 anys o més (treball de camp: 25/04–22/05/2024): 1.000 a Espanya, 1.603 a Alemanya, 1.002 a França i 1.037 a Itàlia. Publicat el 2025.',
   'datos-globales.opinion.ficha.cifras':
     'L’Eurobaròmetre publica percentatges sencers (volum A, taules QB5 i QB6.1, columna de cada país i de la UE-27); es mostren sense decimals.',
   'datos-globales.opinion.ficha.cataluna':
@@ -397,9 +397,9 @@ export const TEXTOS_DATOS_GLOBALES = {
     'De cada 100 de cada grup, quants. Espanya inclou Catalunya, i la mitjana de la UE inclou Espanya: hi són com a referència.',
   'datos-globales.cuadro.leyenda': 'Indicadors principals: de cada 100, quants',
   'datos-globales.cuadro.territorio': 'Territori',
-  'datos-globales.cuadro.empresas': 'Empreses que fan servir la IA',
+  'datos-globales.cuadro.empresas': 'Empreses que fan servir IA',
   'datos-globales.cuadro.empresas.detalle': 'amb 10 o més persones · {anio}',
-  'datos-globales.cuadro.personas': 'Persones que fan servir la IA generativa',
+  'datos-globales.cuadro.personas': 'Persones que fan servir IA generativa',
   'datos-globales.cuadro.personas.detalle': '16–74 anys que fan servir internet · {anio}',
   'datos-globales.cuadro.trabajo': '… per a la feina',
   'datos-globales.cuadro.trabajo.detalle': '16–74 anys que fan servir internet · {anio}',
@@ -407,7 +407,7 @@ export const TEXTOS_DATOS_GLOBALES = {
   'datos-globales.cuadro.formacion.detalle': '25–64 anys · últim mes · {anio}',
   'datos-globales.cuadro.sin-cifra': '¹ Sense xifra oficial comparable publicada: no l’estimem.',
   'datos-globales.cuadro.nota':
-    'Fonts: Eurostat (isoc_eb_ai, isoc_r_eb_ain2, isoc_ai_iaiu i trng_lfse_04) i Idescat (ticll25, per a les persones de Catalunya), consultades el {fecha}.',
+    'Fonts: Eurostat (isoc_eb_ai, isoc_r_eb_ain2, isoc_ai_iaiu i trng_lfse_04) i Idescat (ticll25, per a les persones de Catalunya). Data de consulta: {fecha}.',
   'datos-globales.metodo.titulo': 'Com comparem',
   'datos-globales.metodo.misma.titulo': 'El mateix amb el mateix.',
   'datos-globales.metodo.misma.texto':

@@ -150,11 +150,12 @@ def _monetario(
 def _costes(datos: ObjetoJson, proveedor: str | None, alcance: str) -> ObjetoJson:
     costes = _objeto(datos.get("costes_publicados"))
     marco = "declaracion_general" if proveedor in ("hp-life", "cibervoluntarios") else alcance
+    alcance_formacion = _alcance_formacion(datos, proveedor, marco)
     tipos = []
     if datos.get("coste_formacion_tipo") is not None:
         tipos.append(_vocabulario(datos["coste_formacion_tipo"], contrato_fichas.COSTES, alcance))
     if costes.get("formacion") is not None:
-        tipos.append(_vocabulario(costes["formacion"], contrato_fichas.COSTES, marco))
+        tipos.append(_vocabulario(costes["formacion"], contrato_fichas.COSTES, alcance_formacion))
     gratuito = costes.get("certificado_finalizacion_gratuito_declarado")
     return {
         "coste_formacion_tipo": _resolver(tipos, alcance),

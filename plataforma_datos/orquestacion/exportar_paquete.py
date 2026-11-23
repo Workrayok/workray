@@ -27,10 +27,18 @@ from plataforma_datos.biblioteca.fuentes.enlaces_lecturas.lector import exportar
 from plataforma_datos.biblioteca.fuentes.lecturas.lector import exportar as exportar_lecturas
 from plataforma_datos.comun.entrada_salida import guardar_json, relativa, sha256, sha256_bytes
 from plataforma_datos.comun.fuentes.catalan.exportacion import paquete_catalan
-from plataforma_datos.comun.nucleo import PAQUETE, RAIZ, ErrorFuente, ValidacionFallida, exigir
+from plataforma_datos.comun.nucleo import (
+    PAQUETE,
+    RAIZ,
+    ArchivoFaltante,
+    ErrorFuente,
+    ValidacionFallida,
+    exigir,
+)
 from plataforma_datos.cursos.fuentes.acreditacion.exportacion import paquete_acreditacion
 from plataforma_datos.cursos.fuentes.formacion.exportacion import paquete_correspondencia_eures, paquete_formacion
 from plataforma_datos.derechos.fuentes.derechos.exportacion import paquete_derechos
+from plataforma_datos.ia_y_trabajo.fuentes.cambra.exportacion import paquete_cambra
 from plataforma_datos.ia_y_trabajo.fuentes.tich.exportacion import paquete_tich
 from plataforma_datos.ocupaciones.fuentes.esco.exportacion import paquete_esco
 from plataforma_datos.ocupaciones.fuentes.textos.exportacion import paquete_textos
@@ -65,15 +73,13 @@ COMPACTOS = (
 ESCRITOS_POR_HERRAMIENTAS = {
     "vectores-formacion.json": "vectores de significado de la formación",
     "vectores-oit.json": "vectores de tareas de la OIT",
-    "enlaces-comprobados.json": "comprobación de enlaces",
     # Herramientas de Node (herramientas/vectores-movil y herramientas/clasificador-movil): su entrada lleva los
     # orígenes con que se comprueban; si los bytes no han cambiado, se conserva tal cual (ver la función de abajo).
     "vectores-movil.json": "tabla de vectores del recorrido en el dispositivo",
     "clasificador-movil.json": "clasificador del recorrido en el dispositivo",
     # Herramienta de Node (herramientas/datos-ingles): inglés oficial de la OIT y de ESCO, y nombres cortos traducidos.
     "ingles.json": "datos oficiales en inglés",
-    # La hoja de ruta personal (plataforma_datos/cursos/fuentes/hoja_de_ruta/lector.py):
-    # comarca de cada municipio
+    # La hoja de ruta personal (plataforma_datos/cursos/fuentes/hoja_de_ruta/lector.py): comarca de cada municipio
     # (Idescat) y «Qué aprenderás» de cada especialidad (fichas oficiales del SEPE, el Consorci y FUNDAE).
     "comarcas.json": "comarca de cada municipio, del Idescat",
     "temarios.json": "temario oficial de cada especialidad",
@@ -90,6 +96,49 @@ PREPARADOS_SIN_USO = {
 }
 
 
+ENLACES_COMPROBADOS = "enlaces-comprobados.json"
+
+
+def _enlaces_comprobados() -> dict[str, Paquete]:
+    """El archivo de enlaces con el conjunto validado de la fuente `enlaces`, si lo tiene admitido.
+
+    Es un archivo de apoyo (oculta o recupera enlaces): si el conjunto falta o su última validación no lo admite, no se
+    detiene la exportación, que conserva el archivo publicado (`enlaces_publicados`). Un conjunto admitido que no se
+    puede leer (JSON inválido, validación ilegible) sí la detiene, como en cualquier otra fuente.
+
+    Returns:
+        El paquete por su nombre de archivo; vacío si la fuente no tiene un conjunto admitido.
+    """
+    try:
+        return {ENLACES_COMPROBADOS: paquete_validado("enlaces")}
+    except (ArchivoFaltante, ValidacionFallida) as error:
+        print(f"Aviso: sin conjunto admitido de enlaces ({error}); se conserva el archivo publicado.", file=sys.stderr)
+        return {}
+
+
+def enlaces_publicados(carpeta: Path = PAQUETE) -> dict[str, Any] | None:
+    """Conserva el archivo de enlaces ya publicado, en la forma que tenga, con su entrada del manifiesto vigente.
+
+    Args:
+        carpeta: Carpeta del paquete que se prepara.
+
+    Returns:
+        La entrada del manifiesto, o None si no hay archivo publicado que conservar.
+    """
+    origen = PAQUETE / ENLACES_COMPROBADOS
+    anterior = _entrada_vigente(ENLACES_COMPROBADOS)
+    if not origen.exists() or anterior is None:
+        return None
+    exigir(
+        sha256(origen) == anterior.get("sha256"),
+        f"{ENLACES_COMPROBADOS}: los bytes publicados no coinciden con su procedencia",
+        ValidacionFallida,
+    )
+    if carpeta != PAQUETE:
+        shutil.copyfile(origen, carpeta / ENLACES_COMPROBADOS)
+    return anterior
+
+
 def paquetes() -> dict[str, Paquete]:
     """Construye todos los paquetes, en el orden del manifiesto; la traducción al catalán, al final y solo si existe.
 
@@ -100,7 +149,7 @@ def paquetes() -> dict[str, Paquete]:
         "esco.json": paquete_esco(),
         "oit.json": paquete_validado("oit"),
         "clasificaciones.json": paquete_validado("clasificaciones"),
-        "cambra.json": paquete_validado("cambra"),
+        "exposicion-cambra.json": paquete_cambra(),
         "textos.json": paquete_textos(),
         # Formación: cadena oficial ocupación → especialidades → cursos
         # (plataforma_datos/cursos/fuentes/formacion/lector.py).
@@ -113,6 +162,9 @@ def paquetes() -> dict[str, Paquete]:
         # (plataforma_datos/cursos/fuentes/consorci/lector.py). Su archivo es independiente de formacion.json,
         # que conserva la entrada fijada de los análisis publicados.
         "consorci.json": paquete_validado("consorci"),
+        # Webs, fichas y programas que la formación enseña, con la última observación de cada enlace
+        # (plataforma_datos/cursos/fuentes/enlaces/lector.py): solo lo que ocultan o enlazan sus observaciones.
+        **_enlaces_comprobados(),
         # Acreditación de competencias: certificados del SOC y las ocupaciones que les relaciona su real decreto
         # (plataforma_datos/cursos/fuentes/acreditacion/lector.py), con su revisión y si cada uno está en la oferta de
         # la Agència FP.CAT.
@@ -237,7 +289,7 @@ def entrada_escrita_por_herramienta(nombre: str, carpeta: Path = PAQUETE) -> dic
     return anterior
 
 
-RECURSOS_FIJADOS = ("vectores-formacion.json", "vectores-oit.json", "enlaces-comprobados.json")
+RECURSOS_FIJADOS = ("vectores-formacion.json", "vectores-oit.json")
 
 
 def _comprobar_origenes(nombre: str, entrada: dict[str, Any]) -> None:
@@ -377,6 +429,10 @@ def exportar(carpeta: Path = PAQUETE) -> dict[str, Any]:
             entrada = entrada_escrita_por_herramienta(nombre, nuevo)
             if entrada is not None:
                 manifiesto[nombre] = entrada
+        if ENLACES_COMPROBADOS not in manifiesto:
+            conservada = enlaces_publicados(nuevo)
+            if conservada is not None:
+                manifiesto[ENLACES_COMPROBADOS] = conservada
         exportar_lecturas(nuevo / "lecturas.json")
         exportar_observaciones_lecturas(nuevo / "observaciones-lecturas.json")
         guardar_json(nuevo / "manifiesto.json", manifiesto)
@@ -386,6 +442,7 @@ def exportar(carpeta: Path = PAQUETE) -> dict[str, Any]:
                 *(f"{fuente}.json" for fuente in PREPARADOS_SIN_USO),
                 "catalan.json",
                 *ESCRITOS_POR_HERRAMIENTAS,
+                ENLACES_COMPROBADOS,
             )
             if nombre not in manifiesto
         ]

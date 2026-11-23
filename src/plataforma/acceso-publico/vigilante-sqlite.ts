@@ -16,7 +16,7 @@ import {
   type SoporteVigilante,
   validarRelojVigilante,
 } from '../../administracion/vigilante.ts';
-import { leerActivacionSqlite } from './activacion-sqlite.ts';
+import { leerActivacionSqlite, leerActivacionVigilanteSqlite } from './activacion-sqlite.ts';
 import { leerProgramacionSqlite } from './programacion-sqlite.ts';
 import type { FilaSql, SqlAccesoPublico } from './sqlite.ts';
 import { leerDatosDelUltimoTrabajoSqlite, leerTrabajosSqlite } from './trabajos-sqlite.ts';
@@ -560,7 +560,7 @@ export function comprobarObservacionVigilanteEnTransaccion(
       programacion: leerProgramacionSqlite(sql, ahora),
       trabajo: leerTrabajosSqlite(sql, ahora),
       datos,
-      activacion: leerActivacionSqlite(sql, ahora),
+      ...leerActivacionVigilanteSqlite(sql, ahora),
     };
     const evaluacion = evaluarVigilante(config, programada, entradas, ahora);
     // Conserva la firma de evaluaciones por recibo anteriores; el canal local queda discriminado.

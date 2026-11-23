@@ -5,30 +5,48 @@ la autenticación del almacén ni la validación integral del candidato. No desc
 """
 
 import argparse
-import hashlib
-import json
 import re
 import shutil
-import stat
 import sys
 import tempfile
 import unicodedata
-import zipfile
 from datetime import UTC, datetime
 from pathlib import Path, PurePosixPath
 from typing import Any
 
-from plataforma_datos.comun.entrada_salida import Json, comprobar_huella, json_compacto, sha256
-from plataforma_datos.comun.nucleo import DATOS_RELATIVOS, RAIZ, ErrorFuente
+from plataforma_datos.comun.entrada_salida import comprobar_huella, json_compacto, sha256
+from plataforma_datos.comun.nucleo import DATOS_RELATIVOS, RAIZ, ErrorFuente, FormatoInesperado
 from plataforma_datos.cursos import admision_catalogo, almacen_catalogo
 from plataforma_datos.cursos.fuentes.consorci.constantes import VERSIONES_DE_LOS_CURSOS
-from plataforma_datos.orquestacion import originales_troceados
-from plataforma_datos.orquestacion.actualizar import RUTAS_DE_LA_ENTREGA, es_secreto
+from plataforma_datos.orquestacion import (
+    evidencias_censos,
+    evidencias_ediciones,
+    indices_de_canales,
+    originales_troceados,
+)
+from plataforma_datos.orquestacion.actualizar import RUTAS_DE_LA_ENTREGA
 from plataforma_datos.orquestacion.admision import exigir_admitido
+from plataforma_datos.orquestacion.admision_catalogo_restaurado import admision_en_copia, firma_anterior
+from plataforma_datos.orquestacion.archivos_de_generacion import ERROR_GENERICO as ERROR_GENERICO
+from plataforma_datos.orquestacion.archivos_de_generacion import (
+    MAX_ARCHIVO_BYTES,
+    MAX_ARCHIVOS,
+    GeneracionInvalida,
+    _arbol,
+    _camino,
+    _exigir,
+    _hex,
+    _json,
+    _propio,
+    _ruta,
+)
+from plataforma_datos.orquestacion.archivos_de_generacion import MAX_MANIFIESTO_BYTES as MAX_MANIFIESTO_BYTES
 from plataforma_datos.orquestacion.comprobaciones_remotas import ARCHIVO as COMPROBACIONES
 from plataforma_datos.orquestacion.comprobaciones_remotas import leer_registro as leer_comprobaciones
+from plataforma_datos.orquestacion.cuarentena_del_paquete import ARCHIVO_DE_CUARENTENA, leer_cuarentena
 from plataforma_datos.orquestacion.estado_de_la_actualizacion import leer_estado, nombre_respaldo_migracion
 from plataforma_datos.orquestacion.estado_panel import estado_panel
+from plataforma_datos.orquestacion.indices_operativos import comprobar_indices_operativos
 from plataforma_datos.orquestacion.modulos import (
     ENTRADAS_EXTERNAS,
     FUENTES_CATALOGO,
@@ -46,20 +64,21 @@ from plataforma_datos.orquestacion.piezas_de_la_actualizacion import (
 from plataforma_datos.orquestacion.reconstruir import etapas
 from plataforma_datos.orquestacion.sustitucion import ANTERIOR, NUEVO, ActualizacionEnCurso, cerrojo, escribir_atomico
 
-MAX_MANIFIESTO_BYTES = 8 * 1024 * 1024
-MAX_ARCHIVOS = 100_000
-MAX_ARCHIVO_BYTES = 4 * 1024**3
+VERSION_EDICIONES = 2
+VERSION_INVENTARIO = 3
 MAX_TOTAL_BYTES = 16 * 1024**3
 SHA256 = re.compile(r"[0-9a-f]{64}")
 REVISION = re.compile(r"[0-9a-f]{40}")
 NOMBRE_JSON = re.compile(r"[a-z0-9-]+\.json")
 ESTADO = f"{CARPETA_DE_INFORMES}/estado.json"
+# Los archivos del paquete que conservan su versión anterior y las aceptaciones pendientes viajan con su estado.
+CUARENTENA = f"{CARPETA_DE_INFORMES}/{ARCHIVO_DE_CUARENTENA}"
 HISTORIAL = VERSIONES_DE_LOS_CURSOS.relative_to(RAIZ).as_posix()
 AUXILIARES = ("README.md", "lecturas.json", "globales/datos-globales.json")
 # Durante la activación, una entrega anterior conserva la ausencia de observaciones.
 # Si existen, se incluyen en la huella de la generación y se verifica su restauración.
 AUXILIARES_OPCIONALES = ("observaciones-lecturas.json",)
-ERROR_GENERICO = "Generación operativa no verificable."
+
 
 # Entradas de los empaquetadores y del productor local; ningún nombre viene de una ruta libre.
 ORIGENES_OPERATIVOS = {
@@ -84,7 +103,6 @@ ORIGENES_OPERATIVOS = {
     "temarios.json": ("fuentes/hoja-de-ruta", ("extractos.json", "textos.jsonl", "procedencia.json")),
     "vectores-formacion.json": ("fuentes/recursos-fijados", ("captura.zip", "registro.json")),
     "vectores-oit.json": ("fuentes/recursos-fijados", ("captura.zip", "registro.json")),
-    "enlaces-comprobados.json": ("fuentes/recursos-fijados", ("captura.zip", "registro.json")),
 }
 DOCUMENTOS_OPERATIVOS = {
     "vectores-movil": ("huellas.json", "LICENCIA.md"),
@@ -92,91 +110,12 @@ DOCUMENTOS_OPERATIVOS = {
     "fuentes/hoja-de-ruta": ("README.md",),
     "fuentes/recursos-fijados": ("README.md",),
 }
-CAPTURAS_FIJADAS = frozenset({"vectores-formacion.json", "vectores-oit.json", "enlaces-comprobados.json"})
 # Entradas fijadas de reconstructores entregados que no son fuentes de consulta periódica.
 # Sus procedencias y cuerpos se verifican como los del registro; no se recorre todo originales/.
 ORIGINALES_DE_RECONSTRUCCION = {
-    "epa": "plataforma_datos.orquestacion.exportacion.mercado:paquete_mercado",
-    "eaes": "plataforma_datos.orquestacion.exportacion.mercado:paquete_mercado",
-    "ofertas": "plataforma_datos.orquestacion.exportacion.mercado:paquete_mercado",
     "metodos": "plataforma_datos.orquestacion.exportacion.metodos:paquete_metodos",
     "notas-cno11": "plataforma_datos.ocupaciones.fuentes.clasificaciones.notas_cno11:principal",
 }
-MAX_ENTRADA_CAPTURA = 128 * 1024 * 1024
-MAX_DESCRIPCION_CAPTURA = 1024
-
-
-class GeneracionInvalida(ValueError):
-    """No se pueden trasladar estos bytes con las garantías del contrato."""
-
-
-def _exigir(condicion: bool) -> None:
-    if not condicion:
-        raise GeneracionInvalida(ERROR_GENERICO)
-
-
-def _hex(valor: object, patron: re.Pattern[str]) -> None:
-    _exigir(isinstance(valor, str) and patron.fullmatch(valor) is not None)
-
-
-def _ruta(valor: object) -> str:
-    _exigir(isinstance(valor, str) and bool(valor) and not re.search(r"[\\:\x00-\x1f\x7f]", valor))
-    partes = valor.split("/")
-    _exigir(all(parte not in ("", ".", "..") for parte in partes))
-    _exigir(not PurePosixPath(valor).is_absolute() and all(not es_secreto(parte) for parte in partes))
-    return valor
-
-
-def _propio(ruta: Path, directorio: bool = False) -> None:
-    informacion = ruta.lstat()
-    if directorio:
-        _exigir(stat.S_ISDIR(informacion.st_mode))
-    else:
-        _exigir(stat.S_ISREG(informacion.st_mode) and informacion.st_nlink == 1)
-        _exigir(informacion.st_size <= MAX_ARCHIVO_BYTES)
-
-
-def _camino(raiz: Path, relativa: str) -> Path:
-    ruta = raiz
-    _propio(ruta, directorio=True)
-    for parte in PurePosixPath(_ruta(relativa)).parts[:-1]:
-        ruta = ruta / parte
-        _propio(ruta, directorio=True)
-    return raiz / relativa
-
-
-def _pares(pares: list[tuple[str, Any]]) -> dict[str, Any]:
-    resultado = {}
-    for clave, valor in pares:
-        _exigir(clave not in resultado)
-        resultado[clave] = valor
-    return resultado
-
-
-def _constante_invalida(_texto: str) -> None:
-    raise GeneracionInvalida(ERROR_GENERICO)
-
-
-def _json(ruta: Path) -> Json:
-    _propio(ruta)
-    with ruta.open("rb") as archivo:
-        contenido = archivo.read(MAX_MANIFIESTO_BYTES + 1)
-    _exigir(len(contenido) <= MAX_MANIFIESTO_BYTES)
-    return json.loads(contenido.decode("utf-8"), object_pairs_hook=_pares, parse_constant=_constante_invalida)
-
-
-def _arbol(carpeta: Path) -> list[Path]:
-    _propio(carpeta, directorio=True)
-    archivos = []
-    for indice, ruta in enumerate(carpeta.rglob("*"), start=1):
-        _exigir(indice <= MAX_ARCHIVOS * 4)
-        _ruta(ruta.relative_to(carpeta).as_posix())
-        if ruta.is_dir() and not ruta.is_symlink():
-            continue
-        _propio(ruta)
-        archivos.append(ruta)
-        _exigir(len(archivos) <= MAX_ARCHIVOS)
-    return archivos
 
 
 def sin_recuperacion(raiz: Path) -> None:
@@ -213,7 +152,7 @@ def originales_de_la_fuente(raiz: Path, carpeta: str) -> set[str]:
         if {"archivo", "sha256"} <= documento.keys()
         else huellas_de_originales(documento)
     )
-    _exigir(bool(entradas))
+    indices_de_canales.completar(raiz, base, documento, entradas)
     archivos = {f"{base}/procedencia.json"}
     for nombre, huella in entradas.items():
         relativa = f"{base}/{_ruta(nombre)}"
@@ -222,9 +161,13 @@ def originales_de_la_fuente(raiz: Path, carpeta: str) -> set[str]:
     return archivos
 
 
-def _comprobar_originales_de_reconstruccion(raiz: Path, archivos: set[str]) -> None:
-    """El paquete también exige sus entradas: un índice parcial no puede omitirlas ni cambiar sus huellas."""
-    prefijos = tuple(f"{DATOS_RELATIVOS.as_posix()}/originales/{casa}/" for casa in ORIGINALES_DE_RECONSTRUCCION)
+def _comprobar_originales_del_paquete(raiz: Path, archivos: set[str], casas: set[str]) -> None:
+    """El paquete también exige sus entradas: un índice parcial no puede omitirlas ni cambiar sus huellas.
+
+    Vale para los originales de todas las casas que viajan: las de las fuentes del registro y las de los
+    reconstructores entregados.
+    """
+    prefijos = tuple(f"{DATOS_RELATIVOS.as_posix()}/originales/{casa}/" for casa in sorted(casas))
     for entrada in _json(_camino(raiz, "datos/manifiesto.json")).values():
         origenes = entrada.get("origenes", {})
         _exigir(isinstance(origenes, dict))
@@ -257,58 +200,8 @@ def _origenes_operativos(raiz: Path, manifiesto: dict) -> set[str]:
             relativa = f"datos/{carpeta}/{nombre}"
             _propio(_camino(raiz, relativa))
             archivos.add(relativa)
-    _indices_operativos(raiz, manifiesto, carpetas_presentes)
+    comprobar_indices_operativos(raiz, manifiesto, carpetas_presentes)
     return archivos
-
-
-def _indices_operativos(raiz: Path, manifiesto: dict, carpetas: set[str]) -> None:
-    for carpeta, salida in (("vectores-movil", "vectores-movil.json"),):
-        if carpeta in carpetas:
-            origenes = manifiesto[salida]["origenes"]
-            esperado = {Path(n).name: sha for n, sha in origenes.items()}
-            _exigir(_json(_camino(raiz, f"datos/{carpeta}/huellas.json")) == esperado)
-    if "fuentes/clasificador" in carpetas:
-        _exigir(
-            _json(_camino(raiz, "datos/fuentes/clasificador/huellas.json"))
-            == {
-                "clasificador-movil.json": manifiesto["clasificador-movil.json"]["sha256"],
-                "control.json": manifiesto["clasificador-movil.json"]["origenes"][
-                    "datos/fuentes/clasificador/control.json"
-                ],
-            }
-        )
-    if "fuentes/recursos-fijados" in carpetas:
-        _capturas_operativas(raiz, manifiesto)
-
-
-def _capturas_operativas(raiz: Path, manifiesto: dict) -> None:
-    carpeta = "datos/fuentes/recursos-fijados"
-    registro = _json(_camino(raiz, f"{carpeta}/registro.json"))
-    _exigir(isinstance(registro, dict) and set(registro) == CAPTURAS_FIJADAS)
-    for nombre, entrada in registro.items():
-        _exigir(
-            isinstance(entrada, dict)
-            and set(entrada) == {"sha256", "tipo"}
-            and isinstance(entrada["tipo"], str)
-            and bool(entrada["tipo"])
-            and len(entrada["tipo"]) <= MAX_DESCRIPCION_CAPTURA
-        )
-        _exigir(entrada["sha256"] == manifiesto[nombre]["sha256"])
-    try:
-        with zipfile.ZipFile(_camino(raiz, f"{carpeta}/captura.zip")) as captura:
-            entradas = captura.infolist()
-            _exigir(len(entradas) == len(CAPTURAS_FIJADAS) and {i.filename for i in entradas} == CAPTURAS_FIJADAS)
-            for entrada in entradas:
-                _exigir(
-                    entrada.compress_type in (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED)
-                    and not entrada.flag_bits & 1
-                    and 0 <= entrada.file_size <= MAX_ENTRADA_CAPTURA
-                    and stat.S_IFMT(entrada.external_attr >> 16) in (0, stat.S_IFREG)
-                )
-                with captura.open(entrada) as archivo:
-                    _exigir(hashlib.file_digest(archivo, "sha256").hexdigest() == registro[entrada.filename]["sha256"])
-    except zipfile.BadZipFile as error:
-        raise GeneracionInvalida(ERROR_GENERICO) from error
 
 
 def _datos(raiz: Path) -> set[str]:
@@ -360,7 +253,7 @@ def _carpetas_fuentes(raiz: Path) -> set[str]:
             _exigir(not base.exists() or not _arbol(base))
             continue
         archivos |= originales_de_la_fuente(raiz, carpeta)
-    _comprobar_originales_de_reconstruccion(raiz, archivos)
+    _comprobar_originales_del_paquete(raiz, archivos, originales_declarados)
     rutas = set()
     for modulo in MODULOS:
         declaradas = carpetas(modulo)
@@ -441,6 +334,10 @@ def _operativos(raiz: Path) -> set[str]:
     if comprobaciones.exists() or comprobaciones.is_symlink():
         _propio(comprobaciones)
         archivos.add(COMPROBACIONES)
+    cuarentena = raiz / CUARENTENA
+    if cuarentena.exists() or cuarentena.is_symlink():
+        _propio(cuarentena)
+        archivos.add(CUARENTENA)
     archivos |= _carpetas_fuentes(raiz)
     for fuente in ("ia-nacional", "encuestas-isco4"):
         base = f"{DATOS_RELATIVOS.as_posix()}/validados/{fuente}"
@@ -452,7 +349,8 @@ def _admitidos(raiz: Path) -> None:
     for modulo in MODULOS:
         validado = carpetas(modulo)[2]
         if _sin_version_catalogo(raiz, modulo.id) and not (raiz / validado / "validacion.json").exists():
-            _exigir(not (raiz / validado).exists() or not _arbol(raiz / validado))
+            # Sin versión admitida, la carpeta validada solo guarda archivos sueltos en su propia carpeta `lecturas/`.
+            _exigir(not (propia := raiz / validado).exists() or set(_arbol(propia)) <= {*propia.glob("lecturas/*")})
             continue
         exigir_admitido(modulo.id, ruta=_camino(raiz, f"{validado}/validacion.json"))
         if modulo.id in FUENTES_CON_CATALOGO:
@@ -466,12 +364,21 @@ def _admitidos(raiz: Path) -> None:
     _exigir(isinstance(_json(_camino(raiz, HISTORIAL)), list))
     estado_panel(raiz, datetime.now(UTC))
     leer_comprobaciones(raiz)
+    try:
+        leer_cuarentena(raiz)
+    except FormatoInesperado as error:
+        # Sin saber qué conserva su versión anterior, la generación no reproduciría lo publicado.
+        raise GeneracionInvalida(ERROR_GENERICO) from error
 
 
-def _seleccion(raiz: Path) -> set[str]:
+def _seleccion(raiz: Path, version: int = VERSION_INVENTARIO) -> set[str]:
     raiz = raiz.absolute()
     sin_recuperacion(raiz)
     archivos = _datos(raiz) | _operativos(raiz)
+    if version >= VERSION_EDICIONES:
+        archivos |= evidencias_ediciones.archivos(raiz)
+    if version >= VERSION_INVENTARIO:
+        archivos |= evidencias_censos.archivos(raiz)
     _exigir(len(archivos) <= MAX_ARCHIVOS)
     _admitidos(raiz)
     return archivos
@@ -548,7 +455,7 @@ def leer_manifiesto_generacion(origen: Path, revision: str, huella: str) -> dict
     manifiesto = _json(ruta)
     claves = {"version", "revisionCodigo", "manifiestoPaqueteSha256", "estadoSha256", "archivos", "bytesTotales"}
     _exigir(isinstance(manifiesto, dict) and set(manifiesto) == claves)
-    _exigir(type(manifiesto["version"]) is int and manifiesto["version"] == 1)
+    _exigir(type(manifiesto["version"]) is int and manifiesto["version"] in (1, VERSION_EDICIONES, VERSION_INVENTARIO))
     _exigir(manifiesto["revisionCodigo"] == revision)
     _hex(manifiesto["manifiestoPaqueteSha256"], SHA256)
     if manifiesto["estadoSha256"] is not None:
@@ -559,14 +466,35 @@ def leer_manifiesto_generacion(origen: Path, revision: str, huella: str) -> dict
     return manifiesto
 
 
-def _comprobar_archivos(base: Path, manifiesto: dict[str, Any]) -> None:
+def _comprobar_archivos(base: Path, manifiesto: dict[str, Any]) -> set[str]:
     for registro in manifiesto["archivos"]:
         ruta = _camino(base, registro["ruta"])
         _propio(ruta)
         _exigir(ruta.stat().st_size == registro["bytes"])
         comprobar_huella(ruta, registro["sha256"])
     reales = {ruta.relative_to(base).as_posix() for ruta in _arbol(base)}
-    _exigir(reales == {r["ruta"] for r in manifiesto["archivos"]} == _seleccion(base))
+    _exigir(reales == {r["ruta"] for r in manifiesto["archivos"]})
+    return reales
+
+
+def _manifiesto_con_contenido(origen: Path, revision: str, huella: str) -> dict[str, Any]:
+    manifiesto = leer_manifiesto_generacion(origen, revision, huella)
+    _exigir({ruta.name for ruta in origen.iterdir()} == {"manifiesto.json", "contenido"})
+    return manifiesto
+
+
+def _comprobar_copia_recuperada(copia: Path, manifiesto: dict[str, Any], codigo_candidato: Path | None = None) -> None:
+    nombres = _comprobar_archivos(copia, manifiesto)
+    recibo = (almacen_catalogo.RUTA / "validacion.json").as_posix()
+    huella = next((r["sha256"] for r in manifiesto["archivos"] if r["ruta"] == recibo), None)
+    with admision_en_copia(copia, huella, codigo_candidato):
+        _exigir(nombres == _seleccion(copia, manifiesto["version"]))
+
+
+def verificar_descarga_temporal(temporal: Path, revision: str, huella: str) -> None:
+    """Verifica la recepción exclusiva del transporte y deja los bytes sellados antes de su promoción."""
+    manifiesto = _manifiesto_con_contenido(temporal, revision, huella)
+    _comprobar_copia_recuperada(temporal / "contenido", manifiesto)
 
 
 def verificar_generacion(origen: Path, revision_esperada: str, sha256_esperada: str) -> dict[str, Any]:
@@ -575,9 +503,9 @@ def verificar_generacion(origen: Path, revision_esperada: str, sha256_esperada: 
     Returns:
         Manifiesto completo validado; no deriva confianza de su propia etiqueta.
     """
-    manifiesto = leer_manifiesto_generacion(origen, revision_esperada, sha256_esperada)
-    _exigir({ruta.name for ruta in origen.iterdir()} == {"manifiesto.json", "contenido"})
-    _comprobar_archivos(origen / "contenido", manifiesto)
+    manifiesto = _manifiesto_con_contenido(origen, revision_esperada, sha256_esperada)
+    contenido = origen / "contenido"
+    _exigir(_comprobar_archivos(contenido, manifiesto) == _seleccion(contenido, manifiesto["version"]))
     return manifiesto
 
 
@@ -615,7 +543,7 @@ def exportar_generacion(raiz: Path, destino: Path, revision_codigo: str) -> dict
             contenido.mkdir()
             _copiar(raiz, contenido, nombres)
             manifiesto = {
-                "version": 1,
+                "version": VERSION_INVENTARIO,
                 "revisionCodigo": revision_codigo,
                 "manifiestoPaqueteSha256": sha256(raiz / "datos/manifiesto.json"),
                 "estadoSha256": sha256(raiz / ESTADO) if ESTADO in nombres else None,
@@ -641,12 +569,33 @@ def restaurar_generacion(
     Returns:
         Recibo saneado tras verificar y promover los dos árboles.
     """
+    return _restaurar(origen, destino_nuevo, revision_esperada, sha256_esperada, None)
+
+
+def restaurar_base_candidata(
+    origen: Path, destino: Path, revision: str, sha256_esperada: str, codigo_candidato: Path
+) -> dict[str, Any]:
+    """Retiene la admisión vigente en los operativos privados antes del primer lector del motor.
+
+    Returns:
+        Recibo de la base sellada que se usó para preparar la copia de trabajo.
+    """
+    return _restaurar(origen, destino, revision, sha256_esperada, codigo_candidato)
+
+
+def _restaurar(
+    origen: Path, destino_nuevo: Path, revision_esperada: str, sha256_esperada: str, codigo_candidato: Path | None
+) -> dict[str, Any]:
     _destino_nuevo(origen, destino_nuevo)
-    manifiesto = verificar_generacion(origen, revision_esperada, sha256_esperada)
+    manifiesto = _manifiesto_con_contenido(origen, revision_esperada, sha256_esperada)
+    contenido = origen / "contenido"
+    nombres = _comprobar_archivos(contenido, manifiesto)
+    if firma_anterior(contenido) is None:
+        _exigir(nombres == _seleccion(contenido, manifiesto["version"]))
     temporal = Path(tempfile.mkdtemp(prefix=".restaurando-", dir=destino_nuevo.parent))
     try:
-        _copiar(origen / "contenido", temporal, {r["ruta"] for r in manifiesto["archivos"]})
-        _comprobar_archivos(temporal, manifiesto)
+        _copiar(contenido, temporal, nombres)
+        _comprobar_copia_recuperada(temporal, manifiesto, codigo_candidato)
         _exigir(not destino_nuevo.exists() and not destino_nuevo.is_symlink())
         temporal.rename(destino_nuevo)
         return _resumen(manifiesto, sha256_esperada)

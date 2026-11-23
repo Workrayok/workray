@@ -456,6 +456,39 @@ class PruebaGeneracionOperativa(unittest.TestCase):
         self.assertEqual((self.destino / comprobaciones.ARCHIVO).read_bytes(), contenido)
         self.assertEqual(comprobaciones.leer_registro(self.destino), comprobaciones.leer_registro(self.raiz))
 
+    def test_cuarentena_viaja_al_exportar_y_al_restaurar(self) -> None:
+        """Lo que conserva su versión anterior y las aceptaciones pendientes llegan íntegros al destino."""
+        registro = {
+            "version": 1,
+            "archivos": {
+                "cambra.json": {
+                    "grupo": ["cambra.json"],
+                    "perdidas": [{"archivo": "cambra.json", "medida": "entradas", "antes": 5, "despues": 2}],
+                    "desde_utc": "2026-11-13T06:00:00+00:00",
+                    "ultima_utc": "2026-11-14T06:00:00+00:00",
+                    "vigente_sha256": "a" * 64,
+                    "exportado_sha256": "b" * 64,
+                    "aceptada_utc": None,
+                }
+            },
+        }
+        escribir(self.raiz, generacion.CUARENTENA, registro)
+        contenido = (self.raiz / generacion.CUARENTENA).read_bytes()
+        recibo = self.exportar()
+        manifiesto = generacion.verificar_generacion(self.bundle, REVISION, recibo["sha256Manifiesto"])
+        self.assertIn(generacion.CUARENTENA, {r["ruta"] for r in manifiesto["archivos"]})
+        generacion.restaurar_generacion(self.bundle, self.destino, REVISION, recibo["sha256Manifiesto"])
+        self.assertEqual((self.destino / generacion.CUARENTENA).read_bytes(), contenido)
+
+    def test_cuarentena_rota_no_se_traslada(self) -> None:
+        """Un estado de cuarentena defectuoso impide exportar la generación."""
+        escribir(self.raiz, generacion.CUARENTENA, {"version": 1, "archivos": {"cambra.json": {}}})
+        with self.assertRaises(generacion.GeneracionInvalida):
+            generacion._seleccion(self.raiz)
+        (self.raiz / generacion.CUARENTENA).write_text("{no es json", encoding="utf-8")
+        with self.assertRaises(generacion.GeneracionInvalida):
+            generacion._seleccion(self.raiz)
+
     def test_registro_ausente_no_se_fabrica_y_presente_corrupto_rechaza(self) -> None:
         """El legado conserva ausencia; la nueva presencia se valida antes de exportar."""
         self.assertFalse((self.raiz / comprobaciones.ARCHIVO).exists())

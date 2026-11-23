@@ -37,7 +37,7 @@ export const TEXTOS_INSTALACION = {
   'doctor.pdf.ayuda': 'A la finestra que s’obre, tria «Desa com a PDF».',
   'doctor.correo': 'Enviar per correu',
   'doctor.correo.ayuda': 'S’obre el teu programa de correu amb el resum escrit; adjunta-hi el PDF abans d’enviar-lo.',
-  'doctor.correo.asunto': 'Comprovar Lightkeeper: informe del {fecha}',
+  'doctor.correo.asunto': 'Comprovar Lightkeeper: informe {fecha}',
   'doctor.correo.adjunto': 'Adjunto l’informe en PDF.',
   'doctor.navegador.nombre': 'Navegador',
   'doctor.navegador.completo.detalle': 'Té tot el que Lightkeeper necessita.',
@@ -100,6 +100,15 @@ export const TEXTOS_INSTALACION = {
   'sin-conexion.titulo': 'Sense connexió · Lightkeeper',
   'sin-conexion.titulo-principal': 'Aquesta pàgina no està disponible',
   'sin-conexion.volver': 'Tornar a l’inici',
+
+  // ---------- Página que no existe (no-existe.html) ----------
+  'no-existe.descripcion':
+    'Pot ser que l’adreça estigui mal escrita o que la pàgina hagi canviat de lloc. Pots tornar a l’inici i continuar des d’allà.',
+  'no-existe.texto':
+    'Pot ser que l’adreça estigui mal escrita o que la pàgina hagi canviat de lloc. Pots tornar a l’inici i continuar des d’allà.',
+  'no-existe.titulo': 'Pàgina no trobada · Lightkeeper',
+  'no-existe.titulo-principal': 'Aquesta pàgina no existeix',
+  'no-existe.volver': 'Ves a l’inici',
 
   // ---------- Páginas de estado del service worker (herramientas/web/servicio/politica-del-servicio.ts) ----------
   'servicio.acceso-sin-conexion': 'Per comprovar el teu accés cal connexió. Torna-ho a provar quan tinguis connexió.',

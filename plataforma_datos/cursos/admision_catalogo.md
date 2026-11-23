@@ -115,6 +115,10 @@ Los originales de las fuentes de cursos usan el mismo formato: `conservar_bytes`
 manifiesto en `<fuente>/cuerpos/` con sus trozos en `cuerpos/trozos/`, el recibo lo cita por la huella del cuerpo
 original y `--originales-de <raíz>` los migra comprobando que la validación y el recálculo de cada fuente no cambian.
 
+Al componer cada candidata, las páginas y los cuerpos web de su archivo de evidencias de entre 32 KiB y 4 MiB
+usan trozos de hasta 32 KiB. Varias fichas o ediciones pueden compartir su plantilla HTML. Cada edición conserva
+su recibo y su SHA-256 sobre el cuerpo entero. Los controles JSON conservan su representación original.
+
 La historia no se borra para cumplir una cota. Al alcanzar capacidad se rechaza la nueva preparación sin
 promoverla ni reemplazar la última admisión válida. El error identifica una cota local, no un fallo o cierre
 de la fuente. No se promete conservación ilimitada: cualquier ampliación futura de almacenamiento exige

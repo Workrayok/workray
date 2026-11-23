@@ -2,9 +2,12 @@
 
 Cadena oficial: ocupación ESCO → CO-SISPE (tabla EURES) → especialidades del SEPE (ocupaciones relacionadas) →
 especialidades del SOC (código y nombre en catalán) → cursos abiertos del SOC. Python estándar.
-Depende de la validación de ESCO (lee sus ocupaciones de var/actualizacion/validados/esco). Al validar, falla si un
-curso tiene un campo imposible y avisa, sin fallar, si la copia de los cursos tiene más de MAX_DIAS_COPIA_CURSOS días.
+Depende de la validación de ESCO. Una pareja de fechas invertidas en una ficha queda por confirmar. La validación
+conserva su identidad y comprueba el resto del censo. Avisa si la copia supera MAX_DIAS_COPIA_CURSOS días.
 La descarga renueva solo la oferta SOC; los catálogos conservados se comprueban sin descargarlos ni sustituirlos.
+El SOC no declara cuántos cursos publica: una oferta que pierde más de PERDIDA_MAXIMA de los cursos de la copia
+anterior no se admite como censo completo (`censo_soc.py`). Queda pendiente de confirmación, con sus cifras, y la copia
+anterior sigue siendo la vigente; una persona la confirma con `confirmar_censo.py`.
 
 Uso: python3 -m plataforma_datos.cursos.fuentes.formacion.lector {descargar,preparar,validar,todo}
 """
@@ -17,12 +20,11 @@ import sys
 import tempfile
 import unicodedata
 from collections import defaultdict
-from datetime import date, datetime
+from datetime import date
 from pathlib import Path
 from typing import Any
 
 from plataforma_datos.comun.entrada_salida import (
-    Json,
     ahora_utc,
     carpetas,
     comprobar_originales,
@@ -51,6 +53,9 @@ from plataforma_datos.comun.nucleo import (
 from plataforma_datos.comun.red import conservar_o_sustituir, descargar_url, registro_descarga
 from plataforma_datos.comun.textos_y_cifras import texto
 from plataforma_datos.cursos.contrato_aprendizaje import cargar_registro
+from plataforma_datos.cursos.fuentes.formacion import lectura
+from plataforma_datos.cursos.fuentes.formacion.calendario_soc import calendario_curso
+from plataforma_datos.cursos.fuentes.formacion.censo_soc import exigir_censo_completo, retirar_pendiente
 from plataforma_datos.cursos.fuentes.formacion.constantes import (
     COLUMNAS_EURES,
     COLUMNAS_SEPE,
@@ -73,6 +78,12 @@ from plataforma_datos.cursos.fuentes.formacion.controles import controles as con
 
 # es_fecha_real vive en `cursos/fuentes/formacion/controles.py`; se reexporta para las fuentes que la leen de aquí.
 from plataforma_datos.cursos.fuentes.formacion.controles import es_fecha_real as es_fecha_real
+from plataforma_datos.cursos.fuentes.formacion.json_soc import (
+    constante_no_admitida,
+    leer_json_latin1,
+    objeto_sin_repetidos,
+)
+from plataforma_datos.cursos.fuentes.formacion.marco_digcomp import digcomp
 from plataforma_datos.cursos.fuentes.formacion.registro_aprendizaje import registro_desde_marco
 from plataforma_datos.ocupaciones.fuentes.esco.piezas.consultas import base_validada
 from plataforma_datos.orquestacion.ordenes import principal_fuente_con_descarga
@@ -221,32 +232,6 @@ def _soc_especialidades() -> dict[str, dict[str, Any]]:
     return soc
 
 
-def _fecha_iso_desde_mdy(fecha: str) -> str | None:
-    """Convierte una fecha del SOC (mes/día/año) al formato ISO.
-
-    Args:
-        fecha: Fecha tal como la publica el SOC, o vacía.
-
-    Returns:
-        La fecha en formato AAAA-MM-DD, o `None` si no consta.
-    """
-    if not fecha:
-        return None
-    return datetime.strptime(fecha, "%m/%d/%Y").date().isoformat()
-
-
-def _json_latin1(datos: bytes) -> Json:
-    """Lee un JSON codificado en latin-1, como lo publica el SOC.
-
-    Args:
-        datos: Bytes del archivo original.
-
-    Returns:
-        El valor JSON del archivo.
-    """
-    return json.loads(datos.decode("latin-1"))
-
-
 def _curso(registro: dict[str, Any], por_nombre: dict[str, set[str]]) -> dict[str, Any]:
     """Compone un curso del SOC, sin datos de contacto, con las especialidades cuyo nombre coincide con el suyo.
 
@@ -269,8 +254,7 @@ def _curso(registro: dict[str, Any], por_nombre: dict[str, set[str]]) -> dict[st
         "especialidades": sorted(por_nombre.get(clave_nombre(registro["especialitat_formativa"]), ())),
         "modalidad": texto(registro["modalitat"]).capitalize(),
         "municipio": municipio_legible(registro["municipi_especialitat"]),
-        "inicio": _fecha_iso_desde_mdy(registro["data_inici"]),
-        "fin": _fecha_iso_desde_mdy(registro["data_fi"]),
+        **calendario_curso(registro),
         "horas": registro["hores"],
         "estado": texto(registro["estat_curs"]),
         "centro": texto(registro["nom_centre"]),
@@ -294,91 +278,10 @@ def _soc_cursos(soc: dict[str, dict[str, Any]]) -> dict[str, dict[str, Any]]:
     for especialidad in soc.values():
         por_nombre[clave_nombre(especialidad["nombre_ca"])].add(especialidad["codigo"])
     cursos: dict[str, dict[str, Any]] = {}
-    for registro in _json_latin1(ultimo_original(FUENTE, PATRON_CURSOS).read_bytes()):
+    for registro in leer_json_latin1(ultimo_original(FUENTE, PATRON_CURSOS).read_bytes()):
         if registro["curs"] not in cursos:
             cursos[registro["curs"]] = _curso(registro, por_nombre)
     return cursos
-
-
-def _propiedad_sin_prefijo(propiedad: str) -> str:
-    """Quita a una propiedad JSON-LD su prefijo y su espacio de nombres: «dc:identifier» da «identifier».
-
-    Args:
-        propiedad: Nombre de la propiedad tal como aparece en el nodo.
-
-    Returns:
-        El nombre local de la propiedad, en minúsculas.
-    """
-    return propiedad.split(":")[-1].split("/")[-1].split("#")[-1].lower()
-
-
-def _literal(valor: Json) -> Json:
-    """Reduce el valor de una propiedad JSON-LD a uno simple.
-
-    Args:
-        valor: Valor de la propiedad: un literal, un objeto o una lista de ellos.
-
-    Returns:
-        El primero de una lista y, de un objeto, su `@value` (o su `@id`); `None` si la lista está vacía.
-    """
-    primero = valor
-    if isinstance(valor, list):
-        primero = valor[0] if valor else None
-    if isinstance(primero, dict):
-        return primero.get("@value", primero.get("@id"))
-    return primero
-
-
-def _valor(nodo: dict[str, Json], *claves: str) -> Json:
-    """Busca en un nodo JSON-LD la primera de `claves` presente, sin mirar prefijo ni espacio de nombres.
-
-    Args:
-        nodo: Nodo del grafo JSON-LD.
-        *claves: Nombres locales de propiedad, por orden de preferencia.
-
-    Returns:
-        El valor simple (`_literal`) de la primera propiedad encontrada, o `None` si no hay ninguna.
-    """
-    for clave in claves:
-        for propiedad, valor in nodo.items():
-            if _propiedad_sin_prefijo(propiedad) == clave.lower():
-                return _literal(valor)
-    return None
-
-
-def _competencia_digcomp(nodo: dict[str, Any]) -> dict[str, Any]:
-    """Extrae una competencia de DigComp.
-
-    Args:
-        nodo: Nodo JSON-LD de tipo competencia.
-
-    Returns:
-        Su identificador, su título y su descripción.
-    """
-    return {
-        "id": _valor(nodo, "identifier", "notation", "@id"),
-        "titulo": _valor(nodo, "prefLabel", "name", "title", "label"),
-        "descripcion": _valor(nodo, "definition", "description"),
-    }
-
-
-def _resultado_digcomp(nodo: dict[str, Any]) -> dict[str, Any]:
-    """Extrae un resultado de aprendizaje de DigComp.
-
-    Args:
-        nodo: Nodo JSON-LD de tipo resultado de aprendizaje.
-
-    Returns:
-        Su identificador, texto, etiqueta de IA, competencia, tipo y nivel de cuatro tramos.
-    """
-    return {
-        "id": _valor(nodo, "identifier", "notation", "@id"),
-        "texto": _valor(nodo, "prefLabel", "description", "text", "label", "name"),
-        "ia": _valor(nodo, "ai_label", "aiLabel", "AI label"),
-        "competencia": _valor(nodo, "competence_id", "competence", "isPartOf", "broader", "relatedCompetence"),
-        "tipo": _valor(nodo, "type_of_outcome", "outcomeType", "category", "type"),
-        "nivel": _valor(nodo, "four_levels_proficiency_name"),
-    }
 
 
 def _fecha_de_la_copia() -> date:
@@ -451,89 +354,16 @@ def ocupaciones_esco() -> dict[str, str]:
         return dict(base.execute("SELECT codigo_esco, uri FROM ocupaciones").fetchall())
 
 
-def digcomp(grafo: Json) -> dict[str, Any]:
-    """Extrae del JSON-LD de DigComp 3.0 las competencias y los resultados de aprendizaje con su etiqueta de IA.
-
-    Args:
-        grafo: Documento JSON-LD: un objeto con «@graph» o directamente la lista de nodos.
-
-    Returns:
-        La fuente, competencias, resultados y niveles en las escalas publicadas.
-
-    Raises:
-        FormatoInesperado: Si el documento no es un objeto ni una lista, o si algún nodo no es un objeto.
-    """
-    exigir(isinstance(grafo, (dict, list)), "DigComp 3.0: el JSON-LD no es un objeto ni una lista de nodos")
-    nodos = grafo if isinstance(grafo, list) else grafo.get("@graph", [])
-    exigir(
-        isinstance(nodos, list) and all(isinstance(nodo, dict) for nodo in nodos),
-        "DigComp 3.0: el grafo JSON-LD no es una lista de nodos",
-    )
-    competencias: list[dict[str, Any]] = []
-    resultados: list[dict[str, Any]] = []
-    niveles: list[dict[str, Any]] = []
-    for nodo in nodos:
-        tipos = nodo.get("@type", "")
-        if not isinstance(tipos, list):
-            tipos = [tipos]
-        for valor_tipo in tipos:
-            tipo = str(valor_tipo).lower()
-            if tipo == "proficiencylevel":
-                niveles.append(
-                    {
-                        "id": _valor(nodo, "@id"),
-                        "nivel_cuatro": _valor(nodo, "four_levels_name"),
-                        "nivel_ocho": _valor(nodo, "eight_levels_mapping"),
-                        "nivel_seis": _valor(nodo, "six_levels_mapping"),
-                        "descripcion_cuatro": _valor(nodo, "four_levels_description"),
-                        "descripcion_ocho": _valor(nodo, "eight_levels_description"),
-                        "alcance": _valor(nodo, "applies_to"),
-                    }
-                )
-                break
-            if "competence" in tipo and "statement" not in tipo and "area" not in tipo:
-                competencias.append(_competencia_digcomp(nodo))
-                break
-            if "learningoutcome" in tipo.replace(" ", "").replace("_", ""):
-                resultados.append(_resultado_digcomp(nodo))
-                break
-    return {
-        "fuente": "Comisión Europea, JRC. DigComp 3.0: European Digital Competence Framework (2025). CC BY 4.0.",
-        "competencias": competencias,
-        "resultados": resultados,
-        "niveles": niveles,
-    }
-
-
 # ---------------------------------------------------------------------------------------------------------------------
 # Etapas
 # ---------------------------------------------------------------------------------------------------------------------
 
 
-def _objeto_oferta_soc(pares: list[tuple[str, Any]]) -> dict[str, Any]:
-    """Rechaza campos JSON repetidos en vez de admitir silenciosamente el último.
+def comprobar_descarga_soc(descarga: Descarga) -> int:
+    """Valida el cuerpo completo antes de conservarlo; no comprueba plazas ni inscripción.
 
     Returns:
-        El objeto sin nombres repetidos.
-    """
-    objeto: dict[str, Any] = {}
-    for clave, valor in pares:
-        exigir(clave not in objeto, f"SOC: campo repetido {clave}")
-        objeto[clave] = valor
-    return objeto
-
-
-def _constante_oferta_soc(_valor: str) -> None:
-    """Rechaza NaN e infinitos, que no son valores JSON.
-
-    Raises:
-        FormatoInesperado: Siempre; la constante no pertenece a JSON.
-    """
-    raise FormatoInesperado("SOC: constante no admitida en JSON")
-
-
-def _comprobar_descarga_soc(descarga: Descarga) -> None:
-    """Valida el cuerpo completo antes de conservarlo; no comprueba plazas ni inscripción.
+        El número de cursos distintos («curs») de la oferta.
 
     Raises:
         FormatoInesperado: Si el JSON, sus campos o fechas no se pueden interpretar íntegramente.
@@ -544,8 +374,8 @@ def _comprobar_descarga_soc(descarga: Descarga) -> None:
     try:
         filas = json.loads(
             descarga.datos.decode("latin-1"),
-            object_pairs_hook=_objeto_oferta_soc,
-            parse_constant=_constante_oferta_soc,
+            object_pairs_hook=objeto_sin_repetidos,
+            parse_constant=constante_no_admitida,
         )
         exigir(isinstance(filas, list) and bool(filas), "SOC: oferta sin lista de cursos")
         cursos: dict[str, dict[str, Any]] = {}
@@ -562,11 +392,16 @@ def _comprobar_descarga_soc(descarga: Descarga) -> None:
         raise FormatoInesperado("SOC: oferta JSON incompleta o fechas no interpretables") from error
     controles = Controles()
     # Reutiliza las reglas de fechas, horas e identidad de la validación, tras la misma deduplicación por «curs».
+    exigir(
+        any("incidencia_calendario" not in curso for curso in cursos.values()),
+        "SOC: todos los cursos tienen un calendario contradictorio",
+    )
     _controles_cursos(controles, list(cursos.values()))
     exigir(controles.admitido, "SOC: campos de cursos no admitidos: " + "; ".join(controles.fallidos))
+    return len(cursos)
 
 
-def _conservar_oferta_soc(descarga: Descarga, registrada: dict[str, Any], instante: str, aceptar_cambio: bool) -> None:
+def conservar_oferta_soc(descarga: Descarga, registrada: dict[str, Any], instante: str, aceptar_cambio: bool) -> None:
     """Prepara procedencia antes de cambiar la copia; restaura ésta si falla promover la procedencia.
 
     No constituye una transacción de los dos archivos ante apagón o terminación del proceso.
@@ -614,14 +449,27 @@ def _conservar_oferta_soc(descarga: Descarga, registrada: dict[str, Any], instan
             raise
 
 
-def descargar(aceptar_cambio: bool = False) -> None:
-    """Comprueba catálogos conservados y renueva solo la oferta SOC con fecha real de consulta remota."""
+def descargar(aceptar_cambio: bool = False) -> lectura.Resultado:
+    """Comprueba catálogos conservados y renueva solo la oferta SOC con fecha real de consulta remota.
+
+    La oferta recibida y válida deja su lectura antes de decidir si se admite: también la que queda pendiente de
+    confirmación, que es la que pierde más cursos. Si la lectura no se puede emitir, el resultado lo dice y nada más
+    cambia.
+
+    Returns:
+        La lectura emitida y los problemas que impidieron emitirla, si los hubo.
+    """
     comprobar_originales(FUENTE)
     comprobar_originales(SEPE)
     registrada = procedencia(FUENTE)
     descarga = descargar_url(URL_OFERTA_SOC)
-    _comprobar_descarga_soc(descarga)
-    _conservar_oferta_soc(descarga, registrada, ahora_utc(), aceptar_cambio)
+    cursos = comprobar_descarga_soc(descarga)
+    instante = ahora_utc()
+    leida = lectura.emitir(carpetas(FUENTE).original, descarga.datos, instante)
+    exigir_censo_completo(descarga, cursos, registrada, instante)
+    conservar_oferta_soc(descarga, registrada, instante, aceptar_cambio)
+    retirar_pendiente()
+    return leida
 
 
 def preparar() -> None:
@@ -670,12 +518,14 @@ def validar() -> None:
         "DigComp: registro preparado, original y vocabulario admitido coinciden; un cambio requiere revisión",
     )
     cobertura = cobertura_de_la_cadena(esco, preparados.eures, preparados.especialidades, preparados.cursos)
+    fechas_pendientes = sorted(c["curso"] for c in preparados.cursos if c.get("incidencia_calendario"))
     guardar_validacion(
         VALIDADO / ARCHIVO_DE_VALIDACION,
         {
             "estado": controles.estado,
             "comprobado_utc": ahora_utc(),
             "cobertura": cobertura,
+            **({"calendarios_soc_por_confirmar": fechas_pendientes} if fechas_pendientes else {}),
             "limites": (
                 "El catálogo del SEPE no incluye los certificados de profesionalidad antiguos (2008–2011) que "
                 "el SOC sigue impartiendo: esos cursos no tienen relación oficial con ocupaciones. Faro puede "

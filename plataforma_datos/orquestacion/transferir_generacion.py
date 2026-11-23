@@ -14,7 +14,8 @@ from typing import Any
 
 from plataforma_datos.comun.entrada_salida import json_compacto
 from plataforma_datos.orquestacion.almacen_generaciones import guardar_generacion, recuperar_generacion
-from plataforma_datos.orquestacion.almacen_s3 import AlmacenS3, ConfiguracionAlmacenS3
+from plataforma_datos.orquestacion.almacen_s3 import AlmacenS3
+from plataforma_datos.orquestacion.configuracion_almacen_s3 import ConfiguracionAlmacenS3
 from plataforma_datos.orquestacion.generacion_operativa import REVISION, SHA256
 
 ERROR_GENERICO = "Transferencia no completada: comprueba la configuración privada, la referencia y el almacén."

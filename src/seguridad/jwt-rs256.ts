@@ -65,8 +65,11 @@ function objetoDe(texto: string): Record<string, unknown> | null {
   try {
     const valor: unknown = JSON.parse(descodificador.decode(bytes));
     return esObjeto(valor) ? valor : null;
-  } catch {
-    // No es JSON: el JWT no tiene la forma de uno y no vale.
+  } catch (error) {
+    // No es JSON (SyntaxError): el JWT no tiene la forma de uno y no vale.
+    if (!(error instanceof SyntaxError)) {
+      throw error;
+    }
     return null;
   }
 }

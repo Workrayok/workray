@@ -65,7 +65,8 @@ class HistorialRecepcionesPruebas(unittest.TestCase):
             )
         self.assertEqual(tamanos[7] - tamanos[3], tamanos[11] - tamanos[7])
         self.assertEqual(len(list((original / "recepciones").glob("*.body"))), 1)
-        self.assertEqual(len(list((original / "recepciones").glob("*.recepcion.json"))), 12)
+        # Cada consulta conserva tres recibos (ficha, página del índice y página de ayuda) con el mismo cuerpo aquí.
+        self.assertEqual(len(list((original / "recepciones").glob("*.recepcion.json"))), 36)
         self.assertFalse((original / "procedencias").exists())
         conjunto = fuente.leer_validado("hp_life", raiz)
         documento = json.loads((original / "procedencia.json").read_bytes())

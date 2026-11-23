@@ -1,7 +1,7 @@
 import { administracionDeAgentes } from '../ayudas/socios-api.ts';
 // La app con la puerta del trabajador de cursos no carga nunca el motor de cursos en su hilo: con un gancho de carga de
 // módulos (module.registerHooks, que solo ve este hilo) apunta cada módulo que se resuelve y, después de arrancar la
-// API y de pedir /api/cursos (también con un filtro mal puesto), el informe breve y MCP, ninguno es
+// API y de pedir /api/cursos (también con un filtro mal puesto) y MCP, ninguno es
 // de motores/cursos/. Los filtros de /api/cursos y OpenAPI salen del contrato (compartido/contratos/filtros-de-cursos.ts).
 // Y la puerta con trabajador no tiene cargar() ni ejecutar(): no hay con qué cargarlo aquí.
 
@@ -31,9 +31,6 @@ const ORIGEN = 'http://faro.test';
 const HOY = '2026-10-07';
 const CORRECTO = 200;
 const INCORRECTA = 400;
-const TAREAS = [
-  { id: 'uno', texto: 'Tarea oficial 7512-1', tiempo: 'algo', referencia: { tareaOit: '7512-1', relacion: 'propia' } },
-];
 
 /** Los módulos del motor de cursos cargados en este hilo. */
 function delMotor(): string[] {
@@ -65,10 +62,6 @@ test('con la puerta del trabajador, la app no carga el motor de cursos en su hil
     );
   assert.equal((await pedir(`/api/cursos?fecha=${HOY}&modalidad=presencial&fuente=soc`)).status, CORRECTO);
   assert.equal((await pedir(`/api/cursos?fecha=${HOY}&modalidad=en-la-luna`)).status, INCORRECTA);
-  assert.equal(
-    (await pedir('/api/informe?formato=breve', { isco08: '7512', fecha: HOY, sinIa: true, tareas: TAREAS })).status,
-    CORRECTO,
-  );
   const mcp = await pedir('/mcp', {
     jsonrpc: '2.0',
     id: 1,

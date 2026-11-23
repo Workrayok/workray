@@ -2,13 +2,13 @@
 
 import hashlib
 import re
-from collections.abc import Mapping
+from collections.abc import Iterator, Mapping
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from html.parser import HTMLParser
 from pathlib import PurePosixPath
 from typing import NamedTuple
-from urllib.parse import urlsplit
+from urllib.parse import urldefrag, urljoin, urlsplit
 
 HTTP_CORRECTO = 200
 HOST_ACADEMY = "academy.claude.com"
@@ -49,6 +49,18 @@ REQUISITOS = re.compile(r"prerequisites?|requirements?|before you (?:start|begin
 DESTINATARIOS = re.compile(r"who (?:this|the course|it)|audience|who (?:is|should|can)|is this course for", re.I)
 REQUISITO_EN_PARRAFO = re.compile(r"\b(?:participants|learners|students) should complete\b|\bprerequisites?\b", re.I)
 DESTINATARIO_EN_PARRAFO = re.compile(r"\bthis course is (?:designed |intended )?for\b", re.I)
+ARTICULO_DEL_CURSO = re.compile(r"/main\[\d+\](?:/div\[\d+\])*/article\[\d+\]$")
+CABECERA_DEL_CURSO = re.compile(r"/main\[\d+\]/header\[\d+\](?:/div\[\d+\])*$")
+PERFIL = (
+    r"(?:builders|creators|writers|illustrators|(?:instructional )?designers|musicians|(?:other )?makers|"
+    r"faculty|(?:education(?:al)? )?leaders|(?:p?k[-–]12 )?(?:teachers|educators)|(?:creative )?professionals|"
+    r"(?:(?:nonprofit|small business) )?staff|small business owners|students)"
+)
+PUBLICO_QUE_APRENDE = re.compile(
+    rf"^this (?:train the trainer )?course (?:helps|empowers|prepares) {PERFIL}(?:(?:, (?:and )?| and ){PERFIL})*"
+    r"(?:\s*[—–]\s*whether [^—–.!?]+[—–]\s*| )(?:to )?(?:apply|build|develop|facilitate|lead|learn)\b",
+    re.I,
+)
 
 
 FUENTE = "claude_academy"
@@ -197,7 +209,7 @@ class _Lector(HTMLParser):
         dentro = self._dentro(frozenset({"main"}))
         while self.pila:
             marco = self.pila.pop()
-            if dentro and (marco.atributos.get("id") or marco.tag == "details"):
+            if dentro and (marco.atributos.get("id") or marco.tag == "details" or "itemscope" in marco.atributos):
                 self.regiones.append(
                     _Bloque(marco.tag, marco.atributos, marco.ruta, marco.inicio, len(self.fragmentos), marco.posicion)
                 )
@@ -316,6 +328,59 @@ def _hechos(lector: _Lector, patron: re.Pattern[str], parrafo: re.Pattern[str]) 
     return tuple(hecho for _, hecho in sorted(hechos, key=lambda par: par[0])) or None
 
 
+def _parrafos_de_presentacion(lector: _Lector) -> Iterator[tuple[_Bloque, bool]]:
+    articulos = [a for a in lector.articulos if ARTICULO_DEL_CURSO.search(a.ruta)]
+    if len(articulos) == 1:
+        articulo = articulos[0]
+        for b in lector.bloques:
+            if not b.ruta.startswith(articulo.ruta + "/"):
+                continue
+            if b.tag.startswith("h"):
+                titulo = _plano("".join(lector.fragmentos[b.inicio : b.fin])).casefold()
+                if titulo not in ("overview", "course overview", "about this course", "about the course"):
+                    break
+            if b.tag == "p" and b.ruta.rsplit("/", 1)[0] == articulo.ruta:
+                yield b, False
+    h1 = next(b for b in lector.bloques if b.tag == "h1")
+    padre_h1 = h1.ruta.rsplit("/", 1)[0]
+    if CABECERA_DEL_CURSO.search(padre_h1):
+        for b in lector.bloques:
+            if b.tag == "p" and b.inicio >= h1.fin and b.ruta.rsplit("/", 1)[0] == padre_h1:
+                yield b, True
+                break
+
+
+def _destinatarios_de_descripcion(lector: _Lector) -> tuple[EvidenciaTexto, ...] | None:
+    for bloque, resumen in _parrafos_de_presentacion(lector):
+        texto = _plano("".join(lector.fragmentos[bloque.inicio : bloque.fin]))
+        # Solo la entradilla junto al h1 puede omitir el sujeto «this course».
+        declaracion = "This course " + texto if resumen and not texto.lower().startswith("this ") else texto
+        if PUBLICO_QUE_APRENDE.match(declaracion) and _parrafo_del_curso(lector, bloque):
+            return (_evidencia(texto, bloque),)
+    return None
+
+
+def _parrafo_del_curso(lector: _Lector, bloque: _Bloque) -> bool:
+    # Si el párrafo contiene o pertenece a otra entidad, sus alumnos pueden ser los de esa entidad.
+    for region in lector.regiones:
+        if "itemscope" not in region.atributos:
+            continue
+        if not (bloque.ruta + "/").startswith(region.ruta + "/") and not region.ruta.startswith(bloque.ruta + "/"):
+            continue
+        tipos = (region.atributos.get("itemtype") or "").split()
+        identidad = region.atributos.get("itemid")
+        curso = {"Course", "http://schema.org/Course", "https://schema.org/Course"}.intersection(tipos)
+        if not curso or not identidad:
+            return False
+        try:
+            direccion = urldefrag(urljoin(lector.canonical[0], identidad)).url
+        except ValueError:
+            return False
+        if direccion != lector.canonical[0]:
+            return False
+    return True
+
+
 def extraer_ficha(cuerpo: bytes, metadatos: Mapping[str, object], *, url_esperada: str) -> FichaAcademy:
     """Extrae evidencia íntegra de una captura verificada, sin clasificar ni activar cursos.
 
@@ -356,7 +421,7 @@ def extraer_ficha(cuerpo: bytes, metadatos: Mapping[str, object], *, url_esperad
         bloques=evidencias,
         enlaces=enlaces,
         requisitos=_hechos(lector, REQUISITOS, REQUISITO_EN_PARRAFO),
-        destinatarios=_hechos(lector, DESTINATARIOS, DESTINATARIO_EN_PARRAFO),
+        destinatarios=_hechos(lector, DESTINATARIOS, DESTINATARIO_EN_PARRAFO) or _destinatarios_de_descripcion(lector),
     )
 
 

@@ -80,9 +80,15 @@ class AccesoPublicoAcademyPruebas(unittest.TestCase):
         """Conserva incertidumbre ante prosa distinta; no busca una palabra free."""
         for textos, reconocida in (
             ([acceso.DECLARACION], True),
+            ([acceso.DECLARACION, "Free courses on Claude and AI, from Anthropic."], True),
+            (["Free courses on Claude and AI, from Anthropic.", acceso.DECLARACION], True),
+            ([acceso.DECLARACION, "Free courses on Claude and AI, from Anthropic.", "Some courses are paid."], False),
             (["Courses are not free."], False),
             (["Explore our free courses and paid courses."], False),
             ([acceso.DECLARACION, "Some courses require payment."], False),
+            ([acceso.DECLARACION, "All courses require an enrollment fee of 30 euros."], False),
+            ([acceso.DECLARACION, "Tuition is charged upon enrollment."], False),
+            ([acceso.DECLARACION, "An optional printed certificate costs 10 euros."], True),
             (["A free introduction is available."], False),
         ):
             body, meta = captura(

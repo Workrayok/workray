@@ -3,38 +3,37 @@
 Dos piezas de un mismo organismo público (Ajuntament de Barcelona), las dos solo como enlace: su aviso legal autoriza
 ver y descargar para uso personal y prohíbe reproducir. Por eso el conjunto no guarda ningún texto de sus fichas: de
 cada ficha, el código y su identificador; de cada formación, el título (el nombre mínimo para el enlace), la fecha, la
-modalidad y su identificador. La revisión incorporada añade únicamente hechos de edición (duración, idioma,
-  modalidad/sincronía, fechas y estado observado), con referencia y SHA, nunca objetivos o temarios.
+modalidad y su identificador, nunca objetivos o temarios.
 
 - Catàleg d'ocupacions: la página pública enlaza 1.734 fichas, cada una con el código ESCO que publica («1112.1 -
   Governador/a de banc central»). Una ocupación de Faro tiene enlace si su código es exactamente ese y ese código tiene
   una sola ficha: no se emparejan nombres. El informe enlaza la ficha en catalán, la única dirección comprobada.
-- Cibernàrium: la consulta pública de formaciones de IA, en cuatro páginas JSON (53 actividades). El enlace de cada una
-  es el que publica su propia página (`/ficha-actividad?activityId=`). El motor muestra las próximas y, detrás, las
-  actividades en línea ya iniciadas mientras el día del informe sea anterior al de fin.
+- Cibernàrium: el censo diario de sus formaciones del ámbito de IA (censo_ia.py, filtro `scopeIds=22` del proveedor),
+  cruzado con el censo completo admitido del canal cibernarium/. Solo un censo de IA completo con un censo del canal
+  admitido y completo sustituye la salida; si no, se conserva la anterior y la validación dice por qué. Una actividad
+  que falta se conserva hasta que acaba su calendario (`politica_vigencia_v3`). La evidencia de las páginas va en la
+  validación. El enlace de cada una es el que publica su propia página (`/ficha-actividad?activityId=`). El motor
+  muestra las próximas y, detrás, las actividades en línea ya iniciadas mientras el día del informe sea anterior al de
+  fin.
 
 Además, `validar` escribe en `var/actualizacion/revisiones/barcelonactiva/` el contraste de nombres catalanes de Faro
 (capturas ya admitidas) con las denominacions de Barcelona Activa: una lista para revisar, que no llega al informe.
 
-Los originales de esta lectura se guardaron el 07/10/2026 y permanecen inmutables.
-El canal operativo anidado cibernarium/ actualiza el catálogo completo mediante la API pública
-y el mismo normalizador del robot; su admisión no sustituye esta salida ocupacional.
-Solo la ausencia inicial de su índice omite las etapas del canal; un error se propaga. Python estándar.
+La copia del Catàleg d'ocupacions se guardó el 07/10/2026 y permanece inmutable. El canal operativo anidado
+cibernarium/ actualiza el catálogo de cursos completo mediante la API pública y el mismo normalizador del robot; un
+error se propaga. Python estándar.
 
 Uso: python3 -m plataforma_datos.cursos.fuentes.barcelonactiva.lector {descargar,preparar,validar,todo}
 """
 
-import hashlib
 import html
-import json
-import math
 import re
 import sys
 import unicodedata
 from collections import Counter
-from datetime import UTC, date, datetime, time
-from pathlib import Path
+from datetime import datetime
 from typing import Any
+from zoneinfo import ZoneInfo
 
 import plataforma_datos.comun.fuentes.catalan.lector as catalan
 from plataforma_datos.comun.entrada_salida import (
@@ -53,28 +52,30 @@ from plataforma_datos.comun.nucleo import (
     ARCHIVO_DE_PROCEDENCIA,
     CON_ERRORES,
     DATOS,
+    RAIZ,
     Controles,
-    ErrorFuente,
     FormatoInesperado,
     exigir,
 )
 from plataforma_datos.cursos import operacion_fuente
+from plataforma_datos.cursos.fuentes.barcelonactiva import censo_ia, edicion_ia
 from plataforma_datos.orquestacion.admision import cerrar_validacion
 from plataforma_datos.orquestacion.ordenes import principal_fuente_con_descarga
 
 FUENTE = "barcelonactiva"
-ORIGINAL, PREPARADO, _ = carpetas(FUENTE)
+ORIGINAL, PREPARADO, VALIDADO = carpetas(FUENTE)
 PROCEDENCIA = ORIGINAL / ARCHIVO_DE_PROCEDENCIA
-CONSULTA = "2026-10-07"
-# La misma fecha, como la escribe el texto en castellano (DD/MM/AAAA).
-CONSULTA_ES = f"{CONSULTA[8:]}/{CONSULTA[5:7]}/{CONSULTA[:4]}"
-CATALOGO = f"barcelonactiva-cataleg-ocupacions-{CONSULTA}.html"
-ARCHIVOS_CIBERNARIUM = tuple(
-    f"cibernarium-ia-{CONSULTA}-{tramo}.json" for tramo in ("01-15", "16-30", "31-45", "46-60")
-)
+# El Catàleg d'ocupacions es una copia del 07/10/2026; las formaciones salen del censo diario.
+CONSULTA_CATALOGO = "2026-10-07"
+CATALOGO = f"barcelonactiva-cataleg-ocupacions-{CONSULTA_CATALOGO}.html"
+ZONA = ZoneInfo("Europe/Madrid")
 # Lo que escribe preparar y lee validar.
 FICHAS = PREPARADO / "fichas.jsonl"
-ACTIVIDADES = PREPARADO / "cibernarium.jsonl"
+ACTIVIDADES = PREPARADO / "cibernarium.json"
+CAMPOS_ACTIVIDAD = ("id", "titulo", "inicio", "fin", "modalidad")
+# Motivos de una salida parcial que escribe este lector (los de la página de filtros y las plazas, en sus módulos).
+CANAL_SIN_ADMITIR = "censo-del-canal-sin-admitir-completo"
+MOTIVOS = frozenset({censo_ia.CENSO_IA_PARCIAL, CANAL_SIN_ADMITIR})
 # El contraste de nombres, aparte del producto.
 REVISION = DATOS / "revisiones" / FUENTE / "nombres-catalan.json"
 
@@ -86,7 +87,6 @@ FICHA = re.compile(
     r'href="\?idFicha=([0-9a-f-]{36})" class="tree-node-label"><strong>(\d{4}(?:\.\d+)+) - (.*?)</strong>'
 )
 FICHAS_PUBLICADAS = 1734
-ACTIVIDADES_PUBLICADAS = 53
 MODALIDADES = {"ONLINE": "en-linea", "PRESENCIAL": "presencial"}
 # Los finales femeninos abreviados de una denominació («Director/a», «Treballador/ora»): fuera, queda la forma base.
 FEMENINO_ABREVIADO = re.compile(r"/\w{1,4}\b")
@@ -101,10 +101,6 @@ MESES_EN_INGLES = {
 FECHA_CIBERNARIUM = re.compile(
     r"(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun) ([A-Z][a-z]{2}) ([0-9]{1,2}) "
     r"([0-9]{2}):([0-9]{2}):([0-9]{2}) (?:CET|CEST) ([0-9]{4})"
-)
-CITA = (
-    "Barcelona Activa (Ajuntament de Barcelona): Catàleg d'ocupacions i formacions d'intel·ligència artificial del "
-    f"Cibernàrium, consultats el {CONSULTA_ES}."
 )
 
 
@@ -244,7 +240,9 @@ def contraste(fichas: list[dict[str, str]], faro: dict[str, str]) -> dict[str, A
 
 
 def descargar(aceptar_cambio: bool = False) -> None:
-    """Actualiza el canal API Cibernàrium, conservando los originales ocupacionales.
+    """Actualiza el canal API Cibernàrium y su censo de IA, conservando los originales ocupacionales.
+
+    El registro común de adquisiciones (`adquisicion_por_fuente`) encadena las dos consultas.
 
     Args:
         aceptar_cambio: Si se acepta un original que ya no coincide con su procedencia (`--aceptar-cambio`).
@@ -252,300 +250,197 @@ def descargar(aceptar_cambio: bool = False) -> None:
     operacion_fuente.descargar(FUENTE, aceptar_cambio)
 
 
-# Revisión factual versionada: solo metadatos; las capturas protegidas no son entradas de esta cadena.
-REVISION_EDICIONES = Path(__file__).with_name("cibernarium-ediciones-revisadas.json")
-CAMPOS_ORIGINALES = ("id", "titulo", "inicio", "fin", "modalidad")
-
-
-def _campos(valor: object, campos: tuple[str, ...], pieza: str) -> None:
-    exigir(
-        isinstance(valor, dict) and set(valor) == set(campos), f"ediciones: campos no permitidos o ausentes en {pieza}"
-    )
-
-
-def _dia(valor: object) -> bool:
-    if not isinstance(valor, str) or re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", valor) is None:
-        return False
-    try:
-        return date.fromisoformat(valor).isoformat() == valor
-    except ValueError:
-        return False
-
-
-def _hora_o_nulo(valor: object) -> bool:
-    if valor is None:
-        return True
-    if not isinstance(valor, str) or re.fullmatch(r"[0-9]{2}:[0-9]{2}", valor) is None:
-        return False
-    try:
-        time.fromisoformat(valor)
-        return True
-    except ValueError:
-        return False
-
-
-def horas_publicadas(literal: str) -> float:
-    """Horas y minutos explícitos, sin deducirlos de las sesiones ni del título.
+def dia_civil(instante_utc: str) -> str:
+    """El día civil en Barcelona (Europe/Madrid) de un instante UTC de un recibo.
 
     Returns:
-        La duración total en horas, incluidas las fracciones publicadas.
+        El día en formato AAAA-MM-DD.
     """
-    exigir(isinstance(literal, str), "ediciones: duración no textual")
-    horas = re.findall(r"(?<![-\d.,])(\d+(?:[.,]\d+)?)\s*(?:hores?|horas?|h)(?![a-z])", literal, re.I)
-    minutos = re.findall(r"(?<![-\d.,])(\d+(?:[.,]\d+)?)\s*(?:minuts?|minutos?|min)(?![a-z])", literal, re.I)
-    exigir(len(horas) <= 1 and len(minutos) <= 1 and bool(horas or minutos), "ediciones: duración ambigua o sin unidad")
-    total = (float(horas[0].replace(",", ".")) if horas else 0) + (
-        float(minutos[0].replace(",", ".")) / 60 if minutos else 0
-    )
-    exigir(math.isfinite(total) and total > 0, "ediciones: duración no positiva o no finita")
-    return total
+    return datetime.fromisoformat(instante_utc.replace("Z", "+00:00")).astimezone(ZONA).date().isoformat()
 
 
-def _evidencia_edicion(evidencia: dict[str, Any], actividad_id: str) -> None:
-    _campos(
-        evidencia,
-        ("url", "observadoUTC", "origenFechaObservacion", "sha256Captura", "normalizacionFechas", "localizador"),
-        "evidencia",
-    )
-    exigir(evidencia["url"] == URL_ACTIVIDAD + actividad_id, "ediciones: URL distinta de la actividad original")
-    exigir(
-        isinstance(evidencia["sha256Captura"], str)
-        and re.fullmatch(r"[0-9a-f]{64}", evidencia["sha256Captura"]) is not None,
-        "ediciones: SHA de captura inválida",
-    )
-    try:
-        observado = datetime.fromisoformat(evidencia["observadoUTC"].replace("Z", "+00:00"))
-        exigir(
-            observado.tzinfo is not None and observado.utcoffset() == UTC.utcoffset(observado),
-            "ediciones: observación sin UTC",
-        )
-    except (ValueError, TypeError, AttributeError) as error:
-        raise FormatoInesperado("ediciones: observación UTC inválida") from error
-    exigir(
-        evidencia["origenFechaObservacion"] in ("consulta-http", "mtime-captura-previa"),
-        "ediciones: origen de observación desconocido",
-    )
-    exigir(
-        evidencia["normalizacionFechas"] in ("intervalo-publicado", "ano-del-registro-original"),
-        "ediciones: normalización desconocida",
-    )
-    exigir(
-        isinstance(evidencia["localizador"], str) and bool(evidencia["localizador"].strip()),
-        "ediciones: falta localizador",
+def cita(desde: str, hasta: str) -> str:
+    """La cita de la fuente: el catálogo con el día de su copia y las formaciones con los días en que se vieron.
+
+    Args:
+        desde: El día (AAAA-MM-DD) en que se vio por última vez la formación publicada que lleva más tiempo sin verse.
+        hasta: El de la más reciente.
+
+    Returns:
+        La cita, con los días como los escribe el castellano (DD/MM/AAAA).
+    """
+    cuando = f"el {_dia_es(desde)}" if desde == hasta else f"entre el {_dia_es(desde)} i el {_dia_es(hasta)}"
+    return (
+        "Barcelona Activa (Ajuntament de Barcelona): Catàleg d'ocupacions, consultat el "
+        f"{_dia_es(CONSULTA_CATALOGO)}, i formacions d'intel·ligència artificial del Cibernàrium, consultades "
+        f"{cuando}."
     )
 
 
-def _temporalidad_edicion(edicion: dict[str, Any]) -> None:
-    ventana = edicion["disponibilidad"]
-    if ventana is not None:
-        _campos(ventana, ("desde", "hasta"), "disponibilidad")
-        exigir(
-            _dia(ventana["desde"]) and _dia(ventana["hasta"]) and ventana["desde"] <= ventana["hasta"],
-            "ediciones: ventana inválida",
-        )
-    exigir(isinstance(edicion["sesiones"], list), "ediciones: sesiones no es lista")
-    vistas = set()
-    for sesion in edicion["sesiones"]:
-        _campos(sesion, ("fecha", "inicioLocal", "finLocal"), "sesión")
-        exigir(
-            _dia(sesion["fecha"]) and _hora_o_nulo(sesion["inicioLocal"]) and _hora_o_nulo(sesion["finLocal"]),
-            "ediciones: fecha/hora de sesión inválida",
-        )
-        inicio, fin = sesion["inicioLocal"], sesion["finLocal"]
-        exigir(
-            (inicio is None and fin is None) or (inicio is not None and fin is not None and inicio < fin),
-            "ediciones: horario de sesión incompleto o invertido",
-        )
-        clave = (sesion["fecha"], inicio, fin)
-        exigir(clave not in vistas, "ediciones: sesión duplicada")
-        vistas.add(clave)
-    sincronia = edicion["sincronia"]
-    if sincronia == "a-tu-ritmo":
-        exigir(
-            ventana is not None and not vistas and edicion["inscripcion"]["continuaDeclarada"] is True,
-            "ediciones: autoformación sin ventana/continuidad acreditadas",
-        )
-    elif sincronia == "horario-fijo":
-        exigir(ventana is None and bool(vistas), "ediciones: sesiones fijas sin fechas o mezcladas con disponibilidad")
-    else:
-        exigir(ventana is None and not vistas, "ediciones: fechas sin sincronía acreditada")
+def _dia_es(dia: str) -> str:
+    return f"{dia[8:]}/{dia[5:7]}/{dia[:4]}"
 
 
-def _inscripcion_edicion(inscripcion: dict[str, Any]) -> None:
-    _campos(inscripcion, ("continuaDeclarada", "apertura", "botonVisible"), "inscripción")
-    exigir(
-        inscripcion["continuaDeclarada"] is None or type(inscripcion["continuaDeclarada"]) is bool,
-        "ediciones: continuidad no declarativa",
-    )
-    exigir(type(inscripcion["botonVisible"]) is bool, "ediciones: botón no booleano")
-    apertura = inscripcion["apertura"]
-    if apertura is not None:
-        _campos(apertura, ("fecha", "horaLocal"), "apertura")
-        exigir(_dia(apertura["fecha"]) and _hora_o_nulo(apertura["horaLocal"]), "ediciones: apertura inválida")
+def anterior() -> dict[str, Any] | None:
+    """El conjunto de la última validación admitida, para conservarlo si el censo de hoy no lo sustituye.
 
-
-def _identidad_edicion(actividad_id: str, edicion: dict[str, Any]) -> str:
-    identidad = {
-        "actividad": actividad_id,
-        "disponibilidad": edicion["disponibilidad"],
-        "sesiones": edicion["sesiones"],
+    Returns:
+        El conjunto anterior, o None si nunca se admitió.
+    """
+    if not (VALIDADO / "validacion.json").is_file():
+        return None
+    informe = leer_json(VALIDADO / "validacion.json")
+    if not str(informe.get("estado", "")).startswith(ADMITIDO):
+        return None
+    return {
+        "conjunto": leer_json(VALIDADO / f"{FUENTE}.json"),
+        "evidencias": informe.get("evidencias", []),
+        "vistas": informe.get("vistas", {}),
     }
-    canonica = json.dumps(identidad, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
-    return "ba-edicion-v1:" + hashlib.sha256(canonica).hexdigest()
 
 
-def _comprobar_vinculacion(original: dict[str, Any], edicion: dict[str, Any]) -> None:
-    vinculacion = edicion["vinculacion"]
-    exigir(
-        vinculacion in ("id-edicion-publicado", "fechas-coincidentes", "pendiente"),
-        "ediciones: vinculación desconocida",
-    )
-    if vinculacion == "id-edicion-publicado":
-        exigir(edicion["idFuente"] is not None, "ediciones: vinculación por ID sin ID publicado")
-    elif vinculacion == "fechas-coincidentes":
-        ventana, sesiones = edicion["disponibilidad"], edicion["sesiones"]
-        desde = ventana["desde"] if ventana else min((s["fecha"] for s in sesiones), default=None)
-        hasta = ventana["hasta"] if ventana else max((s["fecha"] for s in sesiones), default=None)
-        exigir(
-            (desde, hasta) == (original["inicio"], original["fin"]),
-            "ediciones: fechas no coinciden con la edición original",
-        )
-    else:
-        exigir(
-            all(
-                edicion[k] is None
-                for k in (
-                    "idFuente",
-                    "modalidad",
-                    "sincronia",
-                    "horas",
-                    "duracionPublicada",
-                    "idioma",
-                    "disponibilidad",
-                    "plazas",
-                )
-            )
-            and not edicion["sesiones"]
-            and edicion["inscripcion"] == {"continuaDeclarada": None, "apertura": None, "botonVisible": False},
-            "ediciones: una vinculación pendiente no puede heredar hechos de otra edición",
-        )
-    exigir(
-        edicion["identidadInterna"] == _identidad_edicion(original["id"], edicion),
-        "ediciones: identidad interna no coincide con actividad y fechas",
-    )
+def componer_cibernarium(
+    lectura: dict[str, Any], censo: dict[str, Any] | None, previa: dict[str, Any] | None
+) -> dict[str, Any]:
+    """Las formaciones de IA que se publican: del censo de IA completo, cruzado con el censo completo admitido.
 
-
-def _comprobar_edicion(original: dict[str, Any], edicion: dict[str, Any]) -> None:
-    _campos(
-        edicion,
-        (
-            "idFuente",
-            "identidadInterna",
-            "vinculacion",
-            "modalidad",
-            "sincronia",
-            "horas",
-            "duracionPublicada",
-            "idioma",
-            "disponibilidad",
-            "sesiones",
-            "inscripcion",
-            "plazas",
-            "evidencia",
-        ),
-        "edición",
-    )
-    identificador = edicion["idFuente"]
-    exigir(
-        identificador is None
-        or (isinstance(identificador, str) and re.fullmatch(r"[0-9]+", identificador) is not None),
-        "ediciones: ID de fuente inválido",
-    )
-    exigir(edicion["modalidad"] in (None, "en-linea", "presencial", "mixta"), "ediciones: modalidad inválida")
-    exigir(edicion["sincronia"] in (None, "a-tu-ritmo", "horario-fijo"), "ediciones: sincronía inválida")
-    exigir(
-        edicion["idioma"] is None or (isinstance(edicion["idioma"], str) and bool(edicion["idioma"].strip())),
-        "ediciones: idioma inválido",
-    )
-    exigir(edicion["plazas"] in (None, "sin-plazas", "disponibles-publicadas"), "ediciones: plazas inválidas")
-    horas, literal = edicion["horas"], edicion["duracionPublicada"]
-    exigir(
-        (horas is None and literal is None)
-        or (
-            type(horas) in (int, float) and isinstance(literal, str) and math.isclose(horas, horas_publicadas(literal))
-        ),
-        "ediciones: horas distintas del literal publicado",
-    )
-    _inscripcion_edicion(edicion["inscripcion"])
-    _temporalidad_edicion(edicion)
-    _evidencia_edicion(edicion["evidencia"], original["id"])
-    _comprobar_vinculacion(original, edicion)
-
-
-def con_ediciones_revisadas(actividades: list[dict[str, Any]], ruta: Path | None = None) -> list[dict[str, Any]]:
-    """Une metadatos incorporados al registro exacto, sin HTML ni dependencia de carpetas externas o de la red.
+    Un censo de IA parcial, o un censo del canal sin admitir o parcial, no sustituye la salida: se conserva la anterior
+    y queda dicho por qué. Con los dos completos entra cada actividad del ámbito de IA que también publica el censo
+    admitido. Una actividad publicada antes que falta se conserva mientras su propio calendario no haya acabado
+    (`politica_vigencia_v3`: una ausencia no retira; el calendario publicado sí).
 
     Returns:
-        Las actividades en su orden, con la revisión y su SHA cuando existe.
+        Actividades, día de la consulta, evidencia de las páginas, lo conservado y retirado, o la consulta parcial.
+
+    Raises:
+        FormatoInesperado: Si el censo no sustituye la salida y no hay una anterior que conservar.
     """
-    ruta = REVISION_EDICIONES if ruta is None else ruta
-    revision = leer_json(ruta)
-    _campos(revision, ("version", "fechaRevision", "entradas"), "revisión")
-    exigir(
-        type(revision["version"]) is int and revision["version"] == 1 and _dia(revision["fechaRevision"]),
-        "ediciones: versión/fecha de revisión inválida",
-    )
-    exigir(isinstance(revision["entradas"], list), "ediciones: entradas no es lista")
-    por_id = {a["id"]: a for a in actividades}
-    exigir(len(por_id) == len(actividades), "ediciones: actividades originales duplicadas")
-    revisadas = {}
-    huella = hashlib.sha256(ruta.read_bytes()).hexdigest()
-    for fila in revision["entradas"]:
-        _campos(fila, ("original", "edicion"), "entrada de revisión")
-        original = fila["original"]
-        _campos(original, CAMPOS_ORIGINALES, "registro original")
-        identificador = original["id"]
-        exigir(
-            isinstance(identificador, str) and identificador in por_id,
-            "ediciones: actividad revisada ausente de los originales",
-        )
-        exigir(identificador not in revisadas, "ediciones: revisión duplicada")
-        exigir(
-            original == por_id[identificador],
-            f"ediciones: revisión obsoleta para {identificador}; el registro original ha cambiado",
-        )
-        _comprobar_edicion(original, fila["edicion"])
-        revisadas[identificador] = {
-            **fila["edicion"],
-            "evidencia": {**fila["edicion"]["evidencia"], "revisionSha256": huella},
+    motivo = None
+    if not lectura["completo"]:
+        motivo = lectura["motivo"]
+    elif censo is None or censo.get("censo_completo") is not True:
+        motivo = CANAL_SIN_ADMITIR
+    if motivo is not None:
+        exigir(previa is not None, f"Cibernàrium sin salida anterior que conservar ({motivo})")
+        # Lo republicado pasa por `_conservada`: hoy no se ha visto, así que su botón de inscripción no consta.
+        return {
+            "cibernarium": [_conservada(a) for a in previa["conjunto"]["cibernarium"]],
+            "consulta": previa["conjunto"]["consulta"],
+            "evidencias": previa["evidencias"],
+            "vistas": vistas_previas(previa),
+            "conservadas": [a["id"] for a in previa["conjunto"]["cibernarium"]],
+            "retiradas": [],
+            "consulta_parcial": {"motivo": motivo, "paginas_caidas": lectura["caidas"]},
+            "descartadas": [],
+            "avisos": lectura["avisos"],
         }
-    return [{**a, **({"edicion": revisadas[a["id"]]} if a["id"] in revisadas else {})} for a in actividades]
+    dia = dia_civil(lectura["paginas"][0]["consultado_utc"])
+    nuevas, retiradas, descartadas, avisos = _vistas_hoy(lectura, set(censo["censo"]["actividades"]))
+    vistas = dict.fromkeys(nuevas, dia)
+    anteriores = vistas_previas(previa) if previa else {}
+    conservadas = []
+    for previa_actividad in previa["conjunto"]["cibernarium"] if previa else []:
+        id = previa_actividad["id"]
+        if id in nuevas or any(r["id"] == id for r in retiradas):
+            continue
+        if id in lectura["fichas_cerradas"]:
+            retiradas.append({"id": id, "motivo": "ficha-404-410"})
+        elif previa_actividad["fin"] < dia:
+            retiradas.append({"id": id, "motivo": "calendario-acabado"})
+        else:
+            conservadas.append(_conservada(previa_actividad))
+            vistas[id] = anteriores[id]
+    publicadas = sorted([*nuevas.values(), *conservadas], key=lambda a: (a["inicio"], a["id"]))
+    return {
+        "cibernarium": publicadas,
+        "consulta": dia,
+        "evidencias": lectura["paginas"],
+        "vistas": vistas,
+        "conservadas": sorted(a["id"] for a in conservadas),
+        "retiradas": retiradas,
+        "descartadas": descartadas,
+        "avisos": [*lectura["avisos"], *avisos],
+    }
+
+
+def _vistas_hoy(lectura: dict[str, Any], admitidas: set[str]) -> tuple[dict, list[dict], list[dict], list[dict]]:
+    """Las formaciones del censo de IA que también trae el censo admitido; las cerradas en la fuente no se ofrecen.
+
+    Una actividad sin fecha o con otra forma no para la preparación: se descarta con su motivo y el resto sigue.
+
+    Returns:
+        Las que se publican, por identificador, con su edición propia si la publica; las cerradas; las descartadas;
+        y los avisos de plazas que no se pudieron leer, cada uno con su motivo.
+    """
+    nuevas, retiradas, descartadas, avisos = {}, [], [], []
+    for fila, pagina, localizador in lectura["ubicadas"]:
+        try:
+            leida = actividad(fila)
+        except FormatoInesperado as error:
+            descartadas.append({"id": str(fila.get("activityId")), "motivo": str(error)})
+            continue
+        if "cibernarium:" + leida["id"] not in admitidas:
+            continue
+        if edicion_ia.cerrada_en_la_fuente(fila):
+            retiradas.append({"id": leida["id"], "motivo": "cerrada-en-la-fuente"})
+            continue
+        edicion, aviso = edicion_ia.edicion(fila, pagina, localizador)
+        if aviso is not None:
+            avisos.append({"id": leida["id"], "motivo": aviso})
+        nuevas[leida["id"]] = {**leida, **({"edicion": edicion} if edicion else {})}
+    return nuevas, retiradas, descartadas, avisos
+
+
+def vistas_previas(previa: dict[str, Any]) -> dict[str, str]:
+    """El día en que se vio por última vez cada formación de la salida anterior.
+
+    Returns:
+        Por identificador, el día anotado en su validación o, si no lo anotó, el de su consulta.
+    """
+    consulta = previa["conjunto"]["consulta"]
+    return {a["id"]: previa["vistas"].get(a["id"], consulta) for a in previa["conjunto"]["cibernarium"]}
+
+
+def _conservada(publicada: dict[str, Any]) -> dict[str, Any]:
+    """Una formación que falta en el censo, tal como se publicó; solo lleva la edición que leyó el censo de IA.
+
+    De esa edición se conservan sus hechos con su fecha, salvo el botón de inscripción, que no consta: solo vale el
+    que se ve el día de la consulta.
+
+    Returns:
+        La formación con sus campos y, si la tiene, su edición propia.
+    """
+    edicion = publicada.get("edicion")
+    propia = (
+        isinstance(edicion, dict)
+        and edicion.get("vinculacion") == "id-edicion-publicado"
+        and edicion.get("plazas") in (None, "sin-plazas")
+        and edicion["evidencia"]["localizador"].startswith("activities[")
+    )
+    if not propia:
+        return {k: publicada[k] for k in CAMPOS_ACTIVIDAD}
+    # El botón es un hecho de hoy: de una formación que hoy no se ha visto no consta.
+    inscripcion = {**edicion["inscripcion"], "botonVisible": None}
+    return {**{k: publicada[k] for k in CAMPOS_ACTIVIDAD}, "edicion": {**edicion, "inscripcion": inscripcion}}
 
 
 def preparar() -> None:
-    """Lee las fichas del catálogo y las formaciones de IA del Cibernàrium.
+    """Lee las fichas del catálogo y compone las formaciones de IA desde el censo de IA y el del canal.
 
     Raises:
-        FormatoInesperado: Si un contenedor o una actividad tiene una forma inesperada, indicando su archivo.
+        FormatoInesperado: Si una página o una actividad tiene una forma inesperada.
     """
     fichas = fichas_del_catalogo(original(FUENTE, CATALOGO).read_text(encoding="utf-8"))
-    actividades = []
-    for nombre in ARCHIVOS_CIBERNARIUM:
-        contenido = leer_json(original(FUENTE, nombre))
-        exigir(isinstance(contenido, dict), f"{nombre}: el JSON debe ser un objeto con activities")
-        exigir(isinstance(contenido.get("activities"), list), f"{nombre}: activities debe ser una lista")
-        for posicion, fila in enumerate(contenido["activities"], start=1):
-            try:
-                actividades.append(actividad(fila))
-            except ErrorFuente as error:
-                raise FormatoInesperado(f"{nombre}, actividad {posicion}: {error}") from error
-    actividades = con_ediciones_revisadas(actividades)
+    operacion_fuente.preparar(FUENTE)
+    lectura = censo_ia.leer(ORIGINAL, leer_json(ORIGINAL / censo_ia.CARPETA / "procedencia.json"))
+    # El censo del canal que se acaba de preparar: validar exige que sea el mismo que admite.
+    _, preparado_canal, _ = operacion_fuente.rutas_de_la_fuente(FUENTE, RAIZ)
+    censo = leer_json(preparado_canal / "recepciones.json")
+    compuesta = {**componer_cibernarium(lectura, censo, anterior()), "censo_sha256": censo["procedencia_sha256"]}
     # Primero se interpreta todo: una fila defectuosa no deja un catálogo preparado junto a actividades antiguas.
     guardar_jsonl(FICHAS, fichas)
-    guardar_jsonl(ACTIVIDADES, sorted(actividades, key=lambda formacion: (formacion["inicio"], formacion["id"])))
-    print(f"{len(fichas)} fichas del catálogo · {len(actividades)} formaciones de IA del Cibernàrium")
-    if (ORIGINAL / operacion_fuente.CANALES[FUENTE] / "procedencia.json").exists():
-        operacion_fuente.preparar(FUENTE)
+    guardar_json(ACTIVIDADES, compuesta)
+    print(f"{len(fichas)} fichas del catálogo · {len(compuesta['cibernarium'])} formaciones de IA del Cibernàrium")
 
 
 def _controles(
@@ -562,9 +457,8 @@ def _controles(
         not fuera, f"cada código publicado es una ocupación ESCO de Faro (fuera: {fuera[:MAX_EJEMPLOS]})"
     )
     controles.comprobar(
-        len(actividades) == ACTIVIDADES_PUBLICADAS
-        and len({formacion["id"] for formacion in actividades}) == len(actividades),
-        f"{ACTIVIDADES_PUBLICADAS} formaciones de IA distintas en las cuatro páginas ({len(actividades)})",
+        bool(actividades) and len({formacion["id"] for formacion in actividades}) == len(actividades),
+        f"formaciones de IA distintas, cada una con su identificador ({len(actividades)})",
     )
     controles.comprobar(
         all(formacion["inicio"] <= formacion["fin"] and formacion["titulo"] for formacion in actividades),
@@ -573,13 +467,19 @@ def _controles(
 
 
 def validar() -> None:
-    """Comprueba las dos lecturas, guarda el conjunto que lee el motor y el contraste de nombres para revisar."""
-    fichas, actividades = leer_jsonl(FICHAS), leer_jsonl(ACTIVIDADES)
-    originales = [{k: a[k] for k in CAMPOS_ORIGINALES} for a in actividades]
+    """Admite el canal y comprueba las dos lecturas; guarda el conjunto que lee el motor y el contraste de nombres.
+
+    Raises:
+        FormatoInesperado: Si las formaciones no se cruzaron con el censo que el canal acaba de admitir.
+    """
+    operacion_fuente.validar(FUENTE)
+    fichas, compuesta = leer_jsonl(FICHAS), leer_json(ACTIVIDADES)
+    admitido = operacion_fuente.leer_validado(FUENTE, RAIZ)
     exigir(
-        actividades == con_ediciones_revisadas(originales),
-        "ediciones: preparados distintos de la revisión actual; vuelve a preparar",
+        admitido is not None and admitido["procedencia_sha256"] == compuesta["censo_sha256"],
+        "Formaciones de IA cruzadas con un censo distinto del admitido por cibernarium/; vuelve a preparar",
     )
+    actividades = compuesta["cibernarium"]
     faro = nombres_de_faro()
     controles = Controles()
     controles_de_huella(controles, ORIGINAL, leer_json(PROCEDENCIA))
@@ -595,23 +495,29 @@ def validar() -> None:
             "ocupaciones_con_enlace": len(ocupaciones),
             "codigos_con_varias_fichas": ambiguos,
             "formaciones_ia": len(actividades),
-            "ediciones_revisadas": sum("edicion" in a for a in actividades),
-            "ediciones_sin_vinculacion": sum(
-                a.get("edicion", {}).get("vinculacion") == "pendiente" for a in actividades
-            ),
+            "conservadas": len(compuesta["conservadas"]),
+            "retiradas": compuesta["retiradas"],
             "nombres_comparados": revision["comparados"],
             "nombres_que_coinciden": revision["coinciden"],
         },
         "limites": (
             "Solo enlaces: Barcelona Activa no permite reproducir sus fichas. El enlace va por el código ESCO exacto; "
-            "no dice nada del contenido de la ficha ni de si su formación es la del SOC. Las formaciones son una "
-            f"copia del {CONSULTA_ES}: las plazas y los cambios de fecha se consultan en el Cibernàrium."
+            "no dice nada del contenido de la ficha ni de si su formación es la del SOC. Las formaciones salen del "
+            "censo diario del ámbito de IA del Cibernàrium: las plazas y los cambios de fecha se consultan allí."
         ),
         "controles": controles.lista,
+        "evidencias": compuesta["evidencias"],
+        "vistas": compuesta["vistas"],
     }
+    if "consulta_parcial" in compuesta:
+        informe["consulta_parcial"] = compuesta["consulta_parcial"]
+    for clave in ("descartadas", "avisos"):
+        if compuesta.get(clave):
+            informe[clave] = compuesta[clave]
+    dias = [compuesta["vistas"][a["id"]] for a in actividades]
     conjunto = {
-        "cita": CITA,
-        "consulta": CONSULTA,
+        "cita": cita(min(dias), max(dias)) if dias else cita(compuesta["consulta"], compuesta["consulta"]),
+        "consulta": compuesta["consulta"],
         "url_ficha": URL_FICHA,
         "url_actividad": URL_ACTIVIDAD,
         "ocupaciones": ocupaciones,
@@ -620,8 +526,10 @@ def validar() -> None:
     if controles.admitido:
         guardar_json(REVISION, revision)
     cerrar_validacion(FUENTE, informe, controles, lambda: conjunto)
-    if (ORIGINAL / operacion_fuente.CANALES[FUENTE] / "procedencia.json").exists():
-        operacion_fuente.validar(FUENTE)
+    if controles.admitido:
+        from plataforma_datos.cursos import materia_cibernarium
+
+        materia_cibernarium.guardar_censo_admitido(RAIZ)
 
 
 def main(argv: list[str] | None = None) -> int:

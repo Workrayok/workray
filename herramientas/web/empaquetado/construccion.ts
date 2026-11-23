@@ -164,14 +164,18 @@ export async function empaquetarWorker(web: string, observado: Observado): Promi
 }
 
 /** El motor desde sus fuentes: sus dos entradas y los módulos que cargan las páginas, en su dirección fija. */
-export async function empaquetarMotor(web: string, forma: FormaDelPaquete) {
+export async function empaquetarMotor(
+  web: string,
+  forma: FormaDelPaquete,
+  revisiones?: ReadonlyMap<string, Uint8Array>,
+) {
   const configuracion = JSON.parse(
     readFileSync(join(RUTAS.raiz, 'tsconfig.navegador.json'), 'utf8').replace(/^\s*\/\/.*$/gm, ''),
   ) as { files: string[] };
   const desdeLasPaginas = MOTOR_EN_LAS_PAGINAS.map((modulo) =>
     modulo.slice(`${CARPETA_DEL_MOTOR}/`.length).replace(/\.js$/, '.ts'),
   );
-  return empaquetarEntradasDelMotor(web, forma, [...new Set([...configuracion.files, ...desdeLasPaginas])]);
+  return empaquetarEntradasDelMotor(web, forma, [...new Set([...configuracion.files, ...desdeLasPaginas])], revisiones);
 }
 
 /**
@@ -181,7 +185,12 @@ export async function empaquetarMotor(web: string, forma: FormaDelPaquete) {
  * @param forma - La forma del paquete.
  * @param entradas - Las entradas, desde la raíz de la instalación.
  */
-export async function empaquetarEntradasDelMotor(web: string, forma: FormaDelPaquete, entradas: readonly string[]) {
+export async function empaquetarEntradasDelMotor(
+  web: string,
+  forma: FormaDelPaquete,
+  entradas: readonly string[],
+  revisiones?: ReadonlyMap<string, Uint8Array>,
+) {
   const resultado = await build({
     ...OPCIONES_DEL_PAQUETE,
     absWorkingDir: RUTAS.raiz,
@@ -191,6 +200,17 @@ export async function empaquetarEntradasDelMotor(web: string, forma: FormaDelPaq
     entryNames: '[dir]/[name]',
     chunkNames: `${TROZOS_DEL_MOTOR}/[name]-[hash]`,
     entryPoints: entradas.map((entrada) => ({ in: entrada, out: entrada.replace(/\.ts$/, '') })),
+    plugins: [
+      {
+        name: 'revisiones-capturadas',
+        setup(compilacion) {
+          compilacion.onLoad({ filter: /\.json$/ }, ({ path }) => {
+            const bytes = revisiones?.get(desdeLaRaiz(RUTAS.raiz, path));
+            return bytes ? { contents: bytes, loader: 'json' } : undefined;
+          });
+        },
+      },
+    ],
     logOverride: { 'unsupported-dynamic-import': 'error', 'empty-glob': 'error' },
   });
   return {

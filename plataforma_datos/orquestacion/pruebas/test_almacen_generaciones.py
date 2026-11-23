@@ -207,8 +207,21 @@ class PruebaAlmacenGeneraciones(unittest.TestCase):
         with self.assertRaises(almacen.AlmacenGeneracionesInvalido):
             self.guardar()
         self.assertEqual(ruta.read_bytes(), b"corrupto")
-        with self.assertRaises(almacen.AlmacenGeneracionesInvalido):
+        with self.assertRaises(almacen.AlmacenGeneracionesInvalido) as fallo:
             self.recuperar()
+        self.assertNotIsInstance(fallo.exception, almacen.AlmacenGeneracionesNoDisponible)
+        self.sin_destino()
+
+    def test_recuperacion_cortada_por_el_almacen_se_distingue_de_la_no_integra(self) -> None:
+        """Un almacén sin respuesta no se confunde con una generación rota y sigue siendo un fallo de recuperación."""
+        self.guardar()
+        with (
+            mock.patch.object(self.remoto, "recuperar", side_effect=OSError("sin respuesta")),
+            self.assertRaises(almacen.AlmacenGeneracionesNoDisponible) as fallo,
+        ):
+            self.recuperar()
+        self.assertIsInstance(fallo.exception, almacen.AlmacenGeneracionesInvalido)
+        self.assertEqual(str(fallo.exception), almacen.ERROR_GENERICO)
         self.sin_destino()
 
     def test_generacion_local_rota_o_expectativa_invalida_no_contacta_almacen(self) -> None:

@@ -13,7 +13,6 @@ const CIFRAS_VERSION = 16;
 const ARCHIVOS = 6;
 const MANIFIESTO = 'manifiesto.json';
 const BIEN = 200;
-const VUELTAS = 200;
 /** Lo que lleva cada archivo, además de su número, para que tenga una mitad que se pueda cortar. */
 const RELLENO = 64;
 /** Los archivos que cambian en la versión nueva del paquete: la segunda mitad (parte-3, parte-4 y parte-5). */
@@ -101,11 +100,17 @@ function guardados(sw: ReturnType<typeof servicio>, version: string) {
   return [...(copia?.keys() ?? [])].map((clave) => clave.split('/').at(-1) ?? '').sort();
 }
 
-/** Espera, sin mover los temporizadores, a que la copia de `version` tenga `archivos`. */
+/** Se registra antes de empezar la copia y se resuelve al guardar todos los archivos pedidos. */
 async function hastaQueGuarde(sw: ReturnType<typeof servicio>, version: string, archivos: readonly string[]) {
-  for (let turno = 0; turno < VUELTAS && !archivos.every((a) => guardados(sw, version).includes(a)); turno += 1) {
-    await vuelta();
-  }
+  const pendientes = new Set(archivos.map((archivo) => sw.urlDe(`paquete/${version}/${archivo}`)));
+  await new Promise<void>((listo) => {
+    sw.copias.despuesDeGuardar = (nombre, clave) => {
+      if (nombre === `faro-paquete-${version}` && pendientes.delete(clave) && pendientes.size === 0) {
+        listo();
+      }
+    };
+  });
+  delete sw.copias.despuesDeGuardar;
   assert.deepEqual(
     guardados(sw, version).filter((a) => archivos.includes(a)),
     [...archivos].sort(),
@@ -148,10 +153,11 @@ test('detenido a mitad del paquete, al volver a ponerse en marcha solo baja lo q
     return archivo === 'parte-2.json' ? 'a-medias' : 'sin-respuesta';
   });
   let respuestaDelPrimero: unknown = 'ninguna';
+  const guardadosDelPrimero = hastaQueGuarde(primero, paquete.version, ['parte-0.json', 'parte-1.json']);
   void prepararPaquete(primero).then((mensaje) => {
     respuestaDelPrimero = mensaje;
   });
-  await hastaQueGuarde(primero, paquete.version, ['parte-0.json', 'parte-1.json']);
+  await guardadosDelPrimero;
   assert.deepEqual(guardados(primero, paquete.version), ['parte-0.json', 'parte-1.json']);
   assert.equal(respuestaDelPrimero, 'ninguna', 'el intento detenido no llega a responder');
 
@@ -212,8 +218,14 @@ test('la copia anterior sigue entera y sirviendo mientras la nueva se queda a me
     }
     return archivo === 'parte-4.json' ? 'a-medias' : 'sin-respuesta';
   });
+  const guardadosDelPrimero = hastaQueGuarde(primero, nuevo.version, [
+    'parte-0.json',
+    'parte-1.json',
+    'parte-2.json',
+    'parte-3.json',
+  ]);
   void prepararPaquete(primero);
-  await hastaQueGuarde(primero, nuevo.version, ['parte-0.json', 'parte-1.json', 'parte-2.json', 'parte-3.json']);
+  await guardadosDelPrimero;
   assert.deepEqual(
     [...pedidosDelPrimero.keys()].filter((archivo) => /parte-[012]/.test(archivo)),
     [],

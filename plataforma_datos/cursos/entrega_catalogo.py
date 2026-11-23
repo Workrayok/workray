@@ -6,7 +6,6 @@ El consumidor recibe solo bytes estáticos y aplica su reloj al límite publicad
 """
 
 import hashlib
-import json
 import sqlite3
 from dataclasses import dataclass
 from pathlib import Path
@@ -21,17 +20,26 @@ from plataforma_datos.cursos import (
     contenido_aprendizaje,
     contenido_ciber,
     contenido_cibernarium,
+    materia_cibernarium,
+    materia_objetivos,
+    nivel_itinerario_cibernarium,
     registro_vigencia,
     vigencia,
 )
 from plataforma_datos.cursos import contrato_entrega_catalogo as contrato
+from plataforma_datos.cursos.clasificacion import emision, registro
 from plataforma_datos.cursos.contrato_entrega_catalogo import exigir
 from plataforma_datos.cursos.fronteras_entrega_catalogo import FronteraEscritura
 from plataforma_datos.cursos.fuentes.barcelonactiva import actualizacion as cibernarium
+from plataforma_datos.cursos.fuentes.barcelonactiva import idiomas_edicion
 from plataforma_datos.cursos.fuentes.cibervoluntarios import actualizacion as ciber
+from plataforma_datos.cursos.fuentes.fundae import idioma_programa
 from plataforma_datos.cursos.hechos_entrega_catalogo import proyectar_hechos
+from plataforma_datos.cursos.json_entrega_catalogo import bytes_json, leer_json_de_entrega
+from plataforma_datos.cursos.json_entrega_catalogo import json_controlado as _json_controlado
+from plataforma_datos.cursos.json_entrega_catalogo import leer_bytes as _leer_bytes
 from plataforma_datos.cursos.referencias_entrega_catalogo import ClaveReferencia, naturalezas
-from plataforma_datos.cursos.seleccion_entrega_catalogo import comprobar_soporte, seleccionar
+from plataforma_datos.cursos.seleccion_entrega_catalogo import estado_interno_de_unidad, seleccionar
 from plataforma_datos.cursos.tipos_json import ObjetoJson, ValorJson
 from plataforma_datos.cursos.unidades_vigencia import TipoUnidad
 from plataforma_datos.orquestacion.admision import exigir_admitido
@@ -39,6 +47,7 @@ from plataforma_datos.orquestacion.admision import exigir_admitido
 CONJUNTO = "catalogo-cursos"
 PUBLICO = CONJUNTO + ".json"
 LINAJE = "linaje-privado.json"
+CATEGORIA_CIBERNARIUM_STEAM_PER_INFANTS = "1907"
 MAX_NATURALEZAS = 128 * 1024 * 1024
 MAX_PUBLICO = 32 * 1024 * 1024
 MAX_FILA = 4 * 1024 * 1024
@@ -60,54 +69,12 @@ class SolicitudEntrega:
     naturalezas_referencias_id: str | None = None
 
 
-def bytes_json(dato: ValorJson) -> bytes:
-    """Serializa JSON canónico; exportar y publicar deben producir estos mismos bytes.
-
-    Returns:
-        Los bytes UTF-8 del JSON canónico, con salto de línea final.
-    """
-    return (
-        json.dumps(dato, ensure_ascii=False, sort_keys=True, separators=(",", ":"), allow_nan=False) + "\n"
-    ).encode()
-
-
-def _pares_unicos(pares: list[tuple[str, ValorJson]]) -> ObjetoJson:
-    salida = {}
-    for clave, valor in pares:
-        exigir(clave not in salida, "Clave JSON repetida")
-        salida[clave] = valor
-    return salida
-
-
-def _json_controlado(cuerpo: bytes) -> ValorJson:
-    def no_finito(valor: str) -> None:
-        raise contrato.ErrorEntregaCatalogo("Número JSON no finito: " + valor)
-
-    return json.loads(cuerpo, object_pairs_hook=_pares_unicos, parse_constant=no_finito)
-
-
-def _leer_bytes(ruta: Path, limite: int) -> bytes:
-    exigir(not ruta.is_symlink() and ruta.stat().st_size <= limite, "Archivo enlazado o límite excedido")
-    with ruta.open("rb") as archivo:
-        cuerpo = archivo.read(limite + 1)
-    exigir(len(cuerpo) <= limite, "Archivo creció sobre su límite")
-    return cuerpo
-
-
-def leer_json_de_entrega(ruta: Path, limite: int) -> ValorJson:
-    """Lee un JSON con tope de bytes, sin claves repetidas ni números no finitos.
-
-    Returns:
-        El valor JSON leído.
-    """
-    return _json_controlado(_leer_bytes(ruta, limite))
-
-
 def _archivos_codigo() -> tuple[Path, ...]:
     propios = tuple(
         Path(__file__).parent / n
         for n in (
             "entrega_catalogo.py",
+            "json_entrega_catalogo.py",
             "contrato_entrega_catalogo.py",
             "hechos_entrega_catalogo.py",
             "calendario_entrega.py",
@@ -121,19 +88,34 @@ def _archivos_codigo() -> tuple[Path, ...]:
             "contenido_aprendizaje.py",
             "contenido_academy.py",
             "contenido_ciber.py",
+            "fuentes/cibervoluntarios/nivel_actividad.py",
             "contenido_cibernarium.py",
+            "materia_cibernarium.py",
+            "nivel_itinerario_cibernarium.py",
+            "materia_objetivos.py",
+            "nivel_objetivos_fundae.py",
+            "materia_sugerencias_cibernarium.py",
+            "nivel_sugerencias_cibernarium.py",
+            "materia_censos_cibernarium.py",
+            "operacion_fuente.py",
+            "fuentes/barcelonactiva/censo_ia.py",
+            "fuentes/barcelonactiva/ambitos.py",
             *("fuentes/barcelonactiva/" + n for n in cibernarium.CODIGO),
             *(n.removeprefix("cursos/") for n in ciber.CODIGO),
+            "fuentes/fundae/idioma_programa.py",
             "fuentes/claude_academy/control_actual.py",
+            "fuentes/claude_academy/idioma_curso.py",
             "fuentes/claude_academy/condiciones_formacion.py",
             "fuentes/claude_academy/condiciones_publicadas.py",
             "fuentes/claude_academy/acceso_publico.py",
             "fuentes/claude_academy/lector.py",
+            "fuentes/fundae/hechos.py",
             "contrato_aprendizaje.py",
             "publicar_catalogo.py",
             "fuentes/hp_life/lector.py",
             "fuentes/hp_life/recepciones.py",
             "fuentes/hp_life/actualizacion.py",
+            *registro.CODIGO,
         )
     )
     raiz = Path(__file__).resolve().parents[2]
@@ -142,6 +124,8 @@ def _archivos_codigo() -> tuple[Path, ...]:
         ESQUEMA,
         Path(__file__).parent / "esquemas/registro_aprendizaje.json",
         raiz / "config/formacion/aprendizaje-revisado.json",
+        raiz / "src/catalogo-cursos/indicadores-tema.json",
+        raiz / "src/catalogo-cursos/indicadores-objetivos.json",
     )
 
 
@@ -288,44 +272,6 @@ def _referencias(conexion: sqlite3.Connection, tipos: dict[ClaveReferencia, Obje
     return salida
 
 
-def estado_interno_de_unidad(fila: ObjetoJson, corte: str) -> ObjetoJson:
-    """Resume el estado registrado de una unidad en el corte pedido, tras exigir que su evaluación no sea posterior.
-
-    Returns:
-        El estado privado de la unidad en ese corte.
-    """
-    evaluacion = fila["evaluacion"]
-    resultado = evaluacion["resultado"] if evaluacion is not None else {}
-    if evaluacion is not None:
-        exigir(
-            vigencia.instante_utc(evaluacion["corte_utc"], "corte registrado")
-            <= vigencia.instante_utc(corte, "corte de proyección"),
-            "Evaluación posterior al corte de proyección",
-        )
-        exigir(evaluacion["entradas"]["oferta"]["id"] == fila["unidad"]["id"], "Identidad evaluada distinta de unidad")
-    url = evaluacion["entradas"]["oferta"]["url"] if fila["estado_registro"] == "evaluado" else None
-    if url is not None:
-        catalogo.exigir_url_publica(url, "URL de oferta evaluada")
-    return {
-        "estado_registro": fila["estado_registro"],
-        "motivo": fila["motivo"],
-        "decision_en_corte": resultado.get("estado"),
-        "corte_utc": evaluacion["corte_utc"] if evaluacion is not None else None,
-        "comprobado_el": resultado.get("comprobado_el"),
-        "cierra_el": resultado.get("cierra_el"),
-        # Revisión interna e intento fallido solo informan al panel; no deciden la selección.
-        "revisar_el": resultado.get("revisar_el"),
-        "ultimo_intento_fallido_el": resultado.get("ultimo_intento_fallido_el"),
-        # Incidencia del enlace (404/410, otra identidad…): avisa sin retirar ni cambiar fechas.
-        "incidencia_enlace": resultado.get("incidencia_enlace"),
-        "url_oferta_evaluada": url,
-        "publicacion_confirmada": None,
-        "soporte_publicacion": comprobar_soporte(evaluacion)
-        if evaluacion is not None and resultado.get("estado") == "disponible-publicamente"
-        else None,
-    }
-
-
 def _vigencias(base: Path, tipo: TipoUnidad, corte: str, ids: set[str]) -> tuple[dict, dict, str, dict]:
     salida, revision, cursor, evaluaciones = {}, None, None, {}
     while True:
@@ -351,6 +297,7 @@ def _colecciones(
     vigencias: dict[str, dict[str, ObjetoJson]],
     tipos: dict[ClaveReferencia, ObjetoJson],
     condiciones: dict[tuple[str, str], ObjetoJson] | None = None,
+    materias: dict[str, ObjetoJson] | None = None,
 ) -> ObjetoJson:
     referencias = _referencias(conexion, tipos)
     unidades = _filas(conexion, "programas", ("id", "proveedor_id", "tipo_unidad", "titulo", "url", "datos"))
@@ -365,9 +312,33 @@ def _colecciones(
         for fila in grupo:
             proveedor = fila.get("proveedor_id") or proveedores[fila["programa_id"]]
             extra = (condiciones or {}).get((prefijo.removesuffix(":"), fila["id"]), {}) if prefijo else {}
+            datos = _datos(fila)
             fila["hechos"] = proyectar_hechos(
-                _datos(fila), alcance=alcance, proveedor_id=proveedor, condiciones_actuales=extra
+                datos, alcance=alcance, proveedor_id=proveedor, condiciones_actuales=extra
             )
+            if proveedor == "cibervoluntarios" and extra.get("nivel_actividad") is not None:
+                fila["nivel_actividad"] = extra["nivel_actividad"]
+            # La categoría del programa acredita el público de todas sus ediciones.
+            if (
+                fila.get("proveedor_id") == "cibernarium"
+                and str(datos.get("categoria_id_publicada")) == CATEGORIA_CIBERNARIUM_STEAM_PER_INFANTS
+            ):
+                fila["motivo_retencion_publicacion"] = "cibernarium_solo_infancia"
+            if prefijo == "edicion:" and fila["id"].startswith("fundae:edicion:"):
+                exigir(
+                    proveedor == "fundae:publicador:catalogo:3" and datos.get("requiere_cuenta") is True,
+                    "Edición FUNDAE sin trámite identificado",
+                )
+                fila["preinscripcion"] = {
+                    "inicio": datos["preinscripcion"]["inicio"],
+                    "fin": datos["preinscripcion"]["fin"],
+                    "centro": datos["entidad_formadora"],
+                    "sector": datos["sector"],
+                    "colectivos": datos["colectivos_publicados"],
+                }
+                fila["equivalencia_difusion"] = datos["equivalencia_difusion"]
+                fila["gratuidad_subvencionada_acreditada"] = datos.get("gratuidad_subvencionada_acreditada")
+                fila["tramite_preinscripcion_acreditado"] = datos.get("tramite_preinscripcion_acreditado")
             if prefijo:
                 propias = referencias.get(prefijo + fila["id"], [])
                 vinculadas = {(r["url"], r["sha256"], r["fecha_referencia"]): r for r in propias}
@@ -376,13 +347,13 @@ def _colecciones(
                 fila["referencias"] = (
                     [vinculadas[k] for k in sorted(vinculadas)] if extra.get("referencias") else propias
                 )
-    con_ediciones = {e["programa_id"] for e in ediciones}
-    recursos = {u["id"] for u in unidades} - con_ediciones
+    recursos = {u["id"] for u in unidades} - {e["programa_id"] for e in ediciones}
     exigir(set(vigencias["recurso"]) == recursos, "Dominio de recursos distinto del registro")
     exigir(set(vigencias["edicion"]) == {e["id"] for e in ediciones}, "Dominio de ediciones distinto del registro")
     for grupo, tipo in ((unidades, "recurso"), (ediciones, "edicion")):
         for fila in grupo:
             fila["vigencia"] = vigencias[tipo].get(fila["id"])
+            fila["evidencia_materia"] = materias.get(fila["id"]) if tipo == "edicion" and materias is not None else None
     return {
         "proveedores": _filas(conexion, "proveedores", ("id", "nombre")),
         "unidades": unidades,
@@ -451,7 +422,27 @@ def _proyectar(solicitud: SolicitudEntrega) -> tuple[ObjetoJson, ObjetoJson]:
                 base, tipo, solicitud.corte_utc, objetivos
             )
         actuales = _condiciones_actuales(solicitud, ids, ids_ciber, ids_cibernarium, evaluaciones)
-        colecciones = _colecciones(conexion, estados, _naturalezas(solicitud), actuales)
+        materias = materia_cibernarium.actuales(solicitud.admision, ids_cibernarium, solicitud.corte_utc)
+        exigir(
+            isinstance(materias, dict)
+            and set(materias) <= ids_cibernarium
+            and all(isinstance(evidencia, dict) for evidencia in materias.values()),
+            "Evidencias de materia fuera del dominio admitido",
+        )
+        colecciones = _colecciones(conexion, estados, _naturalezas(solicitud), actuales, materias)
+        referencias_objetivos = contenido_aprendizaje.referencias_de_evidencia_indexadas(solicitud.admision)
+        materia_objetivos.aplicar_fundae(colecciones, referencias_objetivos)
+        nivel_itinerario_cibernarium.aplicar(colecciones, referencias_objetivos)
+        materiales_objetivos = contenido_ciber.seleccionados(
+            solicitud.admision, ids_ciber, referencias_objetivos, evaluaciones["recurso"]
+        )
+        materia_objetivos.aplicar_ciber(colecciones, materiales_objetivos)
+        idiomas_edicion.aplicar_a_colecciones(
+            colecciones, contenido_aprendizaje.referencias_de_evidencia_indexadas(solicitud.admision)
+        )
+        idioma_programa.aplicar_a_colecciones(
+            colecciones, contenido_aprendizaje.referencias_de_evidencia_indexadas(solicitud.admision)
+        )
         privado = {
             "schema_version": contrato.VERSION,
             "corte_proyeccion_utc": solicitud.corte_utc,
@@ -461,7 +452,7 @@ def _proyectar(solicitud: SolicitudEntrega) -> tuple[ObjetoJson, ObjetoJson]:
             **colecciones,
             "cobertura": cobertura,
         }
-        publico = seleccionar(privado, solicitud.corte_utc)
+        publico = emision.clasificar_entrega(seleccionar(privado, solicitud.corte_utc))
         contrato.validar_publico(publico)
         return privado, publico
     finally:

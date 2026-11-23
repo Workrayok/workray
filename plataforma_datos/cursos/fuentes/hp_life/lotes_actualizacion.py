@@ -30,6 +30,7 @@ class PlanRecurso:
     lote: ObjetoJson | None
     canales: tuple[ObjetoJson, ...]
     recepcion: RecepcionHpLife
+    acreditacion: RecepcionHpLife | None = None
 
 
 def leer_contrato() -> ContratoCanal:

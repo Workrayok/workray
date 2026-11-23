@@ -318,4 +318,8 @@ export const TEXTOS_CREDITOS = {
     'Details of the calls, organizations and target groups, with links to their pages. Applying to enroll does not guarantee a place.',
   'creditos.fuente.fundae.licencia': 'FUNDAE terms of use. No open license is attributed to this catalog.',
   'creditos.fuente.fundae.condiciones': 'FUNDAE information and terms',
+  'informacion-y-creditos.datos.encuesta':
+    'If you take part in the Lightkeeper pilot, you may be given an invitation link to answer a short survey at the end of the journey. The survey is anonymous: the code in the link does not carry your name, is not stored with your answers and stops working as soon as you use it. Lightkeeper only stores how many people chose each answer.',
+  'informacion-y-creditos.datos.invitacion':
+    'If you arrive with a pilot invitation, its code is stored only in this tab until you answer the survey or close the tab, and “Erase everything” also erases it. The link stays in your email and in your browser history, and if the browser restores the closed tab, the code comes back with it.',
 };

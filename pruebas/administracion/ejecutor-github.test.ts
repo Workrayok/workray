@@ -42,7 +42,7 @@ test('despacha una vez al workflow fijo, con identidad discreta e inputs cerrado
     'https://api.github.com/repos/Entidad/herramienta/actions/workflows/actualizar.yml/dispatches',
   );
   assert.equal(peticion.method, 'POST');
-  assert.equal(peticion.redirect, 'error');
+  assert.equal(peticion.redirect, 'manual');
   assert.equal(peticion.headers.get('user-agent'), IDENTIDAD_WEB['User-Agent']);
   assert.equal(peticion.headers.get('authorization'), `Bearer ${TOKEN}`);
   assert.equal(peticion.headers.get('x-github-api-version'), '2026-03-10');
@@ -183,20 +183,22 @@ test('cancelación previa o credencial ausente no envía; cancelación tras envi
 
 test('el plazo termina aunque un transporte defectuoso ignore la cancelación, sin repetir el POST', async () => {
   let llamadas = 0;
-  let recibida: AbortSignal | undefined;
+  // Se conserva la petición entera, no solo su señal: una petición que nadie guarda puede retirarse de la memoria
+  // durante la espera, y entonces su señal ya no recibe la cancelación.
+  let recibida: Request | undefined;
   const ejecutar = crearDespachadorGitHub({
     destino: DESTINO,
     obtenerToken: async () => TOKEN,
     pedir: async (peticion) => {
       assert.ok(peticion instanceof Request);
       llamadas++;
-      recibida = peticion.signal;
+      recibida = peticion;
       return new Promise<Response>(() => {});
     },
   });
   assert.deepEqual(await ejecutar(SOLICITUD, senal()), { estado: 'incierta' });
   assert.equal(llamadas, 1);
-  assert.equal(recibida?.aborted, true);
+  assert.equal(recibida?.signal.aborted, true);
 });
 
 test('una credencial que llega después de cancelar no provoca una llamada tardía', async () => {

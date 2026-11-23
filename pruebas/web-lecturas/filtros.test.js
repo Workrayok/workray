@@ -706,7 +706,7 @@ test('Biblioteca: la cuenta, la barra y las páginas se traducen sin perder la e
   assert.equal(cuentas[1]?.textContent, `Es mostren ${vistas} de ${TOTALES.informes} lectures.`);
   assert.equal(limpio(recuento.textContent), `${vistas} de ${TOTALES.informes} lectures`);
   assert.equal(limpio(nivel.boton.textContent), 'Nivell · Intermedi');
-  assert.equal(limpio(quitar.textContent), 'Treure filtres');
+  assert.equal(limpio(quitar.textContent), 'Treure els filtres');
   assert.deepEqual(cuentasDeOpciones(nivel), [
     `Tots (${esperadas('informes')})`,
     `Inicial (${esperadas('informes', 'empezar')})`,
@@ -1085,10 +1085,10 @@ test('la fecha de comprobación se mantiene en la página abierta: el tiempo no 
   const aviso = enlace.closest('[data-lectura]')?.querySelector('[data-comprobacion-enlace]');
   assert.ok(aviso);
   assert.equal(aviso.hidden, false);
-  assert.equal(aviso.textContent, 'Comprobado el 22/10/2026');
+  assert.equal(aviso.textContent, 'Comprobado: 22/10/2026');
   contexto.mock.timers.tick(anio);
   assert.equal(aviso.hidden, false);
-  assert.equal(aviso.textContent, 'Comprobado el 22/10/2026');
+  assert.equal(aviso.textContent, 'Comprobado: 22/10/2026');
   assert.equal(enlace.getAttribute('href'), enlace.getAttribute('data-enlace-es'));
   assert.equal(enlace.getAttribute('data-comprobado-es'), '2026-10-22T12:00:01Z');
   assert.equal(pagina.red.mock.callCount(), 0);
@@ -1234,10 +1234,10 @@ for (const [caso, confirmadaAntes] of /** @type {const} */ ([
     const { cambiarIdioma } = await import('../../web/scripts/idioma.js');
     const esperados = {
       es: confirmadaAntes
-        ? 'Comprobado el 20/10/2026. En la última revisión, este enlace no respondió como se esperaba. Si no se abre, busca el documento por su título en la web de la fuente.'
+        ? 'Comprobado: 20/10/2026. En la última revisión, este enlace no respondió como se esperaba. Si no se abre, busca el documento por su título en la web de la fuente.'
         : 'En la última revisión, este enlace no respondió como se esperaba. Si no se abre, busca el documento por su título en la web de la fuente.',
       ca: confirmadaAntes
-        ? 'Comprovat el 20/10/2026. A la darrera revisió, aquest enllaç no va respondre com s’esperava. Si no s’obre, cerca el document pel seu títol al web de la font.'
+        ? 'Comprovat: 20/10/2026. A la darrera revisió, aquest enllaç no va respondre com s’esperava. Si no s’obre, cerca el document pel seu títol al web de la font.'
         : 'A la darrera revisió, aquest enllaç no va respondre com s’esperava. Si no s’obre, cerca el document pel seu títol al web de la font.',
     };
     for (const idioma of /** @type {const} */ (['es', 'ca'])) {

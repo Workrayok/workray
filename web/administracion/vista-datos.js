@@ -1,4 +1,6 @@
-import { idiomaActual, texto as textoPanel } from '../scripts/textos.js';
+import { texto as textoPanel } from '../scripts/textos.js';
+import { avisosDeFuente, avisosDeLaInstalacion } from './avisos-datos.js';
+import { diaPanel, fechaPanel, fechaTecnica } from './fechas-panel.js';
 /** Presentación de una observación histórica; ningún texto se interpreta como HTML. */
 import { ESTADOS_SALUD, NOMBRES_TEMAS, resumirSaludDatos } from './salud-datos.js';
 
@@ -8,9 +10,6 @@ import { ESTADOS_SALUD, NOMBRES_TEMAS, resumirSaludDatos } from './salud-datos.j
 /** @typedef {Exclude<EstadoDatosPanel,{version:1}>} EstadoDatosV2 */
 /** @typedef {EstadoDatosV2['comprobaciones']['conjuntos'][number]} Conjunto */
 /** @typedef {EstadoDatosV2['fuentes'][number]['ultimaOperacion']} Operacion */
-
-const VERSION_SEGUIMIENTO = 3;
-const VERSION_CATALOGO = 4;
 
 const RESULTADOS_LOCALES = {
   verde: 'panel.datos.local.verde',
@@ -71,8 +70,8 @@ function mostrarConsultas(celda, operacion, conjuntos) {
     parrafo(
       celda,
       textoPanel('panel.datos.inicio-fin', {
-        v0: operacion.inicioEn,
-        v1: operacion.finEn ?? textoPanel('panel.no-consta'),
+        v0: fechaTecnica(operacion.inicioEn),
+        v1: fechaTecnica(operacion.finEn, 'panel.no-consta'),
       }),
     );
     parrafo(
@@ -84,7 +83,7 @@ function mostrarConsultas(celda, operacion, conjuntos) {
     parrafo(
       celda,
       textoPanel('panel.datos.ultimo-remoto', {
-        v0: operacion.ultimoIntentoRemotoEn ?? textoPanel('panel.sin-registro'),
+        v0: fechaTecnica(operacion.ultimoIntentoRemotoEn),
       }),
     );
   } else {
@@ -95,12 +94,12 @@ function mostrarConsultas(celda, operacion, conjuntos) {
       celda,
       textoPanel('panel.datos.conjunto-comprobacion', {
         v0: conjunto.id,
-        v1: conjunto.ultimaComprobacion?.fecha ?? textoPanel('panel.datos.sin-comprobacion'),
+        v1: fechaTecnica(conjunto.ultimaComprobacion?.fecha, 'panel.datos.sin-comprobacion'),
       }),
     );
   }
 }
-/** @param {HTMLElement} destino @param {Extract<EstadoDatosPanel,{version:3|4}>} datos @param {string} fuente */
+/** @param {HTMLElement} destino @param {Extract<EstadoDatosPanel,{seguimientoRemoto:unknown}>} datos @param {string} fuente */
 function mostrarSeguimientoRemoto(destino, datos, fuente) {
   const seguimiento = datos.seguimientoRemoto?.find((f) => f.fuente === fuente);
   const ultimo = seguimiento?.ultimoIntento;
@@ -109,8 +108,8 @@ function mostrarSeguimientoRemoto(destino, datos, fuente) {
     ultimo
       ? textoPanel('panel.datos.resultado-remoto', {
           v0: textoPanel(RESULTADOS_OPERACION[ultimo.resultado]),
-          v1: ultimo.inicioEn,
-          v2: ultimo.finEn ?? textoPanel('panel.no-consta'),
+          v1: fechaTecnica(ultimo.inicioEn),
+          v2: fechaTecnica(ultimo.finEn, 'panel.no-consta'),
         })
       : textoPanel('panel.datos.sin-resultado-remoto'),
   );
@@ -119,7 +118,7 @@ function mostrarSeguimientoRemoto(destino, datos, fuente) {
       destino,
       textoPanel('panel.datos.comprobacion-pendiente', {
         v0: pendiente.conjunto,
-        v1: pendiente.operacion.inicioEn,
+        v1: fechaTecnica(pendiente.operacion.inicioEn),
         v2: textoPanel(RESULTADOS_OPERACION[pendiente.operacion.resultado]),
       }),
     );
@@ -187,14 +186,12 @@ function crearFila(datos, fuente) {
     nombre,
     textoPanel('panel.datos.politica-fecha', {
       v0: fuente.politica,
-      v1: fuente.fecha ?? textoPanel('panel.no-consta'),
+      v1: fechaTecnica(fuente.fecha, 'panel.no-consta'),
     }),
   );
   const local = document.createElement('td');
-  parrafo(
-    local,
-    textoPanel('panel.datos.ultimo-local', { v0: modulo?.ultimoIntento ?? textoPanel('panel.datos.sin-intento') }),
-  );
+  const ultimoLocal = fechaTecnica(modulo?.ultimoIntento, 'panel.datos.sin-intento');
+  parrafo(local, textoPanel('panel.datos.ultimo-local', { v0: ultimoLocal }));
   parrafo(
     local,
     modulo?.veredicto
@@ -202,7 +199,7 @@ function crearFila(datos, fuente) {
       : textoPanel('panel.datos.sin-resultado-local'),
   );
   if (modulo?.ultimaVersionBuena) {
-    parrafo(local, textoPanel('panel.datos.ultima-buena', { v0: modulo.ultimaVersionBuena.fecha }));
+    parrafo(local, textoPanel('panel.datos.ultima-buena', { v0: fechaTecnica(modulo.ultimaVersionBuena.fecha) }));
   }
   const consulta = document.createElement('td');
   const cobertura = document.createElement('td');
@@ -211,7 +208,7 @@ function crearFila(datos, fuente) {
     const conjuntos = datos.comprobaciones.conjuntos.filter((conjunto) => conjunto.fuente === fuente.id);
     const fuenteV2 = datos.fuentes.find((entrada) => entrada.id === fuente.id);
     mostrarConsultas(consulta, fuenteV2?.ultimaOperacion ?? null, conjuntos);
-    if (datos.version === VERSION_SEGUIMIENTO || datos.version === VERSION_CATALOGO) {
+    if ('seguimientoRemoto' in datos) {
       mostrarSeguimientoRemoto(consulta, datos, fuente.id);
     }
     mostrarCobertura(cobertura, conjuntos);
@@ -255,12 +252,12 @@ export function mostrarEstadoDatos(destino, datos) {
   const titulo = document.createElement('summary');
   titulo.textContent = textoPanel('panel.datos.detalle');
   detalle.append(titulo);
-  parrafo(detalle, textoPanel('panel.datos.consultado', { v0: datos.observadoEn }));
+  parrafo(detalle, textoPanel('panel.datos.consultado', { v0: fechaTecnica(datos.observadoEn) }));
   if (datos.version !== 1) {
     parrafo(
       detalle,
       textoPanel('panel.datos.registro', {
-        v0: datos.comprobaciones.registradoEn ?? textoPanel('panel.datos.no-disponible'),
+        v0: fechaTecnica(datos.comprobaciones.registradoEn, 'panel.datos.no-disponible'),
       }),
     );
   }
@@ -271,7 +268,7 @@ export function mostrarEstadoDatos(destino, datos) {
   destino.append(detalle);
 }
 
-/** Fecha legible UTC; el atributo title conserva el instante completo sin redondear la evidencia.
+/** Fecha en hora de Cataluña y relativa; el atributo title conserva el instante completo sin redondear la evidencia.
  * @param {HTMLElement} destino @param {string} etiqueta @param {string|null} fecha
  */
 function fechaLegible(destino, etiqueta, fecha) {
@@ -279,12 +276,7 @@ function fechaLegible(destino, etiqueta, fecha) {
   const instante = fecha === null ? Number.NaN : Date.parse(fecha);
   const valida = Number.isFinite(instante);
   const sinFecha = fecha === null ? textoPanel('panel.sin-registro') : textoPanel('panel.fecha-no-valida');
-  const legible = valida
-    ? new Intl.DateTimeFormat(idiomaActual(), { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' }).format(
-        instante,
-      )
-    : sinFecha;
-  p.textContent = `${etiqueta}: ${legible}${valida ? ' (UTC)' : ''}.`;
+  p.textContent = `${etiqueta}: ${valida ? fechaPanel(instante) : sinFecha}.`;
   if (fecha !== null) {
     p.title = fecha;
   }
@@ -304,8 +296,12 @@ function tarjetaDeSalud(fuente) {
   if (!fuente.comprobaciones.length) {
     fechaLegible(tarjeta, textoPanel('panel.datos.ultima-comprobacion'), null);
   }
-  for (const comprobacion of fuente.comprobaciones) {
-    fechaLegible(tarjeta, textoPanel('panel.datos.comprobacion-id', { v0: comprobacion.id }), comprobacion.fecha);
+  for (const [i, comprobacion] of fuente.comprobaciones.entries()) {
+    fechaLegible(
+      tarjeta,
+      etiquetaDeParte('panel.datos.ultima-comprobacion', i, fuente.comprobaciones.length),
+      comprobacion.fecha,
+    );
   }
   const detalle = document.createElement('details');
   detalle.className = 'salud-fuente-detalle';
@@ -318,7 +314,8 @@ function tarjetaDeSalud(fuente) {
 }
 /** @param {HTMLElement} detalle @param {SaludFuente} fuente */
 function diagnosticoDeSalud(detalle, fuente) {
-  parrafo(detalle, textoPanel(`panel.salud.mensaje.${fuente.estado}`));
+  const mensaje = fuente.atencionPorAviso ? 'panel.datos.atencion-por-aviso' : `panel.salud.mensaje.${fuente.estado}`;
+  parrafo(detalle, textoPanel(mensaje));
   fechaLegible(detalle, textoPanel('panel.datos.ultimo-intento'), fuente.ultimaConsulta);
   parrafo(
     detalle,
@@ -337,9 +334,15 @@ function diagnosticoDeSalud(detalle, fuente) {
     fechaLegible(detalle, textoPanel('panel.datos.reintento'), fuente.proximoReintento);
   }
   avisosDeConsulta(detalle, fuente);
-  for (const proxima of fuente.proximasConsultas) {
-    fechaLegible(detalle, textoPanel('panel.datos.proxima-id', { v0: proxima.id }), proxima.fecha);
+  avisosDeFuente(detalle, fuente);
+  for (const [i, proxima] of fuente.proximasConsultas.entries()) {
+    fechaLegible(detalle, etiquetaDeParte('panel.datos.proxima', i, fuente.proximasConsultas.length), proxima.fecha);
   }
+}
+/** Una fuente puede tener varias partes que se comprueban por separado; su identificador interno no se enseña.
+ * @param {string} clave @param {number} indice @param {number} total */
+function etiquetaDeParte(clave, indice, total) {
+  return total > 1 ? textoPanel(`${clave}-parte`, { v0: indice + 1, v1: total }) : textoPanel(clave);
 }
 /** Avisos del mantenimiento: cuándo vuelve a consultarse la fuente, si la última consulta fue parcial, si la
  * cobertura de la fuente es limitada (información, no incidencia) y cuándo toca revisar sus fichas. No cambian lo
@@ -348,7 +351,7 @@ function diagnosticoDeSalud(detalle, fuente) {
  */
 function avisosDeConsulta(detalle, fuente) {
   if (fuente.proximaConsulta !== null) {
-    parrafo(detalle, textoPanel('panel.datos.proxima-consulta', { v0: diaLegible(fuente.proximaConsulta) }));
+    parrafo(detalle, textoPanel('panel.datos.proxima-consulta', { v0: diaPanel(fuente.proximaConsulta) }));
   }
   if (fuente.fallosSeguidos > 0) {
     parrafo(detalle, textoPanel('panel.datos.fallos-seguidos', { v0: String(fuente.fallosSeguidos) }));
@@ -372,14 +375,8 @@ function avisosDeConsulta(detalle, fuente) {
   }
   if (fuente.revisionPendiente !== null) {
     const clave = fuente.revisionPendiente.vencida ? 'panel.datos.revision-pendiente' : 'panel.datos.revision-prevista';
-    parrafo(detalle, textoPanel(clave, { v0: diaLegible(fuente.revisionPendiente.fecha) }));
+    parrafo(detalle, textoPanel(clave, { v0: diaPanel(fuente.revisionPendiente.fecha) }));
   }
-}
-/** @param {string} fecha Día AAAA-MM-DD @returns {string} */
-function diaLegible(fecha) {
-  return new Intl.DateTimeFormat(idiomaActual(), { dateStyle: 'medium', timeZone: 'UTC' }).format(
-    Date.parse(`${fecha}T00:00:00Z`),
-  );
 }
 /** @param {readonly SaludFuente[]} fuentes @returns {string} */
 function recuentoDeSalud(fuentes) {
@@ -469,6 +466,7 @@ function resumenDeSalud(datos) {
   global.append(etiqueta, indicador);
   parrafo(global, recuentoDeSalud(salud.operativas));
   contenedor.append(global);
+  avisosDeLaInstalacion(contenedor, salud);
   const alcance = document.createElement('details');
   const tituloAlcance = document.createElement('summary');
   tituloAlcance.textContent = textoPanel('panel.datos.que-indican');

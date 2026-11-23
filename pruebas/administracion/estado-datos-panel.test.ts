@@ -197,6 +197,25 @@ test('veredictos y fechas conservan las invariantes del productor sin imponer su
   assert.doesNotThrow(() => validar({ veredicto: 'ámbar', fallos: 1, proximoReintento: '2026-10-16T14:20:01Z' }));
 });
 
+test('el paquete en ámbar o en rojo puede citar el código cerrado de su almacén de Cursos; sin él, forma anterior', () => {
+  const entrada = documento();
+  const [fuente, paquete] = entrada.modulos;
+  assert.ok(fuente && paquete);
+  const ambar = { ...paquete, veredicto: 'ámbar', fallos: 1, proximoReintento: '2026-10-16T14:20:01Z' };
+  const leer = (filas: object[]) => leerEstadoDatosPanel({ ...entrada, modulos: filas });
+  const leido = leer([fuente, { ...ambar, motivoAlmacen: 'almacen-ausente' }]);
+  assert.equal(leido.modulos[1]?.motivoAlmacen, 'almacen-ausente');
+  assert.equal(Object.hasOwn(leer([fuente, paquete]).modulos[1] ?? {}, 'motivoAlmacen'), false);
+  for (const filas of [
+    [fuente, { ...ambar, motivoAlmacen: 'almacen-roto' }],
+    [fuente, { ...ambar, motivoAlmacen: null }],
+    [fuente, { ...paquete, motivoAlmacen: 'almacen-vacio' }],
+    [{ ...fuente, motivoAlmacen: 'almacen-vacio' }, paquete],
+  ]) {
+    assert.throws(() => leer(filas));
+  }
+});
+
 test('política diaria conserva su plazo y no se convierte en mensual al leer el panel', () => {
   const entrada = documento();
   const primera = entrada.fuentes[0];
@@ -206,4 +225,52 @@ test('política diaria conserva su plazo y no se convierte en mensual al leer el
   const salida = leerEstadoDatosPanel(entrada);
   assert.equal(salida.fuentes[0]?.politica, 'diaria');
   assert.equal(salida.fuentes[0]?.plazoDias, 1);
+});
+
+test('una fuente por ediciones trae la edición nueva observada solo cuando la hay, con su forma cerrada', () => {
+  const base = instantaneaSaludV4();
+  const [fila] = base.fuentes;
+  assert.ok(fila);
+  const porEdiciones = { ...fila, politica: 'edición' as const };
+  const nueva = {
+    estado: 'publicada-sin-microdatos',
+    anio: '2026',
+    observadoEn: base.observadoEn,
+    huellaCatalogo: HUELLA_HEX,
+  };
+  const leer = (fuente: object) => leerEstadoDatosPanel({ ...base, fuentes: [fuente] });
+  const leida = leer({ ...porEdiciones, edicionNueva: nueva });
+  assert.deepEqual(
+    leida.fuentes[0] && 'edicionNueva' in leida.fuentes[0] ? leida.fuentes[0].edicionNueva : null,
+    nueva,
+  );
+  assert.equal(Object.hasOwn(leer(porEdiciones).fuentes[0] ?? {}, 'edicionNueva'), false);
+  const conGrupos = leer({ ...porEdiciones, edicionNueva: nueva, gruposEnSuGranGrupo: 2 }).fuentes[0];
+  assert.equal(conGrupos && 'gruposEnSuGranGrupo' in conGrupos ? conGrupos.gruposEnSuGranGrupo : null, 2);
+  const conDescarte = leer({ ...porEdiciones, edicionNueva: nueva, avisoEdicion: 'observacion-anterior-descartada' });
+  assert.ok(conDescarte.fuentes[0] && 'edicionNueva' in conDescarte.fuentes[0]);
+  for (const aviso of ['edicion-no-verificable', 'sin-contraste-con-la-tich', 'sin-contraste-del-motivo']) {
+    const conAviso = leer({ ...porEdiciones, avisoEdicion: aviso }).fuentes[0];
+    assert.equal(conAviso && 'avisoEdicion' in conAviso ? conAviso.avisoEdicion : null, aviso);
+  }
+  for (const mala of [
+    { ...fila, edicionNueva: nueva },
+    { ...porEdiciones, edicionNueva: null },
+    { ...porEdiciones, edicionNueva: { ...nueva, estado: 'fallo' } },
+    { ...porEdiciones, edicionNueva: { ...nueva, anio: '26' } },
+    { ...porEdiciones, edicionNueva: { ...nueva, observadoEn: '2026-10-16' } },
+    { ...porEdiciones, edicionNueva: { ...nueva, observadoEn: '2099-01-01T00:00:00Z' } },
+    { ...porEdiciones, edicionNueva: { ...nueva, huellaCatalogo: 'y'.repeat(LONGITUD_HUELLA) } },
+    { ...porEdiciones, edicionNueva: { ...nueva, extra: 1 } },
+    { ...porEdiciones, avisoEdicion: 'otro' },
+    { ...porEdiciones, avisoEdicion: null },
+    { ...fila, avisoEdicion: 'sin-contraste-con-la-tich' },
+    { ...porEdiciones, edicionNueva: nueva, avisoEdicion: 'edicion-no-verificable' },
+    { ...porEdiciones, avisoEdicion: 'observacion-anterior-descartada' },
+    { ...porEdiciones, gruposEnSuGranGrupo: 0 },
+    { ...porEdiciones, gruposEnSuGranGrupo: 1.5 },
+    { ...fila, gruposEnSuGranGrupo: 1 },
+  ]) {
+    assert.throws(() => leer(mala));
+  }
 });

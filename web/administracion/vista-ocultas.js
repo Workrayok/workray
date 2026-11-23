@@ -1,6 +1,7 @@
 /** Decisiones privadas del catálogo: conserva su corte, nunca interpreta HTML ni afirma despliegue. */
 import { crear, porId } from '../scripts/dom.js';
 import { texto } from '../scripts/textos.js';
+import { fechaTecnica } from './fechas-panel.js';
 
 /** @typedef {import('./cliente.js').EstadoClientePanel} EstadoClientePanel */
 /** @typedef {Extract<EstadoClientePanel,{estado:'activa'}>} EstadoActivo */
@@ -34,10 +35,12 @@ function dato(destino, clave, valor) {
  * @param {HTMLElement} destino @param {Unidad} unidad @param {number} ahora */
 function avisos(destino, unidad, ahora) {
   if (unidad.revisarEl !== null && ahora >= Date.parse(unidad.revisarEl)) {
-    destino.append(crear('p', {}, texto('panel.ocultas.aviso.revision', { v0: unidad.revisarEl })));
+    destino.append(crear('p', {}, texto('panel.ocultas.aviso.revision', { v0: fechaTecnica(unidad.revisarEl) })));
   }
   if (unidad.ultimoIntentoFallidoEl !== null) {
-    destino.append(crear('p', {}, texto('panel.ocultas.aviso.fallo', { v0: unidad.ultimoIntentoFallidoEl })));
+    destino.append(
+      crear('p', {}, texto('panel.ocultas.aviso.fallo', { v0: fechaTecnica(unidad.ultimoIntentoFallidoEl) })),
+    );
   }
 }
 /** Resumen de las unidades publicadas con aviso interno; siguen publicadas y no se listan como retenidas.
@@ -50,7 +53,7 @@ function resumenPublicadas(avisos, ahora) {
       crear(
         'p',
         {},
-        texto('panel.ocultas.publicadas.revision', { v0: String(vencidas.length), v1: vencidas[0] ?? '' }),
+        texto('panel.ocultas.publicadas.revision', { v0: String(vencidas.length), v1: fechaTecnica(vencidas[0]) }),
       ),
     );
   }
@@ -72,24 +75,24 @@ function ficha(unidad, pagina, estado, ahora) {
   );
   dato(articulo, 'panel.ocultas.codigo', motivo);
   dato(articulo, 'panel.ocultas.decision', unidad.decision ? texto(`panel.ocultas.decision.${unidad.decision}`) : null);
-  dato(articulo, 'panel.ocultas.comprobado', unidad.comprobadoEl);
-  dato(articulo, 'panel.ocultas.cierra', unidad.cierraEl);
-  dato(articulo, 'panel.ocultas.revisar', unidad.revisarEl);
-  dato(articulo, 'panel.ocultas.intento-fallido', unidad.ultimoIntentoFallidoEl);
+  dato(articulo, 'panel.ocultas.comprobado', fechaTecnica(unidad.comprobadoEl));
+  dato(articulo, 'panel.ocultas.cierra', fechaTecnica(unidad.cierraEl));
+  dato(articulo, 'panel.ocultas.revisar', fechaTecnica(unidad.revisarEl));
+  dato(articulo, 'panel.ocultas.intento-fallido', fechaTecnica(unidad.ultimoIntentoFallidoEl));
   const enlace = unidad.incidenciaEnlace;
   dato(
     articulo,
     enlace ? `panel.ocultas.incidencia-enlace.${enlace.origen}` : 'panel.ocultas.incidencia-enlace',
     enlace &&
-      [enlace.el, enlace.tipo, enlace.codigoHttp === null ? null : `HTTP ${enlace.codigoHttp}`]
+      [fechaTecnica(enlace.el), enlace.tipo, enlace.codigoHttp === null ? null : `HTTP ${enlace.codigoHttp}`]
         .filter(Boolean)
         .join(' · '),
   );
   avisos(articulo, unidad, ahora);
-  dato(articulo, 'panel.ocultas.intento', unidad.ultimoIntentoEl);
-  dato(articulo, 'panel.ocultas.fin', unidad.ultimoFinEl);
+  dato(articulo, 'panel.ocultas.intento', fechaTecnica(unidad.ultimoIntentoEl));
+  dato(articulo, 'panel.ocultas.fin', fechaTecnica(unidad.ultimoFinEl));
   const fuente = estado.ocultas?.intentosFuentes.find((f) => f.id === unidad.fuenteId);
-  dato(articulo, 'panel.ocultas.fuente-intento', fuente?.ultimoIntento ?? null);
+  dato(articulo, 'panel.ocultas.fuente-intento', fechaTecnica(fuente?.ultimoIntento));
   const detalle = evidencias(unidad, pagina);
   articulo.append(detalle);
   return articulo;
@@ -119,7 +122,7 @@ function evidencias(unidad, pagina) {
     } else {
       p.append(ref.documento ?? '');
     }
-    p.append(` · ${ref.alcance} · ${ref.fecha ?? texto('panel.sin-registro')} · SHA-256 ${ref.sha256}`);
+    p.append(` · ${ref.alcance} · ${fechaTecnica(ref.fecha)} · SHA-256 ${ref.sha256}`);
     if (ref.parametrosOmitidos) {
       p.append(` · ${texto('panel.ocultas.parametros')}`);
     }
@@ -178,8 +181,8 @@ class VistaOcultas {
     this.#resumen.textContent = texto('panel.ocultas.resumen', {
       v0: String(pagina.total),
       v1: String(pagina.pagina + 1),
-      v2: pagina.corteProyeccion,
-      v3: lectura?.reciboTerminadoEn ?? texto('panel.sin-registro'),
+      v2: fechaTecnica(pagina.corteProyeccion),
+      v3: fechaTecnica(lectura?.reciboTerminadoEn),
     });
     const ahora = Date.now();
     this.#lista.append(...resumenPublicadas(pagina.avisosPublicadas, ahora));

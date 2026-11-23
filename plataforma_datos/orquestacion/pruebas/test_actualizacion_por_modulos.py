@@ -57,6 +57,7 @@ class EjecutorDeModulos:
 
         Raises:
             FormatoInesperado: Si la fuente está configurada con un fallo de tipo «excepcion».
+            RecuperacionIncompleta: Si lo está con un fallo de tipo «recuperacion» (el área no se restauró).
         """
         self.ordenes.append(orden)
         if "plataforma_datos.orquestacion.exportar_paquete" in orden:
@@ -78,6 +79,8 @@ class EjecutorDeModulos:
         tipo = self.fallos.get(fuente)
         if tipo == "excepcion":
             raise FormatoInesperado("fallo simulado")
+        if tipo == "recuperacion":
+            raise sustitucion.RecuperacionIncompleta("área sin restaurar (simulado)")
         return actualizar.Resultado({"codigo": 1, "tiempo": actualizar.CODIGO_TIEMPO_AGOTADO}.get(tipo or "", 0), "")
 
 
@@ -252,6 +255,42 @@ class Rojo(Base):
         self.assertEqual(registro["citilab"]["veredicto"], estado.VERDE)
         self.assertEqual(publicado(self.raiz)["cambra"], self.antes["cambra"])
         self.assertEqual(publicado(self.raiz)[modulos.PAQUETE], self.antes[modulos.PAQUETE])
+
+    def test_el_rojo_de_la_comprobacion_de_enlaces_no_impide_publicar_el_paquete(self) -> None:
+        """Enlaces falla: queda en rojo en el estado, el resto sigue en verde y el paquete se publica."""
+        self.assertIn("enlaces", modulos.MODULOS_DE_APOYO)
+        self.assertEqual(self.actualizar(EjecutorDeModulos({"enlaces": "excepcion"})), actualizar.CODIGO_AMBAR)
+        registro = self.estado()
+        self.assertEqual(registro["modulos"]["enlaces"]["veredicto"], estado.ROJO)
+        self.assertEqual(registro["modulos"]["cambra"]["veredicto"], estado.VERDE)
+        self.assertEqual(registro["modulos"][modulos.PAQUETE]["veredicto"], estado.VERDE)
+        self.assertNotEqual(publicado(self.raiz)[modulos.PAQUETE], self.antes[modulos.PAQUETE])
+        self.assertEqual(publicado(self.raiz)["enlaces"], self.antes["enlaces"])
+
+    def test_el_rojo_de_otro_modulo_sigue_bloqueando_el_paquete(self) -> None:
+        """Un módulo que no es de apoyo en rojo sigue sin dejar exportar, aunque enlaces también falle."""
+        ejecutor = EjecutorDeModulos({"enlaces": "excepcion", "cambra": "codigo"})
+        self.assertEqual(self.actualizar(ejecutor), 1)
+        self.assertEqual(publicado(self.raiz)[modulos.PAQUETE], self.antes[modulos.PAQUETE])
+
+    def test_una_ronda_interrumpida_por_enlaces_no_exporta_y_deja_el_ciclo_en_rojo(self) -> None:
+        """Si el área no se restaura, ni el rojo de un módulo de apoyo deja exportar desde ella."""
+        self.assertEqual(self.actualizar(EjecutorDeModulos({"enlaces": "recuperacion"})), actualizar.CODIGO_ROJO)
+        registro = self.estado()
+        self.assertEqual(registro["modulos"]["enlaces"]["veredicto"], estado.ROJO)
+        self.assertEqual(registro["modulos"][modulos.PAQUETE]["veredicto"], estado.ROJO)
+        self.assertIn("la ronda se interrumpió", registro["modulos"][modulos.PAQUETE]["motivo"])
+        self.assertEqual(registro["actualizacion"]["veredicto"], estado.ROJO)
+        self.assertEqual(publicado(self.raiz)[modulos.PAQUETE], self.antes[modulos.PAQUETE])
+
+    def test_el_rojo_anterior_de_enlaces_en_un_ciclo_que_no_lo_ejecuta_no_sale_verde(self) -> None:
+        """Con --solo de otros módulos, el ciclo sale ámbar y nombra a enlaces entre los que conservan su versión."""
+        self.assertEqual(self.actualizar(EjecutorDeModulos({"enlaces": "excepcion"})), actualizar.CODIGO_AMBAR)
+        self.assertEqual(self.actualizar(EjecutorDeModulos(), solo=("oit", "textos")), actualizar.CODIGO_AMBAR)
+        registro = self.estado()
+        self.assertIn("enlaces", registro["actualizacion"]["veredicto"])
+        self.assertEqual(registro["modulos"]["enlaces"]["veredicto"], estado.ROJO)
+        self.assertEqual(registro["modulos"]["oit"]["veredicto"], estado.VERDE)
 
     def test_un_fallo_sin_entradas_nuevas_es_ambar(self) -> None:
         """Si sus entradas no han cambiado, un módulo que falla queda en ámbar, nunca en rojo."""

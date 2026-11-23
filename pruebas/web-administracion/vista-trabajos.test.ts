@@ -1,11 +1,15 @@
 import './idiomas.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { ACCIONES_TRABAJO, accion } from '../../src/administracion/estado-trabajos.js';
 import type { EstadoTrabajos, ResultadoTrabajo, TrabajoActualizacion } from '../../src/administracion/trabajos.ts';
 import type { EstadoClientePanel } from '../../web/administracion/cliente.js';
-import { mostrarEstadoTrabajos } from '../../web/administracion/vista-trabajos.js';
+import { CLAVE_TEXTO_DE_LA_ACCION, mostrarEstadoTrabajos } from '../../web/administracion/vista-trabajos.js';
+import { TEXTOS_PANEL as TEXTOS_CA } from '../../web/idiomas/ca/panel.js';
+import { TEXTOS_PANEL as TEXTOS_ES } from '../../web/idiomas/es/panel.js';
 import { html, instalar, nodo } from '../web-informe-lectura/dom-doble.ts';
 import { prepararPanel } from './panel-dom.ts';
+import { fijarReloj } from './reloj-fijo.ts';
 
 const INICIO = Date.parse('2026-10-17T12:00:00Z');
 const INACTIVIDAD = 900_000;
@@ -94,7 +98,7 @@ test('la lectura inicial y los avisos inciertos bloquean acciones; consultar per
   assert.equal(p.campo('consultar-trabajo').disabled, false);
   p.publicar(activa(null, { aviso: 'actualizacion_incierta' }));
   assert.equal(p.campo('actualizar-datos').disabled, true);
-  assert.match(p.campo('estado').textContent, /No se ha podido confirmar la solicitud/);
+  assert.match(p.campo('estado').textContent, /No se ha podido confirmar que la actualización se haya pedido/);
 });
 
 test('ocupación y trabajo pendiente bloquean solicitudes sin presentar éxito ni sustituir datos', async (t) => {
@@ -108,7 +112,7 @@ test('ocupación y trabajo pendiente bloquean solicitudes sin presentar éxito n
     assert.equal(p.campo('consultar-trabajo').disabled, false);
     assert.match(
       p.campo('estado-trabajos').textContent,
-      estado === 'despachado' ? /Enviado al ejecutor/ : /Solicitada/,
+      estado === 'despachado' ? /Solicitud enviada al sistema de actualización/ : /Solicitada/,
     );
     assert.equal(p.campo('estado-datos').textContent, '');
     assert.doesNotMatch(p.campo('estado-trabajos').textContent, /Todo actualizado/);
@@ -116,6 +120,7 @@ test('ocupación y trabajo pendiente bloquean solicitudes sin presentar éxito n
 });
 
 test('candidato y sin pendientes explican sus límites; resultados rechazados conservan fechas y error', async (t) => {
+  fijarReloj(t);
   const p = await prepararPanel(t);
   for (const resultado of [
     'validado',
@@ -130,15 +135,23 @@ test('candidato y sin pendientes explican sus límites; resultados rechazados co
     const detalle = p.campo('estado-trabajos').querySelector('details');
     assert.ok(detalle);
     assert.match(detalle.textContent, new RegExp(`resultado${resultado}`));
-    assert.match(texto, /Solicitada: 2026-10-17T12:00:00.000Z/);
-    assert.match(texto, /Finalizada: 2026-10-17T12:01:00Z/);
+    // En el detalle técnico, la hora de Cataluña (CEST en octubre) y la UTC con la que se coteja el registro.
+    assert.match(
+      texto,
+      /Solicitada hace 28 días, el 17 oct. 2026 a las 14:00 \(registro en UTC: 2026-10-17T12:00:00.000Z\)/,
+    );
+    assert.match(
+      texto,
+      /Terminada hace 28 días, el 17 oct. 2026 a las 14:01 \(registro en UTC: 2026-10-17T12:01:00Z\)/,
+    );
     assert.doesNotMatch(texto, /Todo actualizado/);
     assert.equal(p.campo('actualizar-datos').disabled, false);
     if (resultado === 'validado') {
-      assert.match(texto, /Candidato validado.*no confirma que esté activo/);
+      assert.match(texto, /Datos nuevos preparados, aún no publicados/);
+      assert.doesNotMatch(texto, /candidato/iu);
     }
     if (resultado === 'sin-pendientes') {
-      assert.match(texto, /Sin pendientes.*no confirma que todas las fuentes/);
+      assert.match(texto, /sin nada pendiente.*no garantiza que todas las fuentes/);
     }
     if (resultado === 'rechazado') {
       assert.match(texto, /La actualización no se ha completado/);
@@ -155,7 +168,7 @@ test('sondeo limitado alterna sesión y trabajo, se pausa oculto y no renueva ac
   assert.equal(p.llamadas.filter((s) => s === 'trabajo').length, CONSULTAS_MAXIMAS);
   assert.equal(p.llamadas.includes('mantener'), false);
   assert.deepEqual(p.llamadas.slice(0, PRIMEROS_TURNOS), ['comprobar', 'trabajo', 'comprobar', 'trabajo']);
-  assert.match(p.campo('seguimiento-trabajo').textContent, /finalizado/);
+  assert.match(p.campo('seguimiento-trabajo').textContent, /seguimiento automático ha terminado/);
   const total = p.llamadas.length;
   p.documento.hidden = true;
   p.tick();
@@ -220,11 +233,13 @@ test('recuperar exige confirmación explícita del trabajo visto y explica los l
   p.campo('retirar-trabajo').dispatchEvent(new Event('click'));
   p.campo('reconciliar-trabajo').dispatchEvent(new Event('click'));
   assert.deepEqual(p.llamadas, []);
+  // La confirmación nombra la solicitud por su fecha, en hora de Cataluña; el identificador queda en el detalle técnico.
+  assert.match(p.confirmaciones[0] ?? '', /retirar esta solicitud\? La solicitud se creó .*2026.*no se detendrá/);
   assert.match(
-    p.confirmaciones[0] ?? '',
-    /Retirar esta solicitud.*00000000-0000-4000-8000-000000000001.*No cancela una ejecución de GitHub/,
+    p.confirmaciones[1] ?? '',
+    /comprobar cómo terminó.*La solicitud se creó .*2026.*No se publica ningún dato/,
   );
-  assert.match(p.confirmaciones[1] ?? '', /Reconciliar.*00000000-0000-4000-8000-000000000001.*no publica una versión/);
+  assert.doesNotMatch(p.confirmaciones.join(' '), /00000000-0000-4000-8000-000000000001|GitHub|Reconciliar/u);
   p.alConfirmar(() => true);
   p.campo('retirar-trabajo').dispatchEvent(new Event('click'));
   p.campo('reconciliar-trabajo').dispatchEvent(new Event('click'));
@@ -243,7 +258,7 @@ test('una confirmación nunca cambia de trabajo si llega una lectura nueva duran
   });
   p.campo('retirar-trabajo').dispatchEvent(new Event('click'));
   assert.deepEqual(p.llamadas, []);
-  assert.match(p.campo('estado').textContent, /trabajo mostrado ha cambiado/);
+  assert.match(p.campo('estado').textContent, /La actualización que veías ha cambiado/);
   p.publicar(activa(estadoTrabajos(primero)));
   p.alConfirmar(() => {
     p.publicar(activa(estadoTrabajos(trabajo({ revisionReserva: 2 }))));
@@ -279,15 +294,15 @@ test('ocupación, conflicto, retirada final y sesión sustituida impiden recuper
 test('avisos de recuperación conservan el resultado auténtico sin anunciar publicación ni cancelación', async (t) => {
   const p = await prepararPanel(t);
   p.publicar(activa(estadoTrabajos(trabajo()), { aviso: 'trabajo_en_curso' }));
-  assert.match(p.campo('estado').textContent, /sigue en curso.*no la ha dado por terminada/);
-  assert.match(p.campo('estado-trabajos').textContent, /Enviado al ejecutor/);
+  assert.match(p.campo('estado').textContent, /sigue en marcha.*no se ha publicado nada/);
+  assert.match(p.campo('estado-trabajos').textContent, /Solicitud enviada al sistema de actualización/);
   p.publicar(activa(null, { aviso: 'recuperacion_incierta' }));
-  assert.match(p.campo('estado').textContent, /No se ha podido confirmar la operación.*Consulta su estado/);
+  assert.match(p.campo('estado').textContent, /No se ha podido confirmar la operación.*Consulta cómo va/);
   assert.equal(p.campo('retirar-trabajo').disabled, true);
   assert.equal(p.campo('consultar-trabajo').disabled, false);
   p.publicar(activa(estadoTrabajos(terminado('retirado')), { aviso: 'trabajo_retirado' }));
-  assert.match(p.campo('estado').textContent, /Solicitud retirada.*no cancela/);
-  assert.match(p.campo('estado-trabajos').textContent, /retirada antes de confirmar el inicio/);
+  assert.match(p.campo('estado').textContent, /Solicitud retirada.*no se ha detenido/);
+  assert.match(p.campo('estado-trabajos').textContent, /retirada antes de que empezara/);
   p.publicar(activa(estadoTrabajos(trabajo()), { aviso: 'revision_trabajos_conflictiva' }));
   assert.match(p.campo('estado').textContent, /no admite esta operación.*Revisa/);
   p.tick();
@@ -316,11 +331,22 @@ test('un envío confirmado no afirma que haya comenzado, en los dos idiomas', as
   const destino = document.createElement('div');
   fijarIdioma('es');
   mostrarEstadoTrabajos(destino, estadoTrabajos(trabajo()));
-  assert.match(destino.textContent ?? '', /Enviado al ejecutor/u);
-  assert.doesNotMatch(destino.textContent ?? '', /En curso/u);
+  assert.match(destino.textContent ?? '', /Solicitud enviada al sistema de actualización; todavía no hay resultado/u);
+  assert.doesNotMatch(destino.textContent ?? '', /En curso|en marcha/u);
   fijarIdioma('ca');
   mostrarEstadoTrabajos(destino, estadoTrabajos(trabajo()));
-  assert.match(destino.textContent ?? '', /Enviat a l’executor/u);
-  assert.doesNotMatch(destino.textContent ?? '', /En curs/u);
+  assert.match(destino.textContent ?? '', /Sol·licitud enviada al sistema d’actualització; encara no hi ha resultat/u);
+  assert.doesNotMatch(destino.textContent ?? '', /En curs|en marxa/u);
   fijarIdioma('es');
+});
+
+test('el panel sabe nombrar cada acción de la lista cerrada, en castellano y en catalán', () => {
+  assert.equal(ACCIONES_TRABAJO.every(accion), true);
+  assert.deepEqual(Object.keys(CLAVE_TEXTO_DE_LA_ACCION).sort(), [...ACCIONES_TRABAJO].sort());
+  for (const clave of Object.values(CLAVE_TEXTO_DE_LA_ACCION)) {
+    for (const textos of [TEXTOS_ES, TEXTOS_CA]) {
+      assert.equal(typeof textos[clave], 'string', clave);
+      assert.ok((textos[clave] ?? '').length > 0, clave);
+    }
+  }
 });

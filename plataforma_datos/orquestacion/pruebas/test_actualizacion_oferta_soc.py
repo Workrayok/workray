@@ -184,8 +184,8 @@ class PruebaOfertaSoc(unittest.TestCase):
         )
         self.assertEqual(len(piezas.comparar(self.raiz, self.area).alarmas), 2)
 
-    def test_perdida_de_entradas_sigue_alarmando(self) -> None:
-        """La excepción de catálogo no deshabilita la pérdida mayor del veinte por ciento."""
+    def test_perdida_de_entradas_sigue_avisando(self) -> None:
+        """La excepción de catálogo no deshabilita el aviso de pérdida mayor del veinte por ciento."""
         self.antes["cursos"] *= 4
         for i, curso in enumerate(self.antes["cursos"]):
             self.antes["cursos"][i] = {**curso, "id": str(i)}
@@ -193,14 +193,19 @@ class PruebaOfertaSoc(unittest.TestCase):
         despues = copy.deepcopy(self.antes)
         despues["cursos"] = despues["cursos"][:3]
         despues["cobertura"].update(cursos=3, cursos_con_relacion_oficial=3)
-        alarmas = self.comparar(despues).alarmas
-        self.assertEqual(len(alarmas), 2)
+        resultado = self.comparar(despues)
+        self.assertEqual(resultado.alarmas, [])
         # La raíz tiene seis claves: entradas() toma ese tamaño cuando solo quedan tres cursos.
-        self.assertTrue(any("entradas (12 → 6)" in alarma for alarma in alarmas))
-        self.assertTrue(any("cursos SOC (12 → 3)" in alarma for alarma in alarmas))
+        self.assertEqual(
+            [piezas.texto_de_perdida(perdida) for perdida in resultado.perdidas],
+            [
+                "formacion.json pierde más del 20 % de sus cursos SOC (12 → 3)",
+                "formacion.json pierde más del 20 % de sus entradas (12 → 6)",
+            ],
+        )
 
     def test_catalogo_mayor_no_oculta_perdida_de_cursos(self) -> None:
-        """Una caída del 75 % de cursos alarma aunque el catálogo domine ambos recuentos generales."""
+        """Una caída del 75 % de cursos avisa aunque el catálogo domine ambos recuentos generales."""
         self.antes["especialidades"] = {str(i): self.antes["especialidades"]["ABC"] for i in range(100)}
         self.antes["cursos"] *= 4
         for i, curso in enumerate(self.antes["cursos"]):
@@ -212,7 +217,10 @@ class PruebaOfertaSoc(unittest.TestCase):
         resultado = self.comparar(despues)
         self.assertEqual(resultado.paquete[0]["antes"]["entradas"], 100)
         self.assertEqual(resultado.paquete[0]["despues"]["entradas"], 100)
-        self.assertEqual(resultado.alarmas, ["formacion.json pierde más del 20 % de sus cursos SOC (12 → 3)"])
+        self.assertEqual(resultado.alarmas, [])
+        self.assertEqual(
+            resultado.perdidas, ({"archivo": "formacion.json", "medida": "cursos SOC", "antes": 12, "despues": 3},)
+        )
 
     def test_sin_documentos_no_hay_permiso_y_oit_sigue_protegida(self) -> None:
         """Los llamadores sin evidencia y los cambios OIT conservan las guardas."""

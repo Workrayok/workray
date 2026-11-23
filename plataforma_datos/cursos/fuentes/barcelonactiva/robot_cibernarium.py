@@ -38,6 +38,7 @@ from zoneinfo import ZoneInfo
 from plataforma_datos.comun import perfil_web
 from plataforma_datos.comun.confianza_tls import contexto_tls
 from plataforma_datos.cursos.catalogo import InstantaneaCatalogo, OpcionesCiclo
+from plataforma_datos.cursos.fuentes.barcelonactiva import matricula_actual
 from plataforma_datos.cursos.fuentes.barcelonactiva.idioma_ficha import idioma_de_ficha
 from plataforma_datos.cursos.tipos_json import ObjetoJson, ValorJson
 
@@ -58,12 +59,21 @@ class ImportadorCiclo(Protocol):
 
 
 PROVEEDOR = "cibernarium"
+# Ficha del proveedor en el catálogo: la crea el primer lote que da de alta un curso suyo.
+FICHA_PROVEEDOR = {
+    "id": PROVEEDOR,
+    "nombre": "Cibernàrium · Barcelona Activa",
+    "territorio": "Barcelona; acceso online",
+    "naturaleza": "publico-municipal",
+}
 AMBITO = "busqueda-publica-sin-filtros"
 PAGINA = 15
 PAUSA_MINIMA = 2.0
 MAX_BYTES = 8 * 1024 * 1024
 ORIGEN = "https://cibernarium.barcelonactiva.cat"
 RECURSO = ORIGEN + ":443/ca/web/guest/formacions"
+# Instancia del portlet de la consulta pública; el canal la descubre en la página de filtros (censo_ia.descubrir).
+PORTLET = "cAct_INSTANCE_uhcx"
 MESES = dict(
     zip(
         [
@@ -117,8 +127,8 @@ def escribir_json(ruta: Path, valor: ValorJson) -> None:
     )
 
 
-def url_pagina(desde: int) -> str:
-    """Construye la consulta pública del intervalo solicitado.
+def url_pagina(desde: int, portlet: str = PORTLET) -> str:
+    """Construye la consulta pública del intervalo solicitado, con la instancia de portlet que publica la página.
 
     Returns:
         URL de la página pública para el intervalo solicitado.
@@ -128,14 +138,14 @@ def url_pagina(desde: int) -> str:
         + "?"
         + urlencode(
             {
-                "p_p_id": "cAct_INSTANCE_uhcx",
+                "p_p_id": portlet,
                 "p_p_lifecycle": "2",
                 "p_p_state": "normal",
                 "p_p_mode": "view",
                 "p_p_cacheability": "cacheLevelPage",
-                "_cAct_INSTANCE_uhcx_start": desde,
-                "_cAct_INSTANCE_uhcx_end": desde + PAGINA,
-                "_cAct_INSTANCE_uhcx_typeView": "list",
+                f"_{portlet}_start": desde,
+                f"_{portlet}_end": desde + PAGINA,
+                f"_{portlet}_typeView": "list",
             }
         )
     )
@@ -483,9 +493,6 @@ def normalizar_edicion(
     if hechos and ident == actividad["activityId"] and (hechos["horas_publicadas_ficha"] is not None):
         horas, metodo_horas = (hechos["horas_publicadas_ficha"], "ficha-principal-verificada-bloque-3")
     codigo = edicion.get("registrationCode")
-    estado_inscripcion = {"DISP0": "disponible-publicamente", "DISP3": "sin-plazas", "DISP52": "apertura-futura"}.get(
-        codigo
-    )
     fechas = {"tipo": None, "inicio": None, "fin": None}
     if ventana is not None:
         fechas = {"tipo": "ventana-acceso", "inicio": ventana["desde"], "fin": ventana["hasta"]}
@@ -511,7 +518,7 @@ def normalizar_edicion(
             if hechos and ident == actividad["activityId"]
             else None,
             "codigo_inscripcion_publicado": codigo,
-            "estado_inscripcion": estado_inscripcion,
+            "estado_inscripcion": matricula_actual.estado_inscripcion(edicion),
             "apertura_inscripcion": apertura_inscripcion(edicion.get("registrationDesc")),
             "plazas": "sin-plazas" if codigo == "DISP3" else None,
             "openings_available_senal": edicion.get("openingsAvailable")
@@ -654,7 +661,7 @@ class CapturasDeEjecucion:
                 raise ErrorRobot("La ficha capturada no identifica la actividad solicitada.")
         if nombre.startswith("cibernarium-todas-"):
             desde = nombre.removeprefix("cibernarium-todas-")
-            if parametros.get("_cAct_INSTANCE_uhcx_start") != [desde]:
+            if parametros.get(f"_{PORTLET}_start") != [desde]:
                 raise ErrorRobot("La URL capturada no corresponde a la página solicitada.")
         destino = self.salida / ruta
         destino.parent.mkdir(parents=True, exist_ok=True)
@@ -823,14 +830,7 @@ def _normalizar_negocio(
         "schema_version": 1,
         "observado_utc": observado_api,
         "fuente_lote": "robot-cibernarium-v1:" + AMBITO,
-        "proveedores": [
-            {
-                "id": PROVEEDOR,
-                "nombre": "Cibernàrium · Barcelona Activa",
-                "territorio": "Barcelona; acceso online",
-                "naturaleza": "publico-municipal",
-            }
-        ],
+        "proveedores": [FICHA_PROVEEDOR],
         "programas": programas,
         "ediciones": list(ediciones.values()),
     }, [

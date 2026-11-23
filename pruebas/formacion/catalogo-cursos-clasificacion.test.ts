@@ -23,7 +23,7 @@ const ESPERADOS = {
   ambiguos: 0,
   historicos: 6,
   textos: 1474,
-  textosDistintos: 184,
+  textosDistintos: 185,
 };
 const NIVELES = { inicial: 500, intermedio: 161, avanzado: 48, 'no-indicado': 0 };
 
@@ -133,6 +133,16 @@ test('todos los niveles se pueden filtrar conservando las 709 ofertas y su proce
     assert.equal(todos.cuentas.get('nivel')?.get(nivel) ?? 0, esperado);
   }
   assert.equal(JSON.stringify(catalogo), original);
+});
+
+test('un nivel sin evidencia no satisface un filtro de dificultad', () => {
+  const original = oferta('cibervoluntarios:material:10059787763');
+  const sinEvidencia = { ...original, referencias: [] };
+  assert.equal(metadatosClasificados(sinEvidencia).nivel.valor, null);
+  const copia = { ...catalogo, ofertas: [sinEvidencia] };
+  assert.equal(consultarCatalogo(copia, { ...filtros, nivel: 'intermedio' }, ahora).ofertas.length, 0);
+  assert.deepEqual(consultarCatalogo(copia, { ...filtros, nivel: 'no-indicado' }, ahora).ofertas, [sinEvidencia]);
+  assert.deepEqual(consultarCatalogo(copia, filtros, ahora).ofertas, [sinEvidencia]);
 });
 
 test('cada tema y nivel de los controles dispone de rótulos ES/CA/EN', () => {

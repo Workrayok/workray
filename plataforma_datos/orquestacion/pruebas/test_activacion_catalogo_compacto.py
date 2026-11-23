@@ -46,7 +46,7 @@ def recibo_del_candidato(caso: unittest.TestCase, catalogo: catalogos.RecibosCat
     )
     with patch.object(actualizar.time, "sleep"), patch.dict(os.environ, {"FARO_AVISO": ""}):
         cuerpo = candidato.ejecutar_candidato(raiz, "actualizar-datos", EjecutorCandidato())
-    caso.assertEqual(cuerpo["version"], trabajos.VERSION_RECIBO_CATALOGO)
+    caso.assertEqual(cuerpo["version"], trabajos.VERSION_RECIBO_CONSERVADOS)
     caso.assertEqual(cuerpo["resultado"], "validado")
     caso.assertEqual(cuerpo["estado"]["version"], VERSION_PANEL_REVISION_PENDIENTE)
     caso.assertIsNotNone(cuerpo["catalogo"])

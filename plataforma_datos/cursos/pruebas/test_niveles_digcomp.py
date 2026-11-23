@@ -2,7 +2,7 @@
 
 import unittest
 
-from plataforma_datos.cursos.fuentes.formacion.lector import digcomp
+from plataforma_datos.cursos.fuentes.formacion.marco_digcomp import digcomp
 
 
 class NivelesDigcomp(unittest.TestCase):

@@ -3,6 +3,7 @@
 from dataclasses import dataclass
 from pathlib import Path
 
+from plataforma_datos.cursos.admision_catalogo import entrada_regular_ajena_al_destino
 from plataforma_datos.cursos.contrato_entrega_catalogo import exigir
 
 
@@ -20,6 +21,8 @@ class FronteraEscritura:
             exigir(not componente.is_symlink(), "Frontera de escritura con enlace simbólico")
         resuelta = absoluta.resolve()
         for entrada in self.entradas:
+            if entrada_regular_ajena_al_destino(entrada, absoluta):
+                continue
             exigir(not resuelta.is_relative_to(entrada.resolve()), "Escritura sobre entrada protegida")
             exigir(
                 not (absoluta.exists() and entrada.exists() and absoluta.samefile(entrada)),

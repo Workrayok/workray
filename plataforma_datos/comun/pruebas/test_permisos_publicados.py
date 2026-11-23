@@ -20,12 +20,15 @@ from plataforma_datos.comun.nucleo import RAIZ
 # Temporales con 0600 que se quedan así a propósito, con su motivo. Todo lo demás pasa por `temporal_hermano`.
 PRIVADOS_A_PROPOSITO = {
     # Solicitud efímera para el adaptador de Cloudflare: la lee solo su proceso hijo y se borra al cerrarse.
-    "plataforma_datos/orquestacion/activacion.py",
+    "plataforma_datos/orquestacion/adaptador_versiones.py",
     # Recibos del ejecutor privado (con secretos en su entorno): los lee el propio supervisor, nunca un servicio.
     "plataforma_datos/orquestacion/candidato.py",
     "plataforma_datos/orquestacion/ejecutor_operativo.py",
     # Objetos privados del almacén, en directorios de trabajo que pertenecen al job.
     "plataforma_datos/orquestacion/almacen_s3.py",
+    # Objetos, intenciones y recibos de un ensayo privado fuera de la instalación servida.
+    "plataforma_datos/orquestacion/almacen_de_ensayo.py",
+    "plataforma_datos/orquestacion/simular_mantenimiento.py",
 }
 TEMPORAL_0600 = re.compile(r"\b(NamedTemporaryFile|mkstemp)\(")
 UMASK_HABITUAL = 0o022

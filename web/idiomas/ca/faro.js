@@ -60,7 +60,7 @@ export const TEXTOS_FARO = {
     'En una conversa, selecciona el connector i demana la informació que necessitis. Si el servei està apagat o no se’n pot comprovar l’estat, torna-ho a provar més tard.',
   'que-es-faro.nuevo.proveedor':
     'Consulta els passos oficials de {0} i {1}; les opcions poden canviar segons el compte.',
-  'comun.menu.salir': 'Surt',
+  'comun.menu.salir': 'Sortir',
   'comun.menu.salir-error': 'No s’ha pogut tancar la sessió. Torna-ho a provar.',
   'comun.menu.recorrido.real': 'Recorregut actiu: real',
   'comun.menu.recorrido.consultando': 'Comprovant el recorregut…',

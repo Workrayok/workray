@@ -123,7 +123,8 @@ PAGINAS_REGISTRADAS = {
         "comprobado": "2026-10-06",
         "sha256": None,
         "dice": "Dirección enlazada por el Consorci d'Educació de Barcelona (edubcn.cat, página leída el 06/10/2026). "
-        "fp.gencat.cat prohíbe la lectura automática: falta guardar la página a mano.",
+        "Sin copia conservada: fp.gencat.cat no admite lectura automática en su robots.txt y la página se renueva "
+        "guardándola a mano.",
     },
     "orientacion": {
         "titulo": "Agència FP.CAT · Cercador de Punts d'Informació i Orientació professionals",
@@ -133,8 +134,8 @@ PAGINAS_REGISTRADAS = {
         "comprobado": "2026-10-06",
         "sha256": None,
         "dice": "Dirección publicada en los metadatos oficiales del conjunto qsgb-mu78 de Dades Obertes de Catalunya "
-        "(«Enllaços relacionats», leído el 06/10/2026). fp.gencat.cat prohíbe la lectura automática: falta guardar la "
-        "página a mano.",
+        "(«Enllaços relacionats», leído el 06/10/2026). Sin copia conservada: fp.gencat.cat no admite lectura "
+        "automática en su robots.txt y la página se renueva guardándola a mano.",
     },
     # El punto de información y orientación de la acreditación en Cornellà: el teléfono que da el bloque es el de esta
     # página, copiado literal en «dice» y en «telefono» (la validación comprueba que coinciden).

@@ -228,7 +228,13 @@ function escribirLegado(db: DatabaseSync) {
   assert.equal(typeof fila?.documento, 'string');
   const privado = leerEstadoTrabajosPrivado(JSON.parse(String(fila?.documento)));
   assert.ok(privado.ultimoTrabajo);
-  const { inicioConfirmado: _inicio, protocoloInicio: _protocolo, ...ultimoTrabajo } = privado.ultimoTrabajo;
+  // El documento v1 nunca llevó los campos de la v2 ni el origen de la solicitud.
+  const {
+    inicioConfirmado: _inicio,
+    protocoloInicio: _protocolo,
+    origen: _origen,
+    ...ultimoTrabajo
+  } = privado.ultimoTrabajo;
   const anterior = { version: 1, revision: privado.revision, ultimoTrabajo };
   db.prepare('UPDATE administracion_trabajo SET documento=?').run(JSON.stringify(anterior));
   return anterior;

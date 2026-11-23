@@ -1,14 +1,43 @@
 """Pruebas de la lectura de la tabla TIC en los hogares del Idescat (tic_llars.py)."""
 
 import copy
+import json
 import tempfile
+import unicodedata
 import unittest
 from pathlib import Path
 from unittest.mock import Mock, patch
 
 import plataforma_datos.ia_y_trabajo.fuentes.tic_llars.lector as tic_llars
 from plataforma_datos.comun import red
+from plataforma_datos.comun.entrada_salida import sha256_bytes
 from plataforma_datos.comun.nucleo import Controles, Descarga, FormatoInesperado
+from plataforma_datos.ia_y_trabajo.fuentes.tic_llars import coherencia
+
+# El cálculo propio de «no sabía cómo» con los microdatos de 2025 (motivos_no_uso.py): 45,8 % [34,5; 57,4] con 120
+# entrevistas y 33,5 % [26,0; 41,6] con 234, las mismas cifras que publica el Idescat.
+NO_SABE_2025 = {
+    "descripcion": coherencia.DESCRIPCION_NO_SABE,
+    "por_clase": {
+        "manual": {"pct": 45.8, "ic95": [34.5, 57.4], "muestra": 120},
+        "no_manual": {"pct": 33.5, "ic95": [26.0, 41.6], "muestra": 234},
+    },
+}
+# Las cifras que publicó el Idescat para 2025: datos de prueba, no un validador de la fuente.
+CIFRAS_2025 = {
+    "personas-ia-generativa-usuarios-internet": 46.0,
+    "personas-ia-generativa-trabajo-usuarios-internet": 24.3,
+    "mujeres-ia-generativa-usuarios-internet": 42.9,
+    "hombres-ia-generativa-usuarios-internet": 49.0,
+    "mujeres-ia-generativa-trabajo-usuarios-internet": 23.3,
+    "hombres-ia-generativa-trabajo-usuarios-internet": 25.3,
+    "ia-generativa-no-sabe-usarla": 41.3,
+    "ia-generativa-trabajo-manual-usuarios-internet": 8.0,
+    "ia-generativa-trabajo-no-manual-usuarios-internet": 44.2,
+    "ia-generativa-trabajo-trabajador-tic": 77.4,
+    "ia-generativa-no-sabe-usarla-trabajador-manual": 45.8,
+    "ia-generativa-no-sabe-usarla-trabajador-no-manual": 33.5,
+}
 
 
 class PruebaTicLlars(unittest.TestCase):
@@ -164,7 +193,7 @@ class PruebaEntradasTicLlars(unittest.TestCase):
         """Cada tabla exige una única entrada del original correspondiente."""
         for archivos in (self.procedencia()["archivos"][:1], self.procedencia()["archivos"] * 2):
             with self.subTest(archivos=len(archivos)), self.assertRaisesRegex(FormatoInesperado, "idescat-ticll25"):
-                tic_llars._conjunto({"archivos": archivos}, tic_llars.REFERENCIA)
+                tic_llars._conjunto({"archivos": archivos}, CIFRAS_2025)
 
     def test_fecha_de_procedencia_invalida_se_atribuye_al_original(self) -> None:
         """Una fecha imposible o de tipo incorrecto identifica el original y el campo."""
@@ -175,19 +204,19 @@ class PruebaEntradasTicLlars(unittest.TestCase):
                 self.subTest(fecha=fecha),
                 self.assertRaisesRegex(FormatoInesperado, "idescat-ticll25-3.4.1.html.*descargado_utc"),
             ):
-                tic_llars._conjunto(procedencia, tic_llars.REFERENCIA)
+                tic_llars._conjunto(procedencia, CIFRAS_2025)
 
     def test_la_fecha_de_consulta_conserva_el_dia_civil(self) -> None:
         """El año conserva el tipo de cada contrato y la consulta mantiene el día civil."""
-        conjunto = tic_llars._conjunto(self.procedencia(), tic_llars.REFERENCIA)
+        conjunto = tic_llars._conjunto(self.procedencia(), CIFRAS_2025)
         self.assertEqual(conjunto["consultado"], "2026-10-11")
         self.assertEqual(tic_llars.motivos_no_uso(conjunto)["consultado"], "2026-10-11")
-        self.assertIsInstance(conjunto["cifras"][next(iter(tic_llars.REFERENCIA))]["anio"], int)
+        self.assertIsInstance(conjunto["cifras"][next(iter(CIFRAS_2025))]["anio"], int)
         self.assertEqual(tic_llars.motivos_no_uso(conjunto)["anio"], "2025")
 
     def test_motivos_rechaza_anios_malformados_sin_convertirlos(self) -> None:
         """Un año numérico entero de cuatro cifras forma parte del contrato de Idescat."""
-        conjunto = tic_llars._conjunto(self.procedencia(), tic_llars.REFERENCIA)
+        conjunto = tic_llars._conjunto(self.procedencia(), CIFRAS_2025)
         for anio in (True, 2025.0, "2025", None, 25, 10000):
             modificado = copy.deepcopy(conjunto)
             for dato in modificado["cifras"].values():
@@ -197,14 +226,14 @@ class PruebaEntradasTicLlars(unittest.TestCase):
 
     def test_motivos_rechaza_fecha_invalida_y_nombra_su_tabla(self) -> None:
         """Los motivos no exportan una fecha imposible de su tabla."""
-        conjunto = tic_llars._conjunto(self.procedencia(), tic_llars.REFERENCIA)
+        conjunto = tic_llars._conjunto(self.procedencia(), CIFRAS_2025)
         conjunto["tablas"]["3.4.2"]["descargado_utc"] = "2026-02-30"
         with self.assertRaisesRegex(FormatoInesperado, "3.4.2.*descargado_utc"):
             tic_llars.motivos_no_uso(conjunto)
 
     def test_motivos_rechaza_porcentaje_ausente_o_fuera_de_rango(self) -> None:
         """El consumidor necesita porcentajes numéricos y presentes, entre cero y cien."""
-        conjunto = tic_llars._conjunto(self.procedencia(), tic_llars.REFERENCIA)
+        conjunto = tic_llars._conjunto(self.procedencia(), CIFRAS_2025)
         for valor in (None, -1, 101, "45,8", True):
             modificado = copy.deepcopy(conjunto)
             modificado["cifras"][tic_llars.NO_SABE_POR_CLASE["manual"]]["valor"] = valor
@@ -237,15 +266,120 @@ class PruebaAlcanceDelContrasteTich(unittest.TestCase):
         tic_llars._controles(
             controles,
             {numero: {"titulo": titulo} for numero, titulo in tic_llars.TITULOS.items()},
-            tic_llars.REFERENCIA,
-            {"anio": "2025", "cataluna_grupos": grupos, "clase_por_isco2": {"01": "no_manual", "61": "manual"}},
+            CIFRAS_2025,
+            {
+                "anio": "2025",
+                "cataluna_grupos": grupos,
+                "contraste_no_sabe_como": NO_SABE_2025,
+                "clase_por_isco2": {"01": "no_manual", "61": "manual"},
+            },
         )
         return controles
+
+    @staticmethod
+    def con_motivo(calculado: object, cifras: dict | None = None) -> tuple[Controles, bool | None]:
+        """Valida con la TIC-H de la misma edición y el cálculo de contraste del motivo dado.
+
+        Returns:
+            Los controles y si se contrastó el motivo.
+        """
+        controles = Controles()
+        contrastado = tic_llars._controles(
+            controles,
+            {numero: {"titulo": titulo} for numero, titulo in tic_llars.TITULOS.items()},
+            cifras or CIFRAS_2025,
+            {
+                "anio": "2025",
+                "cataluna_grupos": {"manual": {"ic95": [4.2, 14.4]}, "no_manual": {"ic95": [39.0, 48.9]}},
+                "contraste_no_sabe_como": calculado,
+                "clase_por_isco2": {},
+            },
+        )
+        return controles, contrastado
+
+    def test_no_sabian_como_se_contrasta_con_cualquier_muestra_y_avisa_si_no_hay_base(self) -> None:
+        """Dentro del intervalo pasa aunque ninguna clase llegue a 100 entrevistas; fuera falla; sin base, aviso."""
+        pequenas = {
+            "descripcion": coherencia.DESCRIPCION_NO_SABE,
+            "por_clase": {
+                "manual": {"pct": 40.0, "ic95": [22.0, 60.0], "muestra": 77},
+                "no_manual": {"pct": 30.0, "ic95": [18.0, 45.0], "muestra": 35},
+            },
+        }
+        for calculado in (NO_SABE_2025, pequenas):
+            with self.subTest(calculado=calculado):
+                controles, contrastado = self.con_motivo(calculado)
+                self.assertTrue(controles.admitido, controles.fallidos)
+                self.assertTrue(contrastado)
+        fuera = {
+            **NO_SABE_2025,
+            "por_clase": {**NO_SABE_2025["por_clase"], "manual": {"ic95": [50.0, 60.0], "muestra": 120}},
+        }
+        controles, _ = self.con_motivo(fuera)
+        self.assertTrue(any("no sabía cómo" in f and "fuera" in f for f in controles.fallidos), controles.fallidos)
+        # Un 0,0 publicado es una cifra, no una ausencia.
+        cero = {
+            **NO_SABE_2025,
+            "por_clase": {**NO_SABE_2025["por_clase"], "manual": {"ic95": [0.0, 4.0], "muestra": 120}},
+        }
+        controles, _ = self.con_motivo(cero, {**CIFRAS_2025, "ia-generativa-no-sabe-usarla-trabajador-manual": 0.0})
+        self.assertFalse(any("no sabía cómo" in f for f in controles.fallidos), controles.fallidos)
+        vacia = {**NO_SABE_2025, "por_clase": {"manual": {"muestra": 0}, "no_manual": {"muestra": 0}}}
+        # Sin nadie en la base, o con una validación de tich anterior a este cálculo, no hay contraste: aviso.
+        for sin_base in (vacia, None):
+            with self.subTest(sin_base=sin_base):
+                controles, contrastado = self.con_motivo(sin_base)
+                self.assertTrue(controles.admitido, controles.fallidos)
+                self.assertFalse(contrastado)
+                self.assertFalse(any("no sabía cómo" in c["control"] for c in controles.lista))
+
+    def test_validar_antes_de_que_tich_calcule_el_motivo_da_aviso_y_no_fallo(self) -> None:
+        """Con una validación de tich sin el cálculo (anterior a volver a validarla), el motivo queda sin contraste."""
+        with tempfile.TemporaryDirectory() as temporal:
+            validacion = Path(temporal) / "validacion.json"
+            carpetas = Mock(return_value=Mock(validacion=validacion))
+            with patch.object(coherencia, "carpetas", carpetas):
+                self.assertIsNone(coherencia.motivo_calculado_por_tich())
+                validacion.write_text(json.dumps({"controles": []}), encoding="utf-8")
+                self.assertIsNone(coherencia.motivo_calculado_por_tich())
+                validacion.write_text(json.dumps({"contraste_no_sabe_como": NO_SABE_2025}), encoding="utf-8")
+                self.assertEqual(coherencia.motivo_calculado_por_tich(), NO_SABE_2025)
+        controles, contrastado = self.con_motivo(None)
+        self.assertTrue(controles.admitido, controles.fallidos)
+        self.assertIs(contrastado, False)
+
+    def test_el_control_dice_cada_clase_con_sus_entrevistas_y_su_intervalo(self) -> None:
+        """El mensaje da la muestra y el intervalo de cada clase comparada, sin ningún umbral."""
+        controles, _ = self.con_motivo(NO_SABE_2025)
+        control = next(c["control"] for c in controles.lista if "no sabía cómo" in c["control"])
+        self.assertIn("manual (120 entrevistas, IC 34,5–57,4), no_manual (234 entrevistas, IC 26,0–41,6)", control)
+
+    def test_un_cambio_cosmetico_de_la_descripcion_no_detiene_el_contraste(self) -> None:
+        """Mayúsculas, espacios dobles, otra forma Unicode o un punto final no cambian el significado de IAG_NO3."""
+        for descripcion in (
+            "RAZONES PARA NO UTILIZAR IA GENERATIVA:  No sabía cómo utilizarlas.",
+            unicodedata.normalize("NFD", coherencia.DESCRIPCION_NO_SABE),
+            "Razones para no utilizar IA generativa: no  sabía cómo utilizarlas ",
+        ):
+            with self.subTest(descripcion=descripcion):
+                controles, _ = self.con_motivo({**NO_SABE_2025, "descripcion": descripcion})
+                self.assertTrue(controles.admitido, controles.fallidos)
+        for descripcion in (None, "Razones para no utilizar IA Generativa: No sabía cómo usarlas para el trabajo"):
+            with self.subTest(descripcion=descripcion):
+                controles, _ = self.con_motivo({**NO_SABE_2025, "descripcion": descripcion})
+                self.assertTrue(any("IAG_NO3" in f for f in controles.fallidos), controles.fallidos)
+
+    def test_si_iag_no3_cambia_de_significado_el_contraste_se_detiene(self) -> None:
+        """La descripción de la variable en el diseño de registro de la edición tiene que ser la que se contrasta."""
+        otra = {**NO_SABE_2025, "descripcion": "Razones para no utilizar IA Generativa: No sabía que existían"}
+        controles, contrastado = self.con_motivo(otra)
+        self.assertTrue(contrastado)
+        self.assertTrue(any("IAG_NO3" in f for f in controles.fallidos), controles.fallidos)
 
     def test_una_clase_sin_cifra_publicable_no_inventa_su_intervalo(self) -> None:
         """La forma del validado actual compara solo no_manual y declara manual sin contraste."""
         grupos = {"no_manual": {"pct": 43.9, "ic95": [38.9, 49.1], "muestra": 544}}
-        self.assertEqual(tic_llars.fuera_del_calculo_de_faro(tic_llars.REFERENCIA, grupos), {})
+        self.assertEqual(tic_llars.fuera_del_calculo_de_faro(CIFRAS_2025, grupos), {})
         controles = self.controles(grupos)
         self.assertTrue(controles.admitido)
         self.assertEqual(
@@ -258,15 +392,45 @@ class PruebaAlcanceDelContrasteTich(unittest.TestCase):
             },
         )
 
-    def test_el_contraste_requiere_el_mismo_anio_y_tipo_de_tich(self) -> None:
-        """No se contrasta una edición distinta aunque sus intervalos coincidan."""
-        for anio in ("2026", "25", 2025, True, None):
+    def test_con_la_tich_de_un_anio_posterior_valida_sin_contraste_y_cada_cifra_con_su_anio(self) -> None:
+        """La TIC-H de 2026 con las tablas del Idescat de 2025 no detiene la fuente: el contraste espera a la misma."""
+        controles = Controles()
+        tic_llars._controles(
+            controles,
+            {numero: {"titulo": titulo} for numero, titulo in tic_llars.TITULOS.items()},
+            CIFRAS_2025,
+            {"anio": "2026", "cataluna_grupos": {}, "clase_por_isco2": {"61": "manual"}},
+        )
+        self.assertTrue(controles.admitido, controles.fallidos)
+        self.assertFalse(any("intervalo" in control["control"] for control in controles.lista))
+        self.assertIn("sin contraste con el cálculo de Faro", controles.lista[-1]["control"])
+
+    def test_cifras_incoherentes_de_las_tablas_detienen_sin_cifras_copiadas_a_mano(self) -> None:
+        """Un total fuera de las cifras de los sexos, o un uso para trabajar mayor que el total, se nombra."""
+        self.assertEqual(tic_llars.incoherencias(CIFRAS_2025), {})
+        total = "personas-ia-generativa-usuarios-internet"
+        trabajo = "mujeres-ia-generativa-trabajo-usuarios-internet"
+        for cambios, nombrado in (({total: 50.0}, total), ({trabajo: 43.0}, trabajo), ({total: None}, total)):
+            with self.subTest(cambios=cambios):
+                self.assertIn(nombrado, tic_llars.incoherencias({**CIFRAS_2025, **cambios}))
+        controles = Controles()
+        tic_llars._controles(
+            controles,
+            {numero: {"titulo": titulo} for numero, titulo in tic_llars.TITULOS.items()},
+            {**CIFRAS_2025, total: 50.0},
+            {"anio": "2025", "cataluna_grupos": {}, "clase_por_isco2": {}},
+        )
+        self.assertTrue(any("coherencia de las tablas" in fallo for fallo in controles.fallidos))
+
+    def test_el_contraste_requiere_un_anio_valido_no_anterior_de_tich(self) -> None:
+        """Un año anterior o mal escrito de la TIC-H detiene la fuente, sin contrastar."""
+        for anio in ("2024", "25", 2025, True, None):
             controles = Controles()
             with self.subTest(anio=anio):
                 tic_llars._controles(
                     controles,
                     {numero: {"titulo": titulo} for numero, titulo in tic_llars.TITULOS.items()},
-                    tic_llars.REFERENCIA,
+                    CIFRAS_2025,
                     {
                         "anio": anio,
                         "cataluna_grupos": {"no_manual": {"ic95": [39.0, 48.9]}},
@@ -292,7 +456,7 @@ class PruebaAlcanceDelContrasteTich(unittest.TestCase):
         """El contraste parcial mantiene el criterio y el diagnóstico del indicador y su intervalo."""
         grupos = {"no_manual": {"ic95": [30.0, 40.0]}}
         fuera = {"ia-generativa-trabajo-no-manual-usuarios-internet": (44.2, [30.0, 40.0])}
-        self.assertEqual(tic_llars.fuera_del_calculo_de_faro(tic_llars.REFERENCIA, grupos), fuera)
+        self.assertEqual(tic_llars.fuera_del_calculo_de_faro(CIFRAS_2025, grupos), fuera)
         controles = self.controles(grupos)
         self.assertFalse(controles.admitido)
         self.assertEqual(len(controles.fallidos), 1)
@@ -451,6 +615,26 @@ class PruebaDescubrimientoTicLlars(unittest.TestCase):
             self.assertEqual(len(registro["descubrimiento"]), 1)
             self.assertEqual(registro["descubrimiento"][0]["url"], tic_llars.CATALOGO["url"])
             self.assertEqual((carpeta / tic_llars.CATALOGO["archivo"]).read_text(), self.CATALOGO)
+
+
+class PruebaCapturaRealDe2025(unittest.TestCase):
+    """Las dos páginas reales del Idescat de 2025 que se validaron dan, leídas, las doce cifras publicadas."""
+
+    DATOS = Path(__file__).parent / "datos"
+
+    def test_las_capturas_conservadas_dan_las_cifras_publicadas(self) -> None:
+        """Cada página es la de su huella, y la lectura por fila y columna da las cifras que publicó el Idescat."""
+        procedencia = json.loads((self.DATOS / "procedencia-idescat-ticll25.json").read_text(encoding="utf-8"))
+        tablas: dict = {}
+        for archivo in procedencia["archivos"]:
+            contenido = (self.DATOS / archivo["archivo"]).read_bytes()
+            self.assertEqual(sha256_bytes(contenido), archivo["sha256"])
+            numero = archivo["archivo"].removeprefix("idescat-ticll25-").removesuffix(".html")
+            tablas[numero] = tic_llars.leer_tabla(contenido.decode("utf-8"))
+            tablas[f"{numero}{tic_llars.POR_OCUPACION}"] = tic_llars.leer_tabla(contenido.decode("utf-8"), 1)
+        cifras = {indicador: tic_llars.cifra(tablas, indicador) for indicador in tic_llars.CIFRAS_DE_CADA_INDICADOR}
+        self.assertEqual(cifras, CIFRAS_2025)
+        self.assertEqual(tic_llars.incoherencias(cifras), {})
 
 
 if __name__ == "__main__":

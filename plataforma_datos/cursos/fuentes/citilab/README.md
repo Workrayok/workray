@@ -14,7 +14,7 @@ Lector estático: `plataforma_datos.cursos.fuentes.citilab.lector`. Casa de dato
 
 ## Recursos y condiciones de uso
 
-- `formacio` (url): Colección de fichas; campos y límite de consulta fijados por el lector.
+- `formacio` (url): Colección de fichas, por páginas; campos y tamaño de página fijados por el lector.
   Ubicación: https://www.citilab.eu/wp-json/wp/v2/formacio. Licencia: Condiciones de citilab.eu declaradas en lector.py: uso informativo y de servicio con atribución; se exportan solo hechos.
 - `public` (url): Vocabulario de destinatarios.
   Ubicación: https://www.citilab.eu/wp-json/wp/v2/public. Licencia: Condiciones de citilab.eu declaradas en lector.py: uso informativo y de servicio con atribución; se exportan solo hechos.
@@ -27,12 +27,12 @@ La licencia del código está en `LICENSE`; no concede derechos sobre recursos e
 
 - `citilab` (remoto): formacio, public, tipus-formacio; tres colecciones
   Recursos: formacio, public, tipus-formacio. Autenticación: Ninguna configurada.
-  - per_page=100, respuesta estrictamente menor de 100 y totales WP coherentes en una página; no paginación ni cuota acreditada
+  - per_page=100 y paginación con page=N hasta x-wp-totalpages; cada página con el tamaño que le toca y totales WP estables; la copia cuadra con x-wp-total; sin cuota acreditada
 
 ## Operación actual
 
-Política: `mensual`. Consulta red: sí.
-Frecuencia declarada: con cada convocatoria de cursos. Aviso de renovación: no definido días.
+Política: `diaria`. Consulta red: sí.
+Frecuencia declarada: Consulta diaria de la API pública de citilab.eu; el panel avisa de revisar la copia con el mismo plazo que la aplicación. Aviso de renovación: 30 días.
 Originales: `citilab`.
 
 | Conjunto | Clase | Alcance | Operación | Intervalo de consulta (días UTC) |

@@ -7,8 +7,16 @@
 // Un código que no supera la validación de formato, fecha o referencias del paquete se rechaza con una línea de
 // Faro, y la conversación sigue como siempre. Nada del resultado se guarda.
 
+import { esObjeto } from '../json.js';
 import { MotorQueNoCoincide, pedirAlMotorLocal } from '../motor-local/cliente.js';
-import { ERROR_MOTOR_QUE_NO_COINCIDE, ErrorFaro, errorDeCancelacion } from '../recorrido/api/errores.js';
+import {
+  ERROR_MOTOR_QUE_NO_COINCIDE,
+  ERRORES_DEL_MOTOR,
+  ErrorFaro,
+  errorDeCancelacion,
+  errorDeLaRespuesta,
+  problemaDe,
+} from '../recorrido/api/errores.js';
 // Las cabeceras y la versión del contrato del recorrido se importan de su transporte, sin repetirlas aquí.
 import { API, CABECERAS, senalDeCancelacion } from '../recorrido/api/transporte.js';
 import { antesDeQueNoCoincida } from '../recorrido/instalacion-que-no-coincide.js';
@@ -38,6 +46,9 @@ async function alMotor(ruta, cuerpo, signal) {
   const peticion = pedirAlMotorLocal(`${API}${ruta}`, { headers: CABECERAS, ...opciones, signal });
   const respuesta = await antesDeQueNoCoincida(peticion).catch(falloDelMotor);
   signal.throwIfAborted();
+  if (respuesta.status === PETICION_INCORRECTA) {
+    await falloDelRelojAtrasado(respuesta);
+  }
   if (respuesta.status === NO_ENCONTRADO || respuesta.status === PETICION_INCORRECTA) {
     throw new CodigoNoValido(`${ruta}: ${respuesta.status}`);
   }
@@ -45,6 +56,19 @@ async function alMotor(ruta, cuerpo, signal) {
     throw new Error(`${ruta}: ${respuesta.status}`);
   }
   return respuesta.json();
+}
+
+/**
+ * Un 400 con el problema `reloj_atrasado` (la fecha del dispositivo es anterior a la de los datos, y se contrastó porque
+ * se pidió con `reloj=dispositivo`) no es un código que no vale: falla con la explicación del reloj, la misma del
+ * recorrido. Cualquier otro 400 sigue su camino.
+ * @param {Response} respuesta @returns {Promise<void>}
+ */
+async function falloDelRelojAtrasado(respuesta) {
+  const cuerpo = await respuesta.json().catch(() => null);
+  if (esObjeto(cuerpo) && problemaDe(cuerpo) === ERRORES_DEL_MOTOR.RELOJ_ATRASADO) {
+    throw errorDeLaRespuesta(respuesta.status, cuerpo);
+  }
 }
 
 /**
@@ -150,17 +174,22 @@ export function cuerpoDelResultado(resultado, fichas) {
 /**
  * El informe del resultado de un código: su HTML, escrito por el motor de este dispositivo, y el resultado leído. Lanza
  * CodigoNoValido si el código no se puede leer o nombra algo que este paquete no tiene; otro error, si el motor falla.
- * @param {string} codigo @param {{ signal?: AbortSignal }} [opciones] @returns {Promise<{ html: string, resultado: Resultado }>}
+ * Un resultado recibido o guardado trae la fecha del día en que se hizo, que puede ser anterior a los datos con el reloj
+ * bien puesto: no se contrasta. Con `relojDelDispositivo` (un informe nuevo, con la fecha de hoy de este dispositivo)
+ * el motor la contrasta con sus datos y, si el reloj está atrasado, falla con la explicación del reloj.
+ * @param {string} codigo @param {{ signal?: AbortSignal, relojDelDispositivo?: boolean }} [opciones]
+ * @returns {Promise<{ html: string, resultado: Resultado }>}
  * @throws {CodigoNoValido} Si el código no se puede leer, está fuera de fecha o nombra algo que el paquete no tiene.
  * @throws {Error} Si el motor del dispositivo falla o no devuelve el HTML del informe.
  */
-export async function informeDelCodigo(codigo, { signal = senalDeCancelacion() } = {}) {
+export async function informeDelCodigo(codigo, { signal = senalDeCancelacion(), relojDelDispositivo = false } = {}) {
   try {
     signal.throwIfAborted();
     const resultado = decodificar(codigo);
     comprobarFecha(resultado);
     const cuerpo = await cuerpoComprobado(resultado, signal);
-    const html = objeto(await alMotor('/informe?formato=breve', cuerpo, signal))?.html;
+    const ruta = relojDelDispositivo ? '/informe?formato=breve&reloj=dispositivo' : '/informe?formato=breve';
+    const html = objeto(await alMotor(ruta, cuerpo, signal))?.html;
     signal.throwIfAborted();
     if (typeof html !== 'string' || !html) {
       throw new Error('/informe: sin HTML');

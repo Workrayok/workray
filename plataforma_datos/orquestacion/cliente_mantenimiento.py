@@ -6,6 +6,7 @@ rechaza confirmaciones tardías; DNS y una operación del SDK/SO ya iniciada pue
 
 from __future__ import annotations
 
+import base64
 import hashlib
 import json
 import re
@@ -25,6 +26,7 @@ from plataforma_datos.comun.confianza_tls import contexto_tls
 from plataforma_datos.comun.nucleo import FormatoInesperado
 from plataforma_datos.comun.perfil_web import cabeceras_identidad
 from plataforma_datos.comun.red import turno_por_dominio
+from plataforma_datos.orquestacion import diario_mantenimiento as diario
 from plataforma_datos.orquestacion.almacen_trabajos import ACCIONES
 
 MAX_INICIO_BYTES = 4096
@@ -63,6 +65,12 @@ class ErrorMantenimiento(ValueError):
 def _exigir(condicion: bool) -> None:
     if not condicion:
         raise ErrorMantenimiento(ERROR_GENERICO)
+
+
+def _comparar_claim(claims: dict, nombre: str, esperado: str) -> str:
+    if nombre not in claims:
+        return "ausente"
+    return "coincide" if claims[nombre] == claims.get(esperado) else "distinto"
 
 
 def _restante(plazo: float) -> float:
@@ -212,7 +220,18 @@ class ClienteMantenimientoGitHub:
             )
             try:
                 _restante(plazo)
-                return _leer(respuesta, limite, plazo)
+                try:
+                    return _leer(respuesta, limite, plazo)
+                except ValueError:
+                    diario.anotar(
+                        "respuesta-http",
+                        "rechazada",
+                        servicio="oidc" if url == self._direccion_oidc else "autoridad",
+                        http=respuesta.status,
+                        tipoJsonAdmitido=bool(TIPO_JSON.fullmatch(respuesta.headers.get("content-type", ""))),
+                        sinCompresion=respuesta.headers.get("content-encoding", "identity").lower() == "identity",
+                    )
+                    raise
             finally:
                 respuesta.close()
                 respuesta.release_conn()
@@ -222,12 +241,26 @@ class ClienteMantenimientoGitHub:
         respuesta = self._pedir(self._direccion_oidc, self._token_solicitud, plazo)
         token = respuesta.get("value")
         _exigir(isinstance(token, str) and 0 < len(token) <= MAX_TOKEN_BYTES and JWT.fullmatch(token) is not None)
+        if diario.activo():
+            # Solo orienta el diagnóstico. La autoridad continúa verificando la firma, el origen y todos sus pins.
+            try:
+                claims = _json(base64.urlsafe_b64decode(token.split(".")[1] + "==="))
+                diario.anotar(
+                    "identidad-oidc",
+                    "metadatos",
+                    audienciaEsperada=claims.get("aud") == self._origen + RUTA_RESULTADO,
+                    referenciaDeJob=_comparar_claim(claims, "job_workflow_ref", "workflow_ref"),
+                    revisionDeJob=_comparar_claim(claims, "job_workflow_sha", "workflow_sha"),
+                )
+            except (ValueError, TypeError, UnicodeError):
+                diario.anotar("identidad-oidc", "metadatos-ilegibles")
         return token
 
     def _confirmar(self, ruta: str, cuerpo: bytes) -> Confirmacion:
         try:
             plazo = time.monotonic() + PLAZO_FASE_S
-            token = self._token(plazo)
+            with diario.paso("identidad-oidc"):
+                token = self._token(plazo)
             confirmacion = self._pedir(self._origen + ruta, token, plazo, cuerpo)
             _exigir(set(confirmacion) == {"estado"} and confirmacion["estado"] in ("aplicado", "repetido"))
             _restante(plazo)
@@ -269,7 +302,8 @@ class ClienteMantenimientoGitHub:
         """
         try:
             plazo = time.monotonic() + PLAZO_FASE_S
-            token = self._token(plazo)
+            with diario.paso("identidad-oidc"):
+                token = self._token(plazo)
             respuesta = self._pedir(self._origen + RUTA_CONSTRUCCION, token, plazo, limite_get=MAX_CONSTRUCCION_BYTES)
             _exigir(
                 set(respuesta) == {"version", "versionId"}
@@ -292,7 +326,10 @@ class ClienteMantenimientoGitHub:
         Raises:
             ErrorMantenimiento: Si no se confirma el intercambio cerrado dentro del plazo.
         """
-        _exigir(operacion in ("leer", "reservar", "paso", "leer-recuperacion", "recuperar", "paso-recuperacion"))
+        _exigir(
+            operacion
+            in ("leer", "reservar", "reintentar", "paso", "leer-recuperacion", "recuperar", "paso-recuperacion")
+        )
         _exigir((operacion in ("leer", "leer-recuperacion")) == (solicitud is None))
         documento = {"operacion": operacion}
         if solicitud is not None:

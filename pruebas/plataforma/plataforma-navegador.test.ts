@@ -7,8 +7,11 @@ import { fileURLToPath } from 'node:url';
 import { crearApi, type ResponderApi } from '../../src/api/api.ts';
 import { CABECERA_CONTRATO, CONTRATO_API } from '../../src/api/metadatos-http.ts';
 import { ESTADO_HTTP } from '../../src/comun/estados-http.ts';
+import { motorDeCursos } from '../../src/plataforma/motor-de-cursos.ts';
+import { crearApiLocal } from '../../src/plataforma/navegador/api-local.ts';
 import { crearMotorLocal, type MotorLocal } from '../../src/plataforma/navegador/motor.ts';
 import { MAX_CUERPO_BYTES } from '../../src/seguridad/limites.ts';
+import { FECHA_DEL_INFORME } from '../ayudas/fecha-del-informe.ts';
 
 const datos = fileURLToPath(new URL('../../datos/', import.meta.url));
 const BASE = 'https://sintetico.invalid/';
@@ -31,7 +34,7 @@ const CASOS_POST = [
     status: ESTADO_HTTP.correcto,
     body: JSON.stringify({
       isco08: '4226',
-      fecha: '2026-10-14',
+      fecha: FECHA_DEL_INFORME,
       sinIa: true,
       idioma: 'es',
       tareas: [{ id: 'uno', texto: 'Atender cada consulta', tiempo: 'mucho' }],
@@ -79,9 +82,13 @@ test('el navegador conserva respuestas, cabeceras y métodos admitidos del motor
     assert.equal(await local.text(), await directo.text(), ruta);
   }
   assert.equal(motor.version.length, CIFRAS_SHA256);
-  await cotejarPost(api, motor);
+  await cotejarPost(await crearApiLocal({ datos: motor.datos, motorDeCursos }), motor);
 });
 
+/**
+ * La clasificación y el informe solo los atiende el motor del dispositivo: su respuesta por el mensaje del Worker,
+ * con el cuerpo como flujo o sin él, es la misma que la de su API llamada directamente.
+ */
 async function cotejarPost(api: ResponderApi, motor: MotorLocal): Promise<void> {
   const descriptor = Object.getOwnPropertyDescriptor(Request.prototype, 'body');
   assert.ok(descriptor);

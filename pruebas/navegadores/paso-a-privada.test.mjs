@@ -127,9 +127,10 @@ function lasPeticiones(peticiones) {
  * recibida y respondida (lasPeticiones).
  */
 async function abrirServidor(base) {
-  const estado = { modo: 'publico', sondas: 0, retrasoDeLaSonda: 0, peticiones: new Map() };
+  const estado = { modo: 'publico', sondas: 0, retrasoDeLaSonda: 0, sondaPendiente: null, peticiones: new Map() };
   const codigo = trabajador();
   const servidor = createServer(async (peticion, respuesta) => {
+    const modoAlRecibir = estado.modo;
     const ruta = new URL(peticion.url ?? '/', 'http://127.0.0.1').pathname;
     const archivo = ruta.startsWith(base) ? ruta.slice(base.length) : '';
     const anotada = estado.peticiones.get(ruta) ?? { recibidas: 0, respondidas: 0 };
@@ -138,7 +139,7 @@ async function abrirServidor(base) {
     respuesta.on('finish', () => {
       anotada.respondidas++;
     });
-    if (estado.modo === 'sin-red') {
+    if (modoAlRecibir === 'sin-red') {
       respuesta.destroy();
       return;
     }
@@ -149,9 +150,10 @@ async function abrirServidor(base) {
     }
     if (archivo === 'inicio.html' && peticion.headers['sec-fetch-mode'] !== 'navigate') {
       estado.sondas++;
+      await estado.sondaPendiente;
       await esperar(estado.retrasoDeLaSonda);
     }
-    responderSegunElModo(estado.modo, archivo, base, respuesta);
+    responderSegunElModo(modoAlRecibir, archivo, base, respuesta);
   });
   servidor.listen(0, '127.0.0.1');
   await once(servidor, 'listening');
@@ -268,9 +270,21 @@ async function faseDelCambio({ motor, base, estado, origen }, a, b) {
  */
 async function faseTardia({ motor, base, estado, origen }, a) {
   estado.modo = 'privado';
-  estado.retrasoDeLaSonda = MAS_ALLA_DEL_PLAZO_MS;
-  const copia = await navegar(a, `${origen}otra.html`);
-  assert.equal(copia.titulo, PAGINAS['otra.html'], 'con la sonda tardía, primero la copia');
+  const sonda = Promise.withResolvers();
+  estado.sondaPendiente = sonda.promise;
+  try {
+    await navegar(a, `${origen}otra.html`);
+    // En Firefox la navegación puede anunciar load mientras cambia el documento de la pestaña.
+    // La sonda sigue retenida hasta ver el contenido completo de la copia en esa navegación.
+    await a.waitForFunction(
+      (titulo) => document.title === titulo && document.querySelector('h1')?.textContent === titulo,
+      PAGINAS['otra.html'],
+      { timeout: PLAZO_MS },
+    );
+  } finally {
+    estado.sondaPendiente = null;
+    sonda.resolve();
+  }
   const antes = performance.now();
   await a.waitForFunction((titulo) => document.title === titulo, PORTAL, { timeout: PLAZO_MS });
   const ms = Math.round(performance.now() - antes);

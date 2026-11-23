@@ -10,14 +10,15 @@ import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { type TestContext, test } from 'node:test';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { problemaDeLaPolitica } from '../../herramientas/servidor/servidor-local.ts';
 import { construirWebLocal, huellaDeLasFuentes, webLocalVigente } from '../../herramientas/web/construir.ts';
 import { sinComentariosHtml } from '../../herramientas/web/etiquetas.ts';
 import { huellaCsp, huellasDeLosMapas, textoDelMapa } from '../../herramientas/web/integridad.ts';
 import { IDENTIDAD_WEB } from '../../src/comun/identidad-web.ts';
-import { EXTENSIONES } from '../../src/plataforma/extensiones.ts';
 import { crearServidor } from '../../src/plataforma/node/servidor.ts';
+import { PAGINA_NO_EXISTE } from '../../src/plataforma/pagina-no-existe.ts';
+import { cuantasPaginasPublicas, paginasDeLaRaiz } from '../ayudas/paginas-de-la-web.ts';
 
 const RAIZ = fileURLToPath(new URL('../../', import.meta.url));
 const ANFITRION = '127.0.0.1';
@@ -25,30 +26,22 @@ const ESPERA_MS = 20_000;
 const PAUSA_MS = 50;
 const CORRECTO = 200;
 const AUSENTE = 404;
-/** Las páginas de la raíz de web/ que llevan mapa de módulos. */
-const PAGINAS_DE_LA_RAIZ = 19;
+/** Las páginas de la raíz de web/: todas llevan mapa de módulos. */
+const PAGINAS_DE_LA_RAIZ = paginasDeLaRaiz(join(RAIZ, 'web')).length;
 const FECHA_ANTIGUA = new Date('2001-01-01T00:00:00Z');
 const MAPA = /<script type="importmap">/;
 const GUION_EN_LINEA = /<script\b(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g;
 /**
- * Las páginas públicas servidas: las 19 de la raíz y las que trae en su carpeta de web/ cada extensión instalada (con
- * la demostración, 2: su recorrido y su panel; el panel privado de administración no se sirve aquí).
+ * Las páginas públicas servidas: las de la raíz y las que trae en su carpeta de web/ cada extensión instalada. El
+ * panel privado de administración no se sirve aquí.
  */
-const PAGINAS_SERVIDAS =
-  PAGINAS_DE_LA_RAIZ +
-  EXTENSIONES.flatMap(({ entrada }) =>
-    readdirSync(join(RAIZ, 'web', entrada.split('/')[0] ?? ''), { recursive: true, encoding: 'utf8' }),
-  ).filter((ruta) => ruta.endsWith('.html')).length;
+const PAGINAS_SERVIDAS = cuantasPaginasPublicas(pathToFileURL(join(RAIZ, 'web/')));
 const SRI = / integrity="sha384-[A-Za-z0-9+/=]+"/;
 
 function carpeta(t: TestContext, prefijo: string): string {
   const ruta = mkdtempSync(join(tmpdir(), prefijo));
   t.after(() => rmSync(ruta, { recursive: true, force: true }));
   return ruta;
-}
-
-function paginasDeLaRaiz(web: string): string[] {
-  return readdirSync(web).filter((nombre) => nombre.endsWith('.html'));
 }
 
 async function puertoLibre(): Promise<number> {
@@ -246,14 +239,17 @@ function huellasEnLinea(html: string): string[] {
 
 /**
  * La CSP de las páginas servidas sale de la propia web: admite cada guion en línea de cada página y no admite nada más
- * que los guiones en línea de las páginas servidas.
+ * que los guiones en línea de las páginas servidas. Cada página se pide como la carga un navegador; la de una dirección
+ * que no existe llega con su 404 también cuando se pide por su nombre.
  */
 async function comprobarLaCspServida(url: string, paginas: readonly string[]): Promise<void> {
   const enLasPaginas = new Set<string>();
   const admitidas = new Set<string>();
   for (const pagina of paginas) {
-    const respuesta = await fetch(`${url}/${pagina}`, { headers: { 'User-Agent': IDENTIDAD_WEB['User-Agent'] } });
-    assert.equal(respuesta.status, CORRECTO, pagina);
+    const respuesta = await fetch(`${url}/${pagina}`, {
+      headers: { 'User-Agent': IDENTIDAD_WEB['User-Agent'], Accept: 'text/html' },
+    });
+    assert.equal(respuesta.status, `/${pagina}` === PAGINA_NO_EXISTE ? AUSENTE : CORRECTO, pagina);
     const admitidos = admitidosPorLaCsp(respuesta.headers.get('content-security-policy'));
     for (const huella of huellasEnLinea(await respuesta.text())) {
       assert.ok(admitidos.has(huella), `${pagina}: la CSP no admite uno de sus guiones en línea`);

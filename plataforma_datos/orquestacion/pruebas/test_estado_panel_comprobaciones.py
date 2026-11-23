@@ -94,7 +94,7 @@ class PruebaComprobacionesPanel(unittest.TestCase):
         """
         return panel.estado_panel(self.raiz, ahora)
 
-    def test_ausencia_proyecta_55_conjuntos_y_revision_sin_inventar_evidencia(self) -> None:
+    def test_ausencia_proyecta_59_conjuntos_y_revision_sin_inventar_evidencia(self) -> None:
         """Los dos externos y las entradas locales se presentan sin una consulta ficticia."""
         estado = self.snapshot()
         comprobaciones = estado["comprobaciones"]
@@ -104,7 +104,7 @@ class PruebaComprobacionesPanel(unittest.TestCase):
         self.assertFalse(comprobaciones["reconstruccionPendiente"])
         self.assertTrue(all(f["ultimaOperacion"] is None for f in estado["fuentes"]))
         conjuntos = comprobaciones["conjuntos"]
-        self.assertEqual(len(conjuntos), 55)
+        self.assertEqual(len(conjuntos), 59)
         self.assertEqual([c["id"] for c in conjuntos], [c.id for c in CONJUNTOS])
         enlaces = next(c for c in conjuntos if c["id"] == "enlaces_lecturas")
         self.assertEqual(enlaces["fuente"], "enlaces_lecturas")

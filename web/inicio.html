@@ -8,12 +8,11 @@
       content="Entiende cómo puede cambiar tu trabajo con la inteligencia artificial, tarea a tarea, y consulta la formación oficial relacionada con tu ocupación."
       data-texto-content="inicio.descripcion"
     />
-    <meta name="theme-color" content="#f4f3f0" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#111317" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#111317" />
     <meta name="apple-mobile-web-app-title" content="Lightkeeper" />
-    <!-- En iPhone y iPad instalada: barra de estado opaca, del color del papel de Lightkeeper (no se puede declarar
-         una por tema; el color oscuro lo ponen los theme-color de arriba donde el sistema los admite). -->
-    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <!-- En iPhone y iPad instalada: barra de estado opaca y negra, como el modo noche con el que abre Lightkeeper (el
+         sistema no admite una por tema; donde lo admite, el color lo pone el theme-color de arriba). -->
+    <meta name="apple-mobile-web-app-status-bar-style" content="black" />
     <title data-texto="inicio.titulo">Lightkeeper · IA y tu futuro profesional</title>
     <link rel="icon" href="imagenes/identidad/faro-editorial-icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="imagenes/identidad/icon-180.png" />
@@ -58,12 +57,58 @@
         >
       </a>
       <div class="cabecera-herramientas">
-        <div class="inicio-idiomas">
-          <button type="button" data-cambiar-idioma="es" lang="es" aria-label="Castellano" aria-pressed="true"
-            >ES</button
+        <div class="idioma" data-selector-idioma>
+          <button
+            class="idioma-boton"
+            type="button"
+            id="idioma-boton"
+            aria-label="Idioma: Castellano"
+            data-texto-aria-label="comun.idioma.boton"
+            aria-haspopup="menu"
+            aria-expanded="false"
+            aria-controls="idioma-opciones"
           >
-          <button type="button" data-cambiar-idioma="ca" lang="ca" aria-label="Català" aria-pressed="false">CA</button>
-          <button type="button" data-cambiar-idioma="en" lang="en" aria-label="English" aria-pressed="false">EN</button>
+            <img
+              class="idioma-bandera idioma-bandera-es"
+              src="imagenes/identidad/bandera-espana.svg"
+              alt=""
+              width="24"
+              height="16"
+            />
+            <img
+              class="idioma-bandera idioma-bandera-ca"
+              src="imagenes/identidad/bandera-catalunya.svg"
+              alt=""
+              width="24"
+              height="16"
+            />
+            <img
+              class="idioma-bandera idioma-bandera-en"
+              src="imagenes/banderas/gbr.svg"
+              alt=""
+              width="24"
+              height="16"
+            />
+          </button>
+          <div class="idioma-opciones" id="idioma-opciones" role="menu" aria-labelledby="idioma-boton" hidden>
+            <button type="button" role="menuitemradio" aria-checked="true" data-cambiar-idioma="es" lang="es"
+              ><img class="idioma-bandera" src="imagenes/identidad/bandera-espana.svg" alt="" width="24" height="16" />
+              <span>Castellano</span></button
+            >
+            <button type="button" role="menuitemradio" aria-checked="false" data-cambiar-idioma="ca" lang="ca"
+              ><img
+                class="idioma-bandera"
+                src="imagenes/identidad/bandera-catalunya.svg"
+                alt=""
+                width="24"
+                height="16"
+              /><span>Català</span></button
+            >
+            <button type="button" role="menuitemradio" aria-checked="false" data-cambiar-idioma="en" lang="en"
+              ><img class="idioma-bandera" src="imagenes/banderas/gbr.svg" alt="" width="24" height="16" />
+              <span>English</span></button
+            >
+          </div>
         </div>
         <button
           class="tema-boton"
@@ -126,8 +171,8 @@
     <main id="contenido">
       <section class="apertura" aria-labelledby="apertura-titulo">
         <div class="apertura-imagen">
-          <!-- En un móvil la foto se dibuja a 510 px de alto con object-fit: cover (portada-adaptaciones.css), más ancha
-               que la pantalla: por eso sizes declara 1400 px por debajo de 700 px y se elige la de 1800w. -->
+          <!-- En un móvil la foto se dibuja hasta 510 px de alto con object-fit: cover (portada-adaptaciones.css), más
+               ancha que la pantalla: por eso sizes declara 1400 px por debajo de 700 px y se elige la de 1800w. -->
           <img
             src="imagenes/fotografias/faro-penmon.webp"
             srcset="imagenes/fotografias/faro-penmon-800.webp 800w, imagenes/fotografias/faro-penmon.webp 1800w"
@@ -154,6 +199,23 @@
           >
           <p class="apertura-entradilla" data-texto="inicio.portada.intro"
             >Descubre cómo la IA puede cambiar el trabajo y decide en qué quieres formarte.</p
+          >
+          <!-- biome-ignore lint/a11y/noRedundantRoles: Safari no anuncia como lista una lista sin viñetas. -->
+          <ul class="apertura-hechos" role="list">
+            <li data-texto="inicio.portada.hecho.gratis">Gratis</li>
+            <li data-texto="inicio.portada.hecho.registro">Sin registro</li>
+            <li data-texto="inicio.portada.hecho.dispositivo">Lo que escribes se queda en tu dispositivo</li>
+          </ul>
+          <!-- Con el recorrido cerrado desde el panel, secciones.js oculta el grupo entero, como el enlace del menú. -->
+          <div class="apertura-acciones"
+            ><a class="boton-empezar" href="recorrido.html"
+              ><span data-texto="comun.seccion.empezar">Empezar</span
+              ><svg viewBox="0 0 16 10" aria-hidden="true" focusable="false"
+                ><path d="M1 5h13M9.5 1.5 13 5l-3.5 3.5" /></svg
+              ></a
+            ><a class="apertura-ejemplo" href="informe-ejemplo.html" data-texto="inicio.portada.ejemplo"
+              >Ver un informe de ejemplo</a
+            ></div
           >
         </div>
       </section>

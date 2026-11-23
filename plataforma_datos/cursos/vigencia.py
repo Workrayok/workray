@@ -17,7 +17,7 @@ from http import HTTPStatus
 from urllib.parse import urlsplit
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from plataforma_datos.cursos import oferta_continua
+from plataforma_datos.cursos import oferta_continua, retirada_proveedor
 from plataforma_datos.cursos.contrato_fichas import (
     ErrorFicha,
     calendarios_edicion,
@@ -794,7 +794,7 @@ def evaluar_vigencia(
     """
     validar_entrada(oferta, observaciones, politica, ahora=ahora)
     evaluacion = _preparar_evaluacion(oferta, observaciones, politica, instante_utc(ahora, "ahora"))
-    decision = _estado_ficha(evaluacion)
+    decision = retirada_proveedor.decidir(evaluacion, ficha_identificada_de_oferta) or _estado_ficha(evaluacion)
     if decision is None and politica["requiere_catalogo"]:
         decision = _estado_catalogo(evaluacion)
     if decision is None:
@@ -1293,6 +1293,7 @@ def _validar_politica(politica: ObjetoJson, oferta: ObjetoJson, instante: dateti
         regla = politica["regla_disponibilidad"]
         _exigir(
             regla == oferta_continua.METODO
+            or retirada_proveedor.regla_valida(politica)
             or regla == matricula_actual.METODO
             and politica["fuente_id"] == matricula_actual.FUENTE
             and politica["version"] == matricula_actual.VERSION_POLITICA,
@@ -1405,10 +1406,8 @@ def _validar_detalle(observacion: ObjetoJson, oferta: ObjetoJson, urls: set[str]
             except oferta_continua.ErrorOfertaContinua as error:
                 raise ErrorVigencia(str(error)) from error
             urls.update(oferta_continua.urls_apoyadas(observacion))
-        if matricula_actual.CAMPO in detalle and observacion["tipo"] == "ficha":
-            campos += (matricula_actual.CAMPO,)
-        if cabeceras_actuales.CAMPO in detalle and observacion["tipo"] == "ficha":
-            campos += (cabeceras_actuales.CAMPO,)
+        for campo in (matricula_actual.CAMPO, cabeceras_actuales.CAMPO):
+            campos += (campo,) if campo in detalle and observacion["tipo"] == "ficha" else ()
         _campos(detalle, campos, "detalle")
         _url(detalle["url_final"], "url_final")
         urls.add(detalle["url_final"])

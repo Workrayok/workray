@@ -36,10 +36,11 @@ entradas revisadas indicadas en la cadena. Las capturas operativas se mantienen 
 ## Trasladar las entradas de actualización
 
 La herramienta `plataforma_datos.orquestacion.generacion_operativa` reúne los datos canónicos, las entradas y el estado
-necesarios para continuar la actualización. Incluye también las entradas fijadas de EPA, EAES, Ofertas, Métodos y
-Notas CNO-11 que consumen los reconstructores entregados, aunque no tengan una consulta periódica registrada.
-La tabla `ORIGINALES_DE_RECONSTRUCCION` identifica esos consumidores. Cada cuerpo debe estar presente y coincidir
-con el SHA-256 de su procedencia: no basta con trasladar las salidas ya calculadas ni con conservar el índice solo.
+necesarios para continuar la actualización: los originales de todas las fuentes del registro (entre ellas EPA, EAES
+y ofertas) y las entradas fijadas de Métodos y Notas CNO-11, que consumen reconstructores entregados sin una consulta
+periódica registrada (tabla `ORIGINALES_DE_RECONSTRUCCION`). Cada original que el manifiesto del paquete cita debe
+viajar, estar presente y coincidir con el SHA-256 de su procedencia: no basta con trasladar las salidas ya calculadas
+ni con conservar el índice solo.
 Esta conservación no renueva sus fechas ni añade consultas automáticas.
 Los originales grandes conservados por trozos viajan con su descriptor y todos los trozos que necesita. Los trozos
 compartidos se incluyen una sola vez. La generación verifica tanto los archivos físicos como la huella y el tamaño

@@ -1,5 +1,7 @@
 import { sha256Hex } from '../comun/huella.ts';
 import { esObjeto } from '../comun/json.ts';
+import { RelojAtrasado } from '../comun/reloj-atrasado.ts';
+import { diaCivilDeInstante } from './calendarios.ts';
 import {
   CAMPOS_CALENDARIO,
   CAMPOS_HECHOS,
@@ -8,8 +10,10 @@ import {
   MAX_BYTES_CATALOGO,
   type OfertaCatalogo,
   type ReferenciaEntregaCatalogo,
+  VERSION_CATALOGO,
 } from './contrato.ts';
 import { compararTextos, esEntregaCatalogo, esSha } from './forma.ts';
+import { evidenciasDeClasificacion } from './forma-clasificacion.ts';
 import { instanteCatalogo, relojCatalogo, sePuedeOfrecer } from './vigencia.ts';
 
 const UTF8 = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
@@ -65,6 +69,118 @@ function comprobarFechasDeHechos(oferta: OfertaCatalogo, corte: bigint): void {
   }
 }
 
+function comprobarEvidenciaMateria(oferta: OfertaCatalogo, corte: bigint): void {
+  const evidencia = oferta.evidencia_materia;
+  if (evidencia == null) {
+    return;
+  }
+  if (
+    oferta.proveedor_id !== 'cibernarium' ||
+    oferta.unidad.tipo !== 'edicion' ||
+    !oferta.unidad.id.startsWith('cibernarium-edicion:') ||
+    !oferta.unidad.programa_id.startsWith('cibernarium:') ||
+    evidencia.edicion_id !== oferta.unidad.id ||
+    evidencia.programa_id !== oferta.unidad.programa_id ||
+    (evidencia.estado_censo === 'sin-evidencia' && evidencia.censo_ia !== null) ||
+    [evidencia.vinculo, evidencia.contenido, evidencia.censo_ia].some(
+      (parte) => parte !== null && instanteCatalogo(parte.capturado_utc) > corte,
+    )
+  ) {
+    throw new CatalogoNoValido('Evidencia de materia incompatible con la oferta o el corte');
+  }
+}
+
+function comprobarNivelActividad(oferta: OfertaCatalogo, corte: bigint): void {
+  const dato = oferta.nivel_actividad;
+  if (!dato) {
+    return;
+  }
+  const valores = { Básico: 'inicial', Intermedio: 'intermedio', Avanzado: 'avanzado' } as const;
+  const url = new URL(dato.url);
+  if (
+    oferta.proveedor_id !== 'cibervoluntarios' ||
+    oferta.unidad.tipo !== 'recurso' ||
+    oferta.unidad.id !== `cibervoluntarios:material:${dato.material_id}` ||
+    oferta.unidad.programa_id !== oferta.unidad.id ||
+    !/^[0-9]+$/u.test(dato.actividad_id) ||
+    !/^[0-9]+$/u.test(dato.material_id) ||
+    valores[dato.literal] !== dato.valor ||
+    url.origin !== 'https://www.cibervoluntarios.org' ||
+    url.pathname !== '/api/public/activity_catalogs' ||
+    !/^\/hydra:member\/\d+\/level$/u.test(dato.localizador) ||
+    instanteCatalogo(dato.capturado_utc) > corte ||
+    !oferta.referencias.some(
+      (r) => r.url === dato.url && r.sha256 === dato.sha256 && r.fecha_referencia === dato.capturado_utc,
+    )
+  ) {
+    throw new CatalogoNoValido('Nivel de actividad sin vínculo acreditado');
+  }
+}
+
+function comprobarIdiomaPrograma(oferta: OfertaCatalogo): void {
+  const dato = oferta.idioma_programa;
+  if (!dato) {
+    return;
+  }
+  const codigo = /^fundae:oferta:programa:([A-Z0-9_-]{1,40})$/u.exec(oferta.unidad.programa_id)?.[1];
+  const url = new URL(dato.url);
+  if (
+    !codigo ||
+    oferta.proveedor_id !== 'fundae:publicador:catalogo:3' ||
+    oferta.unidad.tipo !== 'edicion' ||
+    !/^fundae:edicion:[1-9]\d*$/u.test(oferta.unidad.id) ||
+    url.origin !== 'https://agora.fundae.es' ||
+    url.pathname !== '/Oferta/RecuperarDifusionesRFO' ||
+    url.searchParams.getAll('codigoTitulacion').join() !== codigo ||
+    !oferta.referencias.some((r) => r.url === dato.url && r.sha256 === dato.sha256)
+  ) {
+    throw new CatalogoNoValido('Idioma de programa sin vínculo acreditado');
+  }
+}
+
+/** Lo que decide el productor se apoya en capturas que ya existían en el corte de la entrega. */
+function comprobarClasificacion(oferta: OfertaCatalogo, corte: bigint): void {
+  if (
+    oferta.clasificacion &&
+    evidenciasDeClasificacion(oferta.clasificacion).some((e) => instanteCatalogo(e.capturado_utc) > corte)
+  ) {
+    throw new CatalogoNoValido('Evidencia de clasificación posterior al corte');
+  }
+}
+
+function comprobarPreinscripcion(oferta: OfertaCatalogo, corte: bigint): void {
+  const { preinscripcion, unidad } = oferta;
+  const proveedor = oferta.proveedor_id === 'fundae:publicador:catalogo:3';
+  const especialidad = /^fundae:oferta:programa:([A-Z0-9_-]{1,40})$/u.exec(unidad.programa_id)?.[1];
+  if (
+    !preinscripcion &&
+    !unidad.id.startsWith('fundae:edicion:') &&
+    !(unidad.tipo === 'edicion' && (proveedor || unidad.programa_id.startsWith('fundae:oferta:programa:')))
+  ) {
+    return;
+  }
+  if (
+    !preinscripcion ||
+    !proveedor ||
+    unidad.tipo !== 'edicion' ||
+    !/^fundae:edicion:[1-9]\d*$/u.test(unidad.id) ||
+    !especialidad ||
+    oferta.url !== `https://experienciafundae.es/ficha-curso/oferta/2/${especialidad}`
+  ) {
+    throw new CatalogoNoValido('Preinscripción de otra edición o especialidad');
+  }
+  const hoy = diaCivilDeInstante(corte);
+  if (
+    preinscripcion.inicio > hoy ||
+    hoy > preinscripcion.fin ||
+    preinscripcion.fin === '9999-12-31' ||
+    oferta.cierra_el === null ||
+    diaCivilDeInstante(instanteCatalogo(oferta.cierra_el) - 1n) > preinscripcion.fin
+  ) {
+    throw new CatalogoNoValido('Preinscripción fuera del plazo publicado');
+  }
+}
+
 function comprobarRelaciones(dato: EntregaCatalogo): void {
   comprobarOrden(dato.proveedores, (a, b) => compararTextos(a.id, b.id));
   comprobarOrden(dato.ofertas, compararOfertas);
@@ -86,6 +202,13 @@ function comprobarRelaciones(dato: EntregaCatalogo): void {
       throw new CatalogoNoValido('Relación o intervalo de oferta no admitido');
     }
     comprobarFechasDeHechos(oferta, corte);
+    comprobarEvidenciaMateria(oferta, corte);
+    comprobarNivelActividad(oferta, corte);
+    comprobarIdiomaPrograma(oferta);
+    comprobarClasificacion(oferta, corte);
+    if (dato.schema_version >= VERSION_CATALOGO) {
+      comprobarPreinscripcion(oferta, corte);
+    }
     cobertura[oferta.unidad.tipo]++;
   }
   if (
@@ -129,12 +252,18 @@ export function leerCatalogo(bytes: Uint8Array, referencia: ReferenciaEntregaCat
   return dato;
 }
 
-/** El reloj viene de la plataforma y solo retira por límites publicados. Un reloj anterior al artefacto no simula una lista vacía. */
+/**
+ * El reloj viene de la plataforma y solo retira por límites publicados. Un reloj anterior al corte de la entrega no
+ * simula una lista vacía ni deja pasar cursos de los que no se puede saber si han terminado: lanza RelojAtrasado.
+ * Aquí se comparan dos instantes UTC (el reloj y el corte de la proyección), que no dependen de la zona horaria de
+ * la persona: la comparación es exacta y no lleva margen. El margen de un día es solo de las comparaciones de días
+ * (primerDiaPosibleDelDispositivo, en el informe).
+ */
 export function ofertasVigentes(catalogo: EntregaCatalogo, ahoraMilisegundos: number): readonly OfertaCatalogo[] {
   const ahora = relojCatalogo(ahoraMilisegundos);
   const corte = instanteCatalogo(catalogo.corte_proyeccion_utc);
   if (ahora < corte) {
-    throw new CatalogoNoValido('Reloj anterior al corte de la entrega');
+    throw new RelojAtrasado('Reloj anterior al corte de la entrega');
   }
   return Object.freeze(catalogo.ofertas.filter((oferta) => sePuedeOfrecer(oferta, corte, ahora)));
 }

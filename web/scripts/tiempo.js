@@ -41,3 +41,21 @@ export function diaUtc(instante) {
 export function hoyUtc(ahora = Date.now()) {
   return diaUtc(ahora);
 }
+
+/** La forma de un día: año de cuatro cifras, mes y día de dos. */
+const DIA_ISO = /^\d{4}-\d{2}-\d{2}$/u;
+
+/**
+ * Si un valor es un día que existe en el calendario (AAAA-MM-DD): `2026-02-30` y `21/10/2026` no lo son. Se da por real
+ * si, leído como día UTC, vuelve a escribirse igual.
+ *
+ * @param {unknown} valor - El valor que se comprueba.
+ * @returns {boolean} Si es un día real con la forma AAAA-MM-DD.
+ */
+export function esDiaReal(valor) {
+  if (typeof valor !== 'string' || !DIA_ISO.test(valor)) {
+    return false;
+  }
+  const instante = Date.parse(`${valor}T00:00:00Z`);
+  return Number.isFinite(instante) && diaUtc(instante) === valor;
+}

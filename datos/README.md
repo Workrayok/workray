@@ -59,17 +59,48 @@ política de acceso abierto de la OIT, citando la OIT; sin presentar el uso como
 **Condiciones:** Aviso legal del INE: citar la fuente y no desnaturalizar la información. La CIUO-08 anterior a
 2023 se utiliza como clasificación de referencia citando a la OIT.
 
-## cambra.json
+## exposicion-cambra.json
 
 **Fuente y versión:** ODEE / Cambra de Comerç de Barcelona, estudio de mayo de 2026
 
-**Esquema y procedencia:** Tablas por CNO, escala de exposición, contratación y cifras por género; estado y
-fuente.
+**Esquema y procedencia:** Solo la parte pública del estudio, con un contrato cerrado: la cita (`fuente`), los cortes
+de la escala (`escala.cortes`), el nivel de exposición agregado de cada grupo CNO-11 de 3 cifras
+(`ocupaciones_cno3.<código>.nivel`) y el reparto por sexo que el estudio publica en su página 14
+(`genero.mujeres_exposicion_media_o_alta`, `genero.hombres_exposicion_media_o_alta` y `genero.pagina_impresa`). La
+cadena de datos lo deriva al exportar del conjunto validado completo
+([exportacion.py](../plataforma_datos/ia_y_trabajo/fuentes/cambra/exportacion.py)), sin cambiar ningún valor, y el
+manifiesto registra ese conjunto como su origen. No lleva puntuaciones, personas ocupadas ni desgloses.
 
-**Función:** Contexto del informe, incluida la perspectiva de género.
+**Función:** El nivel de exposición del grupo en el informe breve, la perspectiva de género del contexto y la cita.
 
-**Condiciones:** Sin licencia abierta. Autorización escrita del ODEE para Faro: citar ODEE y Cambra e informar
-de cada publicación de la herramienta/proyecto con su enlace.
+**Condiciones:** Sin licencia abierta. Autorización escrita del ODEE para Faro: mostrar en la herramienta el nivel
+de exposición agregado, citar ODEE y Cambra e informar de cada publicación de la herramienta/proyecto con su enlace.
+Este archivo es justo lo que la herramienta enseña a cualquiera que la use, así que puede estar en el repositorio;
+su contenido no se reutiliza fuera de Faro.
+
+**Guardia:** `pruebas/paquetes/exposicion-cambra.test.ts` y
+`plataforma_datos/ia_y_trabajo/pruebas/test_exposicion_cambra.py` fallan si el archivo trae un campo fuera de su
+lista cerrada, si el manifiesto, el Worker o el service worker vuelven a nombrar la tabla, o si, con la tabla
+completa a mano, alguna ocupación cambia de nivel o de cita.
+
+### La tabla completa (`cambra.json`, privada)
+
+La tabla completa del estudio (puntuaciones, nivel y personas ocupadas por sexo de las 163 ocupaciones) no forma
+parte del paquete: no está en el manifiesto, no se publica y no está en Git (`.gitignore`). Solo la leen las pruebas
+que comprueban los cálculos del estudio (`test_cambra.py`) y la igualdad de la parte pública. Se fija con la huella
+que el manifiesto guarda como origen de `exposicion-cambra.json`.
+
+**Cómo se obtiene:** una instalación autorizada pide la copia a Equipo Faro y la deja en `datos/cambra.json`, o la
+recupera del almacén privado, donde cada generación guarda sus archivos por contenido. La segunda orden necesita los
+tres secretos del [almacén](../docs/almacenamiento-datos.md) en el entorno (`FARO_ALMACEN_S3`,
+`FARO_ALMACEN_ACCESS_KEY_ID` y `FARO_ALMACEN_SECRET_ACCESS_KEY`); la integración continua la ejecuta en su paso de
+calidad. Sin ella, el motor, los tipos y la web funcionan igual. Las dos órdenes cotejan la huella y nunca muestran el
+contenido:
+
+```sh
+.venv/bin/python -m plataforma_datos.ia_y_trabajo.fuentes.cambra.tabla_privada comprobar
+.venv/bin/python -m plataforma_datos.ia_y_trabajo.fuentes.cambra.tabla_privada recuperar
+```
 
 ## textos.json
 

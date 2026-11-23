@@ -9,6 +9,7 @@ from pathlib import Path
 from unittest import mock
 
 from plataforma_datos.orquestacion import activacion, actualizar, candidato, comprobaciones_remotas, ejecutor_operativo
+from plataforma_datos.orquestacion import almacen_trabajos as trabajos
 from plataforma_datos.orquestacion.almacen_trabajos import leer_referencia, recuperar_trabajo
 from plataforma_datos.orquestacion.ejecucion_observada import etapa_de_fuente
 from plataforma_datos.orquestacion.planificacion_de_comprobaciones import CONJUNTOS
@@ -50,14 +51,15 @@ class ProgramacionMantenimientoTest(unittest.TestCase):
             comprobaciones_remotas.cerrar_ciclo(raiz, ciclo, anterior, resultado="preparado", paquete_preparado=True)
 
     def test_noop_real_no_muta_diario_estado_ni_paquete(self) -> None:
-        """El plan vacío devuelve un recibo v3 sin inventar catálogo ni iniciar ciclo, órdenes o informes."""
+        """El plan vacío devuelve un recibo v4 sin inventar catálogo ni iniciar ciclo, órdenes o informes."""
         raiz = self.preparar_candidato()
         self.registrar_recientes(raiz)
         antes = huellas_del_arbol(raiz)
         ejecutor = mock.Mock()
         with mock.patch.object(comprobaciones_remotas, "iniciar_ciclo") as iniciar:
             recibo = candidato.ejecutar_candidato(raiz, "comprobar-programada", ejecutor)
-        self.assertEqual(recibo["version"], 3)
+        self.assertEqual(recibo["version"], trabajos.VERSION_RECIBO_CONSERVADOS)
+        self.assertEqual(recibo["conservados"], trabajos.conservados_del_estado(recibo["estado"]))
         self.assertIsNone(recibo["catalogo"])
         self.assertEqual(recibo["resultado"], "sin-pendientes")
         self.assertIsNone(recibo["veredicto"])
@@ -78,7 +80,9 @@ class ProgramacionMantenimientoTest(unittest.TestCase):
         ) as motor:
             recibo = candidato.ejecutar_candidato(raiz, "comprobar-programada", ejecutor)
         self.assertEqual(motor.call_args.args[1], actualizar.Opciones(programada=True))
-        self.assertEqual(recibo["version"], 3)
+        self.assertEqual(recibo["version"], trabajos.VERSION_RECIBO_CONSERVADOS)
+        self.assertEqual(recibo["veredicto"], "verde")
+        self.assertEqual(recibo["conservados"], trabajos.conservados_del_estado(recibo["estado"]))
         self.assertIsNone(recibo["catalogo"])
         self.assertEqual(recibo["resultado"], "validado")
         descargadas = {
@@ -158,11 +162,20 @@ class ProgramacionMantenimientoTest(unittest.TestCase):
         self.assertEqual(len(caso.motores), 1)
         configuracion_cf = caso.raiz / "entidad.json"
         configuracion_cf.write_text("{}")
+        configuracion_cursos = caso.raiz / "cursos.json"
+        configuracion_cursos.write_text("{}")
         configuracion = activacion.ConfiguracionActivacion(
-            ejecucion=caso.config, configuracion_cloudflare=configuracion_cf, origen_publico="https://publico.example"
+            ejecucion=caso.config,
+            configuracion_cloudflare=configuracion_cf,
+            configuracion_cloudflare_cursos=configuracion_cursos,
+            origen_publico="https://publico.example",
         )
         cliente = mock.Mock()
-        cliente.activacion.side_effect = AssertionError("El noop no debe consultar la autoridad de activación")
+        # El noop solo lee la activación, por si hay una abandonada que reintentar; nunca reserva ni da un paso.
+        vacia = {"estado": "leido", "activacion": {"version": 1, "revision": 0, "ultimaActivacion": None}}
+        cliente.activacion.side_effect = lambda operacion, *_: (
+            vacia if operacion == "leer" else self.fail("El noop no debe escribir en la autoridad de activación")
+        )
         with mock.patch.object(activacion.AdaptadorVersiones, "operar") as operar:
             for reconciliar in (False, True):
                 self.assertEqual(
@@ -170,21 +183,20 @@ class ProgramacionMantenimientoTest(unittest.TestCase):
                     "omitida",
                 )
         operar.assert_not_called()
-        cliente.activacion.assert_not_called()
+        self.assertEqual([c.args for c in cliente.activacion.call_args_list], [("leer",), ("leer",)])
 
-    def test_rechazo_no_exportable_programado_bloquea_siguiente(self) -> None:
-        """La acción nueva no reinterpreta el rechazo sin generación como ausencia de trabajo."""
+    def test_rechazo_no_exportable_programado_no_bloquea_el_siguiente(self) -> None:
+        """El rechazo sin generación deja la base como estaba y la comprobación siguiente arranca sola."""
         caso = self.caso_ejecutor()
         caso.resultado = "rechazado"
         with mock.patch.object(ejecutor_operativo, "exportar_generacion", side_effect=ValueError("no exportable")):
             caso.ejecutar()
         referencia = leer_referencia(caso.almacen)
-        self.assertTrue(referencia["bloqueoOperativo"])
+        self.assertFalse(referencia["bloqueoOperativo"])
         self.assertEqual(referencia["baseOperativa"], caso.base)
         caso.config = replace(caso.config, revision_reserva=2, run_id="124")
-        with self.assertRaises(ValueError):
-            caso.ejecutar()
-        self.assertEqual(len(caso.motores), 1)
+        caso.ejecutar()
+        self.assertEqual(len(caso.motores), 2)
 
     def test_programada_conserva_diario_validado_y_rechazado(self) -> None:
         """Las generaciones reales mantienen el diario y la cadencia tras un acuse perdido."""
@@ -203,6 +215,15 @@ class ProgramacionMantenimientoTest(unittest.TestCase):
         with mock.patch.object(casos_cli.cli, "_checkout_limpio"):
             config = casos_cli.cli.configuracion_ejecucion(cli.checkout, cli.trabajo, entorno)
             self.assertEqual(config.accion, "comprobar-programada")
+            self.assertFalse(config.revisar_paquete_pendiente)
+            pendiente = entorno | {"FARO_REVISAR_PAQUETE_PENDIENTE": "si"}
+            self.assertTrue(
+                casos_cli.cli.configuracion_ejecucion(cli.checkout, cli.trabajo, pendiente).revisar_paquete_pendiente
+            )
+            with self.assertRaises(ValueError):
+                casos_cli.cli.configuracion_ejecucion(
+                    cli.checkout, cli.trabajo, pendiente | {"FARO_ACCION": "actualizar-datos"}
+                )
             for cambio in ({"GITHUB_EVENT_NAME": "schedule"}, {"GITHUB_RUN_ATTEMPT": "2"}):
                 with self.assertRaises(ValueError):
                     casos_cli.cli.configuracion_ejecucion(cli.checkout, cli.trabajo, entorno | cambio)

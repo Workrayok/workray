@@ -30,6 +30,8 @@ export function leerDatosDeRecibo(entradaRecibo: ReciboTrabajo, entradaEstado: u
   }
   if (recibo.resultado === 'validado') {
     exigirTrabajo(estado?.modulos.find((m) => m.id === 'paquete')?.veredicto === 'verde');
+    // Un módulo en rojo no puede quedar en un paquete publicado: ningún candidato con él es válido.
+    exigirTrabajo(estado?.modulos.every((m) => m.veredicto !== 'rojo') === true);
   } else if (recibo.resultado === 'sin-pendientes') {
     exigirTrabajo(recibo.accion !== 'actualizar-datos' && estado !== null);
   } else if (recibo.error === 'actualizacion_no_admitida') {

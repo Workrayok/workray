@@ -104,14 +104,11 @@
       mostrarAviso('reenviar');
       return;
     }
-    if (!marca) {
-      throw new Error('Falta la versión de la página');
+    // Sin la guarda contra bucles (almacenamiento bloqueado) o si esta versión ya recargó una vez, la página no se
+    // recarga sola: se pide a la persona que la vuelva a cargar, sin atribuirlo a la conexión.
+    if (!recargarConGuarda()) {
+      mostrarAviso('anterior');
     }
-    if (sessionStorage.getItem(CLAVE_REINTENTO) === marca) {
-      throw new Error('La página anterior sigue en red');
-    }
-    sessionStorage.setItem(CLAVE_REINTENTO, marca);
-    location.reload();
   }
   const TEXTOS = {
     es: {
@@ -119,33 +116,40 @@
       ocupada: 'Hay otra pestaña con trabajo abierto. Termínalo y vuelve a intentarlo.',
       sinCanal: 'No se puede comprobar si otras pestañas tienen trabajo abierto. Ciérralas y vuelve a intentarlo.',
       error: 'No se ha podido preparar esta página. Comprueba la conexión y vuelve a intentarlo.',
-      recargar: 'No se ha podido preparar esta página. Comprueba la conexión y vuelve a intentarlo.',
+      recargar: 'No se ha podido terminar de cargar esta página. Vuelve a cargarla para seguir.',
+      anterior: 'Esta página no coincide con la versión instalada de Lightkeeper. Vuelve a cargarla para seguir.',
       antigua: 'La página no coincide con la copia. Vuelve a abrirla para actualizar.',
       reenviar: 'Esta página ha quedado antigua. Vuelve a abrir o escanear el enlace desde el dispositivo de origen.',
       reintentar: 'Volver a intentar',
+      volverACargar: 'Volver a cargar',
     },
     ca: {
       esperando: 'Hi ha una versió nova. Espera o torna-ho a provar.',
       ocupada: 'Hi ha una altra pestanya amb feina oberta. Acaba-la i torna-ho a provar.',
       sinCanal: 'No es pot comprovar si altres pestanyes tenen feina oberta. Tanca-les i torna-ho a provar.',
       error: 'No s’ha pogut preparar aquesta pàgina. Comprova la connexió i torna-ho a provar.',
-      recargar: 'No s’ha pogut preparar aquesta pàgina. Comprova la connexió i torna-ho a provar.',
+      recargar: 'No s’ha pogut acabar de carregar aquesta pàgina. Torna-la a carregar per continuar.',
+      anterior:
+        'Aquesta pàgina no coincideix amb la versió instal·lada de Lightkeeper. Torna-la a carregar per continuar.',
       antigua: 'La pàgina no coincideix amb la còpia. Torna-la a obrir per actualitzar.',
       reenviar: 'Aquesta pàgina ha quedat antiga. Torna a obrir o escanejar l’enllaç des del dispositiu d’origen.',
       reintentar: 'Torna-ho a provar',
+      volverACargar: 'Torna a carregar',
     },
     en: {
       esperando: 'There is a new version. Wait or try again.',
       ocupada: 'Another tab has work in progress. Finish it and try again.',
       sinCanal: 'We cannot check whether other tabs have work in progress. Close them and try again.',
       error: 'This page could not be prepared. Check your connection and try again.',
-      recargar: 'This page could not be prepared. Check your connection and try again.',
+      recargar: 'This page could not finish loading. Reload it to continue.',
+      anterior: 'This page does not match the installed version of Lightkeeper. Reload it to continue.',
       antigua: 'This page does not match the offline copy. Open it again to update it.',
       reenviar: 'This page is out of date. Open or scan the link again from the original device.',
       reintentar: 'Try again',
+      volverACargar: 'Reload',
     },
   };
-  /** @param {'esperando' | 'error' | 'recargar' | 'antigua' | 'reenviar' | 'ocupada' | 'sinCanal'} clave */
+  /** @param {'esperando' | 'error' | 'recargar' | 'anterior' | 'antigua' | 'reenviar' | 'ocupada' | 'sinCanal'} clave */
   function mostrarAviso(clave) {
     // El idioma elegido lo marca idioma-inicial.js antes de pintar; lang cambia al traducir, ya con los guiones activos.
     const raiz = document.documentElement;
@@ -173,17 +177,19 @@
     if (clave === 'reenviar') {
       return;
     }
+    aviso.append(' ', botonDelAviso(clave, textos));
+  }
+  /**
+   * El botón de un aviso: en `recargar` y `anterior` vuelve a cargar la página; en los demás, repite la comprobación.
+   * @param {string} clave @param {typeof TEXTOS.es} textos
+   */
+  function botonDelAviso(clave, textos) {
+    const recarga = clave === 'recargar' || clave === 'anterior';
     const boton = document.createElement('button');
     boton.type = 'button';
-    boton.textContent = textos.reintentar;
-    boton.addEventListener('click', () => {
-      if (clave === 'recargar') {
-        location.reload();
-      } else {
-        void comprobar();
-      }
-    });
-    aviso.append(' ', boton);
+    boton.textContent = recarga ? textos.volverACargar : textos.reintentar;
+    boton.addEventListener('click', recarga ? () => location.reload() : () => void comprobar());
+    return boton;
   }
   /** @param {HTMLTemplateElement} plantilla */
   async function activarPlantilla(plantilla) {
@@ -303,9 +309,9 @@
       /* La carga no depende del almacenamiento opcional. */
     }
   }
-  // Tras activar la versión nueva se recarga una vez cuando hay guarda contra bucles. Con un código de otro
-  // dispositivo en memoria, o sin esa guarda, se continúa en la misma página.
-  function recargarTrasActivar() {
+  // Recarga una vez, con la guarda contra bucles en sessionStorage. Sin almacenamiento, o si esta versión ya recargó,
+  // no recarga y devuelve false: tras activar la versión nueva se continúa en la misma página.
+  function recargarConGuarda() {
     if (!marca) {
       return false;
     }
@@ -390,7 +396,7 @@
   }
   function continuarTrasCambio() {
     esperando = false;
-    if (!abrioConFragmento && recargarTrasActivar()) {
+    if (!abrioConFragmento && recargarConGuarda()) {
       return;
     }
     if (comprobando) {

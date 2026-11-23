@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readdirSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { runInNewContext } from 'node:vm';
 import ca from '../../web/idiomas/ca.js';
@@ -89,15 +90,22 @@ for (const idioma of ['es', 'ca']) {
   });
 }
 
-test('tema inicial: almacenamiento válido/defectuoso/bloqueado y cambios del sistema', () => {
+/** Los fondos de día y de noche que declaran los tokens: --color-fondo: light-dark(día, noche). */
+function fondosDeLosTokens() {
+  const tokens = readFileSync(new URL('../../web/estilos/tokens.css', import.meta.url), 'utf8');
+  const [, claro, oscuro] = /--color-fondo: light-dark\((#[0-9a-f]+), (#[0-9a-f]+)\);/u.exec(tokens) ?? [];
+  assert.ok(claro && oscuro);
+  return { claro, oscuro };
+}
+
+test('tema inicial: sin elección guardada, cualquier página abre en oscuro; la elección guardada manda', () => {
+  const fondos = fondosDeLosTokens();
   for (const guardado of [null, 'claro', 'oscuro', 'estropeado', 'bloqueado']) {
-    const raiz = { dataset: /** @type {Record<string, string>} */ ({}) };
-    let alCambiar = () => {};
-    const sistema = {
-      matches: true,
-      addEventListener: (/** @type {string} */ _tipo, /** @type {() => void} */ funcion) => {
-        alCambiar = funcion;
-      },
+    const raiz = { dataset: /** @type {{ tema?: string }} */ ({}) };
+    const barra = new Nodo();
+    const document = {
+      documentElement: raiz,
+      querySelector: (/** @type {string} */ css) => (css === 'meta[name="theme-color"]' ? barra : null),
     };
     const localStorage = {
       getItem: () => {
@@ -107,15 +115,37 @@ test('tema inicial: almacenamiento válido/defectuoso/bloqueado y cambios del si
         return guardado;
       },
     };
-    runInNewContext(leer('tema-inicial.js'), {
-      document: { documentElement: raiz },
-      matchMedia: () => sistema,
-      localStorage,
-    });
-    assert.equal(raiz.dataset.tema, guardado === 'claro' ? 'claro' : 'oscuro');
-    sistema.matches = false;
-    alCambiar();
-    assert.equal(raiz.dataset.tema, guardado === 'oscuro' ? 'oscuro' : 'claro');
+    // Sin matchMedia en el contexto: si el guion preguntara por el tema del sistema, fallaría aquí.
+    runInNewContext(leer('tema-inicial.js'), { document, localStorage });
+    const tema = guardado === 'claro' ? 'claro' : 'oscuro';
+    assert.equal(raiz.dataset.tema, tema, `guardado: ${guardado}`);
+    assert.equal(barra.getAttribute('content'), fondos[tema], `barra con guardado: ${guardado}`);
+  }
+});
+
+test('las páginas no fijan su propio tema y declaran el color de barra del modo noche antes del guion de tema', () => {
+  const web = new URL('../../web/', import.meta.url);
+  const paginas = [
+    ...readdirSync(web)
+      .filter((nombre) => nombre.endsWith('.html'))
+      .map((nombre) => new URL(nombre, web)),
+    new URL('administracion/index.html', web),
+  ];
+  assert.ok(paginas.length > 10);
+  const fondoDeNoche = fondosDeLosTokens().oscuro;
+  for (const pagina of paginas) {
+    const html = readFileSync(pagina, 'utf8');
+    const ruta = pagina.href.slice(web.href.length);
+    assert.doesNotMatch(/<html\b[^>]*>/u.exec(html)?.[0] ?? '', /data-tema/u, ruta);
+    const colores = [...html.matchAll(/<meta\s+name="theme-color"[^>]*>/gu)].map(([meta]) => meta);
+    assert.deepEqual(colores, [`<meta name="theme-color" content="${fondoDeNoche}" />`], ruta);
+    // tema-inicial.js cambia el color de la barra: la etiqueta tiene que existir ya cuando el guion se ejecuta.
+    const guion = html.search(/<script src="[^"]*scripts\/tema-inicial\.js"><\/script>/u);
+    assert.ok(guion > html.indexOf(colores[0] ?? '<sin barra>'), `${ruta}: theme-color antes de tema-inicial.js`);
+    // La barra de estado de iPhone instalado no cambia con el tema: es negra, como el modo noche de arranque.
+    for (const [estado] of html.matchAll(/<meta\s+name="apple-mobile-web-app-status-bar-style"[^>]*>/gu)) {
+      assert.equal(estado, '<meta name="apple-mobile-web-app-status-bar-style" content="black" />', ruta);
+    }
   }
 });
 
@@ -127,6 +157,9 @@ test('botones de tema conservan rótulos y elección aunque el almacén falle', 
   const texto = new Boton();
   texto.consultas.set('[data-cambiar-tema]', []);
   p.consultas.set('.tema-boton, [data-cambiar-tema]', [boton, texto]);
+  const barra = new Nodo();
+  p.consultas.set('meta[name="theme-color"]', [barra]);
+  const fondos = fondosDeLosTokens();
   let alMutar = () => {};
   navegador(contexto, {
     MutationObserver: class {
@@ -148,7 +181,11 @@ test('botones de tema conservan rótulos y elección aunque el almacén falle', 
   boton.dispatchEvent(evento('click'));
   alMutar();
   assert.equal(p.document.documentElement.dataset.tema, 'oscuro');
+  assert.equal(barra.getAttribute('content'), fondos.oscuro);
   assert.equal(texto.textContent, es['comun.tema.a-dia']);
+  boton.dispatchEvent(evento('click'));
+  assert.equal(p.document.documentElement.dataset.tema, 'claro');
+  assert.equal(barra.getAttribute('content'), fondos.claro);
 });
 
 test('aviso: texto, anuncio independiente, botón y ocultación', async (contexto) => {
@@ -227,7 +264,7 @@ test('marcas del recorrido: solo el mensaje de la persona cuenta', async (contex
   assert.equal(modulo.hayMensajeDeLaPersona(), true);
 });
 
-test('el tema clásico conserva la clave y los temas compartidos con el módulo', () => {
+test('el tema clásico conserva la clave, los temas y los colores de barra compartidos con el módulo', () => {
   const clave = /const CLAVE_TEMA = '([^']+)';/;
   const inicial = leer('tema-inicial.js');
   const modulo = leer('tema.js');
@@ -238,4 +275,8 @@ test('el tema clásico conserva la clave y los temas compartidos con el módulo'
     /const TEMA_CLARO = '([^']+)'/.exec(modulo)?.[1],
     /const TEMA_OSCURO = '([^']+)'/.exec(modulo)?.[1],
   ]);
+  const barra = /const COLORES_DE_LA_BARRA = \{ claro: '(#[0-9a-f]+)', oscuro: '(#[0-9a-f]+)' \};/u;
+  const [, claro, oscuro] = barra.exec(inicial) ?? [];
+  assert.deepEqual([claro, oscuro], barra.exec(modulo)?.slice(1));
+  assert.deepEqual({ claro, oscuro }, fondosDeLosTokens());
 });

@@ -1,256 +1,290 @@
 {
   "fuentes": {
-    "tich": "Elaboración propia con datos extraídos del sitio web del INE: www.ine.es. Encuesta sobre Equipamiento y Uso de Tecnologías de Información y Comunicación en los Hogares (TIC-H) 2025: cálculo propio con sus microdatos (fichero del 10/06/2026) y tabla 76444 (resultados publicados el 20/11/2025). Fuente del dato primario: INE, www.ine.es."
+    "tich": "Elaboración propia con datos extraídos del sitio web del INE: www.ine.es. Encuesta sobre Equipamiento y Uso de Tecnologías de Información y Comunicación en los Hogares (TIC-H) 2026: cálculo propio con sus microdatos y tabla 82804. Fuente del dato primario: INE, www.ine.es."
   },
-  "anio": "2025",
+  "anio": "2026",
   "pregunta": "Uso de alguna herramienta de IA generativa por motivos profesionales (trabajo) en los últimos 3 meses",
   "poblacion": "Personas ocupadas de 16 a 74 años",
   "metodo": "Cálculo propio con los microdatos: porcentaje ponderado; intervalo del 95 % de Korn–Graubard (Clopper–Pearson con el tamaño efectivo de Kish, ajustado por los grados de libertad del diseño: secciones menos estratos; Korn y Graubard, 1998). No recoge los conglomerados, que el fichero público no identifica: el contraste con los errores de muestreo del INE lo mide. Solo se dan las cifras que pasan la regla de presentación de proporciones del NCHS (Parker y otros, 2017). Desde la CNO-11 se llega a un bloque (25+35), a un grupo de 2 cifras o al gran grupo (enteros, el 1 y el 4).",
   "min_muestra": 100,
   "espana_isco2": {
     "21": {
-      "pct": 43.4,
+      "pct": 68.2,
       "ic95": [
-        33.3,
-        53.8
+        59.2,
+        76.3
       ],
-      "muestra": 185,
-      "muestra_efectiva": 95,
-      "poblacion": 537021
+      "muestra": 252,
+      "muestra_efectiva": 122,
+      "poblacion": 626441
     },
     "22": {
-      "pct": 38.9,
+      "pct": 56.3,
       "ic95": [
-        32.6,
-        45.5
+        49.1,
+        63.3
       ],
-      "muestra": 410,
-      "muestra_efectiva": 229,
-      "poblacion": 953430
+      "muestra": 403,
+      "muestra_efectiva": 198,
+      "poblacion": 937491
     },
     "23": {
-      "pct": 59.1,
+      "pct": 69.3,
       "ic95": [
-        53.9,
-        64.2
+        63.9,
+        74.4
       ],
-      "muestra": 693,
-      "muestra_efectiva": 367,
-      "poblacion": 1531139
+      "muestra": 672,
+      "muestra_efectiva": 315,
+      "poblacion": 1700719
     },
     "24": {
-      "pct": 45.7,
+      "pct": 65.3,
       "ic95": [
-        38.6,
-        52.9
+        57.7,
+        72.4
       ],
-      "muestra": 348,
-      "muestra_efectiva": 196,
-      "poblacion": 943838
-    },
-    "26": {
-      "pct": 49.6,
-      "ic95": [
-        39.5,
-        59.8
-      ],
-      "muestra": 184,
-      "muestra_efectiva": 99,
-      "poblacion": 451275
+      "muestra": 309,
+      "muestra_efectiva": 172,
+      "poblacion": 786280
     },
     "31": {
-      "pct": 26.4,
+      "pct": 48.4,
       "ic95": [
-        18.8,
-        35.2
+        38.1,
+        58.7
       ],
-      "muestra": 217,
-      "muestra_efectiva": 118,
-      "poblacion": 558535
+      "muestra": 160,
+      "muestra_efectiva": 96,
+      "poblacion": 441339
     },
     "32": {
-      "pct": 17.3,
+      "pct": 32.1,
       "ic95": [
-        10.3,
-        26.5
+        23.6,
+        41.5
       ],
-      "muestra": 186,
-      "muestra_efectiva": 92,
-      "poblacion": 482900
+      "muestra": 200,
+      "muestra_efectiva": 112,
+      "poblacion": 502080
     },
     "33": {
-      "pct": 42.1,
+      "pct": 50.5,
       "ic95": [
-        35.4,
-        49.1
+        44.1,
+        57.0
       ],
-      "muestra": 381,
-      "muestra_efectiva": 210,
-      "poblacion": 953657
+      "muestra": 475,
+      "muestra_efectiva": 242,
+      "poblacion": 1239740
     },
     "34": {
-      "pct": 34.4,
+      "pct": 49.9,
       "ic95": [
-        24.5,
-        45.4
+        39.1,
+        60.7
       ],
-      "muestra": 173,
-      "muestra_efectiva": 86,
-      "poblacion": 475167
+      "muestra": 168,
+      "muestra_efectiva": 88,
+      "poblacion": 484707
     },
     "51": {
-      "pct": 7.7,
+      "pct": 26.5,
       "ic95": [
-        4.0,
-        13.2
+        20.9,
+        32.6
       ],
-      "muestra": 365,
-      "muestra_efectiva": 149,
-      "poblacion": 1052863
+      "muestra": 529,
+      "muestra_efectiva": 233,
+      "poblacion": 1683816
     },
     "52": {
-      "pct": 15.3,
+      "pct": 26.2,
       "ic95": [
-        11.1,
-        20.5
+        20.9,
+        32.1
       ],
-      "muestra": 514,
-      "muestra_efectiva": 243,
-      "poblacion": 1477024
+      "muestra": 498,
+      "muestra_efectiva": 252,
+      "poblacion": 1482379
+    },
+    "53": {
+      "pct": 22.2,
+      "ic95": [
+        13.7,
+        32.7
+      ],
+      "muestra": 171,
+      "muestra_efectiva": 81,
+      "poblacion": 470457
     },
     "54": {
-      "pct": 18.2,
+      "pct": 31.9,
+      "ic95": [
+        21.7,
+        43.6
+      ],
+      "muestra": 143,
+      "muestra_efectiva": 75,
+      "poblacion": 347089
+    },
+    "71": {
+      "pct": 16.5,
       "ic95": [
         9.9,
-        29.5
+        25.2
       ],
-      "muestra": 131,
-      "muestra_efectiva": 67,
-      "poblacion": 315927
+      "muestra": 211,
+      "muestra_efectiva": 101,
+      "poblacion": 699073
     },
     "72": {
-      "pct": 14.2,
+      "pct": 26.2,
       "ic95": [
-        9.0,
-        21.0
+        19.7,
+        33.6
       ],
-      "muestra": 283,
-      "muestra_efectiva": 144,
-      "poblacion": 764638
+      "muestra": 317,
+      "muestra_efectiva": 166,
+      "poblacion": 892748
+    },
+    "75": {
+      "pct": 15.6,
+      "ic95": [
+        7.5,
+        27.4
+      ],
+      "muestra": 129,
+      "muestra_efectiva": 58,
+      "poblacion": 378524
     },
     "83": {
-      "pct": 7.9,
+      "pct": 12.2,
       "ic95": [
-        4.4,
-        12.9
+        7.7,
+        18.0
       ],
-      "muestra": 333,
-      "muestra_efectiva": 180,
-      "poblacion": 898648
+      "muestra": 349,
+      "muestra_efectiva": 170,
+      "poblacion": 988992
     },
     "91": {
-      "pct": 7.9,
+      "pct": 13.3,
       "ic95": [
-        4.1,
-        13.7
+        8.2,
+        20.1
       ],
-      "muestra": 354,
-      "muestra_efectiva": 140,
-      "poblacion": 1105024
+      "muestra": 303,
+      "muestra_efectiva": 141,
+      "poblacion": 812949
+    },
+    "93": {
+      "pct": 15.5,
+      "ic95": [
+        8.9,
+        24.3
+      ],
+      "muestra": 187,
+      "muestra_efectiva": 94,
+      "poblacion": 611714
     }
   },
+  "grupos_en_su_gran_grupo": {
+    "26": "reparto-distinto-de-la-epa"
+  },
+  "epa_anio": "2025",
   "espana_isco1": {
     "1": {
-      "pct": 40.0,
+      "pct": 54.6,
       "ic95": [
-        34.4,
-        45.9
+        48.5,
+        60.7
       ],
-      "muestra": 609,
-      "muestra_efectiva": 296,
-      "poblacion": 1592781
+      "muestra": 570,
+      "muestra_efectiva": 267,
+      "poblacion": 1587933
     },
     "2": {
-      "pct": 52.5,
+      "pct": 66.0,
       "ic95": [
-        49.5,
-        55.5
+        63.0,
+        68.9
       ],
-      "muestra": 2012,
-      "muestra_efectiva": 1089,
-      "poblacion": 5021954
+      "muestra": 2034,
+      "muestra_efectiva": 1029,
+      "poblacion": 5123707
     },
     "3": {
-      "pct": 33.3,
+      "pct": 49.0,
       "ic95": [
-        29.3,
-        37.5
+        44.9,
+        53.1
       ],
-      "muestra": 1010,
-      "muestra_efectiva": 536,
-      "poblacion": 2600892
+      "muestra": 1099,
+      "muestra_efectiva": 592,
+      "poblacion": 2945106
     },
     "4": {
-      "pct": 20.7,
+      "pct": 39.2,
       "ic95": [
-        17.3,
-        24.5
+        34.4,
+        44.2
       ],
-      "muestra": 1019,
-      "muestra_efectiva": 516,
-      "poblacion": 2459489
+      "muestra": 757,
+      "muestra_efectiva": 397,
+      "poblacion": 1958139
     },
     "5": {
-      "pct": 12.3,
+      "pct": 26.3,
       "ic95": [
-        9.6,
-        15.4
+        22.9,
+        30.0
       ],
-      "muestra": 1163,
-      "muestra_efectiva": 518,
-      "poblacion": 3200971
+      "muestra": 1341,
+      "muestra_efectiva": 628,
+      "poblacion": 3983741
     },
     "7": {
-      "pct": 8.6,
+      "pct": 21.7,
       "ic95": [
-        5.9,
-        11.9
+        17.6,
+        26.2
       ],
-      "muestra": 770,
-      "muestra_efectiva": 363,
-      "poblacion": 2188349
+      "muestra": 751,
+      "muestra_efectiva": 374,
+      "poblacion": 2297325
     },
     "8": {
-      "pct": 6.0,
+      "pct": 12.3,
       "ic95": [
-        3.5,
-        9.4
+        8.4,
+        17.2
       ],
-      "muestra": 593,
-      "muestra_efectiva": 283,
-      "poblacion": 1633255
+      "muestra": 467,
+      "muestra_efectiva": 234,
+      "poblacion": 1315483
     },
     "9": {
-      "pct": 8.5,
+      "pct": 13.8,
       "ic95": [
-        5.3,
-        12.7
+        10.1,
+        18.3
       ],
-      "muestra": 572,
-      "muestra_efectiva": 245,
-      "poblacion": 1789458
+      "muestra": 608,
+      "muestra_efectiva": 296,
+      "poblacion": 1779321
     }
   },
   "espana_bloques": {
     "25+35": {
-      "pct": 73.6,
+      "pct": 75.6,
       "ic95": [
-        65.8,
-        80.4
+        69.1,
+        81.4
       ],
-      "muestra": 245,
-      "muestra_efectiva": 149,
-      "poblacion": 735883
+      "muestra": 332,
+      "muestra_efectiva": 199,
+      "poblacion": 978243
     }
   },
   "bloque_por_isco2": {
@@ -263,73 +297,82 @@
   ],
   "espana_grupos": {
     "manual": {
-      "pct": 7.7,
+      "pct": 16.5,
       "ic95": [
-        6.1,
-        9.6
+        14.2,
+        19.0
       ],
-      "muestra": 2166,
-      "muestra_efectiva": 956,
-      "poblacion": 6271753
+      "muestra": 2029,
+      "muestra_efectiva": 964,
+      "poblacion": 6004888
     },
     "no_manual": {
-      "pct": 33.7,
+      "pct": 48.0,
       "ic95": [
-        32.0,
-        35.5
+        46.2,
+        49.8
       ],
-      "muestra": 5899,
-      "muestra_efectiva": 2959,
-      "poblacion": 15095331
+      "muestra": 5851,
+      "muestra_efectiva": 2906,
+      "poblacion": 15731851
     },
     "tic": {
-      "pct": 73.0,
+      "pct": 75.1,
       "ic95": [
-        65.3,
-        79.8
+        68.7,
+        80.8
       ],
-      "muestra": 254,
-      "muestra_efectiva": 156,
-      "poblacion": 764442
+      "muestra": 357,
+      "muestra_efectiva": 211,
+      "poblacion": 1039221
     }
   },
   "cataluna_isco1": {
     "2": {
-      "pct": 60.3,
+      "pct": 75.0,
       "ic95": [
-        51.9,
-        68.3
+        67.5,
+        81.5
       ],
-      "muestra": 192,
-      "muestra_efectiva": 146,
-      "poblacion": 965690
+      "muestra": 209,
+      "muestra_efectiva": 158,
+      "poblacion": 1050737
     },
-    "4": {
-      "pct": 27.0,
+    "3": {
+      "pct": 46.8,
       "ic95": [
-        16.8,
-        39.3
+        35.8,
+        57.9
       ],
-      "muestra": 108,
-      "muestra_efectiva": 65,
-      "poblacion": 511629
+      "muestra": 106,
+      "muestra_efectiva": 83,
+      "poblacion": 553327
     }
   },
   "cataluna_grupos": {
-    "no_manual": {
-      "pct": 43.9,
+    "manual": {
+      "pct": 17.1,
       "ic95": [
-        38.9,
-        49.1
+        10.5,
+        25.6
       ],
-      "muestra": 544,
-      "muestra_efectiva": 383,
-      "poblacion": 2784428
+      "muestra": 149,
+      "muestra_efectiva": 105,
+      "poblacion": 935259
+    },
+    "no_manual": {
+      "pct": 54.8,
+      "ic95": [
+        49.6,
+        60.0
+      ],
+      "muestra": 534,
+      "muestra_efectiva": 367,
+      "poblacion": 2882490
     }
   },
   "clase_por_isco2": {
     "01": "no_manual",
-    "02": "no_manual",
     "03": "no_manual",
     "11": "no_manual",
     "12": "no_manual",
@@ -372,6 +415,7 @@
     "95": "manual",
     "96": "manual"
   },
+  "grupos_sin_clase": [],
   "isco2_por_cno11": {
     "0011": [
       "01"
@@ -1887,6 +1931,10 @@
       "93"
     ]
   },
+  "anios_medidos": [
+    "2025",
+    "2026"
+  ],
   "motivos_no_uso": {
     "fuente": "Fuente: elaboración propia a partir de datos del Idescat, a partir de la TIC-H del INE (Enquesta TIC a les llars 2025, taules 3.4.1 i 3.4.2).",
     "tabla": "3.4.2",

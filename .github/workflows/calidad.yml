@@ -1,16 +1,22 @@
 name: Calidad y navegadores
 
+# Una petición de cambios del propio repositorio ya tiene la calidad del push de su rama sobre el mismo commit.
 on:
   push:
-  pull_request:
   workflow_dispatch:
+
+# Cada empuje deja obsoleta la calidad anterior de su rama: se cancela para no gastar minutos en un commit superado.
+concurrency:
+  group: calidad-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions: {}
 
 jobs:
   calidad:
     runs-on: ubuntu-24.04
-    timeout-minutes: 90
+    # La instalación en frío, la verificación y los recorridos se ejecutan en serie.
+    timeout-minutes: 192
     permissions:
       contents: read
     env:
@@ -24,6 +30,7 @@ jobs:
     steps:
       # Git recibe el token solo por entorno y emplea el perfil público comprobado contra config/identidad-web.json.
       - name: Recuperar el commit del evento
+        timeout-minutes: 4
         env:
           TOKEN_LECTURA: ${{ github.token }}
           ACTIONS_ID_TOKEN_REQUEST_URL: ''
@@ -64,34 +71,62 @@ jobs:
           ACTIONS_ID_TOKEN_REQUEST_TOKEN: ''
         run: bash herramientas/mantenimiento/preparar-runner.sh
 
-      - name: Preparar los tres motores
-        timeout-minutes: 15
-        run: |
-          umask 077
-          privado="$(mktemp -d "$RUNNER_TEMP/navegadores-entorno.XXXXXX")"
-          mkdir "$privado/home" "$privado/tmp"
-          node herramientas/red/configurar-apt.ts > "$privado/apt.conf"
-          # sudo recibe un entorno vacío: aprovisiona solo el runner efímero.
-          sudo env -i PATH="$PATH" HOME="$privado/home" TMPDIR="$privado/tmp" LANG=C.UTF-8 \
-            APT_CONFIG="$privado/apt.conf" \
-            "$(command -v node)" "$PWD/node_modules/playwright-core/cli.js" install-deps chromium firefox webkit
-          # fork hereda --require; no recibe NODE_OPTIONS ni credenciales del runner.
-          env -i PATH="$PATH" HOME="$privado/home" TMPDIR="$privado/tmp" LANG=C.UTF-8 \
-            PLAYWRIGHT_BROWSERS_PATH="$RUNNER_TEMP/navegadores-cache" \
-            node --require "$PWD/herramientas/red/identidad-http.cjs" \
-            "$PWD/node_modules/playwright-core/cli.js" install chromium firefox webkit
-          printf 'PLAYWRIGHT_BROWSERS_PATH=%s\n' "$RUNNER_TEMP/navegadores-cache" >> "$GITHUB_ENV"
+      # La tabla del ODEE y la Cambra no está en Git: su permiso no cubre repartirla. Se trae del almacén privado por la
+      # huella que fija datos/manifiesto.json y se coteja antes de los tipos, que ya la importan. No se imprime.
+      - name: Recuperar la tabla privada de la Cambra fijada por el manifiesto
+        timeout-minutes: 2
+        env:
+          ACTIONS_ID_TOKEN_REQUEST_URL: ''
+          ACTIONS_ID_TOKEN_REQUEST_TOKEN: ''
+          FARO_ALMACEN_S3: ${{ secrets.FARO_ALMACEN_S3 }}
+          FARO_ALMACEN_ACCESS_KEY_ID: ${{ secrets.FARO_ALMACEN_ACCESS_KEY_ID }}
+          FARO_ALMACEN_SECRET_ACCESS_KEY: ${{ secrets.FARO_ALMACEN_SECRET_ACCESS_KEY }}
+        run: .venv/bin/python -m plataforma_datos.ia_y_trabajo.fuentes.cambra.tabla_privada recuperar
 
-      - name: Comprobar código y construir
-        timeout-minutes: 35
+      # Los controles de pocos segundos van antes que navegadores y baterías: un fallo de estilo se ve enseguida.
+      - name: Comprobar tipos, estilo y juntas
+        timeout-minutes: 5
         env:
           NODE_OPTIONS: ''
           ACTIONS_ID_TOKEN_REQUEST_URL: ''
           ACTIONS_ID_TOKEN_REQUEST_TOKEN: ''
         run: |
           npm run juntas:comprobar
-          npm run verificar
-          npm run construir
+          npm run tipos
+          npm run estilo
+          .venv/bin/python -m ruff check .
+          .venv/bin/python -m ruff format --check .
+
+      - name: Preparar los tres motores
+        timeout-minutes: 15
+        env:
+          ACTIONS_ID_TOKEN_REQUEST_URL: ''
+          ACTIONS_ID_TOKEN_REQUEST_TOKEN: ''
+        run: bash herramientas/mantenimiento/preparar-navegadores.sh
+
+      - name: Recuperar la base ESCO fijada por el manifiesto
+        timeout-minutes: 10
+        env:
+          TOKEN_LECTURA: ${{ github.token }}
+        run: .venv/bin/python -m plataforma_datos.orquestacion.base_esco_ci
+
+      - name: Construir la entrega para los recorridos
+        timeout-minutes: 5
+        env:
+          NODE_OPTIONS: ''
+          ACTIONS_ID_TOKEN_REQUEST_URL: ''
+          ACTIONS_ID_TOKEN_REQUEST_TOKEN: ''
+        run: npm run construir
+
+      - name: Verificar el manifiesto del portal con y sin sesión en WebKit
+        timeout-minutes: 4
+        env:
+          NODE_OPTIONS: ''
+          ACTIONS_ID_TOKEN_REQUEST_URL: ''
+          ACTIONS_ID_TOKEN_REQUEST_TOKEN: ''
+        run: |
+          npm run construir -- --solo-nuevo --destino-cloudflare oficial --revision-codigo "$GITHUB_SHA" --destino "$RUNNER_TEMP/portal-oficial"
+          node pruebas/navegadores/portal-manifiestos.mjs "$RUNNER_TEMP/portal-oficial"
 
       - name: Recorridos limpios en Chromium, Firefox y WebKit
         timeout-minutes: 16
@@ -100,6 +135,15 @@ jobs:
           ACTIONS_ID_TOKEN_REQUEST_URL: ''
           ACTIONS_ID_TOKEN_REQUEST_TOKEN: ''
         run: npm run probar:navegadores -- --salida "$RUNNER_TEMP/resultados-navegadores"
+
+      - name: Verificar código, navegadores y datos
+        # Unidad 18 min, navegadores 10 y Python 75. Los demás controles también se ejecutan en serie.
+        timeout-minutes: 110
+        env:
+          NODE_OPTIONS: ''
+          ACTIONS_ID_TOKEN_REQUEST_URL: ''
+          ACTIONS_ID_TOKEN_REQUEST_TOKEN: ''
+        run: npm run verificar
 
       - name: Conservar el resumen en el registro del job
         if: ${{ always() }}

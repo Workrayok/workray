@@ -39,7 +39,7 @@ export const TEXTOS_CREDITOS_DATOS_GLOBALES = {
   'creditos.fuente.eurostat-isoc-ai-iaiu.enlace': 'Página del conjunto de datos en Eurostat',
   'creditos.fuente.eurostat-isoc-eb-ai.enlace': 'Página del conjunto de datos en Eurostat',
   'creditos.grupo.eurostat.licencia':
-    'Aviso de copyright de Eurostat (https://ec.europa.eu/eurostat/help/copyright-notice, consultado el 06/10/2026), que aplica la Decisión 2011/833/UE de la Comisión: reutilización autorizada, también comercial, citando la fuente; una versión filtrada se cita con el enlace del conjunto y la fecha de consulta.',
+    'Aviso de copyright de Eurostat (https://ec.europa.eu/eurostat/help/copyright-notice, consulta: 06/10/2026), que aplica la Decisión 2011/833/UE de la Comisión: reutilización autorizada, también comercial, citando la fuente; una versión filtrada se cita con el enlace del conjunto y la fecha de consulta.',
   'creditos.fuente.eurostat-trng-lfse-04.cita':
     'Eurostat, trng_lfse_04 (https://doi.org/10.2908/TRNG_LFSE_04), versión filtrada, fecha de consulta: 11/10/2026',
   'creditos.fuente.eurostat-isoc-e-dii.cita':
@@ -188,7 +188,7 @@ export const TEXTOS_CREDITOS_DATOS_GLOBALES = {
   'creditos.fuente.casen.licencia':
     'Creative Commons Atribución 4.0 (CC BY 4.0, https://creativecommons.org/licenses/by/4.0/deed.es), licencia de la Casen 2022 en el portal de datos abiertos del Ministerio de Desarrollo Social y Familia. Cita: «{0}».',
   'creditos.fuente.casen.uso':
-    'El empleo por ocupación de Chile con que se calcula su exposición. Ministerio de Desarrollo Social y Familia, Encuesta Casen 2022 (base del 18/03/2024).',
+    'El empleo por ocupación de Chile con que se calcula su exposición. Ministerio de Desarrollo Social y Familia, Encuesta Casen 2022 (base: 18/03/2024).',
   'creditos.fuente.dane-geih.conjunto': 'Gran Encuesta Integrada de Hogares (GEIH) 2024',
   'creditos.fuente.dane-geih.licencia':
     'DANE: uso autorizado con la cita textual de la fuente; los microdatos no se redistribuyen, solo se publican cifras agregadas. Cita: «{0}».',

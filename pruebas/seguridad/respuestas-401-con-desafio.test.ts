@@ -37,6 +37,7 @@ const AYUDA = 'src/seguridad/desafio-http.ts';
 const CON_LA_AYUDA: ReadonlySet<string> = new Set([
   'src/administracion/activacion-http.ts',
   'src/administracion/inicio-actualizacion.ts',
+  'src/administracion/reserva-a-demanda.ts',
   'src/administracion/resultado-actualizacion.ts',
   'src/api/socios/oauth.ts',
   'src/plataforma/cloudflare/construccion-servida.ts',

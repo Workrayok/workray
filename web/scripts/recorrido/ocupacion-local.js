@@ -19,7 +19,7 @@
 import { crear } from '../dom.js';
 import { escribir, escribirAtributo } from '../idioma.js';
 import { inicioDelTramo, MEDIDAS, medirTramo } from '../marcas-de-tiempo.js';
-import { conVersiones, resolver, traducible } from '../textos.js';
+import { conVersiones, traducible } from '../textos.js';
 import { nombreAccesible, tituloDoble, tituloEnUnaFrase, tituloParaVer } from '../titulo-breve.js';
 import { vistaDePregunta } from './contrato-preguntas.js';
 import { crearPensamientoEnCurso, empezarAPensar } from './conversacion.js';
@@ -35,6 +35,8 @@ import { textoDelMotor } from './traduccion-api.js';
 const ALTERNATIVAS_VISIBLES = 2;
 /** Los pasos del pensamiento antes de su conclusión, como mucho (5 en total). */
 const PASOS_ANTES_DE_CONCLUIR = 4;
+/** La nota de una propuesta hecha con menos información de la habitual (comparacionReducida). */
+const COMPARACION_REDUCIDA = traducible('recorrido.local.comparacion-reducida');
 
 /**
  * La petición vigente al motor: el pensamiento que empezó al pedirla y, cuando responde, lo que el motor ha leído del
@@ -397,6 +399,18 @@ function pensamientoDelPaso(conclusion) {
   return [crearPensamientoEnCurso([...pasos, conclusion], { empezado: pensamiento })];
 }
 
+/**
+ * Si el último paso se ha dado sin la búsqueda por significado o sin el clasificador, porque no han cargado a tiempo
+ * o han fallado (src/plataforma/navegador/motor.ts, cargarLosExtras): su propuesta sale de menos información y la
+ * persona debe saberlo para revisarla, no solo por el paso que falta en «Cómo lo he pensado». Una lectura que no dice
+ * nada de ellos no es una carga fallida.
+ * @returns {boolean}
+ */
+function comparacionReducida() {
+  const lectura = ultimoPaso?.lectura;
+  return lectura?.conVectores === false || lectura?.conClasificador === false;
+}
+
 // ---------- La propuesta: tarjetas que se eligen ----------
 //
 // La ocupación más parecida y las otras posibles son tarjetas iguales que se eligen pulsándolas (casillas de radio
@@ -580,8 +594,9 @@ function eleccionDePropuesta(paso, alternativas, acciones) {
 }
 
 /**
- * Una propuesta del motor para la conversación: el mensaje de Faro (su pensamiento, una frase que dice qué hacer y las
- * tarjetas para elegir, con «Continuar» y las salidas). `acciones` es lo que hace cada salida (paso-ocupacion.js).
+ * Una propuesta del motor para la conversación: el mensaje de Faro (su pensamiento, una frase que dice qué hacer, la
+ * nota de una comparación con menos información si la ha habido y las tarjetas para elegir, con «Continuar» y las
+ * salidas). `acciones` es lo que hace cada salida (paso-ocupacion.js).
  * Devuelve las partes del mensaje, el control que recibe el foco y los controles que se retiran al responder.
  * @param {Propuesta} paso @param {AccionesDePropuesta} acciones
  * @returns {{ partes: (Parte | Node)[], foco: HTMLInputElement, controles: (HTMLInputElement | HTMLButtonElement)[] }}
@@ -597,6 +612,7 @@ export function propuestaEnElChat(paso, acciones) {
         : traducible('recorrido.pensamiento.paso.elegir'),
     ),
     traducible(alternativas.length ? 'recorrido.ocupacion.propuesta-varias' : 'recorrido.ocupacion.propuesta-una'),
+    ...(comparacionReducida() ? [COMPARACION_REDUCIDA] : []),
     eleccion.bloque,
   ];
   return { partes, foco: eleccion.foco, controles: eleccion.controles };
@@ -638,11 +654,11 @@ export function clasificacionSinGrupo(idioma) {
 
 /**
  * El motor no ha entendido el texto: Faro pide que cuente un día normal, con una pregunta abierta de la máquina (lo
- * que se escriba se suma a lo de antes).
+ * que se escriba se suma a lo de antes). La pregunta se guarda traducible, para que siga el idioma de la página.
  * @param {Idioma} idioma
  */
 export function clasificacionAclarar(idioma) {
-  const texto = resolver(traducible('recorrido.local.aclarar.texto'));
+  const texto = traducible('recorrido.local.aclarar.texto');
   return clasificacion(idioma, { decision: 'preguntar', pregunta: { texto, opciones: null, idioma } });
 }
 

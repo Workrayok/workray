@@ -46,7 +46,7 @@ Originales: `nombres`.
 
 | Conjunto | Clase | Alcance | Operación | Intervalo de consulta (días UTC) |
 | --- | --- | --- | --- | --- |
-| nombres | cambiante | descubre-edicion | descargar | 7 |
+| nombres | cambiante | descubre-edicion | descargar | 30 |
 
 El intervalo de consulta no es la frecuencia de publicación ni acredita una tarea instalada.
 Dependencias: esco, oit, cataluna, formacion, textos, idescat, catalan.

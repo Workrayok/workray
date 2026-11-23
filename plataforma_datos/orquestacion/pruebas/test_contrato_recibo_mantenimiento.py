@@ -14,6 +14,41 @@ from plataforma_datos.orquestacion import almacen_trabajos
 from plataforma_datos.orquestacion.pruebas.test_almacen_trabajos import recibo
 
 
+def leer_en_typescript(casos: list[dict]) -> list[bool]:
+    """Pasa cada recibo por el receptor TypeScript real.
+
+    Returns:
+        Si cada recibo es válido para leerResultado.
+
+    Raises:
+        AssertionError: Si no hay Node para comprobar el contrato compartido.
+    """
+    nodo = shutil.which("node")
+    if nodo is None:
+        raise AssertionError("Node es necesario para comprobar el contrato compartido")
+    programa = """
+import { readFileSync } from 'node:fs';
+import { leerResultado } from './src/administracion/resultado-actualizacion.ts';
+const casos = JSON.parse(readFileSync(process.argv[1], 'utf8'));
+console.log(JSON.stringify(casos.map(caso => {
+  try { leerResultado(caso); return true; } catch { return false; }
+})));
+"""
+    with tempfile.TemporaryDirectory(prefix="contrato recibo ") as nombre:
+        ruta = Path(nombre) / "casos.json"
+        ruta.write_text(json.dumps(casos), encoding="utf-8")
+        resultado = subprocess.run(
+            [nodo, "--input-type=module", "--eval", programa, str(ruta)],
+            cwd=RAIZ,
+            env={"PATH": os.environ.get("PATH", os.defpath)},
+            capture_output=True,
+            check=True,
+            text=True,
+            timeout=10,
+        )
+    return json.loads(resultado.stdout)
+
+
 class ContratoReciboMantenimientoTest(unittest.TestCase):
     """Contraste entre lenguajes sobre valores y relaciones del contrato público."""
 
@@ -84,29 +119,7 @@ class ContratoReciboMantenimientoTest(unittest.TestCase):
                 python.append(False)
             else:
                 python.append(True)
-        nodo = shutil.which("node")
-        self.assertIsNotNone(nodo, "Node es necesario para comprobar el contrato compartido")
-        programa = """
-import { readFileSync } from 'node:fs';
-import { leerResultado } from './src/administracion/resultado-actualizacion.ts';
-const casos = JSON.parse(readFileSync(process.argv[1], 'utf8'));
-console.log(JSON.stringify(casos.map(caso => {
-  try { leerResultado(caso); return true; } catch { return false; }
-})));
-"""
-        with tempfile.TemporaryDirectory(prefix="contrato recibo ") as nombre:
-            ruta = Path(nombre) / "casos.json"
-            ruta.write_text(json.dumps(banco), encoding="utf-8")
-            resultado = subprocess.run(
-                [nodo, "--input-type=module", "--eval", programa, str(ruta)],
-                cwd=RAIZ,
-                env={"PATH": os.environ.get("PATH", os.defpath)},
-                capture_output=True,
-                check=True,
-                text=True,
-                timeout=10,
-            )
-        javascript = json.loads(resultado.stdout)
+        javascript = leer_en_typescript(banco)
         self.assertEqual(python[: len(esperados)], esperados)
         self.assertEqual(python, javascript)
 

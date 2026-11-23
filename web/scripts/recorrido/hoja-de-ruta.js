@@ -6,9 +6,12 @@ import { decirFaro, decirPersona, llevarALaVista, ofrecerSugerencias } from './c
 import { estado } from './estado.js';
 import { camposAgenda, inicioDeAgendaVigente, leerAgenda, vistaAgenda } from './formacion/agenda.js';
 import { seleccionarEnElDispositivo } from './formacion/cliente.js';
+import { textoDeRequisito } from './formacion/condiciones.js';
 import { confirmarSeleccion } from './formacion/confirmar-plan.js';
 import { formarPlan } from './formacion/crear-plan.js';
+import { contarFalloDeFormacion } from './formacion/fallo.js';
 import { esEtapa, esModalidad, valorDelRegistro } from './formacion/preferencias-plan.js';
+import { rotuloDeIdioma } from './plan-formacion/ficha-oferta.js';
 import { avisoParaEleccion } from './plan-formacion/vista-horarios.js';
 import { cerrarPropuesta, crearPropuesta } from './propuesta-hoja.js';
 
@@ -63,13 +66,10 @@ function campo(clave, opciones, valor) {
   );
   return { grupo, select };
 }
-/** @param {string} id @param {string} literal @param {boolean} marcada @param {string | null} [idioma] */
-function casilla(id, literal, marcada, idioma = null) {
+/** @param {string} id @param {Parte} texto @param {boolean} marcada */
+function casilla(id, texto, marcada) {
   const input = crear('input', { type: 'checkbox', id, checked: marcada });
-  const label = crear('label', { htmlFor: id, textContent: literal });
-  if (idioma) {
-    label.lang = idioma;
-  }
+  const label = escribir(crear('label', { htmlFor: id }), texto);
   return { input, fila: crear('li', { className: 'rc-hoja-opcion' }, input, label) };
 }
 /** @param {string} clave */
@@ -90,20 +90,20 @@ function elegirIdiomas() {
     valor,
     ...casilla(
       `idioma-${numeroFormulario}-${valor}`,
-      new Intl.DisplayNames([idiomaActual()], { type: 'language' }).of(valor) ?? valor,
+      rotuloDeIdioma(valor, idiomaActual()),
       preferencias.idiomas.includes(valor),
     ),
   }));
   return idiomas;
 }
+/** El motor solo deja pendientes las condiciones revisadas y lo que no tiene revisión vigente: lo informativo no llega. */
 function elegirRequisitos() {
   const requisitos = (seleccion?.requisitosPendientes ?? []).map((r, indice) => ({
     id: r.id,
     ...casilla(
       `requisito-${numeroFormulario}-${indice}`,
-      r.descripcion,
+      textoDeRequisito(r),
       preferencias.requisitosConfirmados.includes(r.id),
-      r.idioma,
     ),
   }));
   return requisitos;
@@ -279,11 +279,7 @@ function mostrar(respuesta) {
 /** @param {unknown} error @param {HTMLElement | null} aviso */
 function informarFalloDePreparacion(error, aviso) {
   console.warn('Lightkeeper: no se ha podido preparar la formación local.', error);
-  if (aviso) {
-    escribir(aviso, t('fallo'));
-  } else {
-    decirFaro(t('fallo'), { tipo: 'error' });
-  }
+  contarFalloDeFormacion(error, aviso);
   ofrecerSugerencias([
     { texto: t('revisar'), accion: revisar },
     { texto: t('solo-informe'), accion: () => alAcabar(null) },
@@ -324,14 +320,14 @@ async function pedir(boton = null, aviso = null) {
     }
   }
 }
-/** @param {SeleccionFormacion} actual @param {import('../../../src/seleccion-formacion/contrato.ts').OpcionPlan} ia @param {import('../../../src/seleccion-formacion/contrato.ts').OpcionPlan} digital */
+/** @param {SeleccionFormacion} actual @param {import('../../../src/seleccion-formacion/contrato.ts').OpcionPlan|null} ia @param {import('../../../src/seleccion-formacion/contrato.ts').OpcionPlan|null} digital */
 function planDe(actual, ia, digital) {
   return formarPlan({ actual, ia, digital, preferencias, nivelDigital, disponibilidad, tarea });
 }
-/** Guarda las dos ofertas confirmadas con sus preferencias y objetivo.
+/** Guarda las ofertas confirmadas (cero, una o dos) con sus preferencias y objetivo.
  * @param {SeleccionFormacion} actual
- * @param {import('../../../src/seleccion-formacion/contrato.ts').OpcionPlan} ia
- * @param {import('../../../src/seleccion-formacion/contrato.ts').OpcionPlan} digital
+ * @param {import('../../../src/seleccion-formacion/contrato.ts').OpcionPlan|null} ia
+ * @param {import('../../../src/seleccion-formacion/contrato.ts').OpcionPlan|null} digital
  * @param {import('./plan-formacion/contrato.js').AcreditacionPlan | null} acreditacion */
 function guardarPlan(actual, ia, digital, acreditacion) {
   const plan = planDe(actual, ia, digital);
@@ -349,10 +345,10 @@ function guardarPlan(actual, ia, digital, acreditacion) {
   }
   decirPersona(t('confirmar'));
   decirFaro(t('confirmada'));
-  alAcabar(2);
+  alAcabar(plan.elecciones.length);
 }
 /** La confirmación vuelve a comprobar el reloj; no conserva una oferta que alcanzó su límite publicado mientras la persona leía. */
-/** @param {string} idIA @param {string} idDigital */
+/** @param {string|null} idIA @param {string|null} idDigital */
 async function confirmar(idIA, idDigital) {
   if (!seleccion || !disponibilidad || esperando) {
     return;
@@ -389,12 +385,12 @@ async function confirmar(idIA, idDigital) {
       },
     });
     if (resultado) {
-      guardarPlan(resultado.final, resultado.elecciones[0], resultado.elecciones[1], resultado.acreditacion);
+      guardarPlan(resultado.final, resultado.elecciones.ia, resultado.elecciones.digital, resultado.acreditacion);
     }
   } catch (error) {
     if (!signal.aborted) {
       console.warn('Lightkeeper: no se ha podido confirmar la formación local.', error);
-      decirFaro(t('fallo'), { tipo: 'error' });
+      contarFalloDeFormacion(error, null);
     }
   } finally {
     if (signal === vida.signal) {

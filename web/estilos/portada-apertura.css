@@ -82,3 +82,58 @@
   line-height: 1.75;
   text-wrap: pretty;
 }
+
+/* Tres hechos breves, separados solo por un hueco: los que no caben pasan enteros a la línea siguiente y ninguna
+   línea empieza con un signo de separación. Cuántas líneas ocupan depende del ancho y del idioma. */
+.apertura-hechos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 1.5em;
+  margin: 18px 0 0;
+  padding: 0;
+  color: var(--foto-texto);
+  font-size: 0.8125rem;
+  line-height: 1.6;
+  list-style: none;
+}
+
+/* «Empezar» y el informe de ejemplo. */
+.apertura-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 24px;
+  margin-top: 28px;
+}
+
+/* Sobre la foto, que es oscura con los dos temas, el botón va en blanco. */
+.apertura .boton-empezar {
+  min-height: 48px;
+  margin: 0;
+  padding-inline: 24px 20px;
+  color: #000;
+  background: var(--blanco);
+  border-color: var(--blanco);
+}
+
+.apertura .boton-empezar:hover,
+.apertura .boton-empezar:focus-visible {
+  color: var(--blanco);
+  background: transparent;
+  box-shadow: 0 0 0 3px var(--foto-linea);
+}
+
+.apertura-ejemplo {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--blanco);
+  font-size: 0.9rem;
+  text-decoration: underline;
+  text-decoration-color: var(--foto-linea);
+  text-underline-offset: 5px;
+}
+
+.apertura-ejemplo:hover {
+  text-decoration-color: var(--blanco);
+}

@@ -320,4 +320,8 @@ export const TEXTOS_CREDITOS = {
   'creditos.fuente.fundae.licencia':
     'Condiciones de uso de FUNDAE. No se atribuye una licencia abierta a este catálogo.',
   'creditos.fuente.fundae.condiciones': 'Información y condiciones de FUNDAE',
+  'informacion-y-creditos.datos.encuesta':
+    'Si participas en el piloto de Lightkeeper, puede que te den un enlace de invitación para responder una encuesta breve al terminar el recorrido. La encuesta es anónima: el código del enlace no lleva tu nombre, no se guarda con tus respuestas y deja de servir en cuanto lo usas. Lightkeeper solo guarda cuántas personas han elegido cada respuesta.',
+  'informacion-y-creditos.datos.invitacion':
+    'Si llegas con una invitación del piloto, su código se guarda solo en esta pestaña hasta que respondes la encuesta o cierras la pestaña, y «Borrar todo» también lo borra. El enlace sigue en tu correo y en el historial del navegador, y si el navegador recupera la pestaña cerrada, el código vuelve con ella.',
 };

@@ -4,8 +4,8 @@ import { administracionDeAgentes } from '../ayudas/socios-api.ts';
 // del motor del navegador, del recorrido o del informe (dominio/informe.ts) a motores/cursos/ (la única arista es el
 // import() de la puerta, src/plataforma/motor-de-cursos.ts), sin excepciones; la puerta da «ausente», «averiado» o
 // «bloqueado» sin quedarse colgada; con el motor ausente, averiado o bloqueado, la API responde al recorrido lo mismo
-// que con él, /api/cursos da 503, el informe breve (dos hojas, sin formación) sale idéntico y el completo, entero con
-// el aviso de formación no disponible en el JSON completo; y
+// que con él, /api/cursos da 503 y, en el motor del dispositivo, el informe breve (dos hojas, sin formación) sale
+// idéntico y el completo, entero con el aviso de formación no disponible en el JSON completo; y
 // en MCP y A2A, la consulta de formación dice que no está disponible y las demás responden igual.
 
 import assert from 'node:assert/strict';
@@ -19,8 +19,15 @@ import { CABECERA_CONTRATO, CONTRATO_API } from '../../src/api/metadatos-http.ts
 import { RAIZ_DE_LOS_PROBLEMAS } from '../../src/comun/protocolo-web.ts';
 import { TEXTOS_INFORME_ES } from '../../src/dominio/textos-informe.ts';
 import { TEXTOS_INFORME_CA } from '../../src/dominio/textos-informe-ca.ts';
-import { crearPuertaDelMotor, type MotorDeCursos } from '../../src/plataforma/motor-de-cursos.ts';
+import {
+  crearPuertaDelMotor,
+  type MotorDeCursos,
+  motorDeCursos,
+  type PuertaDelMotor,
+} from '../../src/plataforma/motor-de-cursos.ts';
+import { crearApiLocal } from '../../src/plataforma/navegador/api-local.ts';
 import { cargarDatos } from '../../src/plataforma/node/datos.ts';
+import { FECHA_DEL_INFORME } from '../ayudas/fecha-del-informe.ts';
 
 const RAIZ = fileURLToPath(new URL('../../', import.meta.url));
 const PUERTA = 'src/plataforma/motor-de-cursos.ts';
@@ -282,9 +289,22 @@ const BASE = {
   administracion: administracionDeAgentes().opciones,
   agentes: { mcp: { hoy: () => HOY, limitador: () => true }, a2a: { hoy: () => HOY, limitador: () => true } },
 } as const;
+/**
+ * Las dos API, con la puerta de cursos dada o la de la app: la del servidor y la del motor del dispositivo, la única que
+ * atiende la clasificación y el informe.
+ */
+const APIS = {
+  servidor: (puerta?: PuertaDelMotor) => crearApi(puerta ? { ...BASE, motorDeCursos: puerta } : BASE),
+  dispositivo: (puerta?: PuertaDelMotor) => crearApiLocal({ datos: DATOS, motorDeCursos: puerta ?? motorDeCursos }),
+} as const;
+const LECTURAS_DEL_RECORRIDO: readonly [string][] = [
+  ['/api/ocupaciones?q=recepcionista'],
+  ['/api/ocupaciones/4226.1.1'],
+  ['/api/grupos'],
+];
 const ENTRADA = {
   isco08: '7512',
-  fecha: HOY,
+  fecha: FECHA_DEL_INFORME,
   sinIa: true,
   tareas: [
     {
@@ -305,7 +325,7 @@ function hojasDelBreve(html: string): string[] {
   return html.split('<section class="hoja ').slice(1);
 }
 
-/** Lo que responde /api/informe, con su HTML. */
+/** Lo que responde /api/informe en el motor del dispositivo, con su HTML. */
 async function informeDe(api: ResponderApi, formato: string, idioma: 'es' | 'ca') {
   const respuesta = await pedir(api, `/api/informe?formato=${formato}`, { ...ENTRADA, idioma });
   const cuerpo = (await respuesta.json()) as { informe: Record<string, unknown>; html: string };
@@ -314,34 +334,34 @@ async function informeDe(api: ResponderApi, formato: string, idioma: 'es' | 'ca'
 
 test('API: con el motor de cursos ausente, averiado o bloqueado, el recorrido responde igual y /api/cursos da 503', async (t) => {
   t.mock.method(console, 'warn', () => {});
-  const conMotor = await crearApi(BASE);
-  const pasos: readonly [string, unknown?][] = [
-    ['/api/clasificar', { texto: 'recepcionista' }],
-    ['/api/ocupaciones?q=recepcionista'],
-    ['/api/ocupaciones/4226.1.1'],
-    ['/api/grupos'],
-  ];
-  for (const [motivo, puerta] of Object.entries(SIN_MOTOR)) {
-    const sinMotor = await crearApi({ ...BASE, motorDeCursos: puerta() });
-    for (const [ruta, cuerpo] of pasos) {
-      const esperada = await leida(await pedir(conMotor, ruta, cuerpo));
-      assert.equal(esperada.estado, CORRECTO, ruta);
-      assert.deepEqual(await leida(await pedir(sinMotor, ruta, cuerpo)), esperada, `${motivo}: ${ruta}`);
+  for (const [donde, crear] of Object.entries(APIS)) {
+    const conMotor = await crear();
+    const pasos: readonly [string, unknown?][] =
+      donde === 'dispositivo'
+        ? [['/api/clasificar', { texto: 'recepcionista' }], ...LECTURAS_DEL_RECORRIDO]
+        : LECTURAS_DEL_RECORRIDO;
+    for (const [motivo, puerta] of Object.entries(SIN_MOTOR)) {
+      const sinMotor = await crear(puerta());
+      for (const [ruta, cuerpo] of pasos) {
+        const esperada = await leida(await pedir(conMotor, ruta, cuerpo));
+        assert.equal(esperada.estado, CORRECTO, `${donde}: ${ruta}`);
+        assert.deepEqual(await leida(await pedir(sinMotor, ruta, cuerpo)), esperada, `${donde}, ${motivo}: ${ruta}`);
+      }
+      const cursos = await pedir(sinMotor, '/api/cursos');
+      assert.equal(cursos.status, NO_DISPONIBLE, `${donde}, ${motivo}`);
+      assert.ok(cursos.headers.get('retry-after'));
+      const problema = (await cursos.json()) as Record<string, unknown>;
+      assert.equal(problema.type, `${RAIZ_DE_LOS_PROBLEMAS}motor_de_cursos_no_disponible`);
+      assert.equal(problema.motivo, motivo);
+      assert.match(String(problema.detail), /^La sección «Cursos» no está disponible ahora mismo\./u);
     }
-    const cursos = await pedir(sinMotor, '/api/cursos');
-    assert.equal(cursos.status, NO_DISPONIBLE, motivo);
-    assert.ok(cursos.headers.get('retry-after'));
-    const problema = (await cursos.json()) as Record<string, unknown>;
-    assert.equal(problema.type, `${RAIZ_DE_LOS_PROBLEMAS}motor_de_cursos_no_disponible`);
-    assert.equal(problema.motivo, motivo);
-    assert.match(String(problema.detail), /^La sección «Cursos» no está disponible ahora mismo\./u);
+    assert.equal((await pedir(conMotor, '/api/cursos')).status, CORRECTO, donde);
   }
-  assert.equal((await pedir(conMotor, '/api/cursos')).status, CORRECTO);
 });
 
 test('informe breve sin motor: 200, dos hojas e idéntico al de con motor: el breve no depende de Cursos', async (t) => {
   t.mock.method(console, 'warn', () => {});
-  const conMotor = await crearApi(BASE);
+  const conMotor = await APIS.dispositivo();
   for (const idioma of ['es', 'ca'] as const) {
     const esperado = await informeDe(conMotor, 'breve', idioma);
     assert.equal(esperado.estado, CORRECTO);
@@ -349,7 +369,7 @@ test('informe breve sin motor: 200, dos hojas e idéntico al de con motor: el br
     assert.equal(esperado.informe.formacionNoDisponible, true, 'el breve no pide la formación al motor');
     assert.ok(!(esperado.informe.avisos as string[]).includes(SIN_FORMACION[idioma]), 'sin aviso de formación');
     for (const [motivo, puerta] of Object.entries(SIN_MOTOR)) {
-      const sinMotor = await crearApi({ ...BASE, motorDeCursos: puerta() });
+      const sinMotor = await APIS.dispositivo(puerta());
       assert.deepEqual(await informeDe(sinMotor, 'breve', idioma), esperado, `${motivo}: idéntico`);
     }
   }
@@ -357,7 +377,7 @@ test('informe breve sin motor: 200, dos hojas e idéntico al de con motor: el br
 
 test('informe HTML sin motor: dos hojas iguales y JSON completo con formación no disponible', async (t) => {
   t.mock.method(console, 'warn', () => {});
-  const conMotor = await crearApi(BASE);
+  const conMotor = await APIS.dispositivo();
   // La marca estructurada refleja la formación disponible; el contenido laboral visible permanece idéntico.
   const sinMarca = (html: string) => html.replace(/ data-marca-ia="[^"]*"/u, '');
   for (const idioma of ['es', 'ca'] as const) {
@@ -365,7 +385,7 @@ test('informe HTML sin motor: dos hojas iguales y JSON completo con formación n
     assert.equal(esperado.estado, CORRECTO);
     assert.equal(hojasDelBreve(esperado.html).length, HOJAS_DEL_BREVE);
     for (const [motivo, puerta] of Object.entries(SIN_MOTOR)) {
-      const sinMotor = await crearApi({ ...BASE, motorDeCursos: puerta() });
+      const sinMotor = await APIS.dispositivo(puerta());
       const obtenido = await informeDe(sinMotor, 'html', idioma);
       assert.equal(obtenido.estado, CORRECTO, motivo);
       assert.equal(hojasDelBreve(obtenido.html).length, HOJAS_DEL_BREVE, motivo);

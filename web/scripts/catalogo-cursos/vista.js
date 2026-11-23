@@ -1,20 +1,21 @@
 /** Una carga validada y una vista que aplica los límites publicados con el reloj, también sin conexión. */
 import {
   CAMPOS_FILTRO,
-  consultarCatalogo,
-  fechaConBarras,
-  proximaRevision,
+  consultarListado,
+  esperaHastaCierre,
+  RelojAtrasado,
   TEMAS_CURSOS,
 } from '../../recursos/catalogo-cursos/lector.js';
 import { conectarDesplegables } from '../desplegable-con-recuento.js';
 import { PaginaIncompleta } from '../dom.js';
 import { alCambiarIdioma, escribir } from '../idioma.js';
 import { idiomaActual, texto, traducible } from '../textos.js';
+import { diaDeCurso } from './fechas-de-curso.js';
 import { actualizarCuentas, leerFiltros, montarDesplegable, seleccionar } from './filtros.js';
 import { leerParametros, urlConFiltros } from './parametros.js';
 import { pintarOfertas } from './pintar.js';
 
-/** @import { EntregaCatalogo } from '../../recursos/catalogo-cursos/lector.js' */
+/** @import { ListadoCursos } from '../../recursos/catalogo-cursos/lector.js' */
 /** @import { Desplegable } from '../desplegable-con-recuento.js' */
 const POR_PAGINA = 20;
 /** @param {HTMLElement} raiz @param {string} selector */
@@ -50,15 +51,13 @@ function piezas(raiz) {
   };
 }
 /** Fecha del archivo validado; no es un indicador de salud ni depende de cuántas ofertas conserva.
- * @param {ReturnType<typeof piezas>} ui @param {EntregaCatalogo} catalogo */
+ * @param {ReturnType<typeof piezas>} ui @param {ListadoCursos} catalogo */
 function actualizarFecha(ui, catalogo) {
+  const actualizado = diaDeCurso(catalogo.corte_proyeccion_utc, idiomaActual());
   ui.actualizado.hidden = false;
-  escribir(
-    ui.fecha,
-    traducible('catalogo.actualizado', { fecha: fechaConBarras(catalogo.corte_proyeccion_utc.split('T')[0] ?? '') }),
-  );
+  escribir(ui.fecha, traducible('catalogo.actualizado', { fecha: actualizado }));
 }
-/** @param {HTMLElement} raiz @param {EntregaCatalogo} catalogo */
+/** @param {HTMLElement} raiz @param {ListadoCursos} catalogo */
 export function iniciarVista(raiz, catalogo) {
   const ui = piezas(raiz);
   const inicial = leerParametros(new URL(location.href));
@@ -92,7 +91,7 @@ export function iniciarVista(raiz, catalogo) {
   actualizar();
 }
 /** @typedef {{ visibles: number, pendiente: ReturnType<typeof setTimeout> | undefined }} EstadoVista */
-/** @param {ReturnType<typeof piezas>} ui @param {EntregaCatalogo} catalogo
+/** @param {ReturnType<typeof piezas>} ui @param {ListadoCursos} catalogo
  * @param {Desplegable[]} controles @param {EstadoVista} estado */
 function crearActualizacion(ui, catalogo, controles, estado) {
   function actualizar() {
@@ -104,8 +103,8 @@ function crearActualizacion(ui, catalogo, controles, estado) {
         nombresTemas: new Map(TEMAS_CURSOS.map((tema) => [tema, texto(`catalogo.tema.${tema}`)])),
       };
       const ahora = Date.now();
-      const consulta = consultarCatalogo(catalogo, filtros, ahora, contexto);
-      pintarOfertas(ui.lista, catalogo, consulta.ofertas.slice(0, estado.visibles), filtros.texto);
+      const consulta = consultarListado(catalogo, filtros, ahora, contexto);
+      pintarOfertas(ui.lista, consulta.ofertas.slice(0, estado.visibles), filtros.texto);
       actualizarCuentas(controles, consulta);
       actualizarFecha(ui, catalogo);
       const filtrando = Boolean(filtros.texto || CAMPOS_FILTRO.some((campo) => filtros[campo]));
@@ -128,13 +127,18 @@ function crearActualizacion(ui, catalogo, controles, estado) {
       ui.mas.hidden = restantes === 0;
       escribir(ui.verMas, traducible('catalogo.mas', { n: Math.min(POR_PAGINA, restantes), restantes }));
       history.replaceState(null, '', urlConFiltros(new URL(location.href), filtros));
-      const espera = proximaRevision(catalogo, ahora);
+      const espera = esperaHastaCierre(catalogo.ofertas, ahora);
       estado.pendiente = espera === null ? undefined : setTimeout(actualizar, espera);
     } catch (error) {
       fallar(ui, error);
     }
   }
   return actualizar;
+}
+/** Con el reloj atrasado, la explicación del recorrido (la misma que en el informe y en la formación): qué corregir.
+ * @param {unknown} error */
+function explicarFallo(error) {
+  return traducible(error instanceof RelojAtrasado ? 'recorrido.error.reloj-atrasado' : 'catalogo.error');
 }
 /** @param {ReturnType<typeof piezas>} ui @param {unknown} error */
 function fallar(ui, error) {
@@ -144,7 +148,7 @@ function fallar(ui, error) {
   ui.vacio.hidden = true;
   ui.cuenta.className = '';
   escribir(ui.recuento, traducible('catalogo.titulo'));
-  escribir(ui.cuenta, traducible('catalogo.error'));
+  escribir(ui.cuenta, explicarFallo(error));
   console.error('No se puede presentar Cursos con el reloj y la entrega actuales', error);
 }
 /** @param {ReturnType<typeof piezas>} ui @param {Desplegable[]} controles @param {()=>void} cambiar */
@@ -178,7 +182,11 @@ function conectarReloj(actualizar, detener) {
       actualizar();
     }
   });
-  window.addEventListener('pageshow', actualizar);
+  window.addEventListener('pageshow', (evento) => {
+    if (evento.persisted !== false) {
+      actualizar();
+    }
+  });
   window.addEventListener('pagehide', detener);
   window.addEventListener('popstate', () => location.reload());
 }

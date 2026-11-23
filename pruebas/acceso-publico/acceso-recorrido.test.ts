@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { VENTANA_MS } from '../../src/plataforma/acceso-publico/limite-continuo-sqlite.ts';
 import { responderAccesoRecorrido } from '../../src/plataforma/cloudflare/acceso-recorrido.ts';
-import { TEXTOS_ACCESO } from '../../src/plataforma/cloudflare/textos-acceso.ts';
+import { CABECERA_LIMITE, LIMITE_SATURADO, TEXTOS_ACCESO } from '../../src/plataforma/cloudflare/textos-acceso.ts';
 import { EXTENSIONES } from '../../src/plataforma/extensiones.ts';
 import type { VarianteRecorrido } from '../../src/plataforma/variantes-recorrido.ts';
 
@@ -235,6 +235,20 @@ test('con los intentos agotados, el envío del formulario muestra el aviso en su
     assert.equal(respuesta.status, DEMASIADOS, idioma);
     assert.equal(respuesta.headers.get('retry-after'), String(VENTANA_MS / MS_POR_SEGUNDO), idioma);
     await comprobarPagina(respuesta, idioma, TEXTOS_ACCESO[idioma]['error-intentos'], `429 ${idioma}`);
+  }
+});
+
+test('con el límite saturado, el envío del formulario dice que llegan demasiadas peticiones, en su idioma', {
+  skip: SIN_EXTENSIONES,
+}, async () => {
+  for (const [idioma, preferencia] of IDIOMAS) {
+    const respuesta = await responderAccesoRecorrido(enviarDesdeElFormulario(preferencia), {
+      ...BASE,
+      consumirIntento: async () => 'saturado' as const,
+    });
+    assert.equal(respuesta.status, DEMASIADOS, idioma);
+    assert.equal(respuesta.headers.get(CABECERA_LIMITE), LIMITE_SATURADO, idioma);
+    await comprobarPagina(respuesta, idioma, TEXTOS_ACCESO[idioma]['error-saturacion'], `429 saturado ${idioma}`);
   }
 });
 

@@ -1,7 +1,7 @@
 {
   "version": 1,
   "revision": {
-    "fecha": "2026-10-23",
+    "fecha": "2026-11-15",
     "plazo_dias": 7,
     "alcance": "Revisión editorial de las afirmaciones y sus capturas primarias conservadas; ejecutar una validación no renueva esta fecha ni acredita consulta remota nueva."
   },
@@ -23,10 +23,10 @@
         "version": "arXiv:2606.29537v2",
         "publicado": "2026-07-13",
         "captura_sha256": "a1e4d52bbf3a5fae8e3153835adcfd5f314efc45bbc8e9e73b19bcbf20d3fefc",
-        "localizador": "Resumen, sección 3.1 y tabla 3: configuración de mayor finalización binaria con presupuesto de 500 pasos",
+        "localizador": "Resumen y sección 3.2 (tabla 3): configuración de mayor finalización binaria con presupuesto de 500 pasos",
         "cita_corta": "OSWorld 2.0",
-        "revisado_captura": "2026-10-23",
-        "capturado": null
+        "revisado_captura": "2026-11-15",
+        "capturado": "2026-11-15"
       },
       "flujos_del_benchmark": 108
     },
@@ -45,19 +45,19 @@
         "url": "https://hiringlab.indeed.com/uk/blog/2026/07/27/july-2026-european-labour-market-chartbook/",
         "version": "julio de 2026",
         "publicado": "2026-07-27",
-        "captura_sha256": "988f41f12d44969f516a1031f3eafe4568d914568a067d54f268a81273b8a217",
-        "localizador": "AI in job postings: Spain",
+        "captura_sha256": "6b69798d00118d8d3fa7964724d52e3ef254c923a66ccb51093638da1a04f7ee",
+        "localizador": "Párrafo «According to the Indeed AI Tracker, the share of job postings mentioning AI continues to climb, led by Ireland (15%), Spain (13%), and the UK (9%).»",
         "cita_corta": "Indeed (jul. 2026)",
-        "revisado_captura": "2026-10-23",
-        "capturado": null
+        "revisado_captura": "2026-11-15",
+        "capturado": "2026-11-15"
       }
     },
     "proxima_tich": {
       "tipo": "prevision-de-publicacion",
       "fecha": "2026-11-11",
       "edicion": "TIC-H Año 2026",
-      "estado": "prevista-no-confirmada",
-      "poblacion": "Edición prevista de la Encuesta sobre equipamiento y uso de TIC en los hogares del INE",
+      "estado": "publicada-segun-calendario",
+      "poblacion": "Edición de la Encuesta sobre equipamiento y uso de TIC en los hogares del INE con fecha en el calendario de publicaciones",
       "territorio": "España",
       "periodo": "Año 2026",
       "fuente": {
@@ -65,11 +65,11 @@
         "url": "https://www.ine.es/dynt3/Calendario/calendario.ics",
         "version": null,
         "publicado": null,
-        "captura_sha256": "9ca616f3f5ccf008fb550f566ec56c148b207a444a7209b647474c2a8d7fc0a6",
-        "localizador": "UID 175-12380; TIC-H Año 2026; DTSTART 20261111T110000 Europe/Madrid; captura de 06/10/2026",
+        "captura_sha256": "72a55e4163500bb031af39b09837590da9537b70d3849fc4602a2b569297ca5b",
+        "localizador": "UID 175-12380; TIC-H Año 2026; DTSTART 20261111T110000 Europe/Madrid; captura de 15/11/2026: el evento (DTSTAMP 20261113T103836Z) trae en DESCRIPTION los valores publicados; eventos hasta el 30/12/2026 y sin fecha para la TIC-H del año 2027",
         "cita_corta": "INE: calendario TIC-H",
-        "revisado_captura": "2026-10-23",
-        "capturado": "2026-10-06"
+        "revisado_captura": "2026-11-15",
+        "capturado": "2026-11-15"
       }
     },
     "normas": {
@@ -88,8 +88,8 @@
         "captura_sha256": "8d6d9825b8131aff76a6a062d210e354b2b985b154390e3b8712e7299ffd4641",
         "localizador": "Artículo 1, punto 40(b), modificación del artículo 113 del Reglamento (UE) 2024/1689",
         "cita_corta": "Reglamento (UE) 2024/1689 y 2026/1744",
-        "revisado_captura": "2026-10-23",
-        "capturado": null
+        "revisado_captura": "2026-11-15",
+        "capturado": "2026-11-14"
       }
     }
   }

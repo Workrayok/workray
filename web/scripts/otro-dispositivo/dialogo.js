@@ -175,12 +175,26 @@ function iniciarPasar() {
 // ---------- Lo público ----------
 
 /**
+ * El tiempo que dedica la persona a una tarea que viaja. Solo se pasa un recorrido con el informe hecho, y el informe
+ * exige el tiempo de cada tarea (revision.js, tareasListas): una tarea sin él es un error del programa, y no se le pone
+ * un tiempo que la persona no ha dado.
+ * @param {Tarea} tarea @returns {NonNullable<Tarea['tiempo']>}
+ */
+function tiempoQueViaja(tarea) {
+  if (!tarea.tiempo) {
+    throw new TypeError('Una tarea oficial sin tiempo no puede pasar a otro dispositivo.');
+  }
+  return tarea.tiempo;
+}
+
+/**
  * El resultado que viaja de un recorrido: la ocupación por sus códigos oficiales y las tareas con tarea oficial, con
  * su tiempo. Las que la persona contó con sus palabras sin tarea oficial no viajan: solo cuántas son.
  * @param {Pick<Ocupacion, 'isco08' | 'esco' | 'isco08Secundario'>} ocupacion
  * @param {Tarea[]} tareas
  * @param {{ idioma: 'es' | 'ca' | 'en', fecha: string, sinIa?: boolean, propuestoPorIa?: boolean }} opciones
  * @returns {Resultado}
+ * @throws {TypeError} Si una tarea oficial no tiene tiempo.
  */
 export function resultadoDelRecorrido(ocupacion, tareas, { idioma, fecha, sinIa, propuestoPorIa }) {
   const oficiales = tareas.filter((tarea) => tarea.oficial);
@@ -192,7 +206,7 @@ export function resultadoDelRecorrido(ocupacion, tareas, { idioma, fecha, sinIa,
     ...(propuestoPorIa ? { grupoPropuestoPorIa: true } : {}),
     ...(sinIa ? { sinIa: true } : {}),
     fecha,
-    tareas: oficiales.map((tarea) => ({ tareaOit: String(tarea.oficial), tiempo: tarea.tiempo ?? 'algo' })),
+    tareas: oficiales.map((tarea) => ({ tareaOit: String(tarea.oficial), tiempo: tiempoQueViaja(tarea) })),
     sinViajar: tareas.length - oficiales.length,
   };
 }

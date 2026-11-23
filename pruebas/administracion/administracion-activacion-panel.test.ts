@@ -28,6 +28,8 @@ const EMISOR = 'https://access.prueba';
 const ID = '11111111-1111-4111-8111-111111111111';
 const VERSION = '33333333-3333-4333-8333-333333333333';
 const DESPLIEGUE = '44444444-4444-4444-8444-444444444444';
+const VERSION_CURSOS = '55555555-5555-4555-8555-555555555555';
+const DESPLIEGUE_CURSOS = '66666666-6666-4666-8666-666666666666';
 const TAM_HASH = 64;
 const TAM_SHA = 40;
 const SEGUNDO = 1000;
@@ -66,7 +68,7 @@ const EVIDENCIA: EvidenciaActivacion = {
     huellaPaquete: 'dddddddddddddddd',
     sha256Artefacto: 'e'.repeat(TAM_HASH),
   },
-  anterior: { versionId: ID, deploymentId: VERSION },
+  anterior: { principal: { versionId: ID, deploymentId: VERSION }, cursos: { versionId: VERSION, deploymentId: ID } },
 };
 function identidad(): IdentidadEjecucionGitHub {
   const { audiencia: _audiencia, ...pins } = CONFIANZA;
@@ -250,6 +252,15 @@ async function consultar(f: Awaited<ReturnType<typeof preparar>>, token: string)
   return { r, cuerpo };
 }
 
+/** Una fase en curso o confirmada: sin abandono ni detención. */
+const SIN_CIERRE = {
+  motivoAbandono: null,
+  reintento: null,
+  datosSinPublicarDesde: null,
+  cierre: null,
+  motivoDetenida: null,
+  servidoDetenida: null,
+} as const;
 async function comprobarRegistro(f: Awaited<ReturnType<typeof preparar>>, token: string, fase: string | undefined) {
   const privado = await f.activacion.leerActivacionPrivada(),
     antes = f.instantanea();
@@ -265,6 +276,8 @@ async function comprobarRegistro(f: Awaited<ReturnType<typeof preparar>>, token:
       solicitudId: ID,
       revisionReserva: 1,
       fase,
+      dosServicios: Object.hasOwn(ultima, 'versionIdCursos'),
+      ...SIN_CIERRE,
       creadoEn: ultima.creadoEn,
       actualizadoEn: ultima.actualizadoEn,
       versionId: ultima.versionId,
@@ -284,6 +297,9 @@ async function comprobarRegistro(f: Awaited<ReturnType<typeof preparar>>, token:
     'jti',
     'huellaPrincipal',
     'huellaSesion',
+    'Cursos',
+    VERSION_CURSOS,
+    DESPLIEGUE_CURSOS,
     token,
   ]) {
     assert.equal(texto.includes(secreto), false, secreto);
@@ -304,6 +320,10 @@ for (const durable of [false, true]) {
     const pasos: (PasoActivacion | null)[] = [
       null,
       { tipo: 'preparar', evidencia: EVIDENCIA },
+      { tipo: 'subiendo-cursos' },
+      { tipo: 'cursos-subida', versionIdCursos: VERSION_CURSOS },
+      { tipo: 'promoviendo-cursos' },
+      { tipo: 'cursos-confirmado', versionIdCursos: VERSION_CURSOS, deploymentIdCursos: DESPLIEGUE_CURSOS },
       { tipo: 'subiendo' },
       { tipo: 'subida', versionId: VERSION },
       { tipo: 'promoviendo' },
@@ -314,7 +334,19 @@ for (const durable of [false, true]) {
         sha256ManifiestoWeb: EVIDENCIA.sha256ManifiestoWeb,
       },
     ];
-    const fases = ['reservada', 'preparada', 'subiendo', 'subida', 'promoviendo', 'confirmada'];
+    // El panel ve cada fase de Cursos con los identificadores del principal todavía vacíos.
+    const fases = [
+      'reservada',
+      'preparada',
+      'subiendo-cursos',
+      'cursos-subida',
+      'promoviendo-cursos',
+      'cursos-confirmado',
+      'subiendo',
+      'subida',
+      'promoviendo',
+      'confirmada',
+    ];
     for (const [i, paso] of pasos.entries()) {
       if (paso) {
         await avanzar(f, paso);
@@ -476,6 +508,13 @@ test('validador público cierra forma, fases, fechas, ids y accesores sin compar
     solicitudId: ID,
     revisionReserva: 20,
     fase: 'confirmada',
+    dosServicios: false,
+    motivoAbandono: null,
+    reintento: null,
+    datosSinPublicarDesde: null,
+    cierre: null,
+    motivoDetenida: null,
+    servidoDetenida: null,
     creadoEn: 1,
     actualizadoEn: 2,
     versionId: VERSION,
@@ -500,6 +539,19 @@ test('validador público cierra forma, fases, fechas, ids y accesores sin compar
       { ...a, solicitudId: 'otro' },
       { ...a, revisionReserva: 0 },
       { ...a, evidencia: {} },
+      { ...a, dosServicios: 'si' },
+      { ...a, motivoAbandono: 'a-mano' },
+      { ...a, motivoDetenida: 'rechazo-previo' },
+      { ...a, servidoDetenida: 'cambiado' },
+      { ...a, fase: 'subiendo', versionId: null, deploymentId: null, motivoDetenida: 'libre' },
+      { ...a, fase: 'abandonada', versionId: null, deploymentId: null },
+      { ...a, fase: 'abandonada', versionId: null, deploymentId: null, motivoAbandono: 'libre' },
+      // Datos sin publicar solo tras cerrar sin publicar o durante un reintento; nunca en una confirmada.
+      { ...a, datosSinPublicarDesde: 1 },
+      { ...a, reintento: 'previsto' },
+      { ...a, reintento: true },
+      { ...a, reintento: undefined },
+      { ...a, dosServicios: undefined },
     ].map((ultimaActivacion) => ({ ...estado, ultimaActivacion })),
   ]) {
     assert.throws(() => leerEstadoActivacion(entrada));
@@ -570,4 +622,58 @@ test('rechazo es un registro con error cerrado, sin identificadores de despliegu
   assert.equal(a?.error, 'candidato_no_verificable');
   assert.equal(a?.versionId, null);
   assert.equal(a?.deploymentId, null);
+});
+
+test('validador público: las fases de Cursos llegan al panel sin identificadores del principal', () => {
+  const base = {
+    solicitudId: ID,
+    revisionReserva: 20,
+    dosServicios: true,
+    motivoAbandono: null,
+    reintento: null,
+    datosSinPublicarDesde: null,
+    cierre: null,
+    motivoDetenida: null,
+    servidoDetenida: null,
+    creadoEn: 1,
+    actualizadoEn: 2,
+    error: null,
+  };
+  for (const fase of ['subiendo-cursos', 'cursos-subida', 'promoviendo-cursos', 'cursos-confirmado']) {
+    const sin = { ...base, fase, versionId: null, deploymentId: null };
+    assert.equal(leerEstadoActivacion({ version: 1, revision: 3, ultimaActivacion: sin }).ultimaActivacion?.fase, fase);
+    for (const roto of [
+      { ...sin, versionId: VERSION },
+      { ...sin, deploymentId: DESPLIEGUE },
+      // Las fases de Cursos solo existen en una activación de dos servicios.
+      { ...sin, dosServicios: false },
+    ]) {
+      assert.throws(() => leerEstadoActivacion({ version: 1, revision: 3, ultimaActivacion: roto }));
+    }
+  }
+});
+
+test('validador público: una abandonada lleva su motivo y ningún identificador de versión', () => {
+  const abandonada = {
+    solicitudId: ID,
+    revisionReserva: 20,
+    fase: 'abandonada',
+    dosServicios: true,
+    motivoAbandono: 'rechazo-proveedor',
+    reintento: null,
+    datosSinPublicarDesde: 2,
+    cierre: null,
+    motivoDetenida: null,
+    servidoDetenida: null,
+    creadoEn: 1,
+    actualizadoEn: 2,
+    versionId: null,
+    deploymentId: null,
+    error: null,
+  };
+  const leido = leerEstadoActivacion({ version: 1, revision: 3, ultimaActivacion: abandonada });
+  assert.equal(leido.ultimaActivacion?.motivoAbandono, 'rechazo-proveedor');
+  assert.throws(() =>
+    leerEstadoActivacion({ version: 1, revision: 3, ultimaActivacion: { ...abandonada, versionId: VERSION } }),
+  );
 });

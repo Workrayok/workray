@@ -265,7 +265,6 @@ const ENLACES_INFORMATIVOS: Readonly<Record<string, readonly string[]>> = {
     'https://www.life-global.org/es/help',
     'https://ciber.be/introduccion-ecommerce',
   ],
-  'scripts/recorrido/plan-formacion/sincronia-proveedor.js': ['https://www.life-global.org/es/help'],
   ...Object.fromEntries(
     EXTENSIONES.flatMap(({ excepcionesCsp }) => Object.entries(excepcionesCsp.enlacesInformativos)),
   ),

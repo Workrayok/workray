@@ -23,7 +23,7 @@ export const TEXTOS_ACTIVACION = {
     'We could not confirm that the key was generated. It may have been created, and it cannot be recovered. Ask for a new invitation; do not use this link again.',
   'activacion.generar': 'Generate key',
   'activacion.repetir': 'Check again',
-  'activacion.caduca': 'The invitation expires on {fecha}.',
+  'activacion.caduca': 'The invitation expires {fecha}.',
   'activacion.clave.titulo': 'Save your credentials',
   'activacion.clave.una-vez': 'Save both values now. Lightkeeper cannot show them again.',
   'activacion.cliente': 'Institution identifier (client_id)',

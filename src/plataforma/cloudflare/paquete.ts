@@ -8,7 +8,6 @@
 import acreditacion from '../../../datos/acreditacion.json' with { type: 'json' };
 import actic from '../../../datos/actic.json' with { type: 'json' };
 import barcelonaActiva from '../../../datos/barcelonactiva.json' with { type: 'json' };
-import cambra from '../../../datos/cambra.json' with { type: 'json' };
 import catalan from '../../../datos/catalan.json' with { type: 'json' };
 import cataluna from '../../../datos/cataluna.json' with { type: 'json' };
 import censo from '../../../datos/censo.json' with { type: 'json' };
@@ -21,6 +20,7 @@ import eures from '../../../datos/correspondencia-eures.json' with { type: 'json
 import empresas from '../../../datos/empresas.json' with { type: 'json' };
 import enlaces from '../../../datos/enlaces-comprobados.json' with { type: 'json' };
 import esco from '../../../datos/esco.json' with { type: 'json' };
+import cambra from '../../../datos/exposicion-cambra.json' with { type: 'json' };
 import formacion from '../../../datos/formacion.json' with { type: 'json' };
 import formacionAbierta from '../../../datos/formacion-abierta.json' with { type: 'json' };
 import fundae from '../../../datos/fundae.json' with { type: 'json' };
@@ -49,7 +49,7 @@ const MODULOS: Record<ArchivoDelPaquete, unknown> = {
   'esco.json': esco,
   'oit.json': oit,
   'clasificaciones.json': clasificaciones,
-  'cambra.json': cambra,
+  'exposicion-cambra.json': cambra,
   'textos.json': textos,
   'vectores-oit.json': vectores,
   'correspondencia-eures.json': eures,

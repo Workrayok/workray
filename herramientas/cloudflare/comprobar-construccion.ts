@@ -18,6 +18,7 @@ import { exclusionesDeArchivos } from '../../src/comun/exclusiones-de-archivos.t
 import { esObjeto } from '../../src/comun/json.ts';
 import { ACTIVOS_PUBLICOS } from '../../src/plataforma/cloudflare/activos-publicos.ts';
 import { RUTAS } from '../../src/plataforma/node/rutas.ts';
+import { versionDelPaquete } from '../../src/plataforma/paquete-publicado.ts';
 import { ejecutar, orden } from '../comun/opciones.ts';
 import { comprobarRegistroHechos } from '../web/comprobar-hechos-informe.ts';
 import type { ContextoWeb } from '../web/contexto.ts';
@@ -25,6 +26,7 @@ import { HUELLA_MAPA } from '../web/huellas-de-los-mapas.ts';
 import { listar } from '../web/publicados.ts';
 import { comprobarRegistroDeExtensiones, extensionesDeLaRaiz } from '../web/registro-de-extensiones.ts';
 import { usaFetchPublico } from './compatibilidad.ts';
+import { enlaceDeCorreoAdmitido } from './enlace-de-correo.ts';
 
 const CONFIGURACION = 'config/cloudflare/wrangler.example.jsonc';
 const CONFIGURACION_OFICIAL = 'config/cloudflare/wrangler.unificado.example.jsonc';
@@ -109,6 +111,7 @@ export function comprobarPlantillaCloudflare(valor: unknown, destino: DestinoClo
     'durable_objects',
     'migrations',
     'services',
+    'send_email',
   ];
   exigir(
     Object.keys(valor).every((c) => permitidas.includes(c)),
@@ -141,6 +144,7 @@ export function comprobarPlantillaCloudflare(valor: unknown, destino: DestinoClo
 function comprobarBindings(valor: Record<string, unknown>): void {
   comprobarDurables(valor);
   comprobarBindingDeCursos(valor.services);
+  exigir(enlaceDeCorreoAdmitido(valor.send_email), 'El enlace de correo solo lleva su nombre, sin direcciones');
 }
 /** El Worker principal llama al de Cursos por un único enlace de servicio, CURSOS, a su entrada por defecto. */
 function comprobarBindingDeCursos(servicios: unknown): void {
@@ -321,10 +325,14 @@ function comprobarContexto(contexto: WebConstruida): void {
     'La huella CSP del mapa debe ser SHA-256 en base64 entre comillas simples',
   );
 }
+/** El filtro de esbuild que solo reconoce esa ruta real. */
+function filtroExacto(origen: string): RegExp {
+  return new RegExp(`^${origen.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`);
+}
 /** Sustituye solo el módulo físico de la huella durante el empaquetado; no escribe su fuente. */
 function mapaDeLaWeb(huella: string): { readonly plugin: Plugin; readonly aplicado: () => boolean } {
   const origen = realpathSync(join(RUTAS.raiz, 'src/plataforma/mapa-de-modulos.ts'));
-  const filtro = new RegExp(`^${origen.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`);
+  const filtro = filtroExacto(origen);
   let sustituido = false;
   const plugin: Plugin = {
     name: 'mapa-de-la-web-construida',
@@ -333,6 +341,47 @@ function mapaDeLaWeb(huella: string): { readonly plugin: Plugin; readonly aplica
         exigir(realpathSync(entrada.path) === origen, 'El módulo de la huella no corresponde a su fuente');
         sustituido = true;
         return { contents: `export const HUELLA_DEL_MAPA_DE_MODULOS = ${JSON.stringify(huella)};`, loader: 'ts' };
+      });
+    },
+  };
+  return { plugin, aplicado: () => sustituido };
+}
+/** El protocolo entre los dos Workers y su plantilla neutra de la huella del paquete. */
+const PROTOCOLO_CURSOS = 'src/plataforma/cloudflare/protocolo-cursos.ts';
+const PLANTILLA_HUELLA = "export const HUELLA_DEL_PAQUETE = '';";
+/**
+ * El protocolo de Cursos con la huella del paquete construido en lugar de su plantilla neutra.
+ *
+ * @param fuente - El código del protocolo, que lleva una sola vez la plantilla.
+ * @param huella - La huella del paquete (16 cifras hexadecimales).
+ * @returns El código que se empaqueta en los dos Workers.
+ */
+export function protocoloConHuella(fuente: string, huella: string): string {
+  exigir(/^[0-9a-f]{16}$/.test(huella), 'La huella del paquete construido debe tener 16 cifras hexadecimales');
+  const partes = fuente.split(PLANTILLA_HUELLA);
+  exigir(partes.length === 2, 'El protocolo de Cursos debe llevar una sola vez la plantilla neutra de su huella');
+  return partes.join(`export const HUELLA_DEL_PAQUETE = ${JSON.stringify(huella)};`);
+}
+/** La huella del paquete canónico, la misma que nombra su versión publicada: la de su manifiesto. */
+function huellaDelPaqueteCanonico(): string {
+  const manifiesto = readFileSync(join(RUTAS.paquete, 'manifiesto.json'));
+  return versionDelPaquete(createHash('sha256').update(manifiesto).digest('hex'));
+}
+/**
+ * Cada Worker lleva la huella del paquete con el que se construye; así el principal reconoce un Worker de Cursos de
+ * otra publicación. Sustituye solo el módulo durante el empaquetado; no escribe su fuente.
+ */
+function huellaEnElProtocolo(huella: string): { readonly plugin: Plugin; readonly aplicado: () => boolean } {
+  const origen = realpathSync(join(RUTAS.raiz, PROTOCOLO_CURSOS));
+  const filtro = filtroExacto(origen);
+  let sustituido = false;
+  const plugin: Plugin = {
+    name: 'huella-del-paquete-en-el-protocolo',
+    setup(compilador) {
+      compilador.onLoad({ filter: filtro, namespace: 'file' }, (entrada) => {
+        exigir(realpathSync(entrada.path) === origen, 'El protocolo de Cursos no corresponde a su fuente');
+        sustituido = true;
+        return { contents: protocoloConHuella(readFileSync(origen, 'utf8'), huella), loader: 'ts' };
       });
     },
   };
@@ -462,17 +511,23 @@ async function construir(
   const datos = new Map<string, ModuloDatos>(),
     inicio = performance.now();
   const mapa = mapaDeLaWeb(contexto.huellaMapaModulos);
+  const huella = huellaDelPaqueteCanonico();
+  const protocolo = huellaEnElProtocolo(huella);
   const resultado = await build({
     ...opcionesDeEsbuild(tipo === 'oficial' ? ENTRADA_OFICIAL : ENTRADA, destino),
-    plugins: [modulosData(destino, datos), sinMotorDeCursos(), mapa.plugin],
+    plugins: [modulosData(destino, datos), sinMotorDeCursos(), mapa.plugin, protocolo.plugin],
   });
   exigir(mapa.aplicado(), 'El Worker no lleva la huella de los mapas de la web construida (mapaDeLaWeb no se aplicó)');
+  exigir(
+    protocolo.aplicado(),
+    'El Worker principal no lleva la huella de su paquete (huellaEnElProtocolo no se aplicó)',
+  );
   exigirSinMotorDeCursos(resultado);
   const codigoBytes = guardarCodigo(resultado, destino, datos);
   const modulos = [...datos.values()].sort((a, b) => a.ruta.localeCompare(b.ruta));
   const totalWorkerBytes = codigoBytes + modulos.reduce((suma, fila) => suma + fila.bytes, 0);
   exigir(totalWorkerBytes <= MAX_WORKER_BYTES, 'El Worker y sus módulos superan 64MiB sin comprimir');
-  const cursos = await construirCursos(join(destino, CARPETA_CURSOS));
+  const cursos = await construirCursos(join(destino, CARPETA_CURSOS), huella);
   return {
     codigoBytes,
     cursos,
@@ -535,13 +590,18 @@ function exigirSinMotorDeCursos(resultado: BuildResult): void {
   const llevados = modulosDelMotor(resultado);
   exigir(llevados.length === 0, `El Worker principal no puede llevar el motor de cursos: ${llevados.join(', ')}`);
 }
-/** El Worker de Cursos: el motor y sus datos como módulos Data, en su carpeta. */
-async function construirCursos(destino: string): Promise<ConstruccionDeCursos> {
+/** El Worker de Cursos: el motor y sus datos como módulos Data, en su carpeta, con la huella del mismo paquete. */
+async function construirCursos(destino: string, huella: string): Promise<ConstruccionDeCursos> {
   const datos = new Map<string, ModuloDatos>();
+  const protocolo = huellaEnElProtocolo(huella);
   const resultado = await build({
     ...opcionesDeEsbuild(ENTRADA_CURSOS, destino),
-    plugins: [modulosData(destino, datos)],
+    plugins: [modulosData(destino, datos), protocolo.plugin],
   });
+  exigir(
+    protocolo.aplicado(),
+    'El Worker de Cursos no lleva la huella de su paquete (huellaEnElProtocolo no se aplicó)',
+  );
   exigir(
     modulosDelMotor(resultado).includes(MOTOR_DE_CURSOS),
     'El Worker de Cursos tiene que llevar la entrada pública del motor de cursos',

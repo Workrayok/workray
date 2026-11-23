@@ -30,10 +30,10 @@
   },
   "consorci": {
     "actualizacion": {
-      "politica": "mensual",
+      "politica": "diaria",
       "red": true,
-      "frecuencia": "diaria (Dades Obertes)",
-      "renovar_dias": null,
+      "frecuencia": "Consulta diaria de Dades Obertes de Catalunya; el panel avisa de revisar la copia con el mismo plazo que la aplicación.",
+      "renovar_dias": 30,
       "originales": "consorci"
     },
     "conjuntos": [
@@ -93,10 +93,10 @@
   },
   "citilab": {
     "actualizacion": {
-      "politica": "mensual",
+      "politica": "diaria",
       "red": true,
-      "frecuencia": "con cada convocatoria de cursos",
-      "renovar_dias": null,
+      "frecuencia": "Consulta diaria de la API pública de citilab.eu; el panel avisa de revisar la copia con el mismo plazo que la aplicación.",
+      "renovar_dias": 30,
       "originales": "citilab"
     },
     "conjuntos": [
@@ -179,7 +179,7 @@
     "actualizacion": {
       "politica": "diaria",
       "red": true,
-      "frecuencia": "Censo Cibernàrium diario; catálogo ocupacional e históricos conservan sus fechas propias.",
+      "frecuencia": "Censo Cibernàrium y censo del ámbito de IA diarios; el catálogo ocupacional conserva su fecha propia.",
       "renovar_dias": 1,
       "originales": "barcelonactiva"
     },
@@ -200,7 +200,7 @@
     "actualizacion": {
       "politica": "diaria",
       "red": true,
-      "frecuencia": "Consulta diaria de índices públicos; las ediciones conservadas mantienen su fecha original y requieren comprobación individual.",
+      "frecuencia": "Consulta diaria de índices públicos y de las fichas de difusiones de las especialidades acotadas; entidad y colectivos, solo de ediciones nuevas o cambiadas.",
       "renovar_dias": 1,
       "originales": "fundae"
     },

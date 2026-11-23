@@ -1,6 +1,7 @@
 import './sitio.js';
 import { crearConsultaConectividad } from './conectividad/estado.js';
 import { porId } from './dom.js';
+import { aLaHora, partesLocales } from './fechas.js';
 import { alCambiarIdioma } from './idioma.js';
 import { idiomaActual, texto } from './textos.js';
 
@@ -49,10 +50,10 @@ function pintar(consulta) {
     const cuando = new Date(consulta.lectura.comprobadoEn);
     fecha.dateTime = consulta.lectura.comprobadoEn;
     fecha.textContent = texto('conectividad.comprobado', {
-      hora: new Intl.DateTimeFormat(REGION_DEL_IDIOMA[idiomaActual()], {
-        hour: '2-digit',
-        minute: '2-digit',
-      }).format(cuando),
+      hora:
+        idiomaActual() === 'en'
+          ? new Intl.DateTimeFormat(REGION_DEL_IDIOMA.en, { hour: '2-digit', minute: '2-digit' }).format(cuando)
+          : aLaHora(partesLocales(cuando), idiomaActual() === 'ca' ? 'ca' : 'es'),
     });
   } else {
     fecha.removeAttribute('datetime');

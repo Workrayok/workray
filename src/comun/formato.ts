@@ -3,25 +3,14 @@
 // meses de las fechas. En inglés se sigue el uso americano (DIRECCION.md): punto decimal y coma de miles, «%» pegado a
 // la cifra, coma antes de la «and» final y fechas «September 27, 2026» o «09/27/2026».
 
+import { cifra } from './cifras.js';
+import { fechaLarga as fechaLargaComun, nombresDeLosMeses, partesDelDia } from './fechas.js';
 import type { Idioma } from './idioma.ts';
-import { MESES } from './meses.ts';
 
-/** Los meses en catalán, en el mismo orden. */
-const MESES_CA = Object.freeze([
-  'gener',
-  'febrer',
-  'març',
-  'abril',
-  'maig',
-  'juny',
-  'juliol',
-  'agost',
-  'setembre',
-  'octubre',
-  'novembre',
-  'desembre',
-]);
-/** Los meses en inglés, en el mismo orden: en inglés siempre llevan mayúscula. */
+/**
+ * Los meses en inglés: en inglés siempre llevan mayúscula. Las tablas de fechas.js escriben el castellano y el
+ * catalán; el inglés se escribe aquí.
+ */
 const MESES_EN = Object.freeze([
   'January',
   'February',
@@ -36,8 +25,6 @@ const MESES_EN = Object.freeze([
   'November',
   'December',
 ]);
-/** El idioma de Intl con que se escriben las cifras: el catalán las escribe como el castellano. */
-const LOCALE_DE_CIFRAS: Readonly<Record<Idioma, string>> = { es: 'es-ES', ca: 'es-ES', en: 'en-US' };
 /** La conjunción antes del último elemento de una lista. */
 const CONJUNCION: Readonly<Record<Idioma, string>> = { es: 'y', ca: 'i', en: 'and' };
 /** La forma de la «y» castellana ante el sonido /i/ (RAE): «física e informática», «madre e hija». */
@@ -51,11 +38,6 @@ const DIPTONGO_CON_HACHE = /^h[ií][aeouáéóú]/iu;
  * líneas distintas.
  */
 const ESPACIO_ANTES_DEL_PORCENTAJE = '\u00a0';
-
-/** «de» delante de un mes catalán o, si empieza por vocal, «d’» (IEC): «de juny», «d’abril». */
-function deMesCatalan(mes: string): string {
-  return /^[aeiou]/.test(mes) ? `d’${mes}` : `de ${mes}`;
-}
 
 /**
  * La conjunción que va delante de `siguiente`: en castellano, «e» ante el sonido /i/ y «y» en los demás casos; en
@@ -79,12 +61,15 @@ function conjuncion(siguiente: string, idioma: Idioma): string {
  * @returns El número escrito en la forma del idioma.
  */
 export function numero(valor: number, decimales = 0, idioma: Idioma = 'es'): string {
-  return valor.toLocaleString(LOCALE_DE_CIFRAS[idioma], {
-    minimumFractionDigits: decimales,
-    maximumFractionDigits: decimales,
-    // Por defecto, es-ES no agrupa los números de 4 cifras («1234»): así todos llevan punto de miles.
-    useGrouping: 'always',
-  });
+  if (idioma === 'en') {
+    return valor.toLocaleString('en-US', {
+      minimumFractionDigits: decimales,
+      maximumFractionDigits: decimales,
+      useGrouping: 'always',
+    });
+  }
+  // El catalán escribe las cifras como el castellano (cifras.js).
+  return cifra(valor, decimales);
 }
 
 /**
@@ -148,24 +133,20 @@ export function fechaConBarras(iso: string, idioma: Idioma = 'es'): string {
 }
 
 /**
- * Escribe una fecha AAAA-MM-DD en palabras: «27 de septiembre de 2026» (en catalán, «27 de setembre de 2026»; en
- * inglés, «September 27, 2026»).
+ * Escribe una fecha AAAA-MM-DD en palabras: «27 de septiembre de 2026» (en catalán, «27 de setembre del 2026», con
+ * las tablas del módulo de fechas, fechas.js, las mismas de la web; en inglés, «September 27, 2026»).
  *
- * @param iso - Fecha en la forma AAAA-MM-DD, con un mes entre 01 y 12.
+ * @param iso - Fecha en la forma AAAA-MM-DD de un día que existe.
  * @param idioma - Idioma del texto.
  * @returns La fecha en palabras.
  */
 export function fechaLarga(iso: string, idioma: Idioma = 'es'): string {
-  // AAAA-MM-DD contiene los tres componentes; la forma es precondición del consumidor.
-  const [anio, mes, dia] = iso.split('-').map(Number) as [number, number, number];
-  if (idioma === 'ca') {
-    // El mes 01–12 del contrato selecciona uno de los doce nombres definidos.
-    return `${dia} ${deMesCatalan(MESES_CA[mes - 1] as string)} de ${anio}`;
-  }
   if (idioma === 'en') {
+    // AAAA-MM-DD contiene los tres componentes; la forma es precondición del consumidor.
+    const [anio, mes, dia] = iso.split('-').map(Number) as [number, number, number];
     return `${MESES_EN[mes - 1]} ${dia}, ${anio}`;
   }
-  return `${dia} de ${MESES[mes - 1]} de ${anio}`;
+  return fechaLargaComun(partesDelDia(iso), idioma);
 }
 
 /**
@@ -176,10 +157,10 @@ export function fechaLarga(iso: string, idioma: Idioma = 'es'): string {
  * @returns El mes en `idioma`, o `mes` si no es un mes castellano.
  */
 export function mesEnIdioma(mes: string, idioma: Idioma): string {
-  const posicion = MESES.indexOf(mes.toLowerCase());
+  const posicion = nombresDeLosMeses('es').indexOf(mes.toLowerCase());
   if (idioma === 'es' || posicion < 0) {
     return mes;
   }
-  // indexOf encontró un mes; las tres tablas tienen doce elementos en el mismo orden.
-  return (idioma === 'en' ? MESES_EN : MESES_CA)[posicion] as string;
+  // indexOf encontró un mes; las tablas tienen doce elementos en el mismo orden.
+  return (idioma === 'en' ? MESES_EN : nombresDeLosMeses(idioma))[posicion] as string;
 }

@@ -5,7 +5,6 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { type DefaultTreeAdapterTypes, parse, parseFragment } from 'parse5';
-import { informeDelEjemplo } from '../../herramientas/web/informe-ejemplo.ts';
 import { construirInforme } from '../../src/dominio/informe.ts';
 import { construirInformeBreve } from '../../src/dominio/informe-breve.ts';
 import { cargarDatos } from '../../src/plataforma/node/datos.ts';
@@ -17,10 +16,6 @@ type Nodo = DefaultTreeAdapterTypes.Node;
 type Regla = { selectores: string[]; declaraciones: Map<string, string>; impresion: boolean; exclusiva: boolean };
 
 const CSS = readFileSync(new URL('../../web/estilos/informe-breve.css', import.meta.url), 'utf8');
-const CSS_DEL_METODO = readFileSync(
-  new URL('../../web/estilos/informe/como-lo-sabemos-y-cierre.css', import.meta.url),
-  'utf8',
-);
 const IMPRESION_JS = readFileSync(new URL('../../web/scripts/pdf/impresion.js', import.meta.url), 'utf8');
 const DATOS = cargarDatos(fileURLToPath(new URL('../../datos/', import.meta.url)));
 // La letra más pequeña de la hoja de impresión aprobada: el monoespaciado de la banda, 1,15 % del ancho A4 (6,846 pt),
@@ -54,21 +49,17 @@ const EXPOSICION = 62;
 const MARGEN_DE_LA_EXPOSICION = '60 65'.split(' ').map(Number) as [number, number];
 const TAREAS = 30;
 // Lo único que la impresión puede ocultar: los botones del final, el número de hoja de pantalla (lo sustituye el folio
-// de la página), el título desplegable de cada apartado de consulta abierto (lo sustituye su título impreso, con el mismo
-// texto), el marcador nativo de ese desplegable (un adorno sin texto) y lo que la página autónoma pone fuera del informe.
+// de la página) y lo que la página autónoma pone fuera del informe.
 const OCULTABLES = new Set([
   '.informe-breve .ib-cierre',
   '.informe-breve .ib-folio-hoja',
   '.informe-breve .hoja-pie-folio',
-  '.informe-breve .ib-contexto details[open] > summary',
-  '.informe-breve details.ib-contexto[open] > summary',
-  '.informe-breve .ib-contexto.metodo summary::-webkit-details-marker',
   'body:has(> main.informe-breve) > :not(main.informe-breve)',
 ]);
 // Recortes que se aplican también al imprimir y no ocultan nada que se vea: el texto para lectores de pantalla, que
 // tampoco se ve en pantalla, y la altura del gráfico de columnas, igual en pantalla y en papel (el SVG se escala dentro).
 const RECORTES_SIN_OCULTAR = new Set(['.informe-breve .solo-lectores', '.informe-breve .ib-columnas-v2']);
-// Lo único que impresion.js puede cambiar mientras se imprime: abrir los desplegables, el título y el idioma.
+// Lo único que impresion.js puede cambiar mientras se imprime: el título y el idioma.
 const OCULTAR_DESDE_JS =
   /\.hidden\b|\.style\b|classList\.(?:add|remove|toggle|replace)|setAttribute|removeAttribute|\.remove\(|removeChild|replaceChildren|replaceWith|innerHTML|outerHTML|textContent\s*=|innerText\s*=|insertRule|adoptedStyleSheets|CSSStyleSheet/u;
 
@@ -259,7 +250,7 @@ function cambiosDeTamano(deImpresion: readonly Regla[]): string[] {
 
 const DE_IMPRESION = reglas(CSS).filter(({ impresion }) => impresion);
 
-test('solo las consultas ampliadas y el gráfico sustituido por tabla quedan fuera del papel', () => {
+test('solo las consultas ampliadas, las tareas que no caben y el gráfico sustituido por tabla quedan fuera del papel', () => {
   const ocultos = DE_IMPRESION.filter(
     ({ declaraciones: d }) =>
       d.get('display') === 'none' ||
@@ -267,14 +258,19 @@ test('solo las consultas ampliadas y el gráfico sustituido por tabla quedan fue
       /^0*(?:\.0*)?%?$/u.test(d.get('opacity') ?? '1') ||
       d.get('content-visibility') === 'hidden',
   ).flatMap(({ selectores }) => selectores.filter((selector) => !OCULTABLES.has(selector)));
-  // La tabla está oculta en pantalla y se muestra en papel; las consultas y el gráfico permanecen en pantalla.
+  // La tabla y la línea de las tareas que faltan están ocultas en pantalla y se muestran en papel; las consultas, las
+  // tareas que no caben en la hoja 1 (data-solo-pantalla) y el gráfico permanecen en pantalla.
   assert.deepEqual(ocultos, [
+    '.informe-breve .ib-tareas-fuera',
+    '.informe-breve [data-solo-pantalla]',
     '.informe-breve .ib-serie-papel',
     '.informe-breve .ib-contexto',
     '.informe-breve .ib-figura-ancha',
   ]);
   const tabla = DE_IMPRESION.filter(({ selectores }) => selectores.includes('.informe-breve .ib-serie-papel'));
   assert.equal(tabla.at(-1)?.declaraciones.get('display'), 'block');
+  const linea = DE_IMPRESION.filter(({ selectores }) => selectores.includes('.informe-breve .ib-tareas-fuera'));
+  assert.equal(linea.at(-1)?.declaraciones.get('display'), 'block');
   assert.doesNotMatch(CSS, /data-sintesis/u);
   assert.doesNotMatch(IMPRESION_JS, /sintesis|dataset\./iu);
   // Tampoco desde JS: impresion.js no oculta, quita ni reescribe nada del informe al imprimir.
@@ -320,22 +316,27 @@ test('al imprimir no hay recortes ni puntos suspensivos, y la hoja crece con su 
   // Las reglas generales también se imprimen: ningún recorte (overflow, max-height, clip-path o clip) queda en vigor al
   // imprimir, salvo los que no ocultan nada y los adornos sin texto (::before y ::after).
   assert.deepEqual(recortesEnVigor(DE_IMPRESION), []);
-  const contexto = DE_IMPRESION.filter(({ selectores }) =>
-    selectores.some((selector) => /\.ib-contexto(?: \.contenido)?$|\.ib-consulta-tareas \.contenido$/u.test(selector)),
-  );
-  assert.equal(
-    contexto
-      .findLast(({ declaraciones: d }) => d.has('overflow') || d.has('overflow-x'))
-      ?.declaraciones.get('overflow'),
-    'visible',
-  );
 });
 
 test('la impresión no reduce la letra: el papel usa los tamaños de la hoja aprobada', () => {
   const exclusivas = DE_IMPRESION.filter(({ exclusiva }) => exclusiva);
   // Ninguna regla exclusiva de impresión cambia el tamaño de letra ni redefine las medidas de letra de la hoja.
   const medidasDeLetra = /^--(t-xs|t-s|t-m|ib-mono|ib-h1|ib-cifra|ib-s|ib-bluf|ib-h3|ib-fig-num)$/u;
+  // Las nuevas piezas tienen su propio tamaño en papel y su control de legibilidad.
+  const nuevas =
+    /^\.informe-breve \.(?:ib-carta|ib-anillo|ib-fuente-breve|ib-barras-compactas|ib-mes-nombre|ib-bloque-tareas > \.ib-seccion|ib-subtitulo-tareas|ib-mercado \.ib-(?:estado|tarjeta-titulo))/u;
+  const minimoCarta = 1.15;
+  for (const { selectores, declaraciones } of exclusivas) {
+    if (selectores.every((selector) => nuevas.test(selector) || selector === '.informe-breve .ib-carta-eje')) {
+      const tamano = declaraciones.get('font-size');
+      if (tamano) {
+        const cqi = /^([\d.]+)cqi$/u.exec(tamano);
+        assert.ok(cqi && Number(cqi[1]) >= minimoCarta, tamano);
+      }
+    }
+  }
   const cambios = exclusivas
+    .filter(({ selectores }) => !selectores.some((selector) => nuevas.test(selector)))
     .filter(({ selectores }) => !selectores[0]?.startsWith('@page'))
     .flatMap(({ selectores, declaraciones: d }) =>
       [...d.keys()]
@@ -658,125 +659,6 @@ test('en pantalla el cierre de la hoja conserva las medidas: el mismo hueco, el 
   assert.deepEqual(margenes, ['3cqi var(--margen)', '24px var(--margen) 18px']);
 });
 
-// El ejemplo publicado lleva las tres consultas: «Detalle de todas las tareas», la encuesta empresarial y el censo.
-const CONSULTAS_DEL_EJEMPLO = 3;
-
-/** El texto de un nodo y sus descendientes, sin espacios repetidos. */
-function textoDe(nodo: Nodo): string {
-  if ('value' in nodo && nodo.nodeName === '#text') {
-    return nodo.value;
-  }
-  return 'childNodes' in nodo ? nodo.childNodes.map(textoDe).join('').replace(/\s+/gu, ' ') : '';
-}
-
-test('cada apartado de consulta lleva su título impreso junto a su primer bloque, una sola vez, en es y ca', () => {
-  for (const idioma of ['es', 'ca'] as const) {
-    const consultas = conClase(parseFragment(informeDelEjemplo(idioma)), 'ib-contexto');
-    assert.equal(consultas.length, CONSULTAS_DEL_EJEMPLO, `${idioma}: las tres consultas (tareas, encuesta y censo)`);
-    for (const consulta of consultas) {
-      const details = firma(consulta as Elemento).startsWith('details') ? consulta : hijos(consulta)[0];
-      assert.ok(details);
-      const [summary, contenido, ...resto] = hijos(details);
-      assert.ok(summary && contenido, idioma);
-      const titulo = textoDe(summary);
-      const donde = `${idioma}, «${titulo}»`;
-      assert.deepEqual([firma(summary), firma(contenido), resto.length], ['summary', 'div.contenido', 0], donde);
-      // Cerrado por defecto: sin impresion.js (HTML de REST incrustado o sin JS) se imprime solo su summary.
-      assert.ok(!(details as Elemento).attrs.some(({ name }) => name === 'open'), `${donde}: cerrado por defecto`);
-      const [cabeza, ...despues] = hijos(contenido);
-      assert.ok(cabeza, donde);
-      assert.equal(firma(cabeza), 'div.ib-contexto-cabeza', donde);
-      const [impreso, ...primero] = hijos(cabeza);
-      assert.ok(impreso, donde);
-      assert.equal(firma(impreso), 'p.ib-contexto-titulo', donde);
-      assert.equal(textoDe(impreso), titulo, `${donde}: el mismo título que el desplegable`);
-      // Sin aria-hidden: abierto, en papel es el único título (no se imprime el summary) y el PDF etiquetado lo conserva.
-      assert.equal(impreso.attrs.length, 1, `${donde}: solo su clase`);
-      assert.ok(primero.length > 0 && primero.every((bloque) => bloque.tagName === 'p'), `${donde}: su primer bloque`);
-      assert.ok(despues.length > 0, `${donde}: el resto del contenido sigue fuera de la cabeza`);
-      assert.equal(conClase(contenido, 'ib-contexto-titulo').length, 1, `${donde}: un solo título impreso`);
-    }
-  }
-});
-
-/** La última declaración de papel (exclusiva de impresión) de un selector. */
-function enPapel(selector: string, propiedad: string): string | undefined {
-  return DE_IMPRESION.findLast(
-    ({ selectores, declaraciones: d, exclusiva }) => exclusiva && selectores.includes(selector) && d.has(propiedad),
-  )?.declaraciones.get(propiedad);
-}
-
-/** La especificidad de un selector como un número: identificadores, clases (y atributos y pseudoclases) y elementos. */
-function especificidad(selector: string): number {
-  const pseudoelementos = selector.match(/::[\w-]+/gu)?.length ?? 0;
-  const resto = selector.replace(/::[\w-]+/gu, '');
-  const ids = resto.match(/#[\w-]+/gu)?.length ?? 0;
-  const clases = resto.match(/\.[\w-]+|\[[^\]]*\]|:[\w-]+/gu)?.length ?? 0;
-  const elementos = resto.replace(/\[[^\]]*\]/gu, '').match(/(?:^|[\s>+~])[a-z][\w-]*/giu)?.length ?? 0;
-  return [ids, clases, elementos + pseudoelementos].reduce((total, cifra) => total * BASE_DE_ESPECIFICIDAD + cifra, 0);
-}
-const BASE_DE_ESPECIFICIDAD = 100;
-
-test('al imprimir un apartado abierto, su título va con su primer bloque sin partirse; cerrado, sale su summary', () => {
-  // Firefox no respeta break-after: avoid en el summary: lo deja solo al final de una página y su contenido en la
-  // siguiente. Abierto (como lo deja impresion.js), el summary no se imprime: lo sustituye el título impreso.
-  for (const abierto of [
-    '.informe-breve .ib-contexto details[open] > summary',
-    '.informe-breve details.ib-contexto[open] > summary',
-  ]) {
-    assert.equal(enPapel(abierto, 'display'), 'none', abierto);
-  }
-  assert.equal(enPapel('.informe-breve .ib-contexto-cabeza', 'break-inside'), 'avoid');
-  // Cerrado (HTML de REST incrustado o sin JS), el contenido no se pinta: ninguna regla oculta su summary.
-  const ocultanElSummaryCerrado = DE_IMPRESION.filter(
-    ({ selectores, declaraciones: d }) =>
-      d.get('display') === 'none' &&
-      selectores.some((selector) => /summary$/u.test(selector) && !selector.includes('[open]')),
-  );
-  assert.deepEqual(ocultanElSummaryCerrado, [], 'el apartado cerrado imprime su título');
-  const ocultanElTitulo = DE_IMPRESION.filter(
-    ({ selectores, declaraciones: d }) =>
-      selectores.some((selector) => selector.includes('ib-contexto-titulo')) && d.get('display') === 'none',
-  );
-  assert.deepEqual(ocultanElTitulo, [], 'el título impreso se ve en papel');
-});
-
-test('abierto o cerrado, en papel no salen el «+», el «−» ni el marcador nativo del desplegable', () => {
-  const signo = '.informe-breve .ib-contexto.metodo summary::after';
-  assert.equal(enPapel('.informe-breve .ib-contexto.metodo summary', 'list-style'), 'none');
-  assert.equal(enPapel(signo, 'content'), 'none');
-  assert.equal(enPapel('.informe-breve .ib-contexto.metodo summary::-webkit-details-marker', 'display'), 'none');
-  // Gana a los signos del método («+» cerrado y «−» abierto), también al imprimir el recorrido con su hoja cargada.
-  const signosDelMetodo = reglas(CSS_DEL_METODO)
-    .filter(({ declaraciones: d }) => d.has('content'))
-    .flatMap(({ selectores }) => selectores.filter((selector) => selector.endsWith('summary::after')));
-  assert.deepEqual(signosDelMetodo, ['.metodo summary::after', '.metodo details[open] summary::after']);
-  for (const suyo of signosDelMetodo) {
-    assert.ok(especificidad(signo) > especificidad(suyo), `${signo} gana a ${suyo}`);
-  }
-});
-
-test('en pantalla las consultas se ven como antes: el título impreso no se pinta ni se lee, y nada más cambia', () => {
-  const todas = reglas(CSS);
-  const soloEnPantalla = todas.filter(({ impresion, exclusiva }) => !impresion && !exclusiva);
-  assert.ok(
-    soloEnPantalla.some(
-      ({ selectores, declaraciones: d }) =>
-        selectores.includes('.informe-breve .ib-contexto-titulo') && d.get('display') === 'none',
-    ),
-    'en pantalla, el título impreso no se pinta (display: none, también fuera del árbol de accesibilidad)',
-  );
-  const nuevasEnPantalla = todas.filter(
-    ({ selectores, exclusiva }) =>
-      !exclusiva &&
-      selectores.some((selector) => /ib-contexto-cabeza|ib-contexto[^,]*summary|ib-contexto-titulo/u.test(selector)),
-  );
-  assert.deepEqual(
-    nuevasEnPantalla.map(({ selectores, declaraciones: d }) => `${selectores.join(', ')} ${[...d].join(';')}`),
-    ['.informe-breve .ib-contexto-titulo display,none'],
-  );
-});
-
 test('el folio impreso no lleva un total fijo: lo numera la página con su total real', () => {
   const pagina = DE_IMPRESION.find(({ selectores }) => selectores[0] === '@page informe');
   assert.ok(pagina, 'el informe imprime en su propia página con nombre');
@@ -789,7 +671,6 @@ test('el folio impreso no lleva un total fijo: lo numera la página con su total
     ({ selectores }) => selectores,
   );
   assert.ok(conPagina.includes('.informe-breve .hoja'));
-  assert.ok(conPagina.includes('.informe-breve .ib-contexto'));
   for (const idioma of ['es', 'ca'] as const) {
     const informe = construirInforme(
       {
@@ -886,60 +767,6 @@ test('al imprimir el recorrido, ninguna caja queda en el flujo delante del infor
   }
 });
 
-/** El último elemento hijo del contenido del contexto censal del informe de ejemplo, en un idioma. */
-function ultimoDelContextoCensal(idioma: 'es' | 'ca'): Elemento | undefined {
-  const censal = conClase(parseFragment(informeDelEjemplo(idioma)), 'ib-contexto').filter((nodo) =>
-    conClase(nodo, 'ib-contexto-titulo').some((titulo) => /^Contexto? censal/u.test(textoDe(titulo))),
-  );
-  assert.equal(censal.length, 1, `${idioma}: un contexto censal`);
-  const contenido = conClase(censal[0] as Nodo, 'contenido')[0];
-  assert.ok(contenido && 'childNodes' in contenido, `${idioma}: el contexto censal tiene contenido`);
-  return contenido.childNodes.filter((hijo): hijo is Elemento => 'tagName' in hijo).at(-1);
-}
-
-test('en papel, los apartados de consulta no dejan líneas sueltas ni parten la cita, los encabezados ni el número de fila', () => {
-  // WebKit solo evita viudas y huérfanas si se declaran; la cita de la fuente es el último párrafo del contenido. El
-  // contenido parte palabras (overflow-wrap: anywhere); los encabezados de la tabla, de columna y de fila (sectores y
-  // número de tarea), no. El número de fila de «Detalle de todas las tareas» va arriba, con la raya de las celdas y no
-  // con la de los encabezados.
-  // La regla de :last-child es la de la cita: en el contexto censal del ejemplo, el último hijo del contenido es el
-  // párrafo con la fuente publicada, en es y en ca.
-  const fuente = DATOS.sectores?.fuente;
-  assert.ok(fuente, 'los datos llevan la fuente del contexto censal');
-  for (const idioma of ['es', 'ca'] as const) {
-    const ultimo = ultimoDelContextoCensal(idioma);
-    assert.ok(ultimo?.tagName === 'p', `${idioma}: el último hijo del contenido es un párrafo`);
-    assert.equal(textoDe(ultimo), fuente.replace(/\s+/gu, ' '), `${idioma}: el último párrafo es la cita de la fuente`);
-  }
-  for (const ruta of ['../../web/estilos/informe-breve.css']) {
-    const deImpresion = reglas(readFileSync(new URL(ruta, import.meta.url), 'utf8')).filter(
-      ({ impresion, exclusiva }) => impresion && exclusiva,
-    );
-    const valor = (selector: string, propiedad: string) =>
-      deImpresion
-        .findLast(({ selectores, declaraciones: d }) => selectores.includes(selector) && d.has(propiedad))
-        ?.declaraciones.get(propiedad);
-    assert.equal(valor('.informe-breve .ib-contexto p', 'orphans'), '2', `${ruta}: orphans`);
-    assert.equal(valor('.informe-breve .ib-contexto p', 'widows'), '2', `${ruta}: widows`);
-    assert.equal(
-      valor('.informe-breve .ib-contexto .contenido > p:last-child', 'break-inside'),
-      'avoid',
-      `${ruta}: la cita de la fuente no se parte`,
-    );
-    assert.equal(
-      valor('.informe-breve .ib-contexto .contenido th', 'overflow-wrap'),
-      'normal',
-      `${ruta}: los encabezados no parten palabras`,
-    );
-    assert.equal(valor('.informe-breve .ib-tabla tbody th', 'vertical-align'), 'top', `${ruta}: el número va arriba`);
-    assert.equal(
-      valor('.informe-breve .ib-tabla tbody th', 'border-bottom-color'),
-      'var(--linea)',
-      `${ruta}: el número lleva la raya de las celdas`,
-    );
-  }
-});
-
 /** Las hojas que enlaza una página, en su orden, con su atributo media si lo lleva y si es hoja del informe. */
 function hojasDe(html: string): { hoja: string; media: string | undefined; delInforme: boolean }[] {
   return [...html.matchAll(/<link\b[^>]*>/gu)]
@@ -994,50 +821,4 @@ test('en papel, el informe y sus descendientes conservan sus colores aunque se i
       assert.equal(valor, 'exact', `${ruta}: ${selector}`);
     }
   }
-});
-
-// Los apartados de consulta del ejemplo: «Detalle de todas las tareas», la encuesta empresarial y el contexto censal.
-const APARTADOS_DE_CONSULTA = 3;
-
-test('en papel, el apartado censal termina con el relleno de su contenido, sin el margen de su último párrafo', () => {
-  // En Firefox, con el informe obtenido en el recorrido con formación, el margen final de 1 em de la cita bastaba para
-  // pasar el apartado entero a la página siguiente y dejar en blanco dos tercios de la anterior. Solo el apartado
-  // censal lleva la clase y solo él pierde ese margen, en papel.
-  for (const idioma of ['es', 'ca'] as const) {
-    const consultas = conClase(parseFragment(informeDelEjemplo(idioma)), 'ib-contexto');
-    assert.equal(consultas.length, APARTADOS_DE_CONSULTA, `${idioma}: tres apartados de consulta`);
-    const censales = consultas.filter((nodo) => conClase(nodo, 'ib-contexto-censal').length > 0);
-    assert.equal(censales.length, 1, `${idioma}: un solo apartado lleva ib-contexto-censal`);
-    const [censal] = censales;
-    assert.ok(censal && 'tagName' in censal);
-    assert.ok(
-      (atributo(censal, 'class') ?? '').split(/\s+/u).includes('ib-contexto-censal'),
-      `${idioma}: en el contenedor`,
-    );
-    const titulo = conClase(censal, 'ib-contexto-titulo').map(textoDe);
-    assert.ok(titulo.length === 1 && /^Contexto? censal/u.test(titulo[0] ?? ''), `${idioma}: es el contexto censal`);
-  }
-  const censal = '.informe-breve .ib-contexto-censal .contenido > p:last-child';
-  for (const ruta of ['../../web/estilos/informe-breve.css']) {
-    const todas = reglas(readFileSync(new URL(ruta, import.meta.url), 'utf8'));
-    const enPapelDe = (selector: string) =>
-      todas.filter(({ selectores, impresion }) => impresion && selectores.includes(selector));
-    assert.ok(
-      enPapelDe(censal).every(({ exclusiva }) => exclusiva) && enPapelDe(censal).length > 0,
-      `${ruta}: regla solo de papel`,
-    );
-    assert.equal(enPapelDe(censal).at(-1)?.declaraciones.get('margin-bottom'), '0', `${ruta}: sin margen final`);
-    // Ninguna regla de esta hoja cambia el relleno de un .contenido ni quita el margen final de otro apartado.
-    const ajenas = todas.filter(({ selectores, declaraciones: d }) =>
-      selectores.some(
-        (selector) =>
-          (/\.contenido$/u.test(selector) && [...d.keys()].some((nombre) => nombre.startsWith('padding'))) ||
-          (/p:last-child$/u.test(selector) && d.has('margin-bottom') && selector !== censal),
-      ),
-    );
-    assert.deepEqual(ajenas, [], `${ruta}: el relleno y los otros apartados no cambian`);
-  }
-  // El relleno inferior del contenido sigue en 22 px (como-lo-sabemos-y-cierre.css).
-  const relleno = reglas(CSS_DEL_METODO).filter(({ selectores }) => selectores.includes('.metodo .contenido'));
-  assert.equal(relleno.at(-1)?.declaraciones.get('padding'), '0 0 22px');
 });

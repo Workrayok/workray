@@ -12,6 +12,7 @@ import { leerEstadoDatosPanel } from '../../src/administracion/estado-datos.js';
 import { mostrarEstadoDatos } from '../../web/administracion/vista-datos.js';
 import { instantaneaSalud, v4ConFormacionAbierta } from '../ayudas/salud-datos.ts';
 import { html, instalar, nodo } from '../web-informe-lectura/dom-doble.ts';
+import { fijarReloj } from './reloj-fijo.ts';
 
 const OBSERVADO = '2026-10-17T12:00:00.123456Z';
 const INICIO = '2026-10-17T11:00:00.000001Z';
@@ -22,7 +23,7 @@ const CICLO = '00000000-0000-4000-8000-000000000001';
 const CICLO_ANTERIOR = '00000000-0000-4000-8000-000000000002';
 const LONGITUD_HUELLA = 64;
 const HUELLA = 'a'.repeat(LONGITUD_HUELLA);
-const COLUMNAS = ['Fuente', 'Reconstrucción local', 'Consulta oficial', 'Cobertura', 'Límites y revisión'];
+const COLUMNAS = ['Fuente', 'Preparación en Faro', 'Consulta oficial', 'Cobertura', 'Límites y revisión'];
 
 function documentoV1(): EstadoDatosPanelV1 {
   return {
@@ -108,7 +109,10 @@ test('v1 distingue reconstrucción correcta de evidencia oficial no disponible e
   assert.ok(fila);
   const [fuente, local, oficial, cobertura, limites] = fila.children;
   assert.match(fuente?.textContent ?? '', /formacion.*mensual.*2026-09-01/);
-  assert.match(local?.textContent ?? '', /Último intento local: 2026-10-16T09:00:00Z.*Reconstrucción correcta/);
+  assert.match(
+    local?.textContent ?? '',
+    /Último intento local: hace \d+ días, el 16 oct. 2026 a las 11:00 \(registro en UTC: 2026-10-16T09:00:00Z\).*Preparación correcta/,
+  );
   assert.equal(oficial?.textContent, 'Evidencia de consulta oficial no disponible en esta observación.');
   assert.match(cobertura?.textContent ?? '', /no disponible en esta observación/);
   assert.match(limites?.textContent ?? '', /no permite determinar.*si hubo una consulta oficial/);
@@ -122,19 +126,34 @@ test('v2 conserva las fechas originales y distingue operación, intento remoto e
   const fila = destino.querySelector('tbody tr');
   assert.ok(fila);
   const [fuente, local, oficial, cobertura, limites] = fila.children;
-  assert.match(destino.textContent, /Estado consultado: 2026-10-17T12:00:00\.123456Z/);
-  assert.match(destino.textContent, /Registro de comprobaciones: 2026-10-17T11:01:00\.000002Z/);
-  assert.match(oficial?.textContent ?? '', /Resultado parcial/);
-  assert.ok(oficial?.textContent.includes(`Inicio: ${INICIO}. Fin: ${FIN}.`));
-  assert.ok(oficial?.textContent.includes(`Último intento remoto: ${INICIO}.`));
-  assert.ok(oficial?.textContent.includes(`soc-oferta · Última comprobación oficial registrada: ${HISTORICA}.`));
+  assert.match(destino.textContent, /Estado consultado: [^(]+\(registro en UTC: 2026-10-17T12:00:00\.123456Z\)/);
+  assert.match(
+    destino.textContent,
+    /Registro de comprobaciones: [^(]+\(registro en UTC: 2026-10-17T11:01:00\.000002Z\)/,
+  );
+  assert.match(oficial?.textContent ?? '', /Consulta incompleta/);
+  // Cada fecha del detalle técnico conserva su registro original, marcado como UTC.
+  const fechas = oficial?.textContent ?? '';
+  assert.ok(fechas.includes(`(registro en UTC: ${INICIO}). Fin: `));
+  assert.ok(fechas.includes(`(registro en UTC: ${FIN}).`));
+  assert.match(
+    fechas,
+    new RegExp(`Último intento remoto: [^(]+\\(registro en UTC: ${INICIO.replaceAll('.', '\\.')}\\)\\.`, 'u'),
+  );
+  assert.match(
+    fechas,
+    new RegExp(
+      `soc-oferta · Última comprobación oficial registrada: [^(]+\\(registro en UTC: ${HISTORICA.replaceAll('.', '\\.')}\\)\\.`,
+      'u',
+    ),
+  );
   assert.match(oficial?.textContent ?? '', /formacion-catalogos.*Sin registro en esta observación/);
   assert.doesNotMatch(oficial?.textContent ?? '', /2026-09-01|2026-10-16T09:00:00Z|12:00:00/);
-  assert.match(local?.textContent ?? '', /Reconstrucción correcta/);
+  assert.match(local?.textContent ?? '', /Preparación correcta/);
   assert.match(fuente?.textContent ?? '', /2026-09-01/);
   assert.match(cobertura?.textContent ?? '', /soc-oferta · catalogo-actual.*formacion-catalogos · copia-local/);
   assert.match(limites?.textContent ?? '', /Requiere revisión manual/);
-  assert.match(destino.textContent, /Reconstrucción local pendiente.*no acredita una ejecución activa/);
+  assert.match(destino.textContent, /preparación de datos pendiente.*no significa que esté en marcha/);
   assert.doesNotMatch(destino.textContent, /Todo actualizado/);
 });
 
@@ -150,7 +169,7 @@ test('externos figuran con su alcance y revisión sin inventar fuentes ni módul
   assert.match(apartado?.textContent ?? '', /no está automatizada.*Requiere revisión manual/);
   assert.equal(destino.querySelectorAll('tbody tr').length, 1);
   assert.doesNotMatch(destino.querySelector('tbody')?.textContent ?? '', /ia_nacional|encuestas_isco4/);
-  assert.doesNotMatch(apartado?.textContent ?? '', /Reconstrucción correcta|Último intento local/);
+  assert.doesNotMatch(apartado?.textContent ?? '', /Preparación correcta|Último intento local/);
 });
 
 test('ausencia de registro v2 es ausencia observada y no éxito ni negación histórica', (t) => {
@@ -178,13 +197,13 @@ test('estados registrados de operación no prometen actividad viva ni alteran la
   const destino = nodo('div');
   const base = documentoV2();
   const resultados = {
-    'en-curso': 'En curso según el registro; no acredita que el proceso siga vivo',
+    'en-curso': 'En marcha según el registro; no garantiza que siga funcionando',
     interrumpido: 'Interrumpida',
-    comprobada: 'Consulta comprobada dentro de su alcance',
-    parcial: 'Resultado parcial',
-    completa: 'Consulta completa; la cobertura de la fuente es limitada',
-    fallo: 'Fallida',
-    local: 'Operación local; no acredita una consulta oficial',
+    comprobada: 'Consulta correcta',
+    parcial: 'Consulta incompleta',
+    completa: 'Consulta completa; la fuente no lo cubre todo',
+    fallo: 'Consulta fallida',
+    local: 'Comprobación dentro de Faro, sin consultar la fuente oficial',
   };
   for (const resultado of Object.keys(resultados) as OperacionFuenteDatos['resultado'][]) {
     const op = operacion({
@@ -228,7 +247,7 @@ test('resultados locales fallidos y ausentes no se presentan como éxito de cons
       /Se conserva la versión anterior|Requiere revisión|Sin resultado local registrado/,
     );
     assert.match(destino.textContent, /Evidencia de consulta oficial no disponible en esta observación/);
-    assert.doesNotMatch(destino.textContent, /Reconstrucción correcta|Consulta comprobada|Todo actualizado/);
+    assert.doesNotMatch(destino.textContent, /Preparación correcta|Consulta comprobada|Todo actualizado/);
     if (veredicto === null) {
       assert.match(destino.textContent, /Sin intento registrado/);
     }
@@ -264,7 +283,7 @@ test('la tabla conserva semántica, región desplazable por teclado y limpieza a
   instalar(t);
   const destino = nodo('div');
   mostrarEstadoDatos(html(destino), documentoV2());
-  assert.equal(destino.querySelector('caption')?.textContent, 'Fuentes de la instalación de mantenimiento');
+  assert.equal(destino.querySelector('caption')?.textContent, 'Fuentes que consulta Faro');
   const cabeceras = destino.querySelectorAll('thead th');
   assert.deepEqual(
     cabeceras.map((entrada) => entrada.textContent),
@@ -308,10 +327,13 @@ test('v3 muestra fallo pendiente, positiva anterior y operación local sin ocult
     JSON.parse(readFileSync(new URL('../fixtures/estado-datos-v3.json', import.meta.url), 'utf8')),
   );
   mostrarEstadoDatos(html(destino), datos);
-  assert.match(destino.textContent, /Último resultado remoto conservado: Fallida/);
-  assert.match(destino.textContent, /Comprobación pendiente desde 2026-10-16T12:00:10Z/);
-  assert.match(destino.textContent, /Operación local; no acredita una consulta oficial/);
-  assert.match(destino.textContent, /Última comprobación oficial registrada: 2026-10-16T11:59:59.123456Z/);
+  assert.match(destino.textContent, /Último resultado remoto conservado: Consulta fallida/);
+  assert.match(destino.textContent, /Comprobación pendiente, iniciada [^(]+\(registro en UTC: 2026-10-16T12:00:10Z\)/);
+  assert.match(destino.textContent, /Comprobación dentro de Faro, sin consultar la fuente oficial/);
+  assert.match(
+    destino.textContent,
+    /Última comprobación oficial registrada: [^(]+\(registro en UTC: 2026-10-16T11:59:59.123456Z\)/,
+  );
 });
 
 /** Las tarjetas de fuente pintadas, por el nombre visible de cada una. */
@@ -320,20 +342,22 @@ function tarjetaDe(destino: ReturnType<typeof nodo>, nombre: string) {
 }
 
 test('v4 ofrece resumen, filtros accesibles, candidatas aparte y la revisión de Formación abierta de su campo', (t) => {
+  fijarReloj(t);
   instalar(t);
   const destino = nodo('div');
   mostrarEstadoDatos(html(destino), leerEstadoDatosPanel(v4ConFormacionAbierta('2026-09-30')));
   const tarjetas = destino.querySelectorAll('.salud-fuentes .salud-fuente');
   assert.equal(tarjetas.length, 2);
-  assert.match(tarjetaDe(destino, 'Empresas y uso de IA')?.textContent ?? '', /● Consulta comprobada/);
+  assert.match(tarjetaDe(destino, 'Empresas y uso de IA')?.textContent ?? '', /● Comprobada/);
   // El aviso sale de `formacionAbiertaCaduca` y es solo de esa fuente.
-  const revision = /La revisión de las fichas de Formación abierta está pendiente desde el 30 [^:.]{1,12}2026\./;
+  const revision =
+    /La revisión de las fichas de Formación abierta está pendiente: venció hace 45 días, el 30 sept. 2026\./;
   assert.match(tarjetaDe(destino, 'Formación abierta')?.textContent ?? '', revision);
   assert.doesNotMatch(tarjetaDe(destino, 'Empresas y uso de IA')?.textContent ?? '', revision);
-  assert.match(destino.querySelector('.salud-tema')?.textContent ?? '', /Mercado.*Consulta comprobada/);
-  assert.match(destino.textContent, /2 de 2 fuentes operativas/);
-  assert.match(destino.textContent, /Fuente candidata de prueba.*○ No activada/);
-  assert.match(destino.textContent, /no confirma|No confirma/);
+  assert.match(destino.querySelector('.salud-tema')?.textContent ?? '', /Mercado.*Comprobada/);
+  assert.match(destino.textContent, /2 de 2 fuentes en uso/);
+  assert.match(destino.textContent, /Fuente candidata de prueba.*○ En preparación/);
+  assert.match(destino.textContent, /la versión publicada se comprueban aparte/);
   const detalle = destino.querySelector('.salud-detalle');
   assert.ok(detalle?.querySelector('table'));
   assert.equal(detalle?.getAttribute('open'), null);
@@ -361,7 +385,7 @@ test('global y temas preceden a fuentes compactas con diagnóstico plegado y fec
   mostrarEstadoDatos(html(destino), leerEstadoDatosPanel(instantaneaSalud()));
   const global = destino.querySelector('.salud-global');
   assert.ok(global);
-  assert.match(global.textContent, /Estado global de las comprobaciones.*● Consulta comprobada/);
+  assert.match(global.textContent, /Estado global de las comprobaciones.*● Comprobada/);
   assert.doesNotMatch(global?.textContent ?? '', /sano|actualizado|entrega activa/);
   const tarjeta = destino.querySelector('.salud-fuentes .salud-fuente');
   assert.ok(tarjeta);
@@ -370,13 +394,13 @@ test('global y temas preceden a fuentes compactas con diagnóstico plegado y fec
   assert.equal(detalle.tagName, 'DETAILS');
   assert.equal(detalle.getAttribute('open'), null);
   assert.equal(detalle.querySelector('summary')?.textContent, 'Diagnóstico y siguientes pasos');
-  assert.match(detalle.textContent, /Qué hacer:.*Próxima consulta por intervalo/);
+  assert.match(detalle.textContent, /Qué hacer:.*Próxima consulta prevista/);
   assert.match(
     tarjeta.children
       .filter((n) => n !== detalle)
       .map((n) => n.textContent)
       .join(' '),
-    /Empresas y uso de IA.*Consulta comprobada.*Última comprobación registrada/,
+    /Empresas y uso de IA.*● Comprobada.*Última comprobación registrada/,
   );
   assert.doesNotMatch(
     tarjeta.children
@@ -392,4 +416,20 @@ test('global y temas preceden a fuentes compactas con diagnóstico plegado y fec
   assert.ok(tema && fuentes);
   assert.ok(resumen.children.indexOf(global) < resumen.children.indexOf(tema));
   assert.ok(resumen.children.indexOf(tema) < resumen.children.indexOf(fuentes));
+});
+
+test('el último resultado remoto conservado se pinta en toda versión que trae el seguimiento, también la 5 y la 6', (t) => {
+  instalar(t);
+  const v5 = instantaneaSalud();
+  const retenidos = { cuarentena: { lectura: 'leida', cambios: [] }, censoSoc: { lectura: 'leida', pendiente: null } };
+  for (const datos of [v5, { ...v5, version: 6, retenidos }]) {
+    const destino = nodo('div');
+    mostrarEstadoDatos(html(destino), leerEstadoDatosPanel(datos));
+    const consulta = destino.querySelector('tbody tr')?.children[2];
+    assert.match(
+      consulta?.textContent ?? '',
+      /Último resultado remoto conservado: Consulta correcta\./,
+      `versión ${datos.version}`,
+    );
+  }
 });

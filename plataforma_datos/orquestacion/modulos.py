@@ -18,6 +18,7 @@ from types import ModuleType
 from typing import NamedTuple
 
 from plataforma_datos.comun.entrada_salida import leer_json
+from plataforma_datos.comun.fuentes.version_certifi import lector as version_certifi
 from plataforma_datos.comun.fuentes.versiones_navegadores import lector as versiones_navegadores
 from plataforma_datos.comun.nucleo import DATOS_RELATIVOS, RAIZ
 from plataforma_datos.comun.nucleo import PAQUETE as PAQUETE_PUBLICO
@@ -73,7 +74,10 @@ class ProductorCandidato(NamedTuple):
 
 # La ficha describe; esta lista verifica identidad sin conceder descarga ni publicación.
 # La promoción exige retirarlo de candidatos e incorporarlo íntegro al registro activo.
-PRODUCTORES_CANDIDATOS = (ProductorCandidato("versiones_navegadores", "comun", versiones_navegadores),)
+PRODUCTORES_CANDIDATOS = (
+    ProductorCandidato("versiones_navegadores", "comun", versiones_navegadores),
+    ProductorCandidato("version_certifi", "comun", version_certifi),
+)
 
 
 PRODUCTORES_EXTERNOS = (
@@ -175,8 +179,15 @@ MODULOS: tuple[Modulo, ...] = (
     _declarado("ia_nacional_che", tema="ia_y_trabajo"),
     _declarado("ia_nacional_isr", tema="ia_y_trabajo"),
     _declarado("ia_nacional_kor", tema="ia_y_trabajo"),
+    _declarado("epa", tema="mercado"),
+    _declarado("eaes", tema="mercado"),
+    _declarado("ofertas", tema="mercado"),
+    _declarado("enlaces"),
     _declarado("datos_globales", tema="derivados"),
 )
+# Módulos de apoyo: su rojo se anota en el estado y avisa en el panel, pero no impide exportar el paquete. La
+# comprobación de enlaces solo oculta o recupera enlaces; con un fallo suyo se sigue publicando el archivo anterior.
+MODULOS_DE_APOYO = frozenset({"enlaces"})
 # Cada módulo del estado de la actualización: los del registro y, al final, el paquete.
 IDS = (*(modulo.id for modulo in MODULOS), PAQUETE)
 

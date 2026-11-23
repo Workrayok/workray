@@ -105,6 +105,154 @@ Variantes, anuncios y centros permanecen privados. No se exportan como entidades
 públicas sin procedencia completa, y no hay referencias públicas a centros
 omitidos. Los vínculos internos siguen acreditados por el SQLite admitido.
 
+## Clasificación de cada oferta (versión 7)
+
+La versión 7 del contrato es la 6 con un bloque opcional más en cada oferta, `clasificacion`, donde el productor dice el
+idioma, el nivel y la materia del curso. La versión cambia porque el contrato es cerrado: un lector de la 6 rechaza
+cualquier campo que no conoce, así que una entrega con el bloque no puede presentarse como 6. El productor emite la 7;
+una 7 sin ningún bloque admite exactamente las mismas ofertas que la 6, y los lectores admiten las dos porque la entrega
+publicada en `web/datos/catalogo-cursos/` es una 6.
+
+El bloque lleva al menos uno de sus tres datos (`idioma`, `nivel`, `materia`), y cada uno es opcional: un dato ausente
+es uno que su fuente todavía no clasifica en el productor, no un dato «por confirmar». Cada dato tiene estos campos,
+todos presentes y sin ningún otro:
+
+| Campo | Qué dice | Valores admitidos |
+|---|---|---|
+| `valores` (idioma y materia) o `valor` (nivel) | El dato. Un curso puede tener varios idiomas o materias, en orden y sin repetir; el nivel es uno solo. | Idioma: `ca`, `en`, `es`. Nivel: `inicial`, `intermedio`, `avanzado`. Materia: las del filtro de Cursos (`ia`, `digital`, `ofimatica`, `datos`, `seguridad`, `empresa`, `oficio`, `diseno`, `web`, `comunicacion`, `empleo`, `ciudadania`, `educacion`, `sistemas`). `null` si está por confirmar. |
+| `estado` | Quién lo afirma. | `fuente` (lo publica la fuente oficial), `orientacion-faro` (lo deduce una regla de Faro) o `por-confirmar`. |
+| `alcance` | A qué se refiere la evidencia. | `edicion`, `programa`, `norma-general` o `actividad`; `null` si está por confirmar. |
+| `certeza` | Cuánto se puede confiar en el dato. | `alta`, `media` o `baja`; `null` si está por confirmar. |
+| `regla` | La regla de Faro que lo decidió. | `{id, version, sha256}`: un identificador en minúsculas con guiones, una versión entera desde 1 y la huella del código de la regla. Solo en `orientacion-faro`, donde es obligatoria; `null` en los demás. |
+| `evidencias` | Los documentos en que se apoya. | Lista de `{url, sha256, capturado_utc, localizador}`, en orden y sin repetir, con un máximo de 50. La URL es pública y de un dominio; ninguna captura es posterior al corte de la entrega. |
+| `motivo_por_confirmar` | Por qué falta el dato. | Obligatorio en `por-confirmar` y `null` en los demás: `sin_captura` (sin evidencias), `fuente_no_publica` (al menos la captura que muestra que la fuente no lo publica) o `conflicto_evidencias` (al menos dos capturas que se contradicen). |
+
+Reglas que se exigen: no hay valor sin evidencia ni regla; `fuente` exige al menos una evidencia; `por-confirmar` no
+lleva valor, alcance, certeza ni regla; ningún campo admite texto libre. Los textos que lee la persona los pone la web a
+partir de estos códigos, en castellano y en catalán.
+
+La pieza común está en [clasificacion/contrato.py](clasificacion/contrato.py): `validar_bloque` valida el bloque tal
+como viaja, y los tipos `Clasificacion`, `DatoClasificado`, `Evidencia` y `Regla` no se pueden construir si incumplen
+el contrato. Cada fuente implementa `clasificar(oferta, evidencias)` en `fuentes/<fuente>/clasificacion.py`, con la
+interfaz `Clasificador`.
+
+### Cómo clasifica una fuente sus ofertas
+
+La proyección compone las ofertas públicas y, antes de validar la entrega, `clasificacion/emision.py` pregunta por cada
+oferta al clasificador de su proveedor. La tabla está en `clasificacion/registro.py`, con importaciones normales:
+
+| Proveedor en la entrega (`proveedor_id`) | Fuente | Clasificador |
+|---|---|---|
+| `cibernarium` | Cibernàrium (Barcelona Activa) | `fuentes/barcelonactiva/clasificacion.py` |
+| `cibervoluntarios` | Cibervoluntarios | `fuentes/cibervoluntarios/clasificacion.py` |
+| `fundae:publicador:catalogo:1`, `fundae:publicador:catalogo:3` | FUNDAE | `fuentes/fundae/clasificacion.py` |
+| `hp-life` | HP LIFE | `fuentes/hp_life/clasificacion.py` |
+| `anthropic` | Anthropic Academy | `fuentes/claude_academy/clasificacion.py` |
+
+El clasificador recibe la oferta tal como viaja, sin el bloque, y sus capturas: una `Evidencia` por cada referencia de
+la oferta, con el localizador `#` (el documento entero). Si se apoya en una parte concreta de un documento, construye su
+propia evidencia con el localizador de esa parte. Devuelve una `Clasificacion` con los datos que decide, o `None` si no
+decide ninguno; entonces la oferta viaja sin bloque. El bloque se valida contra el corte de la entrega, y la revisión de
+la entrega se calcula con los bloques ya puestos. Un resultado que no es una `Clasificacion` detiene la entrega. Un
+proveedor que no está en la tabla viaja sin bloque, y la prueba de paridad exige que todos los proveedores del catálogo
+publicado estén en ella.
+
+Para que una fuente clasifique un dato, se cambia solo su `clasificacion.py` (y los módulos propios que lea), sin tocar
+la proyección. Todo el código de la clasificación (`registro.CODIGO`) forma parte de la huella `codigo_proyeccion` de
+la entrega.
+
+### Paridad con lo que ve la persona
+
+`python -m plataforma_datos.cursos.clasificacion.paridad [--fuente <proveedor>] [--comprobar]` aplica el clasificador de
+cada fuente a sus ofertas del catálogo publicado y compara cada dato (idioma, nivel y materia), oferta a oferta, con la
+foto de referencia de la web (`pruebas/fixtures/foto-clasificacion-20261118.utf8`). Cada comparación da `igual`,
+`distinto` (con el valor de la foto y el del productor) o `sin-decidir` (la fuente no decide ese dato en el
+productor). Solo lee.
+
+Así se leen los orígenes de la foto en el contrato. Un dato es igual cuando coinciden el estado, el valor y, si el
+origen lo fija, el alcance:
+
+| Dato | Origen en la foto | Estado en el contrato | Alcance exigido |
+|---|---|---|---|
+| idioma | `edicion` | `fuente` | `edicion` |
+| idioma | `programa` | `fuente` | `programa` |
+| idioma | `norma-general` | `fuente` | `norma-general` |
+| idioma | `faro`, `historial-cibernarium` | `orientacion-faro` | cualquiera |
+| nivel | `fuente` | `fuente` | cualquiera |
+| nivel | `faro` | `orientacion-faro` | cualquiera |
+| materia | `revision-editorial`, `otra-orientacion-de-faro` | `orientacion-faro` | cualquiera |
+| los tres | por confirmar (sin origen) | `por-confirmar` | — |
+
+Un origen que no está en esta tabla detiene la comparación: antes hay que decidir cómo se lee. La salida de hoy, por
+proveedor y dato, está en `pruebas/fixtures/paridad-clasificacion.json`: todo `sin-decidir`, ningún `distinto`. La
+prueba `pruebas/test_clasificacion_emision.py` exige que la paridad coincida con ese archivo. El cambio de una fuente
+actualiza solo su apartado: así se ve su avance, y ninguna otra fuente puede cambiar sin que la prueba falle.
+
+Un dato que publica la fuente:
+
+```json
+{
+  "idioma": {
+    "valores": ["es"],
+    "estado": "fuente",
+    "alcance": "edicion",
+    "certeza": "alta",
+    "regla": null,
+    "evidencias": [
+      {
+        "url": "https://www.cibervoluntarios.org/api/public/activity_catalogs",
+        "sha256": "<64 cifras hexadecimales>",
+        "capturado_utc": "2026-11-18T08:00:00Z",
+        "localizador": "/hydra:member/0/language"
+      }
+    ],
+    "motivo_por_confirmar": null
+  }
+}
+```
+
+Una orientación de Faro:
+
+```json
+{
+  "nivel": {
+    "valor": "intermedio",
+    "estado": "orientacion-faro",
+    "alcance": "programa",
+    "certeza": "media",
+    "regla": { "id": "nivel-objetivos-fundae", "version": 1, "sha256": "<64 cifras hexadecimales>" },
+    "evidencias": [
+      {
+        "url": "https://agora.fundae.es/Oferta/RecuperarDifusionesRFO?codigoTitulacion=IFCD0112",
+        "sha256": "<64 cifras hexadecimales>",
+        "capturado_utc": "2026-11-18T08:00:00Z",
+        "localizador": "/curso/objetivos"
+      }
+    ],
+    "motivo_por_confirmar": null
+  }
+}
+```
+
+Un dato por confirmar:
+
+```json
+{
+  "materia": {
+    "valores": null,
+    "estado": "por-confirmar",
+    "alcance": null,
+    "certeza": null,
+    "regla": null,
+    "evidencias": [],
+    "motivo_por_confirmar": "sin_captura"
+  }
+}
+```
+
+Los ejemplos completos y los casos que se rechazan están en `pruebas/fixtures/clasificacion-catalogo-ejemplos.json`,
+que leen las pruebas de Python y de TypeScript para que los dos lados exijan lo mismo.
+
 ## Hechos, desconocidos y referencias
 
 Cada hecho conserva `valor`, `motivo`, `unidad`, `moneda` y `alcance`. Null no

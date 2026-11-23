@@ -24,7 +24,7 @@ from urllib.parse import urlsplit
 from urllib.request import HTTPErrorProcessor, HTTPSHandler, OpenerDirector, ProxyHandler, Request, build_opener
 
 from plataforma_datos.comun.confianza_tls import CERTIFI_VERSION, PIP_VERSION, contexto_tls_bootstrap
-from plataforma_datos.comun.entorno_python import comprobar_python
+from plataforma_datos.comun.entorno_python import comprobar_python, comprobar_sqlite
 from plataforma_datos.comun.nucleo import FormatoInesperado
 from plataforma_datos.comun.perfil_web import cabeceras_identidad
 from plataforma_datos.comun.red import turno_por_dominio
@@ -113,6 +113,7 @@ def _lock(checkout: Path) -> tuple[list[dict[str, Any]], str, str]:
     )
     _exigir(type(documento["version"]) is int and documento["version"] == 1 and documento["python"] == PYTHON)
     _exigir(comprobar_python() == PYTHON)
+    comprobar_sqlite()
     requisitos = _objeto(documento["requisitos"], "requirements.txt,requirements-dev.txt")
     for archivo, huella in requisitos.items():
         _exigir(isinstance(huella, str) and HUELLA.fullmatch(huella) is not None)
@@ -220,10 +221,11 @@ def _instalar(checkout: Path, temporal: Path, ruedas: list[dict[str, Any]]) -> N
         entorno = {"PATH": os.defpath, "HOME": str(hogar), "TMPDIR": str(tmp), "PIP_CONFIG_FILE": os.devnull}
         entorno.update(bibliotecas_de_python())
         _orden([sys.executable, "-I", "-m", "venv", str(destino)], checkout, entorno)
+        python = str(destino / "bin/python")
+        _orden([python, "-I", "-B", str(checkout / "plataforma_datos/comun/entorno_python.py")], checkout, entorno)
         pip = [r for r in ruedas if _nombre(r["nombre"]) == "pip"]
         _instalar_ruedas(temporal / "pip.txt", checkout, entorno, pip)
         _instalar_ruedas(temporal / "ruedas.txt", checkout, entorno, ruedas)
-        python = str(destino / "bin/python")
         _orden([python, "-I", "-m", "pip", "--isolated", "--disable-pip-version-check", "check"], checkout, entorno)
         _orden([python, "-I", str(checkout / "plataforma_datos/comun/confianza_tls.py")], checkout, entorno)
         terminado = True

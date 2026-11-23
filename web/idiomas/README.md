@@ -35,8 +35,10 @@ Cada clave identifica un texto completo por ámbito, como `comun.menu.abrir`. `{
 `{0}`, `{1}` y los demás índices representan los hijos originales del elemento. Las tres lenguas conservan los mismos
 marcadores. Los textos literales exigidos por licencias y los datos oficiales conservan su idioma y procedencia.
 
-Para añadir textos, mantener los tres diccionarios y sus marcadores. Para contenido dinámico, usar `traducible` con
-`escribir` o `escribirAtributo`; `texto` resuelve de inmediato y sirve para mensajes que no se vuelven a pintar.
+Para añadir textos, mantener los tres diccionarios y sus marcadores. Un mismo texto en castellano se dice de una sola
+manera en catalán en todo el sitio: lo exige `pruebas/web-idiomas/textos.test.ts`, que nombra las excepciones.
+Para contenido dinámico, usar `traducible` con `escribir` o `escribirAtributo`; `texto` resuelve de inmediato y sirve
+para mensajes que no se vuelven a pintar.
 Las pruebas de la familia están en [pruebas/web-idiomas](../../pruebas/web-idiomas/). La concordancia con páginas y
 consumidores completos se comprueba cuando estos están disponibles; estas pruebas no afirman esa cobertura.
 

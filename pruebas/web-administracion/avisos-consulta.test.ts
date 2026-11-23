@@ -12,6 +12,7 @@ import { resumirSaludDatos } from '../../src/administracion/salud-datos.js';
 import { mostrarEstadoDatos } from '../../web/administracion/vista-datos.js';
 import { html, instalar, nodo } from '../web-informe-lectura/dom-doble.ts';
 import { activarIdiomaPanel } from './idiomas.ts';
+import { fijarReloj } from './reloj-fijo.ts';
 
 const RAIZ = fileURLToPath(new URL('../..', import.meta.url));
 const AHORA = '2026-10-21T12:00:00Z';
@@ -100,14 +101,15 @@ test('consulta parcial, fallos seguidos y próxima consulta llegan del registro 
   const hp = salud.operativas.find((f) => f.id === 'hp_life');
   assert.equal(hp?.estado, 'incidencia', 'una consulta parcial nunca se presenta como comprobada');
 
+  fijarReloj(t);
   const es = pintado(datos, 'es');
   assert.ok(es.includes('Consulta parcial: 2 de 5 unidades sin respuesta; se conserva su última comprobación.'));
   assert.ok(es.includes('Fallos seguidos: 1.'));
-  assert.match(es, /Próxima consulta: 21 [^:]{1,12}2026\./);
+  assert.ok(es.includes('Próxima consulta: hace 24 días, el 21 oct. 2026.'));
   const ca = pintado(datos, 'ca');
   assert.ok(ca.includes('Consulta parcial: 2 de 5 unitats sense resposta; es conserva la seva última comprovació.'));
   assert.ok(ca.includes('Intents fallits seguits: 1.'));
-  assert.match(ca, /Pròxima consulta: 21 [^:]{1,12}2026\./);
+  assert.ok(ca.includes('Pròxima consulta: fa 24 dies, el 21 d’oct. del 2026.'));
 });
 
 test('el lector cierra la forma nueva y rechaza una parcial presentada como completa', (t) => {
@@ -142,22 +144,26 @@ test('la revisión pendiente de Formación abierta llega como aviso a su tarjeta
   const abierta = resumirSaludDatos(vencida).operativas.find((f) => f.id === 'abierta');
   assert.deepEqual(abierta?.revisionPendiente, { fecha: '2026-09-30', vencida: true });
   assert.ok(resumirSaludDatos(vencida).operativas.every((f) => f.id === 'abierta' || f.revisionPendiente === null));
+  fijarReloj(t);
   assert.match(
     pintado(vencida, 'es'),
-    /La revisión de las fichas de Formación abierta está pendiente desde el 30 [^:.]{1,12}2026\./,
+    /La revisión de las fichas de Formación abierta está pendiente: venció hace 45 días, el 30 sept. 2026\./,
   );
   assert.match(
     pintado(vencida, 'ca'),
-    /La revisió de les fitxes de Formació oberta està pendent des del 30 [^:]{1,12}2026\./,
+    /La revisió de les fitxes de Formació oberta està pendent: va vèncer fa 45 dies, el 30 de set. del 2026\./,
   );
 
   const proxima = leerEstadoDatosPanel(instantanea(t, '2026-10-06'));
   assert.ok(proxima.version === VERSION_PRODUCIDA);
   assert.equal(proxima.formacionAbiertaRevisionPendiente, '2027-01-05');
   const es = pintado(proxima, 'es');
-  assert.match(es, /La revisión de las fichas de Formación abierta vence el 5 [^:.]{1,12}2027\./);
-  assert.ok(!es.includes('está pendiente desde'), 'una revisión que aún no vence no se presenta como pendiente');
-  assert.match(pintado(proxima, 'ca'), /La revisió de les fitxes de Formació oberta venç el 5 [^:]{1,12}2027\./);
+  assert.ok(es.includes('La revisión de las fichas de Formación abierta vence dentro de 52 días, el 5 ene. 2027.'));
+  assert.ok(!es.includes('está pendiente:'), 'una revisión que aún no vence no se presenta como pendiente');
+  assert.match(
+    pintado(proxima, 'ca'),
+    /La revisió de les fitxes de Formació oberta venç d’aquí a 52 dies, el 5 de gen. del 2027\./,
+  );
   assert.equal(
     resumirSaludDatos(proxima).operativas.find((f) => f.id === 'abierta')?.estado,
     resumirSaludDatos(vencida).operativas.find((f) => f.id === 'abierta')?.estado,

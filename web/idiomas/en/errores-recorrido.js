@@ -19,17 +19,16 @@ export const ERRORES_RECORRIDO = {
   'recorrido.error.instalacion-no-coincide':
     'Lightkeeper could not load correctly on this device. Please try again later.',
   'recorrido.error.motor-local':
-    'Lightkeeper could not respond on this device. Reload the page and try again; reloading erases what you have done so far.',
-  'recorrido.error.sin-conexion':
-    'Your device is not connected to the internet. You can read the saved sections, and you can do the journey if its offline download has finished. Reconnect to complete the download if needed.',
+    'Lightkeeper could not respond on this device. Try again. If it still does not respond, reload the page; reloading erases what you have done so far.',
   'recorrido.error.sin-datos': 'Lightkeeper is not ready yet. Please try again in a moment.',
   'recorrido.error.bloqueo': 'Lightkeeper could not get ready. Please try again.',
   'recorrido.error.service-worker-no-disponible':
     'This browser cannot set up Lightkeeper. Use a compatible browser to continue.',
   'recorrido.error.sin-service-worker': 'I could not set up Lightkeeper in this browser. Reload the page to try again.',
-  'recorrido.error.servicio-no-disponible':
-    'Lightkeeper could not respond right now. Please try again in a few minutes.',
   'recorrido.error.sin-limpieza':
     'I could not prepare the text on this device. You can search for your occupation in the official classification, or reload the page and try again. Reloading erases what you have done so far.',
   'recorrido.error.tarda': 'Lightkeeper is taking too long to respond. Please try again in a few minutes.',
+  'recorrido.error.reloj-atrasado':
+    'The date on this device seems to be behind: it is earlier than the date of Lightkeeper’s data. Correct the date and time on your device and try again.',
+  'recorrido.error.sin-resultado': 'Lightkeeper could not get a result this time. Try again.',
 };

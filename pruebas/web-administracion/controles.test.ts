@@ -148,7 +148,7 @@ test('un rechazo de configuración se explica dentro del vigilante y se traduce'
   p.campo('comprobar-vigilante').dispatchEvent(new Event('click'));
   p.publicar({ ...estado, aviso: 'vigilante_configuracion_invalida' });
   await new Promise((resolver) => setImmediate(resolver));
-  assert.match(p.campo('estado-vigilante').textContent, /Revisa su configuración/u);
+  assert.match(p.campo('estado-vigilante').textContent, /Corrígela en la configuración del servicio/u);
   p.cambiarIdioma('ca');
-  assert.match(p.campo('estado-vigilante').textContent, /Revisa’n la configuració/u);
+  assert.match(p.campo('estado-vigilante').textContent, /Corregeix-la a la configuració del servei/u);
 });

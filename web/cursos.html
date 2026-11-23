@@ -8,19 +8,18 @@
       content="Cursos gratuitos para mejorar en tu trabajo, con enlace a la ficha oficial."
       data-texto-content="catalogo.descripcion"
     />
-    <meta name="theme-color" content="#f4f3f0" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#111317" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#111317" />
     <meta name="apple-mobile-web-app-title" content="Lightkeeper" />
-    <!-- En iPhone y iPad instalada: barra de estado opaca, del color del papel de Lightkeeper (no se puede declarar
-         una por tema; el color oscuro lo ponen los theme-color de arriba donde el sistema los admite). -->
-    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <!-- En iPhone y iPad instalada: barra de estado opaca y negra, como el modo noche con el que abre Lightkeeper (el
+         sistema no admite una por tema; donde lo admite, el color lo pone el theme-color de arriba). -->
+    <meta name="apple-mobile-web-app-status-bar-style" content="black" />
     <title data-texto="catalogo.pagina-titulo">Cursos · Lightkeeper</title>
     <link rel="icon" href="imagenes/identidad/faro-editorial-icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="imagenes/identidad/icon-180.png" />
     <link rel="manifest" href="manifest.webmanifest" crossorigin="use-credentials" />
 
     <script src="scripts/tema-inicial.js"></script>
-    <script src="scripts/idioma-inicial.js"></script>
+    <script src="scripts/idioma-inicial.js" data-filtro-idioma="idioma-curso"></script>
     <link rel="stylesheet" href="estilos/tipografias.css" />
     <link rel="stylesheet" href="estilos/tokens.css" />
     <link rel="stylesheet" href="estilos/base.css" />
@@ -227,9 +226,10 @@
           >
           <div class="cursos-orden" data-orden hidden></div>
         </div>
-        <p role="status" aria-live="polite" data-cuenta hidden data-texto="catalogo.cargando"
+        <p role="status" aria-live="polite" data-cuenta data-texto="catalogo.cargando"
           >Cargando el catálogo de Cursos…</p
         >
+        <div class="cursos-progreso" data-progreso aria-hidden="true"></div>
         <noscript
           ><p class="cursos-vacio" data-texto="catalogo.sin-js">Activa JavaScript para ver los cursos.</p></noscript
         >
@@ -262,5 +262,6 @@
         ><p class="pie-derechos" data-texto="comun.pie.derechos">© 2026 equipo de Lightkeeper</p></div
       >
     </footer>
+    <template data-listado-cursos></template>
   </body>
 </html>

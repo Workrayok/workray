@@ -140,10 +140,15 @@ export const TEXTOS_INFORME_EN: TextosInforme = {
     deLasQueTienenDatos: ' with data',
     detalleOit: 'ILO estimate · with its range',
     detalleOitYFaro: 'ILO and Lightkeeper estimates',
+    detalleFaro: 'Lightkeeper’s estimate with the ILO scoring criteria',
     segunOit: 'According to the ILO',
     segunOitYFaro: 'According to the ILO and Lightkeeper’s estimate',
+    segunFaro: 'According to Lightkeeper’s estimate',
     ningunaAlta: (deLas) => `None of your tasks${deLas} has its score in the high band.`,
     ningunaAltaTexto: 'Their range may reach other bands; check each task.',
+    franjas: { baja: 'low', media: 'medium', alta: 'high' },
+    loQueMasCambiaEntreFranjas: (tareas, desde, hasta, varias) =>
+      `What may change most: ${tareas}; ${varias ? 'the margin of one of them' : 'its margin'} runs from the ${desde} band to the ${hasta} band.`,
     loQueMasCambia: (tareas) => `What may change most: ${tareas}.`,
     loQueMasCambiaTexto: (segunQuien) =>
       `${segunQuien}, their scores are in the high band of potential exposure to generative AI. This does not show that a specific tool can do them correctly.`,

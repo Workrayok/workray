@@ -13,7 +13,9 @@ test('el contexto censal conserva grupo, clasificación, sectores y otros public
   assert.match(html, /CNAE-2009/);
   assert.match(html, /CNO-11/);
   assert.match(html, /no identifica el sector de tu empresa/u);
-  assert.ok(html.indexOf('class="ib-contexto') > html.lastIndexOf('</section>'));
+  const inicioAnexos = html.indexOf('class="ib-contexto');
+  assert.ok(inicioAnexos > html.lastIndexOf('<section class="hoja '));
+  assert.ok(html.indexOf('class="ib-contexto ib-contexto-censal') >= inicioAnexos);
   assert.equal(html.split('<section class="hoja ').length - 1, 2);
   const publicado = DATOS.sectores?.cataluna.cno3['430'];
   assert.ok(publicado);

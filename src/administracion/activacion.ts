@@ -1,7 +1,22 @@
 /** Autoridad privada para activar el candidato exacto; ningún recibo ni JWT por sí solo concede un efecto. */
+
+import { type CierreActivacion, leerCierre } from './cierre-activacion.ts';
+import { type CursosActivacion, type FaseActivacion, leerFase } from './fases-activacion.ts';
 import type { IdentidadEjecucionGitHub } from './oidc-github.ts';
 import {
-  type EvidenciaEjecucionCompletada,
+  type EvidenciaIntentoActivacionCompletado,
+  leerRecuperacion,
+  type RecuperacionActivacion,
+} from './recuperacion-activacion.ts';
+import {
+  autoridadActivacion,
+  leerAmpliaciones,
+  leerSolicitudReintentoActivacion,
+  type ReintentoActivacion,
+  type ReintentoDescartado,
+  type SolicitudReintentoActivacion,
+} from './reintento-activacion.ts';
+import {
   esEnteroTrabajo,
   esIdEjecucion,
   exigirTrabajo,
@@ -11,6 +26,51 @@ import {
   type ReferenciaTrabajo,
   type TrabajoPrivado,
 } from './trabajos.ts';
+import {
+  type AbandonoActivacion,
+  type AnteriorActivacion,
+  type DetenidaActivacion,
+  leerAbandono,
+  leerAnterior,
+  leerCierres,
+  leerDetenida,
+  leerIdVersionActivacion,
+  type MotivoAbandono,
+  type MotivoDetenida,
+} from './versiones-activacion.ts';
+
+export {
+  type CursosActivacion,
+  dosServicios,
+  FASES_ACTIVACION,
+  FASES_CON_EFECTO,
+  type FaseActivacion,
+} from './fases-activacion.ts';
+export {
+  type AutoridadActivacion,
+  type EvidenciaIntentoActivacionCompletado,
+  evidenciaIntentoCoincide,
+  leerEvidenciaIntentoActivacion,
+  type RecuperacionActivacion,
+} from './recuperacion-activacion.ts';
+export {
+  autoridadActivacion,
+  leerSolicitudReintentoActivacion,
+  mismoOrigen,
+  type ReintentoActivacion,
+  type SolicitudReintentoActivacion,
+} from './reintento-activacion.ts';
+export {
+  type AbandonoActivacion,
+  type AnteriorActivacion,
+  leerIdVersionActivacion,
+  MOTIVOS_ABANDONO,
+  MOTIVOS_DETENIDA,
+  type MotivoAbandono,
+  type MotivoDetenida,
+  sirveLoAnterior,
+  type VersionDesplegada,
+} from './versiones-activacion.ts';
 
 export interface ReferenciaActivacion extends ReferenciaTrabajo {
   readonly runId: string;
@@ -27,43 +87,51 @@ export interface EvidenciaActivacion {
     readonly huellaPaquete: string;
     readonly sha256Artefacto: string;
   };
-  readonly anterior: { readonly versionId: string; readonly deploymentId: string };
+  readonly anterior: AnteriorActivacion;
 }
-export type ErrorActivacion = 'candidato_no_verificable' | 'despliegue_no_admitido';
+/** `servido_distinto`: un reintento encontró la web cambiada desde el abandono y no preparó nada. */
+export type ErrorActivacion = 'candidato_no_verificable' | 'despliegue_no_admitido' | 'servido_distinto';
 export type PasoActivacion =
   | { readonly tipo: 'preparar'; readonly evidencia: EvidenciaActivacion }
-  | { readonly tipo: 'subiendo' | 'promoviendo' }
+  | { readonly tipo: 'subiendo' | 'promoviendo' | 'subiendo-cursos' | 'promoviendo-cursos' }
   | { readonly tipo: 'subida'; readonly versionId: string }
+  | { readonly tipo: 'cursos-subida'; readonly versionIdCursos: string }
+  | { readonly tipo: 'cursos-confirmado'; readonly versionIdCursos: string; readonly deploymentIdCursos: string }
   | {
       readonly tipo: 'confirmada';
       readonly versionId: string;
       readonly deploymentId: string;
       readonly sha256ManifiestoWeb: string;
     }
-  | { readonly tipo: 'rechazar'; readonly error: ErrorActivacion };
+  | { readonly tipo: 'rechazar'; readonly error: ErrorActivacion }
+  | { readonly tipo: 'abandonar'; readonly motivo: MotivoAbandono; readonly observado: AnteriorActivacion }
+  | { readonly tipo: 'anotar-rechazo'; readonly motivo: MotivoDetenida; readonly observado: AnteriorActivacion | null };
 export interface RegistroPasoActivacion extends SolicitudActivacion {
   readonly paso: PasoActivacion;
 }
-export interface EvidenciaIntentoActivacionCompletado extends Omit<EvidenciaEjecucionCompletada, 'runAttempt'> {
-  readonly runAttempt: string;
-}
-export interface RecuperacionActivacion {
-  readonly version: 1;
-  readonly intento: string;
-  readonly revisionBase: number;
-  readonly anterior: EvidenciaIntentoActivacionCompletado;
-}
-export interface ActivacionPrivada {
+export interface ActivacionPrivada extends Partial<CursosActivacion> {
   readonly recuperacion?: RecuperacionActivacion;
   readonly revisionBase: number;
   readonly trabajo: TrabajoPrivado;
-  readonly fase: 'reservada' | 'preparada' | 'subiendo' | 'subida' | 'promoviendo' | 'confirmada' | 'rechazada';
+  readonly fase: FaseActivacion;
   readonly creadoEn: number;
   readonly actualizadoEn: number;
   readonly evidencia: EvidenciaActivacion | null;
   readonly versionId: string | null;
   readonly deploymentId: string | null;
   readonly error: ErrorActivacion | null;
+  /** Solo en `abandonada`: por qué se cerró sin publicar y qué servía cada Worker al cerrarla. */
+  readonly abandono?: AbandonoActivacion;
+  /** Solo en una fase con efecto en curso: el rechazo sin efecto que la detuvo; se borra al avanzar. */
+  readonly detenida?: DetenidaActivacion;
+  /** Solo en un reintento de una abandonada por `rechazo-previo`: la ejecución que la reintenta y manda en ella. */
+  readonly reintento?: ReintentoActivacion;
+  /** Revisión del almacén de trabajos al reservar; una activación guardada sin ella no se puede reintentar. */
+  readonly revisionTrabajos?: number;
+  /** Solo en una abandonada por `rechazo-previo`: la ejecución siguiente no pudo reintentarla, y por qué. */
+  readonly reintentoDescartado?: ReintentoDescartado;
+  /** Solo en una fase no terminal: el cierre pedido desde el panel; cualquier paso posterior lo borra. */
+  readonly cierre?: CierreActivacion;
 }
 export interface EstadoActivacionPrivado {
   readonly version: 1;
@@ -81,8 +149,9 @@ export interface ResultadoTransicionActivacion {
 export interface AlmacenActivacion {
   prepararActivacion(): Promise<void>;
   leerActivacionPrivada(): Promise<EstadoActivacionPrivado>;
+  /** Con `reintentoDe`, reintenta la abandonada que nombra; sin él, reserva el último trabajo validado. */
   reservarActivacion(
-    solicitud: SolicitudActivacion,
+    solicitud: SolicitudActivacion | SolicitudReintentoActivacion,
     identidad: IdentidadEjecucionGitHub,
   ): Promise<ResultadoTransicionActivacion>;
   registrarPasoActivacion(
@@ -109,48 +178,6 @@ export function admiteRecuperacionActivacion(almacen: AlmacenActivacion): almace
     typeof almacen.registrarPasoRecuperacionActivacion === 'function'
   );
 }
-export function leerEvidenciaIntentoActivacion(entrada: unknown): EvidenciaIntentoActivacionCompletado {
-  const o = objetoTrabajo(
-    entrada,
-    'conclusion,estado,evento,propietarioId,repositorioId,runAttempt,runId,sha,workflowPath',
-  );
-  exigirTrabajo(o.estado === 'completed' && o.evento === 'workflow_dispatch');
-  exigirTrabajo(
-    esIdEjecucion(o.runId) &&
-      esIdEjecucion(o.runAttempt) &&
-      esIdEjecucion(o.repositorioId) &&
-      esIdEjecucion(o.propietarioId),
-  );
-  exigirTrabajo(typeof o.sha === 'string' && /^[0-9a-f]{40}$/.test(o.sha));
-  exigirTrabajo(
-    typeof o.workflowPath === 'string' && /^\.github\/workflows\/[A-Za-z0-9_.-]+\.ya?ml$/.test(o.workflowPath),
-  );
-  const conclusion = (
-    ['success', 'failure', 'neutral', 'cancelled', 'skipped', 'timed_out', 'action_required', 'stale'] as const
-  ).find((c) => c === o.conclusion);
-  exigirTrabajo(conclusion !== undefined);
-  return Object.freeze({
-    estado: 'completed',
-    evento: 'workflow_dispatch',
-    runId: o.runId,
-    runAttempt: o.runAttempt,
-    repositorioId: o.repositorioId,
-    propietarioId: o.propietarioId,
-    sha: o.sha,
-    workflowPath: o.workflowPath,
-    conclusion,
-  });
-}
-export function evidenciaIntentoCoincide(e: EvidenciaIntentoActivacionCompletado, trabajo: TrabajoPrivado): boolean {
-  return (
-    e.runId === trabajo.runId &&
-    e.repositorioId === trabajo.confianza.repositorioId &&
-    e.propietarioId === trabajo.confianza.propietarioId &&
-    e.sha === trabajo.confianza.sha &&
-    trabajo.confianza.workflowRef.endsWith(`/${e.workflowPath}@${trabajo.confianza.ref}`)
-  );
-}
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const TAM_SHA = 40;
 const TAM_HASH = 64;
 const TAM_PAQUETE = 16;
@@ -161,12 +188,10 @@ function hash(valor: unknown, longitud: number): string {
   exigirTrabajo(typeof valor === 'string' && valor.length === longitud && /^[0-9a-f]+$/.test(valor));
   return valor;
 }
-export function leerIdVersionActivacion(entrada: unknown): string {
-  exigirTrabajo(typeof entrada === 'string' && UUID.test(entrada));
-  return entrada;
-}
 function leerError(entrada: unknown): ErrorActivacion {
-  exigirTrabajo(entrada === 'candidato_no_verificable' || entrada === 'despliegue_no_admitido');
+  exigirTrabajo(
+    entrada === 'candidato_no_verificable' || entrada === 'despliegue_no_admitido' || entrada === 'servido_distinto',
+  );
   return entrada;
 }
 export function leerReferenciaActivacion(entrada: unknown): ReferenciaActivacion {
@@ -185,11 +210,17 @@ export function leerSolicitudActivacion(entrada: unknown): SolicitudActivacion {
   exigirTrabajo(esEnteroTrabajo(o.revisionEsperada) && o.revisionEsperada < Number.MAX_SAFE_INTEGER);
   return Object.freeze({ ...referencia, revisionEsperada: o.revisionEsperada });
 }
+/** Una reserva o, con `reintentoDe`, el reintento de una abandonada; cada forma con sus campos exactos. */
+export function leerSolicitudReservaActivacion(entrada: unknown): SolicitudActivacion | SolicitudReintentoActivacion {
+  exigirTrabajo(entrada !== null && typeof entrada === 'object');
+  return Object.hasOwn(entrada, 'reintentoDe')
+    ? leerSolicitudReintentoActivacion(entrada)
+    : leerSolicitudActivacion(entrada);
+}
 export function leerEvidenciaActivacion(entrada: unknown): EvidenciaActivacion {
   const o = objeto(entrada, 'sha256Indice,sha256ManifiestoWeb,generacion,artefacto,anterior');
   const g = objeto(o.generacion, 'revisionCodigo,sha256Manifiesto');
   const a = objeto(o.artefacto, 'revisionCodigo,huellaPaquete,sha256Artefacto');
-  const anterior = objeto(o.anterior, 'versionId,deploymentId');
   const revisionCodigo = hash(g.revisionCodigo, TAM_SHA);
   exigirTrabajo(a.revisionCodigo === revisionCodigo);
   return Object.freeze({
@@ -201,10 +232,7 @@ export function leerEvidenciaActivacion(entrada: unknown): EvidenciaActivacion {
       huellaPaquete: hash(a.huellaPaquete, TAM_PAQUETE),
       sha256Artefacto: hash(a.sha256Artefacto, TAM_HASH),
     }),
-    anterior: Object.freeze({
-      versionId: leerIdVersionActivacion(anterior.versionId),
-      deploymentId: leerIdVersionActivacion(anterior.deploymentId),
-    }),
+    anterior: leerAnterior(o.anterior),
   });
 }
 export function leerPasoActivacion(entrada: unknown): PasoActivacion {
@@ -231,8 +259,30 @@ export function leerPasoActivacion(entrada: unknown): PasoActivacion {
     const o = objeto(entrada, 'tipo,error');
     return Object.freeze({ tipo, error: leerError(o.error) });
   }
+  if (tipo === 'anotar-rechazo') {
+    const o = objeto(entrada, 'tipo,motivo,observado');
+    return Object.freeze({ tipo, ...leerDetenida({ motivo: o.motivo, observado: o.observado }) });
+  }
+  if (tipo === 'abandonar') {
+    const o = objeto(entrada, 'tipo,motivo,observado');
+    return Object.freeze({ tipo, ...leerAbandono({ motivo: o.motivo, observado: o.observado }) });
+  }
+  if (tipo === 'cursos-subida') {
+    const o = objeto(entrada, 'tipo,versionIdCursos');
+    return Object.freeze({ tipo, versionIdCursos: leerIdVersionActivacion(o.versionIdCursos) });
+  }
+  if (tipo === 'cursos-confirmado') {
+    const o = objeto(entrada, 'tipo,versionIdCursos,deploymentIdCursos');
+    return Object.freeze({
+      tipo,
+      versionIdCursos: leerIdVersionActivacion(o.versionIdCursos),
+      deploymentIdCursos: leerIdVersionActivacion(o.deploymentIdCursos),
+    });
+  }
   objeto(entrada, 'tipo');
-  exigirTrabajo(tipo === 'subiendo' || tipo === 'promoviendo');
+  exigirTrabajo(
+    tipo === 'subiendo' || tipo === 'promoviendo' || tipo === 'subiendo-cursos' || tipo === 'promoviendo-cursos',
+  );
   return Object.freeze({ tipo });
 }
 export function leerRegistroPasoActivacion(entrada: unknown): RegistroPasoActivacion {
@@ -261,49 +311,37 @@ export function leerTrabajoActivable(entrada: unknown): TrabajoPrivado {
   );
   return trabajo;
 }
-function leerFase(
-  fase: unknown,
-  campos: Pick<ActivacionPrivada, 'evidencia' | 'versionId' | 'deploymentId' | 'error'>,
-): ActivacionPrivada['fase'] {
-  exigirTrabajo(
-    fase === 'reservada' ||
-      fase === 'preparada' ||
-      fase === 'subiendo' ||
-      fase === 'subida' ||
-      fase === 'promoviendo' ||
-      fase === 'confirmada' ||
-      fase === 'rechazada',
-  );
-  const { evidencia, versionId, deploymentId, error } = campos;
-  if (fase === 'reservada') {
-    exigirTrabajo(evidencia === null);
-  } else if (fase !== 'rechazada') {
-    exigirTrabajo(evidencia !== null);
-  }
-  const conVersion = fase === 'subida' || fase === 'promoviendo' || fase === 'confirmada';
-  exigirTrabajo((versionId !== null) === conVersion);
-  exigirTrabajo((deploymentId !== null) === (fase === 'confirmada'));
-  exigirTrabajo((error !== null) === (fase === 'rechazada'));
-  return fase;
+function camposDeLaActivacion(entrada: unknown): string {
+  exigirTrabajo(entrada !== null && typeof entrada === 'object');
+  const recuperacion = Object.hasOwn(entrada, 'recuperacion') ? ',recuperacion' : '';
+  const cursos = Object.hasOwn(entrada, 'versionIdCursos') ? ',versionIdCursos,deploymentIdCursos' : '';
+  const abandono = Object.hasOwn(entrada, 'abandono') ? ',abandono' : '';
+  const detenida = Object.hasOwn(entrada, 'detenida') ? ',detenida' : '';
+  const nuevos = ['reintento', 'revisionTrabajos', 'reintentoDescartado', 'cierre']
+    .filter((c) => Object.hasOwn(entrada, c))
+    .map((c) => `,${c}`);
+  return `revisionBase,trabajo,fase,creadoEn,actualizadoEn,evidencia,versionId,deploymentId,error${recuperacion}${cursos}${abandono}${detenida}${nuevos.join('')}`;
 }
-function leerRecuperacion(
-  entrada: unknown,
-  trabajo: TrabajoPrivado,
-  revision: { readonly base: number; readonly actual: number },
-): RecuperacionActivacion {
-  const r = objeto(entrada, 'version,intento,revisionBase,anterior');
-  const anterior = leerEvidenciaIntentoActivacion(r.anterior);
-  exigirTrabajo(r.version === 1 && esIdEjecucion(r.intento) && Number(r.intento) > 1);
-  exigirTrabajo(esEnteroTrabajo(r.revisionBase) && r.revisionBase > revision.base && r.revisionBase < revision.actual);
-  exigirTrabajo(Number(anterior.runAttempt) === Number(r.intento) - 1 && evidenciaIntentoCoincide(anterior, trabajo));
-  return Object.freeze({ version: 1, intento: r.intento, revisionBase: r.revisionBase, anterior });
+/** El cierre pedido solo existe mientras la intención no ha terminado. */
+function leerCierreDe(o: Record<string, unknown>, fase: FaseActivacion, revision: number) {
+  if (!Object.hasOwn(o, 'cierre')) {
+    return {};
+  }
+  exigirTrabajo(!['confirmada', 'rechazada', 'abandonada'].includes(fase));
+  return { cierre: leerCierre(o.cierre, revision) };
+}
+function leerCursos(o: Record<string, unknown>): Partial<CursosActivacion> {
+  if (!Object.hasOwn(o, 'versionIdCursos')) {
+    return {};
+  }
+  return {
+    versionIdCursos: o.versionIdCursos === null ? null : leerIdVersionActivacion(o.versionIdCursos),
+    deploymentIdCursos: o.deploymentIdCursos === null ? null : leerIdVersionActivacion(o.deploymentIdCursos),
+  };
 }
 function leerActivacion(entrada: unknown, revision: number): ActivacionPrivada {
-  const conRecuperacion = entrada !== null && typeof entrada === 'object' && Object.hasOwn(entrada, 'recuperacion');
-  const o = objeto(
-    entrada,
-    `revisionBase,trabajo,fase,creadoEn,actualizadoEn,evidencia,versionId,deploymentId,error${conRecuperacion ? ',recuperacion' : ''}`,
-  );
+  const o = objeto(entrada, camposDeLaActivacion(entrada));
+  const conRecuperacion = Object.hasOwn(o, 'recuperacion');
   exigirTrabajo(esEnteroTrabajo(o.revisionBase) && o.revisionBase < revision);
   exigirTrabajo(esEnteroTrabajo(o.creadoEn) && esEnteroTrabajo(o.actualizadoEn) && o.actualizadoEn >= o.creadoEn);
   const trabajo = leerTrabajoActivable(o.trabajo);
@@ -318,9 +356,13 @@ function leerActivacion(entrada: unknown, revision: number): ActivacionPrivada {
   const versionId = o.versionId === null ? null : leerIdVersionActivacion(o.versionId);
   const deploymentId = o.deploymentId === null ? null : leerIdVersionActivacion(o.deploymentId);
   const error = o.error === null ? null : leerError(o.error);
-  const fase = leerFase(o.fase, { evidencia, versionId, deploymentId, error });
+  const cursos = leerCursos(o);
+  const fase = leerFase(o.fase, { evidencia, versionId, deploymentId, error, ...cursos });
+  const { abandono, detenida } = leerCierres(o, fase);
+  const ampliaciones = leerAmpliaciones(o, trabajo, o.creadoEn);
+  const autoridad = autoridadActivacion({ trabajo, ...ampliaciones });
   const recuperacion = conRecuperacion
-    ? leerRecuperacion(o.recuperacion, trabajo, { base: o.revisionBase, actual: revision })
+    ? leerRecuperacion(o.recuperacion, autoridad, { base: o.revisionBase, actual: revision })
     : undefined;
   return Object.freeze({
     ...(recuperacion ? { recuperacion } : {}),
@@ -333,6 +375,11 @@ function leerActivacion(entrada: unknown, revision: number): ActivacionPrivada {
     versionId,
     deploymentId,
     error,
+    ...cursos,
+    ...(abandono ? { abandono } : {}),
+    ...(detenida ? { detenida } : {}),
+    ...ampliaciones,
+    ...leerCierreDe(o, fase, revision),
   });
 }
 export function leerEstadoActivacionPrivado(entrada: unknown): EstadoActivacionPrivado {

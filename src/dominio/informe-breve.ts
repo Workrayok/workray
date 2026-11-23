@@ -5,11 +5,14 @@
 // direcciones y confianzas, y la presentación (presentacion/informe-breve/) las escribe. Si falta un dato, su bloque no
 // sale: nunca se rellena con el de otra ocupación.
 
-import { MESES } from '../comun/meses.ts';
+import { nombresDeLosMeses } from '../comun/fechas.js';
 import { codigosCno } from './contexto.ts';
 import { contextoSectorial } from './contexto-sectorial.ts';
+import { direccionDe } from './direcciones.ts';
 import { franja } from './franjas.ts';
-import { CAPACIDAD_DE_LA_IA, NORMAS_DE_ALTO_RIESGO, PROXIMA_TICH } from './hechos-del-informe-breve.ts';
+import { CAPACIDAD_DE_LA_IA, CORTE_ANTERIOR, NORMAS_DE_ALTO_RIESGO } from './hechos-del-informe-breve.ts';
+import { detalleDeContratos, exposicionDelGrupo } from './informe-breve-contexto.ts';
+import { aniosMedidos, senalDeLasPersonas } from './tich-en-el-informe-breve.ts';
 import type { DatosEmpresas } from './tipos-contexto-empresarial.ts';
 import type { Informe, TareaInforme } from './tipos-informe.ts';
 import type {
@@ -18,7 +21,6 @@ import type {
   ComparacionContratacionDemandaBreve,
   Confianza,
   ContratacionBreve,
-  Direccion,
   EmpleoBreve,
   ExposicionBreve,
   FilaPerfil,
@@ -37,8 +39,6 @@ import type { Datos } from './tipos-paquete.ts';
 
 /** Las notas van de 0 a 1 en los datos y de 0 a 100 en el informe; los porcentajes, igual. */
 const POR_CIEN = 100;
-/** Variación anual (en %) a partir de la cual un dato sube o baja; por debajo, se mantiene. */
-const UMBRAL_DIRECCION = 1;
 /** Cifras significativas con que se limpia el ruido de la coma flotante antes de redondear. */
 const CIFRAS_SIGNIFICATIVAS = 12;
 /** Si más de un tercio del tiempo va a tareas sin nota, la exposición tiene confianza baja. */
@@ -59,7 +59,7 @@ const INTERVALO_CONFIANZA_MEDIA = 25;
 const MENOS_EXPUESTAS = 2;
 const MIN_TAREAS_PARA_MENOS_EXPUESTAS = 3;
 /** Cuántas comarcas se nombran; las demás van juntas. */
-const COMARCAS_NOMBRADAS = 3;
+const COMARCAS_NOMBRADAS = 5;
 /** Contratos mínimos en 12 meses para enseñar dónde se firman. */
 const MIN_CONTRATOS_COMARCAS = 100;
 /** «De cada 10 personas». */
@@ -72,6 +72,7 @@ const FIN_DEL_PERIODO = / a (\p{L}+ de \d{4})$/u;
 const ULTIMO_MES = /(\p{L}+) de (\d{4})$/u;
 /** Un trimestre de la EPA («2026T2»). */
 const TRIMESTRE = /^(\d{4})T([1-4])$/;
+const MESES = nombresDeLosMeses('es'); // Los meses en castellano, como los escriben las fuentes.
 /** Meses de un trimestre. */
 const MESES_POR_TRIMESTRE = 3;
 
@@ -100,24 +101,16 @@ function unico(valores: readonly string[]): string | null {
   return distintos.length === 1 ? (distintos[0] ?? null) : null;
 }
 
-/**
- * Hacia dónde ha ido un dato con su variación anual en %: sube o baja a partir de UMBRAL_DIRECCION; si no, se mantiene.
- *
- * @param variacion - La variación en %, o null si no hay con qué comparar.
- * @returns La dirección.
- */
-export function direccionDe(variacion: number | null): Direccion {
-  if (variacion === null) {
-    return 'sin-dato';
-  }
-  if (variacion >= UMBRAL_DIRECCION) {
-    return 'sube';
-  }
-  return variacion <= -UMBRAL_DIRECCION ? 'baja' : 'estable';
-}
-
 /** Una tarea del informe con nota. */
 type TareaConNota = TareaInforme & { valor: number };
+
+/** De quién es la nota de una tarea (null si no tiene) y si es incierta. Solo la evidencia de la OIT es de la OIT. */
+function procedenciaDe({ valor, evidencia, incierta }: TareaInforme): Pick<TareaBreve, 'origen' | 'incierta'> {
+  if (valor === null) {
+    return { origen: null, incierta };
+  }
+  return { origen: evidencia === 'estimacion-oit' ? 'oit' : 'faro', incierta };
+}
 
 /** La media de las tareas con nota ponderada por el tiempo, de 0 a 100. */
 function mediaPonderada(tareas: readonly TareaConNota[], de: (tarea: TareaConNota) => number): number {
@@ -195,6 +188,7 @@ function exposicionDe(
     ...confianzaDeLaExposicion(tareasSinNota, maximo - minimo > MAX_MARGEN_DE_LOS_MODELOS, consenso),
     conNota: conNota.length,
     sinNota: tareas.length - conNota.length,
+    estimadasPorFaro: conNota.filter((tarea) => procedenciaDe(tarea).origen === 'faro').length,
   };
 }
 
@@ -221,6 +215,7 @@ function usoDe(informe: Informe, datos: Datos): UsoBreve | null {
       deCada100: redondear(enCataluna.pct),
       intervalo: [redondear(enCataluna.ic95[0]), redondear(enCataluna.ic95[1])],
       anio: tich.anio,
+      aniosMedidos: aniosMedidos(tich),
       ambito: 'cataluna',
       granGrupo: gran,
       grupo: null,
@@ -236,6 +231,7 @@ function usoDe(informe: Informe, datos: Datos): UsoBreve | null {
     deCada100: redondear(espana.pct),
     intervalo: [redondear(espana.intervalo[0]), redondear(espana.intervalo[1])],
     anio: espana.anio,
+    aniosMedidos: datos.tich ? aniosMedidos(datos.tich) : [espana.anio],
     ambito: 'espana',
     granGrupo: esGranGrupo ? espana.codigo : null,
     grupo: esGranGrupo ? null : espana.grupo,
@@ -253,6 +249,7 @@ function tareasDe(tareas: readonly TareaInforme[]): TareaBreve[] {
         tiempo: tarea.tiempo,
         valor,
         franja: valor === null ? null : franja(valor / POR_CIEN),
+        ...procedenciaDe(tarea),
       },
       peso: tarea.peso,
     };
@@ -305,13 +302,13 @@ function ofertasDelNivel(nivel: Record<string, OfertasDeUnGrupo> | undefined, co
   };
 }
 
-/** La cifra de ofertas: la de la ocupación si la fuente la publica; si no, la de su subgrupo o su gran grupo. */
+/** Las ofertas de la ocupación, si no de su subgrupo o gran grupo; sin un total positivo no hay parte de cada 100. */
 function ofertasDe(
   cnos: readonly string[],
   ofertas: DatosOfertas | null | undefined,
   datos: Datos,
 ): OfertasBreve | null {
-  if (!(ofertas && cnos.length)) {
+  if (!(ofertas && cnos.length && ofertas.total > 0)) {
     return null;
   }
   const niveles = [
@@ -329,13 +326,14 @@ function ofertasDe(
   return null;
 }
 
-/** De cada 100 ofertas, cuántas son de la ocupación este año y el anterior, y hacia dónde ha ido. */
+/** De cada 100 ofertas, cuántas son de la ocupación este año y el anterior (si hay total), y hacia dónde ha ido. */
 function pesoEnLasOfertas(
   cifra: { puestos: number; anterior: number | null },
   ofertas: DatosOfertas,
 ): Pick<OfertasBreve, 'pct' | 'pctAnterior' | 'direccion'> {
   const pct = (POR_CIEN * cifra.puestos) / ofertas.total;
-  const pctAnterior = cifra.anterior === null ? null : (POR_CIEN * cifra.anterior) / ofertas.total_anterior;
+  const conAnterior = cifra.anterior !== null && ofertas.total_anterior > 0;
+  const pctAnterior = conAnterior ? (POR_CIEN * (cifra.anterior ?? 0)) / ofertas.total_anterior : null;
   const variacion = pctAnterior ? POR_CIEN * (pct / pctAnterior - 1) : null;
   return { pct, pctAnterior, direccion: direccionDe(variacion) };
 }
@@ -348,11 +346,13 @@ function empleoDe(granGrupo: string | null, informe: Informe, mercado: DatosMerc
   const epa = granGrupo === null ? undefined : mercado?.empleo?.grandes_grupos[granGrupo];
   const trimestre = mercado?.empleo?.trimestres.at(-1);
   if (granGrupo !== null && epa && trimestre) {
-    const variacion = epa.variacion_pct;
+    // La EPA es una encuesta por muestreo y nadie publica el error de la comparación entre dos medias de cuatro
+    // trimestres que calcula Faro: el informe da las cifras y la variación, sin dirección.
     return {
       personas: epa.personas,
-      variacion,
-      direccion: direccionDe(variacion),
+      variacion: epa.variacion_pct,
+      direccion: 'sin-dato',
+      anterior: epa.anterior,
       fuente: 'epa',
       codigo: granGrupo,
       grupo: null,
@@ -368,6 +368,7 @@ function empleoDe(granGrupo: string | null, informe: Informe, mercado: DatosMerc
     personas: censo.personas,
     variacion,
     direccion: direccionDe(variacion),
+    anterior: null,
     fuente: 'censo',
     codigo: censo.cno11,
     grupo: censo.grupo,
@@ -417,8 +418,7 @@ function anualDe(cnos: readonly string[], mercado: DatosMercado | undefined): An
   }
   const valores = anual.etiquetas.map((_, i) => suma(series.map((serie) => serie?.[i] ?? 0)));
   const periodo = mercado?.contratacion?.periodo;
-  // Los breves ya guardados sin periodo son de julio a junio: era el único corte admitido.
-  const explicito = periodo !== undefined && mesesDelPeriodoAnual(periodo)[1] !== 'junio';
+  const explicito = periodo !== undefined && mesesDelPeriodoAnual(periodo)[1] !== CORTE_ANTERIOR[1];
   return {
     etiquetas: [...anual.etiquetas],
     valores,
@@ -568,7 +568,7 @@ function perfilDe(informe: Informe): PerfilBreve | null {
           conjunto: redondear((DE_CADA_10 * mayores.conjunto) / jovenes.conjunto),
         }
       : null;
-  return { filas, cuando, relevo };
+  return { filas, cuando, relevo, grupo: { cno: frente.cno11, nombre: frente.grupo } };
 }
 
 /** La señal usa la base y clasificación declaradas del contrato ETICCE con Internet. */
@@ -582,10 +582,10 @@ function empresasDe(empresas: DatosEmpresas | undefined): DatosEmpresas | null {
 }
 
 /** Las señales de «Qué vigilar»: las mismas para todos, con la de las personas de su grupo si hay cifra. */
-function senalesDe(uso: UsoBreve | null, empresas: DatosEmpresas | null): SenalBreve[] {
+function senalesDe(personas: SenalBreve | null, empresas: DatosEmpresas | null): SenalBreve[] {
   return [
     ...(empresas ? [{ clave: 'empresas', proxima: empresas.vigencia.siguiente_prevista } as const] : []),
-    ...(uso ? [{ clave: 'personas', proxima: PROXIMA_TICH } as const] : []),
+    ...(personas ? [personas] : []),
     { clave: 'ofertas-ia', proxima: null },
     { clave: 'normas', proxima: NORMAS_DE_ALTO_RIESGO.aplicacion },
   ];
@@ -633,13 +633,15 @@ function gruposConContratos(cnos: readonly string[], datos: Datos): string[] {
  */
 export function construirInformeBreve(informe: Informe, datos: Datos): InformeBreve {
   const { ocupacion } = informe;
+  const idioma = informe.idioma ?? 'es';
   const cnos = codigosCno(datos, ocupacion.esco, ocupacion.isco08);
   const conContratos = gruposConContratos(cnos, datos);
   const granGrupo = unico(cnos.map((cno) => cno.slice(0, 1)));
   const tareas = tareasDe(informe.tareas);
   const uso = usoDe(informe, datos);
-  const mercado = datos.mercado;
   const empresas = empresasDe(datos.empresas);
+  const grupoOdee = exposicionDelGrupo(cnos, datos, idioma);
+  const mercado = datos.mercado;
   const delMercado: InformeBreve['mercado'] = {
     contratacion: contratacionDe(informe),
     comparacionContratacionDemanda: comparacionContratacionDemandaDe(conContratos, datos),
@@ -647,27 +649,30 @@ export function construirInformeBreve(informe: Informe, datos: Datos): InformeBr
     empleo: empleoDe(granGrupo, informe, mercado),
     salario: salarioDe(cnos, mercado),
     anual: anualDe(conContratos, mercado),
+    ...detalleDeContratos(conContratos, datos.observatori),
     comarcas: comarcasDe(conContratos, datos),
     perfil: perfilDe(informe),
   };
   return {
     version: VERSION_INFORME_BREVE,
-    idioma: informe.idioma ?? 'es',
+    idioma,
     fecha: informe.fecha,
     ocupacion: { titulo: ocupacion.titulo, esco: ocupacion.esco, isco08: ocupacion.isco08, cno4: cnos, granGrupo },
     exposicion: exposicionDe(informe.tareas, datos.metodos?.ocupaciones[ocupacion.isco08]),
+    ...(grupoOdee ? { grupoOdee } : {}),
     uso,
     capacidad: {
       deCada100: redondear(CAPACIDAD_DE_LA_IA.pct),
       horasPersona: CAPACIDAD_DE_LA_IA.horasPersona,
       anio: CAPACIDAD_DE_LA_IA.anio,
+      confianza: CAPACIDAD_DE_LA_IA.confianza,
     },
     tareas,
     menosExpuestas: menosExpuestasDe(tareas),
     mercado: delMercado,
     empresas,
     sectores: contextoSectorial(cnos, datos.sectores),
-    senales: senalesDe(uso, empresas),
+    senales: senalesDe(uso ? senalDeLasPersonas(datos.tich) : null, empresas),
     datosHasta: datosHastaDe(delMercado),
   };
 }

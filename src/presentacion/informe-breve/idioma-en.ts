@@ -9,14 +9,27 @@ export const TEXTOS_BREVES_EN: Readonly<Record<ClaveBreve, string>> = Object.fre
   'Ejemplo ficticio · {0}': 'Fictional example · {0}',
   Nota: 'Score',
   'Detalle de todas las tareas': 'Details of all tasks',
-  'Mismo orden y números que la síntesis impresa. Las notas y los márgenes se expresan de 0 a 100; un margen no es una probabilidad.':
-    'Same order and numbers as the printed summary. Scores and margins are expressed from 0 to 100; a margin is not a probability.',
+  'En esta hoja caben {0} de tus {1} tareas.': 'This page has room for {0} of your {1} tasks.',
+  'En esta hoja cabe 1 de tus {0} tareas.': 'This page has room for 1 of your {0} tasks.',
+  'Las demás están en el informe en pantalla, en «{0}».': 'The rest are in the on-screen report, under “{0}”.',
+  'La que falta está en el informe en pantalla, en «{0}».': 'The missing one is in the on-screen report, under “{0}”.',
+  'Tu tarea está en el informe en pantalla, en «{0}».': 'Your task is in the on-screen report, under “{0}”.',
+  'Tu tarea menos expuesta está en el informe en pantalla, en «{0}».':
+    'Your least exposed task is in the on-screen report, under “{0}”.',
+  'Tus {0} tareas están en el informe en pantalla, en «{1}».':
+    'Your {0} tasks are in the on-screen report, under “{1}”.',
+  'Tus {0} tareas menos expuestas están en el informe en pantalla, en «{1}».':
+    'Your {0} least exposed tasks are in the on-screen report, under “{1}”.',
+  'En esta hoja cabe 1 de tus {0} tareas menos expuestas. La otra está en el informe en pantalla, en «{1}».':
+    'This page has room for 1 of your {0} least exposed tasks. The other one is in the on-screen report, under “{1}”.',
+  'Todas tus tareas, en el mismo orden y con los mismos números que «Tus tareas, una a una». Las notas y los márgenes se expresan de 0 a 100; un margen no es una probabilidad.':
+    'All your tasks, in the same order and with the same numbers as “Your tasks, one by one”. Scores and margins are expressed from 0 to 100; a margin is not a probability.',
   Margen: 'Margin',
   Incierta: 'Uncertain',
 
   'Tabla oficial': 'Official table',
   'Notas metodológicas': 'Methodology notes',
-  'Copia del {0}': 'Copy from {0}',
+  'Copia: {0}': 'Copy: {0}',
   'Contexto censal del grupo ({0})': 'Census context for the group ({0})',
   'La fuente remite del grupo {0} al grupo {1}.': 'The source refers group {0} to group {1}.',
   'Grupo CNO-11 {0}: {1} personas ocupadas de 16 o más años, por lugar de trabajo del establecimiento.':
@@ -100,11 +113,19 @@ export const TEXTOS_BREVES_EN: Readonly<Record<ClaveBreve, string>> = Object.fre
   '{0} de {1} métodos coinciden.': '{0} of {1} methods agree.',
   'estimación de la OIT; sus dos modelos dan entre {0} y {1}.':
     'ILO estimate; its two models give between {0} and {1}.',
+  'estimación de la OIT y de Lightkeeper; su margen va de {0} a {1}.':
+    'ILO and Lightkeeper estimate; its margin runs from {0} to {1}.',
+  'estimación de Lightkeeper; su margen va de {0} a {1}.': 'Lightkeeper estimate; its margin runs from {0} to {1}.',
+  'el margen de las estimaciones de la OIT y de Lightkeeper es muy ancho.':
+    'the margin of the ILO and Lightkeeper estimates is very wide.',
+  'el margen de las estimaciones de Lightkeeper es muy ancho.': 'the margin of the Lightkeeper estimates is very wide.',
   'entre las más expuestas': 'among the most exposed',
   'en la zona media': 'in the middle range',
   'entre las menos expuestas': 'among the least exposed',
   'Los {0} métodos de medida que Lightkeeper ha comprobado sitúan tu ocupación {1}.':
     'All {0} measurement methods that Lightkeeper has checked place your occupation {1}.',
+  'Los {0} métodos de medida que Lightkeeper ha comprobado, entre ellos el índice de la OIT, sitúan tu ocupación {1}.':
+    'All {0} measurement methods that Lightkeeper has checked, including the ILO index, place your occupation {1}.',
   '{0} de los {1} métodos de medida que Lightkeeper ha comprobado sitúan tu ocupación {2}, como la OIT.':
     '{0} of the {1} measurement methods that Lightkeeper has checked place your occupation {2}, as the ILO does.',
   'es un grupo amplio': 'it is a broad group',
@@ -146,6 +167,12 @@ export const TEXTOS_BREVES_EN: Readonly<Record<ClaveBreve, string>> = Object.fre
     'Your tasks have no score in the ILO index, so this report cannot say how much of them AI could do.',
   'Las tareas de tu ocupación tienen una exposición {0} a la IA generativa: {1} sobre 100 según el índice de la OIT, ponderado por el tiempo que dedicas a cada una.':
     'The tasks of your occupation have {0} exposure to generative AI: {1} out of 100 in the ILO index, weighted by the time you spend on each one.',
+  'Las tareas de tu ocupación tienen una exposición {0} a la IA generativa: {1} sobre 100 según la OIT y la estimación de Lightkeeper, ponderado por el tiempo que dedicas a cada una.':
+    'The tasks of your occupation have {0} exposure to generative AI: {1} out of 100 according to the ILO and Lightkeeper’s estimate, weighted by the time you spend on each one.',
+  'Las tareas de tu ocupación tienen una exposición {0} a la IA generativa: {1} sobre 100 según la estimación de Lightkeeper, ponderado por el tiempo que dedicas a cada una.':
+    'The tasks of your occupation have {0} exposure to generative AI: {1} out of 100 according to Lightkeeper’s estimate, weighted by the time you spend on each one.',
+  'Lightkeeper estima cada tarea con los criterios de puntuación de la OIT, de 0 (la IA no puede hacerla) a 100 (podría hacerla entera). La media de tus tareas, según el tiempo que dedicas a cada una, es <b>{0}</b>.':
+    'Lightkeeper scores each task with the ILO scoring criteria, from 0 (AI cannot do it) to 100 (AI could do all of it). The average of your tasks, weighted by the time you spend on each one, is <b>{0}</b>.',
   'En Cataluña': 'In Catalonia',
   'En España': 'In Spain',
   '{0}, {1} de cada 100 {2} la usaron para trabajar en {3}.': '{0}, {1} out of every 100 {2} used it for work in {3}.',
@@ -198,8 +225,8 @@ export const TEXTOS_BREVES_EN: Readonly<Record<ClaveBreve, string>> = Object.fre
   'de cada 100': 'out of every 100',
   'Margen de la encuesta: de {0} a {1}': 'Survey margin: {0} to {1}',
   'Aún completa pocos trabajos largos': 'It still completes few long assignments',
-  'En una prueba de {0}, el mejor sistema de IA hizo trabajos de ordenador que a una persona le llevan una hora y media. Solo terminó bien <b>{1} de cada 100</b>. Además puede equivocarse o inventar datos, así que su trabajo hay que revisarlo.':
-    'In a {0} test, the best AI system took on computer assignments that take a person an hour and a half. It completed only <b>{1} out of every 100</b> correctly. It can also make mistakes or make up data, so its work has to be checked.',
+  'La mejor IA resolvió el <b>{0} %</b> de las tareas largas de ordenador. Solo contaba el resultado final.':
+    'The best AI solved <b>{0}%</b> of the long computer tasks. Only the final result counted.',
   'pruebas de laboratorio, no tu puesto de trabajo.': 'lab tests, not your own job.',
   '{0} de cada 100 trabajos completados': '{0} out of every 100 assignments completed',
   'Trabajos largos completados': 'Long assignments completed',
@@ -217,6 +244,10 @@ export const TEXTOS_BREVES_EN: Readonly<Record<ClaveBreve, string>> = Object.fre
   'Tus tareas menos expuestas': 'Your least exposed tasks',
   'Según la OIT, son las que la IA podría hacer en menor parte.':
     'According to the ILO, these are the tasks of which AI could do the smallest part.',
+  'Según la OIT y la estimación de Lightkeeper, son las que la IA podría hacer en menor parte.':
+    'According to the ILO and Lightkeeper’s estimate, these are the tasks of which AI could do the smallest part.',
+  'Según la estimación de Lightkeeper, son las que la IA podría hacer en menor parte.':
+    'According to Lightkeeper’s estimate, these are the tasks of which AI could do the smallest part.',
   'Lo que la IA no hace por ti': 'What AI does not do for you',
   'redactado con IA': 'written with AI',
   Conclusiones: 'Conclusions',
@@ -238,6 +269,7 @@ export const TEXTOS_BREVES_EN: Readonly<Record<ClaveBreve, string>> = Object.fre
   'Relación al alza': 'Ratio rising',
   'Relación a la baja': 'Ratio falling',
   'Relación estable': 'Ratio stable',
+  'No concluyente': 'Inconclusive',
   'contratadas / demandantes · aprox.': 'hired / job seekers · approx.',
   ' Hace un año: ≈{0}/100.': ' A year earlier: ≈{0}/100.',
   '{0}{1} personas contratadas; {2} demandantes no ocupados ({3}). Grupos distintos: no predice tus opciones de empleo.{4}':
@@ -245,8 +277,10 @@ export const TEXTOS_BREVES_EN: Readonly<Record<ClaveBreve, string>> = Object.fre
   'por demandante': 'per job seeker',
   '{0}{1} personas contratadas y {2} demandantes de empleo no ocupados ({3}). Son recuentos de poblaciones distintas, no una tasa de colocación.{4}':
     '{0}{1} people hired and {2} unemployed job seekers ({3}). These are counts of different populations, not a placement rate.{4}',
-  'personas {0} en Cataluña{1}.': 'people {0} in Catalonia{1}.',
-  'hace un año': 'a year earlier',
+  'personas {0} en Cataluña de media en los cuatro últimos trimestres, {1} que en los cuatro anteriores ({2}). Son estimaciones de una encuesta por muestreo y la diferencia puede deberse en parte a la muestra: con estas cifras no se puede asegurar si el empleo ha subido o bajado.':
+    'people {0} in Catalonia on average over the last four quarters, {1} than in the previous four ({2}). These are estimates from a sample survey, and the difference may be partly due to the sample: these figures cannot show for certain whether employment has gone up or down.',
+  'personas {0} en Cataluña de media en los cuatro últimos trimestres.':
+    'people {0} in Catalonia on average over the last four quarters.',
   'un año antes': 'a year earlier',
   'personas en el grupo «{0}» en Cataluña (a 1 de enero de {1}){2}.':
     'people in the group “{0}” in Catalonia (as of January 1, {1}){2}.',
@@ -285,18 +319,26 @@ export const TEXTOS_BREVES_EN: Readonly<Record<ClaveBreve, string>> = Object.fre
   'Cataluña.': 'Catalonia.',
   'Idescat e INE, {0}': 'Idescat and INE, {0}',
   'Sin fecha fija': 'No fixed date',
-  'En aplicación desde {0}': 'In force since {0}',
+  'En aplicación {0}': 'In force {0}',
+  'Fecha por confirmar': 'Date to be confirmed',
+  'Publicada la de {0}': '{0} edition published',
+  'El INE publicó la edición de {0}; Lightkeeper lo comprobó {1}. La incorporará cuando el INE publique los datos detallados de la encuesta.':
+    'INE published the {0} edition; Lightkeeper checked it {1}. Lightkeeper will add it when INE publishes the detailed survey data.',
+  'El INE publicó la edición de {0}; Lightkeeper lo comprobó {1}. La incorporará cuando haya comprobado que se puede comparar con la anterior.':
+    'INE published the {0} edition; Lightkeeper checked it {1}. Lightkeeper will add it once it has checked that it can be compared with the previous one.',
   'Fecha prevista: {0}': 'Expected date: {0}',
   'Empresas catalanas que usan IA': 'Catalan companies that use AI',
   'Sube ({0} en 2023, {1} en 2024)': 'Up ({0} in 2023, {1} in 2024)',
   ', en España': ', in Spain',
   'Personas de tu grupo ({0}) que usan IA para trabajar{1}': 'People in your group ({0}) who use AI for work{1}',
   'Primer año que se mide': 'First year measured',
+  'Se mide desde {0}': 'Measured since {0}',
   'Ofertas de empleo que mencionan la IA, en España': 'Job postings that mention AI, in Spain',
   'Normas europeas para la IA que selecciona, evalúa o despide personas<small>Antes, la empresa deberá avisar a la plantilla.</small>':
     'European rules for AI that selects, evaluates, or dismisses people<small>Before using it, employers will have to inform their staff.</small>',
   'Aprobadas, aún sin aplicar': 'Adopted, not yet in force',
-  'Aplazadas: iban a aplicarse en agosto de 2026': 'Postponed: they were due to apply in August 2026',
+  'Aprobadas y en aplicación': 'Adopted and in force',
+  'Aplazadas: iban a aplicarse en {0}': 'Postponed: they were due to apply in {0}',
   'Qué mirar': 'Indicator',
   'Situación hoy': 'Status today',
   'Cómo ha ido': 'Trend',

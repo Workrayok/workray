@@ -4,6 +4,27 @@
   con el código del paso que falla (1 si el paso no terminó con código: señal, plazo o salida excesiva) y con 0 solo si
   todo pasa. `node scripts/verificar.ts --navegador <pruebas>` ejecuta pruebas sueltas de la suite de navegador con el
   mismo lanzador que la verificación completa.
+- `verificar-datos.ts` (`npm run verificar:datos`) es la comprobación del ciclo diario sobre el paquete recién generado:
+  los controles que leen `datos/` o `web/datos/` y las pruebas de Node y de Python que abren el paquete real o la web
+  local construida con él, sin navegadores. Las elige por lo que leen, no por una lista escrita a mano. No sustituye a
+  `verificar.ts`, que es la batería que exige publicar el código.
+- `medir-pruebas-de-datos.ts` (`npm run verificar:datos -- --medir`) ejecuta la batería de unidad de Node y cada
+  módulo Python con la traza (`traza-de-datos.ts`, precarga de Node, y `traza_datos/sitecustomize.py`, gancho de
+  auditoría de Python) y escribe en `pruebas-que-leen-datos.json` qué pruebas abren lo que produce la cadena de datos.
+  `pruebas/herramientas/verificar-datos.test.ts` exige que todas estén en la selección del ciclo. Las fotos del
+  paquete no se miden.
+- `fotos-del-paquete.ts`: una prueba que fija cifras o contenidos del paquete de una fecha es una foto. En Node registra
+  sus casos con `fotoDelPaquete` (`pruebas/ayudas/foto-del-paquete.ts`), que declara la huella del catálogo y de los
+  archivos de `datos/` a los que está fijada; en Python, el módulo decora su clase de casos con `@foto_del_paquete`
+  (`plataforma_datos/comun/pruebas/foto_del_paquete.py`), que declara la huella del catálogo. Esa llamada es la marca:
+  la comprobación del ciclo y la medición no ejecutan las fotos, y la batería completa sí; con otro paquete, cada caso
+  falla diciendo cuál es el suyo y cómo regenerarla. Lo que vale con cualquier paquete va en una prueba aparte, que el
+  ciclo sí ejecuta.
+- `verificar-datos-variantes.ts` (`npm run verificar:datos-variantes [variante …]`) prepara, para cada paquete válido
+  que no es el de hoy (`pruebas/ayudas/variantes_del_paquete.py`), una raíz propia con copias reales del producto
+  (solo `node_modules` y `.venv` van enlazados) y ejecuta en ella `npm run web:preparar` y `npm run verificar:datos`
+  sin el humo. Falla si la comprobación del ciclo rechaza alguna; unos dos minutos por variante. Es una orden propia,
+  fuera de la batería de unidad.
 - `entorno-firefox.ts` crea para cada ejecución de la suite de navegador (una vez por batería, no por caso) las
   carpetas absolutas de `MOZ_APP_DATA` y `MOZ_LOCAL_APP_DATA`, sin las que Firefox no arranca en macOS; las heredan
   todos los procesos hijos y se retiran al terminar. Un fallo de la batería conserva su código y uno de la limpieza se
@@ -53,6 +74,18 @@
 - `fallo-de-comprobacion.ts` define el fallo de un paso con su código, y `resumen-pruebas.ts` lee los resúmenes del
   reportero de Node: exige uno por cada archivo de la suite y solo las omisiones de su lista cerrada, con su número
   exacto (en la verificación general, las 12 del motor empaquetado; sin extensiones, además las de sus casos marcados).
+  Hay dos listas cerradas. Con alguna extensión instalada se aplica `OMISIONES_DE_LA_GLOBAL`: las 12 de
+  `pruebas/web-recorrido-integral/motor-empaquetado.test.ts`, que necesitan una construcción. Sin extensiones
+  instaladas, que es el estado de la entrega (`src/plataforma/extensiones-instaladas.ts` no registra ninguna), se
+  aplica `OMISIONES_SIN_EXTENSIONES`: esas 12 y 25 más, 37 en total, de casos que sin extensiones no tienen otra
+  variante que probar. Son 13 en `pruebas/acceso-publico/acceso-recorrido.test.ts`, 3 en
+  `pruebas/acceso-publico/acceso-recorrido-sin-sesion.test.ts`, 2 en
+  `pruebas/acceso-publico/acceso-cancelacion-flujos.test.ts`, 2 en `pruebas/acceso-publico/recorrido-worker.test.ts`,
+  2 en `pruebas/cloudflare/worker-oficial-selector-durable.test.ts`, 2 en
+  `pruebas/herramientas/web-publicaciones.test.ts` y 1 en `pruebas/cloudflare/worker-oficial-marca-del-recorrido.test.ts`.
+  Cada archivo omite exactamente los casos que le asigna la lista aplicada, y ninguno si no figura en ella: otro número
+  hace fallar la verificación. La comprobación que necesita la base ESCO local no se omite: sin la base, la
+  verificación falla en su etapa propia ([README](../README.md#base-esco-para-la-verificación)).
 - `probar-motor-empaquetado.ts` (`npm run probar:motor-empaquetado -- <construcción>`) ejecuta
   `pruebas/web-recorrido-integral/motor-empaquetado.test.ts` sobre una construcción, con las precargas y el reportero
   de la batería, y termina con error si no aprueba exactamente 12 de 12, sin fallos ni omisiones: las tres mediciones

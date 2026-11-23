@@ -1,16 +1,23 @@
 # Vigilante de mantenimiento
 
-El vigilante es una tarea distinta del actualizador. Lee la autoridad administrativa existente, evalúa plazos con un reloj explícito y conserva decisiones de aviso en ese mismo SQLite. No descarga fuentes, lanza trabajos, solicita credenciales, envía correo, modifica la entrega ni instala un cron. Su salida no certifica disponibilidad de cursos ni salud de la versión servida.
+El vigilante es una tarea distinta del actualizador. Lee la autoridad administrativa existente, evalúa plazos con un reloj explícito y conserva decisiones de aviso en ese mismo SQLite. No descarga fuentes, lanza trabajos, solicita credenciales, modifica la entrega ni instala un cron. Su salida no certifica disponibilidad de cursos ni salud de la versión servida.
 
 La CLI `herramientas/mantenimiento/vigilante.ts` permite operar sobre una instalación Node. El panel también puede
-solicitar una evaluación explícita: Node observa su lector local y Cloudflare usa el último recibo admitido. Ninguno
-instala tareas ni envía avisos. La operación de preparación remota se describe en la guía de despliegue y es distinta
-de comprobar o actualizar los datos.
+solicitar una evaluación explícita: Node observa su lector local y Cloudflare usa el último recibo admitido. En
+Cloudflare, además, el evento programado del Worker lo evalúa cada día y envía el aviso que toque por el canal que
+configure la entidad (ver [Avisos desde el evento programado](#avisos-desde-el-evento-programado)); un inicio rechazado
+con evidencia lo evalúa y avisa en el momento. La CLI y Node no
+envían avisos. La operación de preparación remota se describe en la guía de despliegue y es distinta de comprobar o
+actualizar los datos.
 
 ## Hechos separados
 
-- `programacion.ultimoEventoEn` es el evento consumido por el programador, incluso si se omitió por un trabajo ocupado o un candidato pendiente. No demuestra que comenzara el ejecutor.
+- `programacion.ultimoEventoEn` es el evento consumido por el programador, incluso si se omitió por un trabajo ocupado o una activación sin resolver. No demuestra que comenzara el ejecutor.
+- `eventosProgramados` repite los últimos 60 eventos con su resultado y su motivo; `requiere-atencion` señala una reserva vencida que el programador no ha podido liberar.
+- Un fallo del manejador programado queda en `eventosProgramados` con `fase` (`configuracion`, `validacion`, `preparacion`, `reconciliacion`, `reserva` o `despacho`) y `motivoFallo` (`error` o `plazo-agotado`), sin el texto del error. Antes de consumir el evento, la fila es `fallida` con motivo `evento-sin-consumir` y no mueve `ultimoEventoEn`: el programador sigue dando `evento_esperado_sin_registro` y una reserva posterior del mismo evento sustituye la fila. El fallo del despacho anota la reserva `nueva` que lo precedió. Si la autoridad no puede guardar el fallo, el registro de Cloudflare recibe `{ fase, registrado: false }`. También ocurre con un instante posterior al reloj de la autoridad, que no se guarda para no dejar una fila por delante de toda evaluación. El historial con `fase` y `motivo_fallo` es la versión 2 de `programacion_eventos_version`; una autoridad en la versión 1 se migra al prepararse, con `ALTER TABLE`, y conserva sus filas sin fase.
 - `trabajoObservado` conserva la reserva, permiso de inicio y recibo existentes. Un plazo sin cierre significa que falta confirmar ese cierre; no acredita cancelación, terminación ni permiso para repetir efectos.
+- `ejecutor · inicio_rechazado` es una incidencia con evidencia, no un umbral. Aparece cuando la reserva abierta y sin inicio confirmado guarda `inicioRechazado` (`revision_no_autorizada`). Ese hecho lo deja el receptor del permiso de inicio cuando GitHub ejecuta, con una identidad válida en todo lo demás, una revisión del workflow o del código que el servidor todavía no tiene autorizada (ver `docs/actualizacion-remota.md`). Es distinta de `inicio_no_confirmado`, que es la falta de inicio vencido el plazo `plazoInicioMs`. Se da en cuanto se registra, sin esperar a ese plazo: en Cloudflare, el primer registro del hecho evalúa el vigilante y envía el aviso en segundo plano (`waitUntil` de la petición), con el mismo canal y el mismo registro de lo avisado que el evento diario; sin `FARO_AVISO_URL` no evalúa ni intenta nada, y un fallo queda en el registro de Cloudflare con `{ fase: 'aviso', origen: 'inicio-rechazado' }` sin tocar la respuesta. Node no envía avisos: allí la incidencia aparece en «Comprobar estado». Su referencia es la de la reserva, así que el aviso sale como `nuevo` una sola vez por reserva; los permisos negados siguientes de la misma reserva no la cambian, y mientras siga abierta solo cabe el recordatorio diario de siempre. Un inicio confirmado después, o el cierre de la reserva, la sustituye por la decisión que corresponda. El panel dice qué ha pasado y qué hacer: publicar esa revisión o volver a ejecutar la autorizada.
+- La decisión `activacion` es solo un aviso: `datos_validados_sin_publicar`, con la fecha de `datosSinPublicarDesde` como referencia, mientras unos datos validados sigan sin publicar (tras un abandono o un rechazo, y durante su reintento), y `sin_datos_validados_por_publicar` cuando la última activación no deja ninguno. No cambia lo que ve la persona.
 - `pulsoContinuo: no-instrumentado` permanece explícito: el producto no registra un heartbeat periódico del proceso. El aviso se refiere a ausencia de actividad esperada o de confirmación dentro del plazo configurado.
 - `mantenimiento` reutiliza `salud-datos.js`. Las comprobaciones pertenecen a cada conjunto, con su intervalo publicado por el descriptor de la fuente y conservado en la instantánea. El reloj de evaluación no sustituye `observadoEn`. Una consulta de otro conjunto no renueva esta comprobación; sin evidencia individual se declara sin observación. Revisión manual, candidatas y productores externos no reciben una descarga periódica inventada.
 - `fechaDatos` conserva el periodo/fecha del dato. No interviene en el vencimiento de la consulta: un dato trimestral no debe ser diario.
@@ -22,7 +29,7 @@ El plazo de observación controla la antigüedad de la instantánea administrati
 
 La configuración es JSON cerrado, versión 1, suministrado en `FARO_VIGILANTE` para el panel. Incluye `habilitado`, `activadoEn` (milisegundos UTC de la activación decidida por el operador), `plazoEventoMs`, `plazoInicioMs`, `plazoCierreMs` y `plazoObservacionMs`. No hay valores implícitos ni un alta automática. Cada plazo positivo admite hasta 31 días como límite operativo de esta configuración; no es una cadencia o TTL de una fuente. El fichero no contiene datos personales, destinos de correo ni secretos.
 
-El cron esperado procede exclusivamente de la configuración existente `FARO_ACTUALIZACION_PROGRAMADA`. Si no está habilitada, el vigilante no inventa un evento que deba recibirse. Los intervalos de comprobación proceden de los contratos de las fuentes incluidos por Orquestación; no existe una segunda lista de cadencias en el vigilante.
+El cron esperado procede exclusivamente de la configuración existente `FARO_ACTUALIZACION_PROGRAMADA`. Si no está habilitada, el vigilante no inventa un evento que deba recibirse: da `programador · programacion_apagada` (incidencia, solo aviso) o, con `pausaHasta` vigente (día UTC incluido), `programacion_en_pausa` (conforme), y el panel recibe `pausaProgramadaHasta`, que solo viaja con una pausa vigente. La decisión sale de la configuración y por eso el panel la muestra en cualquier comprobación; el aviso lo envía el evento diario, así que solo llega mientras el Cron Trigger siga configurado. `pausaHasta` solo se admite con la programación apagada. Sin `FARO_ACTUALIZACION_PROGRAMADA` no hay decisión del programador. Los intervalos de comprobación proceden de los contratos de las fuentes incluidos por Orquestación; no existe una segunda lista de cadencias en el vigilante.
 
 Con Node de mantenimiento y rutas absolutas privadas, fuera de la web:
 
@@ -93,7 +100,7 @@ Las decisiones de conjunto conservan una referencia JSON versión 2 con la fecha
 
 Las marcas no contienen decisiones, disponibilidad ni instantáneas. La ausencia de instantánea no resuelve las incidencias anteriores de sus fuentes. Se conserva una transición de recuperación cuando existe evidencia suficiente; no se borra el incidente.
 
-`requiereAviso` identifica la apertura de un episodio; no afirma que se haya enviado un aviso. Otra evaluación del mismo episodio no genera una segunda apertura. No existe aquí un envío ni una confirmación de entrega del aviso: el historial local permanece consultable. Una futura integración de notificaciones necesitará su confirmación idempotente propia.
+`requiereAviso` identifica la apertura de un episodio; no afirma que se haya enviado un aviso. Otra evaluación del mismo episodio no genera una segunda apertura. El envío de avisos tiene su propio registro, descrito a continuación.
 
 La lectura del historial es paginada y devuelve la revisión de la colección. Para continuar coherentemente, `leerHistorialVigilanteSqlite` exige la revisión esperada; un cambio obliga a reiniciar. La CLI muestra la primera página de hasta 200 decisiones. El panel usa páginas de hasta 50 y exige la misma revisión para continuar. Cada fila leída comprueba su huella. Un formato desconocido, tablas ausentes después de preparar o corrupción detectada fallan explícitamente, sin reconstruir un estado vacío.
 
@@ -122,3 +129,60 @@ válido tras una lectura, no se registra una fecha ficticia. La función asíncr
 se pudo registrar el fallo, lanza `ErrorLecturaLocalVigilante` con `codigo:2` y el resultado persistido.
 
 Una lectura cuyo DTO es formalmente válido pero posterior al instante de evaluación también se registra como fallo local. Se usa el corte real ya medido y validado, sin adelantar el reloj. El rechazo de reloj o de la autoridad SQLite permanece separado: no se convierte en una observación de fuente ni confirma recuperación.
+
+## Avisos desde el evento programado
+
+En Cloudflare, el manejador `scheduled` del Worker atiende la programación diaria y después evalúa el vigilante con el
+último recibo admitido, en la misma transacción que guarda sus decisiones. Lo hace también cuando la actualización ha
+fallado y cuando la programación no está habilitada, porque apagarla por error también para la actualización; no lo
+hace si el panel no se ha podido preparar. Requiere `FARO_VIGILANTE` habilitado y preparado.
+
+El canal es una petición `POST` HTTPS a `FARO_AVISO_URL`, un secreto del Worker. La dirección se valida al leerla: solo
+`https:` y sin usuario ni contraseña. La petición lleva la identidad web genérica, tiene un plazo de tres segundos, no
+sigue redirecciones (`pedirSinRedirecciones`: una redirección cuenta como `respuesta-no-admitida`) y solo admite una
+respuesta 2xx; no lee su cuerpo. Sin `FARO_AVISO_URL` no se envía nada; con una dirección no admitida, el estado es
+`destino-no-admitido`.
+
+En la respuesta del panel, `avisos` (estado del canal y último intento) solo viaja cuando dice algo más que «no
+configurados y sin intentos», y en cada evento `fase` y `motivoFallo` solo viajan si falló. Así un panel abierto antes de
+actualizar sigue leyendo la respuesta de una instalación sin avisos ni fallos; la ausencia de `avisos` equivale a no
+configurados. El panel muestra cada fallo con su fase y su motivo, y el estado de los avisos con su último intento.
+
+Cuerpo exacto, JSON:
+
+```json
+{
+  "version": 1,
+  "origen": "faro-vigilante",
+  "tipo": "nuevo",
+  "evaluadoEn": "2026-10-23T12:00:00.000Z",
+  "desde": "2026-10-23T12:00:00.000Z",
+  "panel": "https://origen-administrativo.example/administracion/",
+  "decisiones": [
+    { "clave": "programador", "motivo": "evento_esperado_sin_registro", "desde": "2026-10-23T12:00:00.000Z" }
+  ]
+}
+```
+
+`tipo` es `nuevo` cuando aparece una incidencia o cambia el motivo de una abierta; `recordatorio`, si las mismas siguen
+abiertas un día después del último aviso enviado, con una hora de margen para que un evento diario que llega unos
+segundos antes no lo retrase al día siguiente; `resuelto`, una sola vez, cuando ya no queda ninguna, con
+`decisiones` vacío. `desde` es el inicio del episodio y cada decisión lleva desde cuándo está así. Las claves y los
+motivos son los del vigilante: no hay datos de personas, rutas, recibos ni secretos.
+
+Lo último avisado (episodio, incidencias con su fecha y hora de envío) se guarda en `administracion_vigilante_aviso`,
+en el mismo objeto durable, y solo cambia cuando un envío se confirma. Un envío fallido no tumba el evento programado:
+queda como último intento con su motivo (`respuesta-no-admitida`, `sin-respuesta`, `plazo-agotado` o
+`destino-no-admitido`), el panel lo recibe en `avisos.ultimoIntento` y el evento siguiente vuelve a intentarlo.
+Preparar el panel, preparar el aviso en la autoridad, enviarlo y registrar el envío tienen cada uno su plazo (cinco,
+cinco, tres y tres segundos: unos 16 s como mucho), para que un envío aceptado quede registrado siempre que la
+autoridad responda.
+
+Con `FARO_VIGILANTE` no válida no hay evaluación, pero el evento deja en el registro de Cloudflare
+`{ fase: 'aviso', motivo: 'configuracion-vigilante' }` y, si `FARO_AVISO_URL` es válida, envía un aviso `nuevo` con
+`vigilante · configuracion_no_valida`, con la misma huella y el mismo recordatorio diario que las demás incidencias;
+corregida la configuración, la incidencia sale de lo avisado (con `resuelto` si no queda ninguna). El panel la sigue
+mostrando como no válida y dice qué corregir. Si no se puede evaluar el vigilante, el registro de
+Cloudflare recibe `{ fase: 'aviso' }`; si lo que falla es el registro del envío, `{ fase: 'aviso', envio }` con el
+resultado del envío. El servicio que recibe los avisos debe admitir repeticiones: dos entregas simultáneas del mismo
+evento, o un envío aceptado cuyo registro falla, pueden hacer llegar el mismo aviso dos veces.

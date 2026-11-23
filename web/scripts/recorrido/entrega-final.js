@@ -1,6 +1,7 @@
 // La carpeta de dos documentos es la última pantalla, cuando el pensamiento de entrega ha terminado.
 import { crear, porId } from '../dom.js';
-import { escribir } from '../idioma.js';
+import { escribir, escribirAtributo } from '../idioma.js';
+import { enlaceDeLaEncuesta, invitacionGuardada } from '../invitacion.js';
 import { conVersiones } from '../textos.js';
 import { EVENTO_PENSANDO, faroEstaPensando } from './conversacion.js';
 
@@ -16,6 +17,27 @@ const REPETIR = conVersiones({
   ca: 'Tornar a fer el recorregut',
   en: 'Start the journey again',
 });
+const ENCUESTA_TITULO = conVersiones({
+  es: 'Tu opinión sobre Lightkeeper',
+  ca: 'La teva opinió sobre Lightkeeper',
+  en: 'Your opinion of Lightkeeper',
+});
+const ENCUESTA_TEXTO = conVersiones({
+  es: 'Has llegado con una invitación del piloto. Si quieres, cuéntanos qué te ha parecido Lightkeeper: son unas pocas preguntas cerradas, se responden en un minuto y la encuesta es anónima.',
+  ca: 'Has arribat amb una invitació de la prova pilot. Si vols, explica’ns què t’ha semblat Lightkeeper: són unes poques preguntes tancades, es responen en un minut i l’enquesta és anònima.',
+  en: 'You came with an invitation to the pilot. If you like, tell us what you thought of Lightkeeper: there are a few multiple-choice questions, they take a minute to answer, and the survey is anonymous.',
+});
+const ENCUESTA_BOTON = conVersiones({
+  es: 'Responder la encuesta',
+  ca: 'Respondre l’enquesta',
+  en: 'Answer the survey',
+});
+/** El nombre del botón para los lectores de pantalla, que avisa de que la encuesta se abre en otra pestaña. */
+const ENCUESTA_NOMBRE = conVersiones({
+  es: 'Responder la encuesta (se abre en otra pestaña)',
+  ca: 'Respondre l’enquesta (s’obre en una altra pestanya)',
+  en: 'Answer the survey (opens in a new tab)',
+});
 
 /** Restablece el recorrido al volver a editar o al comenzar de nuevo. */
 export function limpiarEntregaFinal() {
@@ -23,7 +45,37 @@ export function limpiarEntregaFinal() {
   document.querySelector('.rc-entrega-final')?.classList.remove('rc-entrega-final');
   document.querySelector('.rc-entrega-titulo')?.remove();
   document.querySelector('.rc-entrega-acciones')?.remove();
+  document.querySelector('.rc-entrega-encuesta')?.remove();
   document.getElementById('volver-documentos')?.remove();
+}
+
+/**
+ * La invitación a la encuesta del piloto, solo si la persona llegó con una invitación que sigue guardada en la pestaña.
+ * La encuesta se abre en otra pestaña con el código en el fragmento, para no perder estos documentos.
+ * @returns {HTMLElement | null}
+ */
+function bloqueDeLaEncuesta() {
+  const codigo = invitacionGuardada();
+  if (codigo === null) {
+    return null;
+  }
+  const boton = escribir(
+    crear('a', {
+      className: 'rc-boton-principal',
+      href: enlaceDeLaEncuesta(codigo),
+      target: '_blank',
+      rel: 'noopener',
+    }),
+    ENCUESTA_BOTON,
+  );
+  escribirAtributo(boton, 'aria-label', ENCUESTA_NOMBRE);
+  return crear(
+    'section',
+    { className: 'rc-entrega-encuesta' },
+    escribir(crear('h3', {}), ENCUESTA_TITULO),
+    escribir(crear('p', { className: 'rc-entrega-encuesta-texto' }), ENCUESTA_TEXTO),
+    boton,
+  );
 }
 
 /** @param {HTMLElement} mensaje @param {HTMLElement} carpeta */
@@ -37,6 +89,10 @@ function mostrar(mensaje, carpeta) {
   const repetir = escribir(crear('button', { type: 'button', className: 'rc-boton-secundario' }), REPETIR);
   repetir.setAttribute('data-nueva-conversacion', '');
   carpeta.append(crear('div', { className: 'rc-entrega-acciones' }, tareas, repetir));
+  const encuesta = bloqueDeLaEncuesta();
+  if (encuesta) {
+    carpeta.append(encuesta);
+  }
   const volver = escribir(
     crear('button', { type: 'button', id: 'volver-documentos', className: 'rc-boton-secundario' }),
     VOLVER,
@@ -52,10 +108,11 @@ function mostrar(mensaje, carpeta) {
   titulo.focus({ preventScroll: true });
 }
 
-/** Espera el final de todos los pensamientos y cancela la entrega si la persona abandona el recorrido.
+/** Espera el final de todos los pensamientos y cancela la entrega si la persona abandona el recorrido. Se abre con
+ * cualquier hoja guardada (con dos cursos, con uno o sin ninguno); sin hoja, la carpeta se queda en el chat.
  * @param {{ mensaje: HTMLElement, carpeta: HTMLElement, signal: AbortSignal, cursos: number | null, hojaLista: boolean, sinEstimar: unknown[] }} opciones */
 export function prepararEntregaFinal({ mensaje, carpeta, signal, cursos, hojaLista, sinEstimar }) {
-  if (cursos !== 2 || !hojaLista || sinEstimar.length !== 0) {
+  if (cursos === null || !hojaLista || sinEstimar.length !== 0) {
     return;
   }
   const quitar = () => {

@@ -39,7 +39,7 @@ export const TEXTOS_CREDITOS_DATOS_GLOBALES = {
   'creditos.fuente.eurostat-isoc-ai-iaiu.enlace': 'Dataset page on Eurostat',
   'creditos.fuente.eurostat-isoc-eb-ai.enlace': 'Dataset page on Eurostat',
   'creditos.grupo.eurostat.licencia':
-    'Eurostat copyright notice (https://ec.europa.eu/eurostat/help/copyright-notice, accessed on 06/10/2026), which applies Commission Decision 2011/833/EU: reuse is authorized, including for commercial purposes, when citing the source; a filtered version is cited with the dataset link and the date accessed.',
+    'Eurostat copyright notice (https://ec.europa.eu/eurostat/help/copyright-notice, accessed: 06/10/2026), which applies Commission Decision 2011/833/EU: reuse is authorized, including for commercial purposes, when citing the source; a filtered version is cited with the dataset link and the date accessed.',
   'creditos.fuente.eurostat-trng-lfse-04.cita':
     'Eurostat, trng_lfse_04 (https://doi.org/10.2908/TRNG_LFSE_04), filtered version, date accessed: 11/10/2026',
   'creditos.fuente.eurostat-isoc-e-dii.cita':
@@ -186,7 +186,7 @@ export const TEXTOS_CREDITOS_DATOS_GLOBALES = {
   'creditos.fuente.casen.licencia':
     'Creative Commons Atribución 4.0 (CC BY 4.0, https://creativecommons.org/licenses/by/4.0/deed.es), the license of Casen 2022 on the open data portal of the Ministerio de Desarrollo Social y Familia. Citation: “{0}”.',
   'creditos.fuente.casen.uso':
-    'Employment by occupation in Chile, used to calculate its exposure. Ministerio de Desarrollo Social y Familia, Encuesta Casen 2022 (release of 18/03/2024).',
+    'Employment by occupation in Chile, used to calculate its exposure. Ministerio de Desarrollo Social y Familia, Encuesta Casen 2022 (baseline: 18/03/2024).',
   'creditos.fuente.dane-geih.conjunto': 'Gran Encuesta Integrada de Hogares (GEIH) 2024',
   'creditos.fuente.dane-geih.licencia':
     'DANE: use authorized with the verbatim citation of the source; the microdata are not redistributed, only aggregate figures are published. Citation: “{0}”.',

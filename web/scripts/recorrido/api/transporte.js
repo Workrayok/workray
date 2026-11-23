@@ -185,13 +185,16 @@ function esperarConSenal(trabajo, signal) {
 }
 
 /**
- * El mismo plazo y la misma cancelación para las peticiones y la preparación de literales del recorrido.
+ * El mismo plazo y la misma cancelación para las peticiones y la preparación de literales del recorrido. Al terminar,
+ * la señal combinada se da por cerrada (`terminada`): así el relleno de AbortSignal.any (compatibilidad.js) retira sus
+ * oyentes de la cancelación de la conversación, que vive mucho más que cada petición.
  * @template T
  * @param {(signal: AbortSignal) => Promise<T>} trabajo @param {AbortSignal} retirada @returns {Promise<T>}
  */
 function conPlazoDelRecorrido(trabajo, retirada) {
-  const plazo = AbortSignal.any([retirada, AbortSignal.timeout(TIEMPO_MAXIMO_MS)]);
-  return esperarConSenal(trabajo, plazo);
+  const terminada = new AbortController();
+  const plazo = AbortSignal.any([retirada, AbortSignal.timeout(TIEMPO_MAXIMO_MS), terminada.signal]);
+  return esperarConSenal(trabajo, plazo).finally(() => terminada.abort());
 }
 
 /**

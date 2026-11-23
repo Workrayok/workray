@@ -11,6 +11,7 @@ import { enlaceDeCorreo } from './contacto.js';
 import { CONTACTO_PUBLICO } from './contacto-publico.js';
 import { comprobarIdioma, comprobarTodo, entornoDelNavegador } from './doctor/comprobaciones.js';
 import { crear, porId } from './dom.js';
+import { conArticulo, fechaLargaConHora, partesLocales } from './fechas.js';
 import { alCambiarIdioma } from './idioma.js';
 import { idiomaActual, texto } from './textos.js';
 
@@ -40,25 +41,17 @@ const ayudaCorreo = porId('doctor-correo-ayuda');
 let ultima = null;
 
 /**
- * Los formateadores de fecha ya creados, por configuración regional: crear uno cuesta más que usarlo y cada pintado
- * escribe la fecha varias veces.
- * @type {Map<string, Intl.DateTimeFormat>}
- */
-const FORMATEADORES_DE_FECHA = new Map();
-
-/**
  * La fecha y la hora de la comprobación, en el idioma de la página.
  * @param {Date} cuando El instante de la comprobación.
  * @returns {string} La fecha larga y la hora corta.
  */
 function fechaEscrita(cuando) {
-  const region = REGION_DEL_IDIOMA[idiomaActual()];
-  let formateador = FORMATEADORES_DE_FECHA.get(region);
-  if (!formateador) {
-    formateador = new Intl.DateTimeFormat(region, { dateStyle: 'long', timeStyle: 'short' });
-    FORMATEADORES_DE_FECHA.set(region, formateador);
+  const idioma = idiomaActual();
+  // Las tablas propias de fechas.js escriben castellano y catalán; el inglés lo escribe Intl con la región de EE. UU.
+  if (idioma === 'en') {
+    return new Intl.DateTimeFormat(REGION_DEL_IDIOMA.en, { dateStyle: 'long', timeStyle: 'short' }).format(cuando);
   }
-  return formateador.format(cuando);
+  return fechaLargaConHora(partesLocales(cuando), idioma);
 }
 
 /** Los textos de un resultado en el idioma en curso. @param {Resultado} comprobado */
@@ -135,7 +128,11 @@ function pintar() {
   correo.hidden = !CONTACTO_PUBLICO.correo;
   ayudaCorreo.hidden = !CONTACTO_PUBLICO.correo;
   if (CONTACTO_PUBLICO.correo) {
-    const asunto = texto('doctor.correo.asunto', { fecha: fechaEscrita(ultima.cuando) });
+    const idioma = idiomaActual() === 'ca' ? 'ca' : 'es';
+    const dia = partesLocales(ultima.cuando).dia;
+    const asunto = texto('doctor.correo.asunto', {
+      fecha: conArticulo(fechaEscrita(ultima.cuando), dia, idioma, 'de'),
+    });
     const cuerpo = `${informe}\n\n${texto('doctor.correo.adjunto')}`;
     correo.href = enlaceDeCorreo(CONTACTO_PUBLICO.correo, { asunto, cuerpo }) ?? '';
   } else {

@@ -52,7 +52,7 @@ function olvidarLaCarga() {
   return null;
 }
 
-/** La limpieza cargada no tiene la forma que espera la web: no se usa, y el texto de la persona no sale. */
+/** La limpieza cargada no tiene la forma que espera la web: no se usa, y el texto de la persona no llega al motor. */
 class LimpiezaDistinta extends Error {
   /** @param {string} pieza lo que falta o no tiene su tipo */
   constructor(pieza) {
@@ -61,7 +61,7 @@ class LimpiezaDistinta extends Error {
   }
 }
 
-/** Una petición con cuerpo a una ruta que no está en la lista del filtro: no sale, porque no se sabe qué textos lleva. */
+/** Una petición con cuerpo a una ruta que no está en la lista del filtro no se hace: no se sabe qué textos lleva. */
 export class RutaSinFiltro extends Error {
   /** @param {string} ruta la ruta pedida, sin su consulta */
   constructor(ruta) {
@@ -151,8 +151,8 @@ function sinConsulta(ruta) {
 const RUTAS_FILTRADAS = new Set(Object.keys(textosPorRuta({ maxTarea: 0 })));
 
 /**
- * Si una petición con cuerpo a `ruta` (con su consulta o sin ella) puede salir: solo si el filtro sabe qué textos de
- * la persona lleva.
+ * Si una petición con cuerpo a `ruta` (con su consulta o sin ella) puede hacerse: solo si el filtro sabe qué textos
+ * de la persona lleva.
  * @param {string} ruta @returns {boolean}
  */
 export function rutaFiltrada(ruta) {
@@ -204,8 +204,8 @@ export function limpiarCuerpo(limpiador, ruta, cuerpo) {
 }
 
 /**
- * La respuesta con el aviso de datos eliminados si se quitó algo aquí y el servidor, que ya no lo ha visto, no lo
- * trae: la persona recibe el aviso una sola vez, se haya detectado aquí o en el servidor.
+ * La respuesta con el aviso de datos eliminados si se quitó algo aquí y el motor, que ya no lo ha visto, no lo trae:
+ * la persona recibe el aviso una sola vez, se haya detectado aquí o en el motor.
  * @param {Limpiador} limpiador @param {unknown} datos @param {number} eliminados @param {unknown} idioma
  * @returns {unknown}
  */
@@ -230,9 +230,9 @@ export function conAvisoDeDatos(limpiador, datos, eliminados, idioma) {
 }
 
 /**
- * Lo que sale hacia el servidor en una petición de `ruta`: el cuerpo sin datos personales y cómo completar su
- * respuesta con el aviso. Sin cuerpo (un GET), todo sale y vuelve igual. Si la limpieza no se ha podido cargar, null:
- * esa petición no debe salir.
+ * Lo que recibe el motor del dispositivo en una petición de `ruta`: el cuerpo sin datos personales y cómo completar su
+ * respuesta con el aviso. Sin cuerpo (un GET), la petición llega y vuelve igual. Si la limpieza no se ha podido
+ * cargar, null: esa petición no se hace.
  * @param {string} ruta @param {Cuerpo | undefined} cuerpo
  * @returns {Promise<{ cuerpo: Cuerpo | undefined, conAviso: (datos: CuerpoDeLaApi) => CuerpoDeLaApi } | null>}
  * @throws {RutaSinFiltro} si lleva cuerpo y la ruta no está en la lista del filtro

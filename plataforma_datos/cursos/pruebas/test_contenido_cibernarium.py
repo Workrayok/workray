@@ -72,6 +72,73 @@ class ContenidoCibernarium(unittest.TestCase):
         )
         return destino, conjunto
 
+    def test_ficha_admitida_llega_a_referencias_de_la_edicion(self) -> None:
+        """La captura solo se vincula mediante el contexto de su padre conocido."""
+        solicitud = almacen.solicitud(self.primera)
+        entrada = almacen.EntradaCatalogo(
+            admision=solicitud, sha256_admision=hashlib.sha256(solicitud.validacion_destino.read_bytes()).hexdigest()
+        )
+        api = self.ciclo.captura(self.ciclo.actividad, "2026-10-23T21:45:00Z")
+        normas = rx._captura(self.ciclo.original, adquisicion.NORMAS, rx._normas(), fin="2026-10-23T21:44:00Z")
+        actividad_id = self.ciclo.programa["id"].removeprefix("cibernarium:")
+        from plataforma_datos.cursos.fuentes.barcelonactiva import robot_cibernarium as robot
+
+        ficha = rx._captura(
+            self.ciclo.original,
+            robot.url_ficha(actividad_id),
+            b"<html>Ficha propia</html>",
+            id=self.ciclo.programa["id"],
+            fin="2026-10-23T21:43:00Z",
+        )
+        documento = {
+            "schema_version": 1,
+            "fuente_id": "barcelonactiva",
+            "canal": "cibernarium",
+            "capturas": [api],
+            "auxiliares": {"normas": normas},
+            "fichas": {actividad_id: ficha},
+            "historial": [],
+        }
+        conjunto = adquisicion.calcular(self.ciclo.original, documento, [self.ciclo.programa])
+        destino = self.ciclo.raiz / "con-ficha"
+        actualizacion.aplicar(
+            entrada, conjunto=conjunto, original=self.ciclo.original, destino=destino, corte="2026-10-23T22:01:00Z"
+        )
+        extra = self.leer(destino, "2026-10-23T22:01:00Z")[self.id]
+        self.assertTrue(
+            any(
+                r["url"] == robot.url_ficha(actividad_id) and r["sha256"] == ficha["cuerpo"]["sha256"]
+                for r in extra["referencias"]
+            )
+        )
+        solicitud_dos = almacen.solicitud(destino)
+        entrada_dos = almacen.EntradaCatalogo(
+            admision=solicitud_dos,
+            sha256_admision=hashlib.sha256(solicitud_dos.validacion_destino.read_bytes()).hexdigest(),
+        )
+        api_dos = self.ciclo.captura(self.ciclo.actividad, "2026-10-23T21:55:00Z")
+        fallo = rx._captura(
+            self.ciclo.original,
+            robot.url_ficha(actividad_id),
+            b"Forbidden",
+            id=self.ciclo.programa["id"],
+            http=403,
+            fin="2026-10-23T21:54:00Z",
+        )
+        documento_dos = {**documento, "capturas": [api_dos], "fichas": {actividad_id: fallo}}
+        conjunto_dos = adquisicion.calcular(self.ciclo.original, documento_dos, [self.ciclo.programa])
+        final = self.ciclo.raiz / "ficha-con-fallo"
+        actualizacion.aplicar(
+            entrada_dos,
+            conjunto=conjunto_dos,
+            original=self.ciclo.original,
+            destino=final,
+            corte="2026-10-23T22:02:00Z",
+        )
+        extra_dos = self.leer(final, "2026-10-23T22:02:00Z")[self.id]
+        self.assertTrue(any(r["sha256"] == ficha["cuerpo"]["sha256"] for r in extra_dos["referencias"]))
+        self.assertFalse(any(r["sha256"] == fallo["cuerpo"]["sha256"] for r in extra_dos["referencias"]))
+
     def test_hechos_y_calendario_propios_sin_heredar_html_o_fecha_de_matricula(self) -> None:
         """Matrícula actual permite solicitar una edición futura, sin prometer acceso."""
         dato = self.leer(self.primera)[self.id]

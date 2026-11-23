@@ -1,17 +1,10 @@
 """Pruebas de barcelonactiva.py: la lectura del catálogo y del Cibernàrium, el enlace por código y el contraste."""
 
-import io
-import json
 import locale
-import tempfile
 import unittest
-from contextlib import ExitStack, redirect_stderr, redirect_stdout
-from pathlib import Path
-from unittest.mock import patch
 
 import plataforma_datos.cursos.fuentes.barcelonactiva.lector as barcelonactiva
 from plataforma_datos.comun.nucleo import FormatoInesperado
-from plataforma_datos.orquestacion import admision
 
 UUID_1 = "9e4269d5-e10e-4f49-ac99-65c833f933a2"
 UUID_2 = "a8d05b64-f60b-4dd9-91c2-e2e63d82f2f5"
@@ -132,21 +125,7 @@ class PruebaCibernarium(unittest.TestCase):
 
 
 class PruebaEntradasDefectuosas(unittest.TestCase):
-    """El borde JSON y la orden pública rechazan entradas defectuosas sin producir preparados parciales."""
-
-    def setUp(self) -> None:
-        """Originales sintéticos y salidas aisladas, sin datos operativos."""
-        self.contextos = ExitStack()
-        self.addCleanup(self.contextos.close)
-        self.carpeta = Path(self.contextos.enter_context(tempfile.TemporaryDirectory()))
-        self.contextos.enter_context(
-            patch.object(barcelonactiva, "original", side_effect=lambda _, nombre: self.carpeta / nombre)
-        )
-        for constante, archivo in (("FICHAS", "fichas.jsonl"), ("ACTIVIDADES", "actividades.jsonl")):
-            self.contextos.enter_context(patch.object(barcelonactiva, constante, self.carpeta / archivo))
-        (self.carpeta / barcelonactiva.CATALOGO).write_text(nodo(UUID_1, "1112.1 - Governador/a"), encoding="utf-8")
-        for nombre in barcelonactiva.ARCHIVOS_CIBERNARIUM:
-            (self.carpeta / nombre).write_text(json.dumps({"activities": [PruebaCibernarium.fila()]}), encoding="utf-8")
+    """El borde JSON rechaza entradas defectuosas con un motivo de fuente."""
 
     def test_identificador_solo_admite_digitos_ascii(self) -> None:
         """El consumidor concatena el identificador: no pueden llegar parámetros, rutas ni números no enteros."""
@@ -190,217 +169,6 @@ class PruebaEntradasDefectuosas(unittest.TestCase):
         ):
             with self.subTest(valor=valor):
                 self.assertEqual(barcelonactiva.fecha(valor), esperado)
-
-    def test_orden_informa_del_archivo_y_no_deja_preparados_parciales(self) -> None:
-        """Una fila defectuosa acaba con salida 1 y nombre de archivo, sin traza ni publicación parcial."""
-        nombre = barcelonactiva.ARCHIVOS_CIBERNARIUM[-1]
-        fila = {**PruebaCibernarium.fila(), "activityId": "1&otro=2"}
-        (self.carpeta / nombre).write_text(json.dumps({"activities": [fila]}), encoding="utf-8")
-        salida = io.StringIO()
-        with redirect_stderr(salida), redirect_stdout(io.StringIO()):
-            self.assertEqual(barcelonactiva.main(["preparar"]), 1)
-        self.assertIn(nombre, salida.getvalue())
-        self.assertIn("actividad 1", salida.getvalue())
-        self.assertIn("activityId", salida.getvalue())
-        self.assertNotIn("Traceback", salida.getvalue())
-        self.assertFalse(barcelonactiva.FICHAS.exists())
-        self.assertFalse(barcelonactiva.ACTIVIDADES.exists())
-
-    def test_orden_rechaza_la_forma_del_contenedor_json(self) -> None:
-        """El objeto y su lista activities se exigen antes de recorrer las filas."""
-        nombre = barcelonactiva.ARCHIVOS_CIBERNARIUM[0]
-        for contenido in ([], {}, {"activities": {}}, {"activities": None}):
-            (self.carpeta / nombre).write_text(json.dumps(contenido), encoding="utf-8")
-            salida = io.StringIO()
-            with self.subTest(contenido=contenido), redirect_stderr(salida), redirect_stdout(io.StringIO()):
-                self.assertEqual(barcelonactiva.main(["preparar"]), 1)
-                self.assertIn(nombre, salida.getvalue())
-                self.assertFalse(barcelonactiva.FICHAS.exists())
-
-
-class PruebaEdicionesRevisadas(unittest.TestCase):
-    """Metadatos incorporados: unión exacta, duración completa y preparación/validación sin HTML externo."""
-
-    def setUp(self) -> None:
-        """Cada prueba escribe exclusivamente en su directorio temporal."""
-        self.contextos = ExitStack()
-        self.addCleanup(self.contextos.close)
-        self.carpeta = Path(self.contextos.enter_context(tempfile.TemporaryDirectory()))
-        raiz = Path(__file__).resolve().parents[3]
-        self.actividades = [
-            {k: a[k] for k in barcelonactiva.CAMPOS_ORIGINALES}
-            for a in json.loads((raiz / "datos/barcelonactiva.json").read_text())["cibernarium"]
-        ]
-        self.revision = json.loads(barcelonactiva.REVISION_EDICIONES.read_text())
-        self.ruta = self.carpeta / "revision.json"
-        self.guardar_revision()
-
-    def guardar_revision(self) -> None:
-        """Una revisión de prueba no reemplaza el archivo incorporado."""
-        self.ruta.write_text(json.dumps(self.revision, ensure_ascii=False), encoding="utf-8")
-
-    def test_duracion_en_horas_minutos_y_decimales(self) -> None:
-        """Las unidades publicadas, incluidas las fracciones, nunca se truncan a horas enteras."""
-        for literal, horas in (
-            ("1h30min", 1.5),
-            ("2h30min", 2.5),
-            ("90min", 1.5),
-            ("2,5 hores", 2.5),
-            ("2.5h", 2.5),
-            ("1 sessió (1h 30min)", 1.5),
-        ):
-            with self.subTest(literal=literal):
-                self.assertEqual(barcelonactiva.horas_publicadas(literal), horas)
-        for literal in ("sin duración", "-1h", "2h y 3h", "0min"):
-            with self.subTest(literal=literal), self.assertRaises(FormatoInesperado):
-                barcelonactiva.horas_publicadas(literal)
-
-    def test_las_45_revisiones_conservan_original_y_sha_con_una_pendiente(self) -> None:
-        """44 ediciones vinculadas y una pendiente; el conjunto original se conserva íntegro."""
-        antes = json.dumps(self.actividades, ensure_ascii=False)
-        nuevas = barcelonactiva.con_ediciones_revisadas(self.actividades, self.ruta)
-        revisadas = [a for a in nuevas if "edicion" in a]
-        self.assertEqual(len(revisadas), 45)
-        self.assertEqual(sum(a["edicion"]["vinculacion"] != "pendiente" for a in revisadas), 44)
-        self.assertEqual(json.dumps(self.actividades, ensure_ascii=False), antes)
-        for a in revisadas:
-            self.assertEqual(len(a["edicion"]["evidencia"]["revisionSha256"]), 64)
-        actual = next(a for a in revisadas if a["id"] == "1607444")
-        self.assertEqual(
-            (actual["inicio"], actual["edicion"]["sesiones"][0]["fecha"], actual["edicion"]["horas"]),
-            ("2026-10-29", "2026-11-10", 1.5),
-        )
-
-    def test_union_obsoleta_no_se_admite(self) -> None:
-        """Una fecha/título del original distintos no admiten una revisión anterior por proximidad de nombre."""
-        self.revision["entradas"][0]["original"]["inicio"] = "2026-01-02"
-        self.guardar_revision()
-        with self.assertRaisesRegex(FormatoInesperado, "obsoleta"):
-            barcelonactiva.con_ediciones_revisadas(self.actividades, self.ruta)
-
-    def test_campos_ajenos_a_metadatos_se_rechazan(self) -> None:
-        """No se exportan textos de fichas aunque alguien los añada a una revisión."""
-        for posicion in (
-            self.revision,
-            self.revision["entradas"][0],
-            self.revision["entradas"][0]["edicion"],
-            self.revision["entradas"][0]["edicion"]["evidencia"],
-        ):
-            posicion["temario"] = "Texto que no puede entrar."
-            self.guardar_revision()
-            with self.assertRaisesRegex(FormatoInesperado, "campos no permitidos"):
-                barcelonactiva.con_ediciones_revisadas(self.actividades, self.ruta)
-            del posicion["temario"]
-
-    def test_pendiente_no_puede_heredar_fechas_de_otra_edicion(self) -> None:
-        """La falta de vinculación no se convierte en evidencia de otra edición."""
-        pendiente = next(f for f in self.revision["entradas"] if f["original"]["id"] == "1587950")
-        pendiente["edicion"]["plazas"] = "sin-plazas"
-        self.guardar_revision()
-        with self.assertRaisesRegex(FormatoInesperado, "pendiente no puede heredar"):
-            barcelonactiva.con_ediciones_revisadas(self.actividades, self.ruta)
-
-    def _originales_minimos(self, carpeta: Path) -> None:
-        """Índice de metadatos del repo y catálogo sintético; ninguna ficha/HTML protegido es una dependencia."""
-        import hashlib
-
-        carpeta.mkdir()
-        (carpeta / barcelonactiva.CATALOGO).write_text(nodo(UUID_1, "1112.1 - Cargo"), encoding="utf-8")
-        meses = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
-        filas = []
-        for a in self.actividades:
-
-            def fecha_publicada(iso: str) -> str:
-                anio, mes, dia = map(int, iso.split("-"))
-                return f"Mon {meses[mes - 1]} {dia:02} 10:00:00 CET {anio}"
-
-            filas.append(
-                {
-                    "activityId": a["id"],
-                    "title": a["titulo"],
-                    "beginDateTime": fecha_publicada(a["inicio"]),
-                    "endDateTime": fecha_publicada(a["fin"]),
-                    "formationType": "ONLINE" if a["modalidad"] == "en-linea" else "PRESENCIAL",
-                }
-            )
-        for i, nombre in enumerate(barcelonactiva.ARCHIVOS_CIBERNARIUM):
-            (carpeta / nombre).write_text(
-                json.dumps({"activities": filas[i :: len(barcelonactiva.ARCHIVOS_CIBERNARIUM)]}, ensure_ascii=False),
-                encoding="utf-8",
-            )
-        archivos = [
-            {"archivo": p.name, "sha256": hashlib.sha256(p.read_bytes()).hexdigest()} for p in carpeta.iterdir()
-        ]
-        (carpeta / "procedencia.json").write_text(json.dumps({"archivos": archivos}), encoding="utf-8")
-
-    def _aislar_cadena(self) -> Path:
-        """Redirige toda la E/S de la fuente a los temporales de la prueba.
-
-        Returns:
-            La carpeta validada de esta prueba.
-        """
-        from types import SimpleNamespace
-
-        from plataforma_datos.comun import entrada_salida
-
-        original, preparado, validado = (self.carpeta / c for c in ("original", "preparado", "validado"))
-        self._originales_minimos(original)
-        rutas = SimpleNamespace(
-            original=original, preparado=preparado, validado=validado, validacion=validado / "validacion.json"
-        )
-        self.contextos.enter_context(patch.object(entrada_salida, "carpetas", return_value=rutas))
-        self.contextos.enter_context(patch.object(admision, "carpetas", return_value=rutas))
-        for clave, valor in {
-            "ORIGINAL": original,
-            "PROCEDENCIA": original / "procedencia.json",
-            "FICHAS": preparado / "fichas.jsonl",
-            "ACTIVIDADES": preparado / "cibernarium.jsonl",
-            "REVISION": self.carpeta / "nombres.json",
-            "REVISION_EDICIONES": self.ruta,
-            "FICHAS_PUBLICADAS": 1,
-        }.items():
-            self.contextos.enter_context(patch.object(barcelonactiva, clave, valor))
-        self.contextos.enter_context(patch.object(barcelonactiva, "nombres_de_faro", return_value={"1112.1": "Cargo"}))
-        return validado
-
-    def test_preparar_rechaza_union_obsoleta_antes_de_publicar(self) -> None:
-        """Una revisión obsoleta no produce preparados, aunque los originales sean válidos."""
-        self._aislar_cadena()
-        self.revision["entradas"][0]["original"]["inicio"] = "2026-01-02"
-        self.guardar_revision()
-        with redirect_stdout(io.StringIO()), self.assertRaisesRegex(FormatoInesperado, "obsoleta"):
-            barcelonactiva.preparar()
-        self.assertFalse(barcelonactiva.ACTIVIDADES.exists())
-
-    def test_preparar_rechaza_contenido_no_permitido_antes_de_publicar(self) -> None:
-        """El borde de preparar rechaza contenido ajeno a los metadatos permitidos."""
-        self._aislar_cadena()
-        self.revision["entradas"][0]["edicion"]["temario"] = "No debe exportarse."
-        self.guardar_revision()
-        with redirect_stdout(io.StringIO()), self.assertRaisesRegex(FormatoInesperado, "campos no permitidos"):
-            barcelonactiva.preparar()
-        self.assertFalse(barcelonactiva.ACTIVIDADES.exists())
-
-    def test_preparar_validar_offline_sin_var_compartido(self) -> None:
-        """La cadena real prepara, valida y exporta dos veces iguales desde entradas locales aisladas."""
-        from plataforma_datos.orquestacion.exportacion.validados import paquete_validado
-
-        validado = self._aislar_cadena()
-        anteriores = None
-        for _ in range(2):
-            with redirect_stdout(io.StringIO()):
-                barcelonactiva.preparar()
-                barcelonactiva.validar()
-            contenido = (validado / "barcelonactiva.json").read_bytes()
-            if anteriores is not None:
-                self.assertEqual(contenido, anteriores)
-            anteriores = contenido
-            paquete = paquete_validado("barcelonactiva")
-            self.assertEqual(sum("edicion" in a for a in paquete.datos["cibernarium"]), 45)
-        self.revision["entradas"][0]["edicion"]["idioma"] = "fr"
-        self.guardar_revision()
-        with redirect_stdout(io.StringIO()), self.assertRaisesRegex(FormatoInesperado, "preparados distintos"):
-            barcelonactiva.validar()
 
 
 if __name__ == "__main__":

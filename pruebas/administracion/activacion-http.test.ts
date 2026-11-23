@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import test, { type TestContext } from 'node:test';
 import { leerResultadoTransicionActivacion } from '../../src/administracion/activacion.ts';
 import { crearReceptorActivacion, MAX_ACTIVACION_BYTES } from '../../src/administracion/activacion-http.ts';
+import { admiteCierreActivacion } from '../../src/administracion/cierre-activacion.ts';
 import { configuracionActivacionDiferida } from '../../src/administracion/configuracion-activacion.ts';
 import { ESTADO_HTTP } from '../../src/comun/estados-http.ts';
 import { IDENTIDAD_WEB } from '../../src/comun/identidad-web.ts';
@@ -351,4 +352,116 @@ test('recuperación HTTP requiere evidencia del intento anterior y solo entonces
     await (await recibir(peticion(token2, { operacion: 'paso-recuperacion', solicitud: registro }))).json(),
   );
   assert.equal(cierre.estado, 'aplicado');
+});
+
+const OTRO_ID = '22222222-2222-4222-8222-222222222222';
+const VERSION_ANTERIOR = '33333333-3333-4333-8333-333333333333';
+const ANTERIOR_DOS = {
+  principal: { versionId: VERSION_ANTERIOR, deploymentId: VERSION_ANTERIOR },
+  cursos: { versionId: ID, deploymentId: ID },
+};
+const HORA_MS = 3_600_000;
+/** Detiene la intención del run 789, anota el cierre y deja confirmado el inicio del trabajo despachado (run 790). */
+async function cierrePedido(f: Awaited<ReturnType<typeof fixture>>, recibir: (p: Request) => Promise<Response>) {
+  const original = await f.firmar();
+  await recibir(peticion(original));
+  const evidencia = {
+    sha256Indice: 'a'.repeat(TAM_HUELLA),
+    sha256ManifiestoWeb: 'b'.repeat(TAM_HUELLA),
+    generacion: { revisionCodigo: CONFIANZA_MANTENIMIENTO.sha, sha256Manifiesto: 'c'.repeat(TAM_HUELLA) },
+    artefacto: {
+      revisionCodigo: CONFIANZA_MANTENIMIENTO.sha,
+      huellaPaquete: 'c'.repeat(TAM_PAQUETE),
+      sha256Artefacto: 'e'.repeat(TAM_HUELLA),
+    },
+    anterior: ANTERIOR_DOS,
+  };
+  for (const [revisionEsperada, p] of [
+    [1, { tipo: 'preparar', evidencia }],
+    [2, { tipo: 'subiendo-cursos' }],
+  ] as const) {
+    await recibir(peticion(original, { operacion: 'paso', solicitud: { ...SOLICITUD, revisionEsperada, paso: p } }));
+  }
+  const revisionTrabajos = (await f.base.trabajos.leerTrabajoPrivado()).revision;
+  const trabajo = { solicitudId: OTRO_ID, revisionReserva: revisionTrabajos + 1 };
+  const almacen = f.base.activacion;
+  assert.ok(admiteCierreActivacion(almacen));
+  const anotado = await almacen.solicitarCierreActivacion({
+    revisionEsperada: 3,
+    trabajo,
+    caducaEn: AHORA + HORA_MS,
+  });
+  assert.equal(anotado.estado, 'aplicado');
+  await f.base.trabajos.reservarTrabajoDeSesion(
+    ACCESO,
+    { solicitudId: OTRO_ID, accion: 'reintentar-pendientes', revisionEsperada: revisionTrabajos },
+    CONFIANZA_MANTENIMIENTO,
+  );
+  await f.base.trabajos.anotarDespacho(trabajo, { estado: 'despachada', runId: '790' });
+  const { audiencia: _audiencia, ...pins } = CONFIANZA_MANTENIMIENTO;
+  const identidad = {
+    ...pins,
+    runId: '790',
+    runAttempt: '1',
+    jti: 'sintetico',
+    emitidoEn: AHORA / MS_POR_SEGUNDO,
+    caducaEn: AHORA / MS_POR_SEGUNDO + VIDA_TOKEN_OIDC_S,
+  };
+  await f.base.trabajos.confirmarInicio({ ...trabajo, accion: 'reintentar-pendientes' }, identidad);
+  return { original, trabajo };
+}
+
+/** GitHub simulado: la ejecución de la activación (run 789) sigue en marcha hasta que la prueba la da por terminada. */
+function finConsultado(fin: { completada: boolean }) {
+  return async (trabajo: { runId: string | null }) => {
+    assert.equal(trabajo.runId, '789');
+    return fin.completada
+      ? ({
+          estado: 'completada',
+          evidencia: {
+            estado: 'completed',
+            evento: 'workflow_dispatch',
+            runId: '789',
+            runAttempt: '1',
+            repositorioId: CONFIANZA_MANTENIMIENTO.repositorioId,
+            propietarioId: CONFIANZA_MANTENIMIENTO.propietarioId,
+            sha: CONFIANZA_MANTENIMIENTO.sha,
+            workflowPath: '.github/workflows/actualizar.yml',
+            conclusion: 'failure',
+          },
+        } as const)
+      : ({ estado: 'en-curso' } as const);
+  };
+}
+test('cerrar-solicitado por HTTP: OIDC de la ejecución despachada y GitHub consultado por el servidor', async (t) => {
+  const f = await fixture(t);
+  const fin = { completada: false };
+  const receptor = conDesafio(
+    crearReceptorActivacion({
+      origen: ORIGEN,
+      almacen: f.base.activacion,
+      confianza: CONFIANZA_MANTENIMIENTO,
+      pedir: f.pedir,
+      ahora: () => f.reloj.ahora,
+      consultarFin: finConsultado(fin),
+    }),
+    'Bearer',
+  );
+  const { original, trabajo } = await cierrePedido(f, receptor);
+  const despachada = await f.firmar({ ...afirmacionesOidc(CONFIANZA_MANTENIMIENTO), run_id: '790' });
+  const solicitud = { ...trabajo, runId: '790', revisionEsperada: 4, observado: ANTERIOR_DOS };
+  const cerrar = (token: string, cuerpo: unknown = { operacion: 'cerrar-solicitado', solicitud }) =>
+    receptor(peticion(token, cuerpo));
+  // La ejecución original no puede cumplir un cierre que no es suyo.
+  assert.equal((await cerrar(original)).status, ESTADO_HTTP.noAutenticado);
+  // Campos de más: la operación no se lee.
+  const extra = { operacion: 'cerrar-solicitado', solicitud: { ...solicitud, paso: { tipo: 'abandonar' } } };
+  assert.equal((await cerrar(despachada, extra)).status, ESTADO_HTTP.solicitudIncorrecta);
+  // Con la ejecución de la activación todavía en marcha según GitHub, no se escribe nada.
+  const antes = await f.base.activacion.leerActivacionPrivada();
+  assert.equal((await cerrar(despachada)).status, ESTADO_HTTP.noDisponible);
+  assert.deepEqual(await f.base.activacion.leerActivacionPrivada(), antes);
+  fin.completada = true;
+  const cerrada = leerResultadoTransicionActivacion(await (await cerrar(despachada)).json());
+  assert.deepEqual([cerrada.estado, cerrada.activacion.ultimaActivacion?.fase], ['aplicado', 'abandonada']);
 });

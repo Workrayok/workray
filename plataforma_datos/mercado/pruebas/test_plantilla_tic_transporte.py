@@ -1,4 +1,4 @@
-"""Cobertura de 19 respuestas simuladas: plantilla TIC no hereda la consulta de otra tabla."""
+"""Cobertura de 20 respuestas simuladas: plantilla TIC no hereda la consulta de otra tabla."""
 
 import copy
 import io
@@ -16,12 +16,13 @@ from plataforma_datos.comun import observacion_remota as observacion
 from plataforma_datos.comun import red
 from plataforma_datos.comun.pruebas.test_observacion_remota import respuesta_http
 from plataforma_datos.mercado.fuentes.empresas import lector
-from plataforma_datos.mercado.fuentes.empresas.piezas import contrato_eticce, plantilla_tic
+from plataforma_datos.mercado.fuentes.empresas.piezas import calendario_ine, contrato_eticce, plantilla_tic
+from plataforma_datos.mercado.pruebas import ayuda_calendario
 from plataforma_datos.mercado.pruebas.test_periodos_empresas import tabla_eurostat
 from plataforma_datos.mercado.pruebas.test_plantilla_tic import contrato_propio, series_propias
 from plataforma_datos.orquestacion import cobertura_empresas
 
-RECURSOS_COMPLETOS = 19
+RECURSOS_COMPLETOS = 20
 AGENTE = (
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36"
 )
@@ -73,6 +74,7 @@ def cuerpos_propios() -> tuple[dict[str, bytes], dict]:
     for regional in (False, True):
         tabla = tabla_eurostat("ES51", (2023, 2024, 2025)) if regional else tabla_eurostat()
         cuerpos[lector.archivo_de_eurostat_disponible(regional)["url"]] = json.dumps(tabla).encode()
+    cuerpos[calendario_ine.URL] = ayuda_calendario.CUERPO
     contrato = contrato_propio()
     contrato["partes"]["comunidades"] = {
         **contrato["partes"]["sectores"],
@@ -85,7 +87,7 @@ def cuerpos_propios() -> tuple[dict[str, bytes], dict]:
 class PruebaTransportePlantilla(unittest.TestCase):
     """Cada dato y nota queda vinculado antes del GET siguiente; todas las respuestas son necesarias."""
 
-    def test_diecinueve_cuerpos_vinculados_y_cuatro_nuevos_obligatorios(self) -> None:
+    def test_veinte_cuerpos_vinculados_y_cuatro_nuevos_obligatorios(self) -> None:
         """El verificador real rechaza la omisión o cambio de cualquiera de los cuatro recursos TIC."""
         with tempfile.TemporaryDirectory() as temporal:
             raiz = Path(temporal)
@@ -135,9 +137,12 @@ class PruebaTransportePlantilla(unittest.TestCase):
         def abrir(peticion: Request, timeout: float) -> HTTPResponse:
             self.assertEqual(peticion.get_header("User-agent"), AGENTE)
             cuerpo = cuerpos[peticion.full_url]
-            respuesta = respuesta_http(
-                f"Content-Length: {len(cuerpo)}\r\nContent-Type: application/json\r\n".encode(), cuerpo
+            tipo = (
+                ayuda_calendario.CABECERA
+                if peticion.full_url == calendario_ine.URL
+                else "Content-Type: application/json\r\n"
             )
+            respuesta = respuesta_http(f"Content-Length: {len(cuerpo)}\r\n{tipo}".encode(), cuerpo)
             respuesta.url = peticion.full_url.replace("/js/", "/jsCache/", 1)
             return respuesta
 

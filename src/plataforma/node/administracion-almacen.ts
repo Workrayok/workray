@@ -10,8 +10,9 @@ import { dentroDelPlazo } from '../../api/plazo.ts';
 import type { AlmacenAccesoPublico } from '../../api/socios/almacen-publico.ts';
 import type { OpcionesDeSocios } from '../../api/socios/servidor-socios.ts';
 import { ESTADO_HTTP } from '../../comun/estados-http.ts';
+import { AlmacenSesionEncuestaPanelSqlite } from '../../encuesta/almacen-sqlite.ts';
 import type { OpcionesAlmacenPublicoNode } from '../acceso-publico/node.ts';
-import { crearAlmacenPublicoNode } from '../acceso-publico/node.ts';
+import { abrirSqlAdministrativoNode, crearAlmacenPublicoNode } from '../acceso-publico/node.ts';
 import type { AdministracionMontada, OpcionesMontajeAdministrativo } from '../administracion.ts';
 import { montarAdministracion } from '../administracion.ts';
 import { crearServidorWebAdministrativo } from '../administracion-web.ts';
@@ -26,6 +27,7 @@ type Montaje = {
 >;
 interface Backend {
   readonly almacen: ReturnType<typeof crearAlmacenPublicoNode>;
+  readonly encuesta: AlmacenSesionEncuestaPanelSqlite;
   readonly administracion: AdministracionMontada;
   readonly cerrar: () => void;
 }
@@ -44,16 +46,50 @@ function capacidadVigilante(montaje: Montaje, almacen: ReturnType<typeof crearAl
       }
     : {};
 }
+/**
+ * La encuesta sobre el mismo archivo SQLite, en una conexión propia con borrado seguro: el almacén público no expone la
+ * suya, y cada operación comprueba la sesión y escribe en una sola transacción (BEGIN IMMEDIATE), que SQLite serializa
+ * con las del resto del panel. Si no se puede abrir, se cierra también el almacén ya abierto; después, se cierran los
+ * dos juntos.
+ */
+function abrirEncuesta(opciones: OpcionesAlmacenPublicoNode, almacen: { close(): void }) {
+  let conexion: ReturnType<typeof abrirSqlAdministrativoNode>;
+  try {
+    conexion = abrirSqlAdministrativoNode(opciones.archivo);
+  } catch (error) {
+    almacen.close();
+    throw error;
+  }
+  const { sql, close } = conexion;
+  const cerrarAmbos = () => {
+    try {
+      close();
+    } finally {
+      almacen.close();
+    }
+  };
+  try {
+    // Lo que se borra (la huella de un código al usarse, las que quedan al cerrar) se sobrescribe con ceros en el
+    // archivo, en lugar de quedar en las páginas libres hasta que SQLite las reutilice.
+    sql.ejecutar('PRAGMA secure_delete=ON');
+  } catch (error) {
+    cerrarAmbos();
+    throw error;
+  }
+  return { encuesta: new AlmacenSesionEncuestaPanelSqlite(sql, { ahora: opciones.ahora ?? Date.now }), cerrarAmbos };
+}
 function backendDelPanel(opciones: OpcionesAlmacenPublicoNode, montaje: Montaje) {
   let activo: Backend | null = null;
   let enCurso: Promise<Backend> | null = null;
   let cerrado = false;
   const abrir = async (): Promise<Backend> => {
     const almacen = crearAlmacenPublicoNode(opciones);
+    const { encuesta, cerrarAmbos } = abrirEncuesta(opciones, almacen);
     try {
       const administracion = await montarAdministracion({
         ...montaje,
         almacen,
+        encuesta,
         sesion: almacen.sesion,
         secciones: almacen.secciones,
         instituciones: almacen.instituciones,
@@ -65,10 +101,10 @@ function backendDelPanel(opciones: OpcionesAlmacenPublicoNode, montaje: Montaje)
       if (cerrado) {
         throw new Error('El almacén administrativo está cerrado');
       }
-      activo = { almacen, administracion, cerrar: () => almacen.close() };
+      activo = { almacen, encuesta, administracion, cerrar: cerrarAmbos };
       return activo;
     } catch (error) {
-      almacen.close();
+      cerrarAmbos();
       throw error;
     }
   };
@@ -170,6 +206,8 @@ function responderDiferido(montaje: Montaje, obtener: () => Promise<Backend>) {
 }
 function vistaAdministrativa(montaje: Montaje, obtener: () => Promise<Backend>): AdministracionMontada {
   return {
+    // El punto público de la encuesta no pasa por Access ni por la sesión: solo responde con un código de un solo uso.
+    encuesta: { responder: async (respuesta) => (await obtener()).encuesta.responder(respuesta) },
     ...(montaje.actualizacion
       ? {
           recibirResultado: receptorDiferido(obtener, 'recibirResultado'),

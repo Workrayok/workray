@@ -69,6 +69,7 @@ async function abrirConElMotorQueFalla(t: Parameters<typeof pagina>[0], fallo: E
     HTMLLinkElement: Nodo,
     location: {
       href: PAGINA,
+      hash: '',
       reload: () => {
         salida.recargas += 1;
       },

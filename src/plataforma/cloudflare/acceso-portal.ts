@@ -1,11 +1,16 @@
 /** Puerta web del portal: el limitador es una autoridad durable compartida, no memoria de la instancia aislada del Worker. */
 import { aBase64Url, deBase64Url } from '../../comun/base64url.js';
 import { ESTADO_HTTP } from '../../comun/estados-http.ts';
-import { type IdentificadoresLimite, VENTANA_MS } from '../acceso-publico/limite-continuo-sqlite.ts';
+import {
+  type DecisionDelLimite,
+  type IdentificadoresLimite,
+  VENTANA_MS,
+} from '../acceso-publico/limite-continuo-sqlite.ts';
 import { RUTA_ESTADO_DEL_PORTAL } from '../estado-del-portal.ts';
 import { esEnvioDeAvisos } from './canales-portal.ts';
 import { identificadoresLimitePortal } from './limite-portal.ts';
 import { DEL_PORTAL_PRIVADO, PANTALLA_ACCESO, respuestaSinSesion } from './sin-sesion.ts';
+import { CABECERA_LIMITE, LIMITE_SATURADO } from './textos-acceso.ts';
 
 export interface OpcionesAccesoPortal {
   readonly clave: unknown;
@@ -16,7 +21,7 @@ export interface OpcionesAccesoPortal {
   readonly revocarSesion: (huella: string) => Promise<void>;
   /** Si el almacén puede guardar ahora una sesión más; se pregunta antes de mirar las credenciales. */
   readonly sesionesDisponibles: () => Promise<boolean>;
-  readonly consumirIntento: (huella: IdentificadoresLimite) => Promise<boolean>;
+  readonly consumirIntento: (huella: IdentificadoresLimite) => Promise<DecisionDelLimite>;
   readonly paginaAcceso: (peticion: Request) => Response | Promise<Response>;
   readonly delegar: (peticion: Request) => Promise<Response>;
   readonly ahora?: () => number;
@@ -223,7 +228,7 @@ async function autenticar(
   if (!origenSeguro(peticion)) {
     return sinAcceso(ESTADO_HTTP.prohibido);
   }
-  let permitido: boolean;
+  let permitido: DecisionDelLimite;
   try {
     permitido = await opciones.consumirIntento(
       await identificadoresLimitePortal(peticion, opciones.claveLimite, ahora),
@@ -231,9 +236,12 @@ async function autenticar(
   } catch {
     return noDisponible();
   }
-  if (!permitido) {
+  if (permitido !== true) {
     const limitada = sinAcceso(ESTADO_HTTP.demasiadasPeticiones);
     limitada.headers.set('retry-after', ESPERA_TRAS_LIMITE_S);
+    if (permitido === 'saturado') {
+      limitada.headers.set(CABECERA_LIMITE, LIMITE_SATURADO);
+    }
     return limitada;
   }
   // Antes de mirar las credenciales: si no se puede guardar la sesión, la respuesta es 503 sea cual sea la contraseña.

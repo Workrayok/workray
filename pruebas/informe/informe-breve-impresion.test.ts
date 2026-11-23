@@ -17,6 +17,8 @@ const REPETICIONES = 6;
 const TAREAS_OFICIALES = 8;
 const NOTA_MAYOR = 71;
 const NOTA_MENOR = 39;
+/** En el caso con notas de Faro, una de cada tantas tareas es una estimación de Faro. */
+const CADA_CUANTAS_DE_FARO = 3;
 
 function conClase(nodo: Nodo, clase: string): Elemento[] {
   const propios =
@@ -143,6 +145,40 @@ for (const idioma of ['es', 'ca'] as const) {
     sinSustitutosDeImpresion(html, idioma);
     graficoConSusCifras(html, breve);
     assert.ok(conClase(html, 'ib-fuentes').length);
+  });
+  test(`con notas de Faro ${idioma}, el nombre de cada tarea sigue siendo el texto de la consulta y las marcas van aparte`, () => {
+    const { informe } = caso(idioma, true);
+    // Una de cada tres tareas pasa a estimación de Faro, y la mitad de ellas son inciertas.
+    for (const [indice, tarea] of informe.tareas.entries()) {
+      if (indice % CADA_CUANTAS_DE_FARO === 0) {
+        tarea.evidencia = 'estimacion-faro';
+        tarea.incierta = indice % (2 * CADA_CUANTAS_DE_FARO) === 0;
+      }
+    }
+    const breve = construirInformeBreve(informe, DATOS);
+    const html = parseFragment(renderizarInformeBreve(breve, informe));
+    const hoja = conClase(html, 'hoja')[0] as Elemento;
+    const consultables = tareasConsultables(breve, informe);
+    assert.deepEqual(
+      conClase(hoja, 'ib-tarea-nombre').map(contenido),
+      consultables.map(({ texto }) => texto),
+    );
+    const deFaro = breve.tareas.filter((tarea) => tarea.origen === 'faro');
+    assert.equal(deFaro.length, MAXIMO / CADA_CUANTAS_DE_FARO);
+    const celdas = conClase(hoja, 'ib-tarea-celda');
+    assert.equal(celdas.length, deFaro.length);
+    assert.equal(conClase(hoja, 'ib-tarea-marcas').length, deFaro.length);
+    for (const celda of celdas) {
+      assert.equal(conClase(celda, 'ib-tarea-nombre').length, 1);
+      assert.match(
+        contenido(conClase(celda, 'ib-tarea-marcas')[0] as Elemento),
+        idioma === 'es' ? /^Cálculo de Faro/u : /^Càlcul de Faro/u,
+      );
+    }
+    assert.equal(
+      conClase(hoja, 'ib-tarea-marcas').filter((marca) => /Incierta|Incerta/u.test(contenido(marca))).length,
+      breve.tareas.filter((tarea) => tarea.incierta).length,
+    );
   });
   test(`30 tareas sin nota ${idioma} conservan explícitamente su ausencia de dato`, () => {
     const { informe, breve } = caso(idioma, false);

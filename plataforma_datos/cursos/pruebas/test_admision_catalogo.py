@@ -11,6 +11,8 @@ from unittest.mock import patch
 
 from plataforma_datos.cursos import admision_catalogo as admision
 from plataforma_datos.cursos import registro_vigencia as registro
+from plataforma_datos.cursos.contrato_entrega_catalogo import ErrorEntregaCatalogo
+from plataforma_datos.cursos.fronteras_entrega_catalogo import FronteraEscritura
 from plataforma_datos.cursos.pruebas import test_vigencia_unidades as fixtures
 from plataforma_datos.cursos.tipos_json import ObjetoJson
 
@@ -200,6 +202,29 @@ class AdmisionCatalogoPruebas(unittest.TestCase):
         with self.assertRaises(admision.ErrorAdmisionCatalogo):
             admision.admitir_snapshot(replace(self.solicitud, validacion_destino=duro))
         self.assertFalse((self.raiz / "no.json").exists())
+
+    def test_fronteras_omiten_resolver_ficheros_distintos_y_detectan_un_alias_posterior(self) -> None:
+        """Un directorio de salida existente permite comprobar cada archivo regular por identidad."""
+        destino = self.solicitud.validacion_destino
+        destino.parent.mkdir()
+        frontera = FronteraEscritura(area=destino.parent, entradas=(self.procedencia,))
+        resolver = Path.resolve
+        with patch.object(Path, "resolve", autospec=True, side_effect=resolver) as resoluciones:
+            admision._frontera(self.solicitud)
+            frontera.comprobar(destino)
+            self.assertNotIn(self.procedencia, [llamada.args[0] for llamada in resoluciones.call_args_list])
+
+        destino.hardlink_to(self.procedencia)
+        with self.assertRaisesRegex(admision.ErrorAdmisionCatalogo, "Alias duro"):
+            admision._frontera(self.solicitud)
+        with self.assertRaisesRegex(ErrorEntregaCatalogo, "Alias duro"):
+            frontera.comprobar(destino)
+
+        bajo_archivo = self.procedencia / "carpeta ausente" / "salida"
+        with self.assertRaisesRegex(admision.ErrorAdmisionCatalogo, "Destino sobre una entrada"):
+            admision._frontera(replace(self.solicitud, validacion_destino=bajo_archivo))
+        with self.assertRaisesRegex(ErrorEntregaCatalogo, "Escritura sobre entrada"):
+            frontera.comprobar(bajo_archivo)
 
     def test_interrupcion_no_cambia_validacion_anterior_ni_deja_temporal(self) -> None:
         """Un fallo antes del reemplazo conserva la admisión previa byte por byte."""

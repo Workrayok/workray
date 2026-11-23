@@ -3,11 +3,13 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { cargarDiccionario } from '../../web/idiomas/cargar.js';
 import { avanzar, estadoInicial, FASES } from '../../web/scripts/recorrido/flujo-ocupacion.js';
-import { fijarIdioma } from '../../web/scripts/textos.js';
+import { mensajeDeFase } from '../../web/scripts/recorrido/mensajes-ocupacion.js';
+import { fijarIdioma, resolver } from '../../web/scripts/textos.js';
 import { grupoClasificado } from '../web-recorrido-modelo/datos.ts';
 import { prepararDom } from './dom.ts';
 
 await cargarDiccionario('es');
+await cargarDiccionario('ca');
 const fabrica = await import('../../web/scripts/recorrido/ocupacion-local.js');
 
 test('real: pregunta abierta, exploración oficial y confirmación', () => {
@@ -30,4 +32,16 @@ test('real: pregunta abierta, exploración oficial y confirmación', () => {
   const confirmada = avanzar(enviado, { tipo: 'clasificado', clasificacion });
   assert.equal(confirmada.fase, FASES.CONFIRMANDO);
   assert.equal(confirmada.grupo?.isco08, '8331');
+});
+
+test('la pregunta de aclaración sigue el idioma de la página aunque se hiciera en otro', () => {
+  prepararDom();
+  fijarIdioma('es');
+  const enviado = avanzar(estadoInicial(), { tipo: 'responder', texto: 'chofer' });
+  const abierta = avanzar(enviado, { tipo: 'clasificado', clasificacion: fabrica.clasificacionAclarar('es') });
+  assert.equal(resolver(mensajeDeFase(abierta).at(-1)), '¿Me cuentas qué haces en un día normal?');
+  fijarIdioma('ca');
+  assert.notEqual(resolver(mensajeDeFase(abierta).at(-1)), '¿Me cuentas qué haces en un día normal?');
+  assert.match(String(resolver(mensajeDeFase(abierta).at(-1))), /dia normal/);
+  fijarIdioma('es');
 });

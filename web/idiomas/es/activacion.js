@@ -22,7 +22,7 @@ export const TEXTOS_ACTIVACION = {
     'No se ha podido confirmar la generación. La clave podría haberse creado y no se puede recuperar. Pide una nueva invitación; no vuelvas a usar este enlace.',
   'activacion.generar': 'Generar clave',
   'activacion.repetir': 'Volver a comprobar',
-  'activacion.caduca': 'La invitación caduca el {fecha}.',
+  'activacion.caduca': 'La invitación caduca {fecha}.',
   'activacion.clave.titulo': 'Guarda tus credenciales',
   'activacion.clave.una-vez': 'Guarda los dos valores ahora. Lightkeeper no puede volver a mostrarlos.',
   'activacion.cliente': 'Identificador de la institución (client_id)',

@@ -10,20 +10,20 @@ import type { PorIdioma } from './registro.ts';
  */
 export const TEXTOS_DE_LA_BARRA: Record<string, PorIdioma> = {
   'biblioteca.enlace-no-disponible': { es: 'Enlace no disponible', ca: 'Enllaç no disponible' },
-  'biblioteca.comprobado': { es: 'Comprobado el {fecha}', ca: 'Comprovat el {fecha}' },
+  'biblioteca.comprobado': { es: 'Comprobado: {fecha}', ca: 'Comprovat: {fecha}' },
   'biblioteca.enlace-incidencia': {
     es: 'En la última revisión, este enlace no respondió como se esperaba. Si no se abre, busca el documento por su título en la web de la fuente.',
     ca: 'A la darrera revisió, aquest enllaç no va respondre com s’esperava. Si no s’obre, cerca el document pel seu títol al web de la font.',
   },
   'biblioteca.comprobado-con-incidencia': {
-    es: 'Comprobado el {fecha}. En la última revisión, este enlace no respondió como se esperaba. Si no se abre, busca el documento por su título en la web de la fuente.',
-    ca: 'Comprovat el {fecha}. A la darrera revisió, aquest enllaç no va respondre com s’esperava. Si no s’obre, cerca el document pel seu títol al web de la font.',
+    es: 'Comprobado: {fecha}. En la última revisión, este enlace no respondió como se esperaba. Si no se abre, busca el documento por su título en la web de la fuente.',
+    ca: 'Comprovat: {fecha}. A la darrera revisió, aquest enllaç no va respondre com s’esperava. Si no s’obre, cerca el document pel seu títol al web de la font.',
   },
-  'biblioteca.filtrar-por': { es: 'Filtrar por', ca: 'Filtra per' },
+  'biblioteca.filtrar-por': { es: 'Filtrar por', ca: 'Filtrar per' },
   'biblioteca.todos': { es: 'Todos', ca: 'Tots' },
   'biblioteca.recuento': { es: '{total} lecturas', ca: '{total} lectures' },
   'biblioteca.recuento-parcial': { es: '{vistas} de {total} lecturas', ca: '{vistas} de {total} lectures' },
-  'biblioteca.quitar-filtros': { es: 'Quitar filtros', ca: 'Treure filtres' },
+  'biblioteca.quitar-filtros': { es: 'Quitar filtros', ca: 'Treure els filtres' },
   'biblioteca.paginas': { es: 'Páginas', ca: 'Pàgines' },
   'biblioteca.pagina': { es: 'Página {numero} de {total}', ca: 'Pàgina {numero} de {total}' },
 };

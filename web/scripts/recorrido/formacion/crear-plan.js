@@ -3,7 +3,7 @@ import { idiomaActual, texto } from '../../textos.js';
 import { estado } from '../estado.js';
 import { crearPlanValidado } from './preferencias-plan.js';
 /** @import { SeleccionFormacion, OpcionPlan, PreferenciasSeleccion, Etapa } from '../../../../src/seleccion-formacion/contrato.ts' */
-/** @param {{actual:SeleccionFormacion,ia:OpcionPlan,digital:OpcionPlan,preferencias:PreferenciasSeleccion,nivelDigital:Etapa|null,disponibilidad:{dias:number[],minutosPorDia:number,inicio:string}|null,tarea:string}} datos */
+/** @param {{actual:SeleccionFormacion,ia:OpcionPlan|null,digital:OpcionPlan|null,preferencias:PreferenciasSeleccion,nivelDigital:Etapa|null,disponibilidad:{dias:number[],minutosPorDia:number,inicio:string}|null,tarea:string}} datos */
 export function formarPlan({ actual, ia, digital, preferencias, nivelDigital, disponibilidad, tarea }) {
   if (!disponibilidad) {
     throw new TypeError('Falta la disponibilidad');
@@ -23,25 +23,26 @@ export function formarPlan({ actual, ia, digital, preferencias, nivelDigital, di
   });
 }
 
-/** Conserva las dos elecciones solo si siguen siendo exactamente las mismas en la consulta nueva.
- * @param {SeleccionFormacion} anterior @param {SeleccionFormacion} actual @param {string} ia @param {string} digital
- * @returns {[OpcionPlan,OpcionPlan] | null} */
+/** Conserva las elecciones solo si siguen siendo exactamente las mismas en la consulta nueva. Un bloque sin elección
+ * (null) se queda sin curso; no elegir nada también es una respuesta válida.
+ * @param {SeleccionFormacion} anterior @param {SeleccionFormacion} actual @param {string|null} ia @param {string|null} digital
+ * @returns {{ia:OpcionPlan|null,digital:OpcionPlan|null} | null} */
 export function eleccionesVigentes(anterior, actual, ia, digital) {
-  const elegidas = (/** @type {SeleccionFormacion} */ s) => [
-    s.opciones.ia.find((o) => o.oferta.unidad.id === ia),
-    s.opciones.digital.find((o) => o.oferta.unidad.id === digital),
-  ];
+  const elegidas = (/** @type {SeleccionFormacion} */ s) => ({
+    ia: ia === null ? null : (s.opciones.ia.find((o) => o.oferta.unidad.id === ia) ?? undefined),
+    digital: digital === null ? null : (s.opciones.digital.find((o) => o.oferta.unidad.id === digital) ?? undefined),
+  });
   const antes = elegidas(anterior);
   const despues = elegidas(actual);
   if (
-    !antes[0] ||
-    !antes[1] ||
-    !despues[0] ||
-    !despues[1] ||
-    ia === digital ||
+    antes.ia === undefined ||
+    antes.digital === undefined ||
+    despues.ia === undefined ||
+    despues.digital === undefined ||
+    (ia !== null && ia === digital) ||
     JSON.stringify(antes) !== JSON.stringify(despues)
   ) {
     return null;
   }
-  return [despues[0], despues[1]];
+  return { ia: despues.ia, digital: despues.digital };
 }

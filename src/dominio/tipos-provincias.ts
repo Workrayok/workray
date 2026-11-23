@@ -8,8 +8,7 @@ export type Provincia = 'Barcelona' | 'Girona' | 'Lleida' | 'Tarragona';
 
 /**
  * Paquete del Observatori del Treball (opcional). El motor lee los contratos por provincia, los indicadores de 12
- * meses de cada ocupación y de Cataluña («Información adicional») y el rótulo de los 12 meses; el resto del archivo
- * (la comarca del Baix Llobregat, las series) no lo usa.
+ * meses de cada ocupación y de Cataluña, y la serie de contratos mensuales para el informe breve.
  */
 export interface DatosObservatori {
   /** La fuente del paquete. */
@@ -22,6 +21,7 @@ export interface DatosObservatori {
   periodo: string;
   /** Umbral de base: cada bloque lo aplica a sus contratos o demandantes, según la cifra que presenta. */
   min_base: number;
+  mensual?: { meses: string[]; cno4: Record<string, { contratos: (number | null)[] }> };
   /** El rótulo de los 12 meses de los contratos firmados, por idioma para la presentación. */
   contrato_indefinido: { contratos_firmados: { periodo: { es: string; ca: string } } };
   cataluna: {

@@ -3,7 +3,7 @@
 /** @typedef {Readonly<{id:string,nombre:string,tema:string,modalidad:import('./estado-datos.js').ModalidadFuenteDatos}>} IdentidadFuente */
 /** @typedef {import('./estado-datos.js').ConjuntoComprobacionDatos} Conjunto */
 /** @typedef {'atencion'|'incidencia'|'pendiente'|'revision'|'sin-observacion'|'local'|'comprobada'|'candidata'|'externa'|'productor-local'} EstadoSalud */
-/** @typedef {Readonly<{id:string,nombre:string,tema:string,modalidad:string,estado:EstadoSalud,mensaje:string,accion:string,ultimaConsulta:string|null,resultadoConsulta:import('./estado-datos.js').ResultadoOperacionDatos|null,comprobaciones:readonly Readonly<{id:string,fecha:string|null}>[],proximasConsultas:readonly Readonly<{id:string,fecha:string|null}>[],proximoReintento:string|null,proximaConsulta:string|null,fallosSeguidos:number,consultaParcial:import('./estado-datos.js').ConsultaParcialDatos|null,coberturaLimitada:import('./estado-datos.js').MotivoCoberturaLimitadaDatos|null,revisionPendiente:RevisionPendiente|null}>} SaludFuente */
+/** @typedef {Readonly<{id:string,nombre:string,tema:string,modalidad:string,estado:EstadoSalud,mensaje:string,accion:string,atencionPorAviso:boolean,ultimaConsulta:string|null,resultadoConsulta:import('./estado-datos.js').ResultadoOperacionDatos|null,comprobaciones:readonly Readonly<{id:string,fecha:string|null}>[],proximasConsultas:readonly Readonly<{id:string,fecha:string|null}>[],proximoReintento:string|null,proximaConsulta:string|null,fallosSeguidos:number,consultaParcial:import('./estado-datos.js').ConsultaParcialDatos|null,coberturaLimitada:import('./estado-datos.js').MotivoCoberturaLimitadaDatos|null,revisionPendiente:RevisionPendiente|null,edicionNueva:import('./edicion-nueva-datos.js').EdicionNuevaDatos|null,avisoEdicion:import('./edicion-nueva-datos.js').AvisoEdicionDatos|null,gruposEnSuGranGrupo:number|null,gruposSinClase:number|null,salidaParcial:import('./estado-datos.js').SalidaParcialDatos|null,enlaces:import('./estado-datos.js').EnlacesDatos|null}>} SaludFuente */
 /** @typedef {Readonly<{fecha:string,vencida:boolean}>} RevisionPendiente */
 
 /** Texto, forma y tono siempre viajan juntos; no hay animación ni significado concedido solo al color. */
@@ -33,21 +33,63 @@ export const NOMBRES_TEMAS = Object.freeze({
   derivados: 'Datos derivados',
   'sin-tema': 'Tema no conservado en esta observación',
 });
-const VERSION_SEGUIMIENTO = 3;
-const VERSION_CATALOGO = 4;
-const VERSION_REVISION_PENDIENTE = 5;
 const DIA_MS = 86_400_000;
 const FIN_FECHA = 10;
 const MAX_FECHA_MS = 8_640_000_000_000_000;
 // Única fuente cuyas fichas tienen revisión periódica; la observación publica desde cuándo está pendiente (desde la v5,
 // formacionAbiertaRevisionPendiente; hasta la v4, formacionAbiertaCaduca). Es un aviso: no caduca nada.
 const FUENTE_CON_REVISION = 'abierta';
+/** Fuente cuya comprobación reparte su trabajo entre actualizaciones por diseño: llegar al tope o al plazo es lo previsto. */
+const FUENTE_DE_ENLACES = 'enlaces';
+/** Motivos de una salida parcial que son funcionamiento previsto: no piden nada ni cambian la salud de la fuente. Una
+ * web que pide que se la consulte menos se deja para la próxima actualización, el Cibernàrium cambió la dirección de
+ * su consulta y Faro ya usa la nueva, un curso de HP LIFE que sale del listado con su página en pie se mantiene, y lo
+ * que las fichas de Digitalízate contradicen al buscador se resuelve por regla.
+ * @type {readonly import('./estado-datos.js').MotivoSalidaParcialDatos[]} */
+export const MOTIVOS_INFORMATIVOS = [
+  'portlet-cambiado',
+  'dominio-con-limite',
+  'ficha-integra-fuera-del-listado',
+  'curso-fuera-del-catalogo-con-su-pagina',
+  'censo-digitalizate-contradice-al-indice',
+];
+/** El tope de consultas y el plazo de la descarga: previstos en la comprobación de enlaces, que reparte su trabajo
+ * entre actualizaciones; anómalos en FUNDAE, cuyo día normal queda muy por debajo del tope.
+ * @type {readonly import('./estado-datos.js').MotivoSalidaParcialDatos[]} */
+export const MOTIVOS_PREVISTOS_EN_ENLACES = ['tope-de-consultas', 'plazo-de-la-descarga'];
+/** Motivos que solo se arreglan si una persona actúa: su texto pide avisar al equipo técnico o revisar algo.
+ * @type {readonly import('./estado-datos.js').MotivoSalidaParcialDatos[]} */
+export const MOTIVOS_QUE_PIDEN_ATENCION = [
+  'censo-digitalizate-forma-inesperada',
+  'censo-digitalizate-tope-de-proveedores',
+  'fundae-conjunto-sin-aplicar',
+  'portlet-no-encontrado',
+  'ambito-ia-sin-nombre',
+  'ambito-ia-cambiado',
+  'codigo-de-inscripcion-desconocido',
+  'texto-de-plazas-desconocido',
+  'estado-desconocido-en-el-catalogo',
+];
+
+/** Lo que un motivo de salida parcial hace con la salud de su fuente: nada (información), «No se pudo comprobar»
+ * (Faro lo vuelve a intentar solo) o «Necesita atención» (solo lo arregla una persona).
+ * @param {import('./estado-datos.js').MotivoSalidaParcialDatos} motivo @param {string} fuente
+ * @returns {'informacion'|'incidencia'|'atencion'}
+ */
+export function gravedadDeMotivo(motivo, fuente) {
+  if (
+    MOTIVOS_INFORMATIVOS.includes(motivo) ||
+    (fuente === FUENTE_DE_ENLACES && MOTIVOS_PREVISTOS_EN_ENLACES.includes(motivo))
+  ) {
+    return 'informacion';
+  }
+  return MOTIVOS_QUE_PIDEN_ATENCION.includes(motivo) ? 'atencion' : 'incidencia';
+}
 
 /** @param {EstadoDatosPanel} datos @returns {readonly IdentidadFuente[]|null} */
 function identidades(datos) {
-  return datos.version === VERSION_CATALOGO || datos.version === VERSION_REVISION_PENDIENTE
-    ? datos.catalogoFuentes
-    : null;
+  // Por presencia del campo: cada versión nueva conserva el catálogo sin tener que nombrarla aquí.
+  return 'catalogoFuentes' in datos ? datos.catalogoFuentes : null;
 }
 /** @param {EstadoDatosPanel} datos @param {string} id */
 function hechos(datos, id) {
@@ -55,12 +97,7 @@ function hechos(datos, id) {
   const modulo = datos.modulos.find((m) => m.id === id);
   const conjuntos = datos.version === 1 ? [] : datos.comprobaciones.conjuntos.filter((c) => c.fuente === id);
   const operacion = datos.version === 1 ? null : (datos.fuentes.find((f) => f.id === id)?.ultimaOperacion ?? null);
-  const seguimiento =
-    datos.version === VERSION_SEGUIMIENTO ||
-    datos.version === VERSION_CATALOGO ||
-    datos.version === VERSION_REVISION_PENDIENTE
-      ? datos.seguimientoRemoto?.find((f) => f.fuente === id)
-      : null;
+  const seguimiento = 'seguimientoRemoto' in datos ? datos.seguimientoRemoto?.find((f) => f.fuente === id) : null;
   const remota = seguimiento?.ultimoIntento ?? (operacion?.remoto ? operacion : null);
   const ultimaConsulta = remota?.inicioEn ?? operacion?.ultimoIntentoRemotoEn ?? null;
   return {
@@ -72,6 +109,7 @@ function hechos(datos, id) {
     ultimaConsulta,
     pendientes: seguimiento?.incidenciasPendientes ?? [],
     ...avisos(seguimiento),
+    ...edicion(fuente),
   };
 }
 /** Avisos del panel; una observación anterior a ellos no los conserva y no se deducen.
@@ -84,6 +122,20 @@ function avisos(seguimiento) {
     consultaParcial: seguimiento?.consultaParcial ?? null,
     // Propiedad de la fuente, no resultado de una consulta: se informa y nunca es una incidencia.
     coberturaLimitada: seguimiento?.coberturaLimitada ?? null,
+    salidaParcial: seguimiento?.salidaParcial ?? null,
+    enlaces: seguimiento?.enlaces ?? null,
+  };
+}
+/** Lo que la fila de una fuente por ediciones dice de su edición; una fila sin esos campos no los deduce.
+ * @param {EstadoDatosPanel['fuentes'][number]|undefined} fuente
+ */
+function edicion(fuente) {
+  const v2 = fuente !== undefined && 'ultimaOperacion' in fuente ? fuente : null;
+  return {
+    edicionNueva: v2?.edicionNueva ?? null,
+    avisoEdicion: v2?.avisoEdicion ?? null,
+    gruposEnSuGranGrupo: v2?.gruposEnSuGranGrupo ?? null,
+    gruposSinClase: v2?.gruposSinClase ?? null,
   };
 }
 /** Intervalo de consulta del planificador por día UTC, no TTL ni promesa de una tarea instalada.
@@ -98,15 +150,27 @@ function siguienteConsulta(conjunto, consulta) {
   return Number.isFinite(siguiente) && Math.abs(siguiente) <= MAX_FECHA_MS ? new Date(siguiente).toISOString() : null;
 }
 /** @typedef {ReturnType<typeof hechos>} Hechos */
+/** Lo más grave que dicen de una fuente su edición nueva y los motivos de su salida parcial.
+ * @param {Hechos} h @returns {'atencion'|'incidencia'|null}
+ */
+function gravedadPropia(h) {
+  const gravedades = (h.salidaParcial?.motivos ?? []).map((motivo) => gravedadDeMotivo(motivo, h.fuente?.id ?? ''));
+  if (h.edicionNueva?.estado === 'detenida-por-controles' || gravedades.includes('atencion')) {
+    return 'atencion';
+  }
+  return gravedades.includes('incidencia') ? 'incidencia' : null;
+}
 /** @param {Hechos} h @param {string} observado @returns {EstadoSalud} */
 function estadoOperativo(h, observado) {
-  if (h.modulo?.veredicto === 'rojo') {
+  const propia = gravedadPropia(h);
+  if (h.modulo?.veredicto === 'rojo' || propia === 'atencion') {
     return 'atencion';
   }
   // «completa» (consulta entera de una fuente de cobertura limitada) no es incidencia; «parcial» siempre lo es.
   if (
     h.pendientes.length ||
     h.consultaParcial !== null ||
+    propia === 'incidencia' ||
     h.modulo?.veredicto === 'ámbar' ||
     ['fallo', 'interrumpido', 'parcial'].includes(h.remota?.resultado ?? '')
   ) {
@@ -178,12 +242,19 @@ const EXPLICACIONES = Object.freeze({
     'Comprueba la entrega y su procedencia con el responsable de esa revisión. No se programa una descarga automática.',
   ],
 });
+/** «Necesita atención» por un aviso de la propia fuente (una edición detenida o un motivo que pide actuar), no por el
+ * resultado de la operación local: el aviso que se ve en su tarjeta dice qué hacer.
+ * @type {readonly [string,string]} */
+const EXPLICACION_ATENCION_POR_AVISO = Object.freeze([
+  'Esta fuente necesita que una persona la revise: el aviso de abajo dice qué hacer.',
+  EXPLICACIONES.atencion[1],
+]);
 /** Revisión de las fichas de Formación abierta: solo un aviso del panel, que no cambia el estado de la fuente.
  * @param {EstadoDatosPanel} datos @param {string} id @param {string} evaluadoEn @returns {RevisionPendiente|null}
  */
 function revisionPendiente(datos, id, evaluadoEn) {
   const publicada =
-    datos.version === VERSION_REVISION_PENDIENTE
+    'formacionAbiertaRevisionPendiente' in datos
       ? datos.formacionAbiertaRevisionPendiente
       : datos.formacionAbiertaCaduca;
   const fecha = id === FUENTE_CON_REVISION ? publicada : null;
@@ -200,12 +271,14 @@ function resumirFuente(datos, identidad, relojEvaluacion) {
   } else if (identidad.modalidad !== 'operativa') {
     estado = identidad.modalidad === 'productor-externo' ? 'externa' : 'candidata';
   }
-  const [mensaje, accion] = EXPLICACIONES[estado];
+  const atencionPorAviso = estado === 'atencion' && h.modulo?.veredicto !== 'rojo';
+  const [mensaje, accion] = atencionPorAviso ? EXPLICACION_ATENCION_POR_AVISO : EXPLICACIONES[estado];
   return Object.freeze({
     ...identidad,
     estado,
     mensaje,
     accion,
+    atencionPorAviso,
     ultimaConsulta: h.ultimaConsulta,
     resultadoConsulta: h.remota?.resultado ?? null,
     proximoReintento: h.modulo?.proximoReintento ?? null,
@@ -214,6 +287,12 @@ function resumirFuente(datos, identidad, relojEvaluacion) {
     consultaParcial: h.consultaParcial,
     coberturaLimitada: h.coberturaLimitada,
     revisionPendiente: revisionPendiente(datos, identidad.id, relojEvaluacion),
+    edicionNueva: h.edicionNueva,
+    avisoEdicion: h.avisoEdicion,
+    gruposEnSuGranGrupo: h.gruposEnSuGranGrupo,
+    gruposSinClase: h.gruposSinClase,
+    salidaParcial: h.salidaParcial,
+    enlaces: h.enlaces,
     comprobaciones: Object.freeze(
       h.conjuntos.map((c) => Object.freeze({ id: c.id, fecha: c.ultimaComprobacion?.fecha ?? null })),
     ),
@@ -292,8 +371,13 @@ export function resumirSaludDatos(datos, relojEvaluacion = Date.parse(datos.obse
       estado: estadoAgregado(operativas.filter((f) => f.tema === tema)),
     }),
   );
+  const almacen = datos.modulos.find((m) => m.id === 'paquete')?.motivoAlmacen ?? null;
+  const global = estadoAgregado(operativas);
   return Object.freeze({
-    global: estadoAgregado(operativas),
+    // El fallo del almacén de Cursos es de la instalación, no de una fuente: va aparte, pero el estado global no puede
+    // decir que todo está bien mientras dure.
+    global: almacen !== null ? 'atencion' : global,
+    almacen,
     operativas: Object.freeze(operativas),
     otras: Object.freeze(otras),
     temas: Object.freeze(temas),

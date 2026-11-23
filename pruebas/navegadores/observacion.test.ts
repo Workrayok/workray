@@ -5,6 +5,7 @@ import test from 'node:test';
 import type { BrowserContext } from 'playwright-core';
 import { IDENTIDAD_WEB } from '../../src/comun/identidad-web.ts';
 import { type EntornoObservacion, type EventoCsp, esAvisoSelectWebKit } from './csp-panel.ts';
+import { comprobarConsolaDeFormacion, type MensajeDeConsola } from './formacion.ts';
 import { comprobarObservacion, observar } from './observacion.ts';
 
 const LINEAS_SELECT_PANEL = {
@@ -29,6 +30,29 @@ const LINEAS_INVALIDAS = [
   Number.MAX_VALUE,
 ];
 const ORIGEN = 'http://127.0.0.1:12345';
+
+test('la consola conserva y reconoce el diagnóstico de teclado de WebKitGTK solo al abrir el recorrido', () => {
+  const aviso: MensajeDeConsola = {
+    fase: 'conectada',
+    tipo: 'error',
+    texto: 'Viewport argument key "interactive-widget" not recognized and ignored.',
+    url: `${ORIGEN}/recorrido.html`,
+  };
+  assert.deepEqual(comprobarConsolaDeFormacion([aviso], ORIGEN, 'webkit', 'linux'), [aviso]);
+  for (const otro of [
+    { ...aviso, fase: 'sin-red' as const },
+    { ...aviso, tipo: 'warning' },
+    { ...aviso, texto: 'Viewport argument key "width" not recognized and ignored.' },
+    { ...aviso, url: `${ORIGEN}/inicio.html` },
+    { ...aviso, url: `${aviso.url}?externa=1` },
+    { ...aviso, url: 'https://otro.invalid/recorrido.html' },
+  ]) {
+    assert.throws(() => comprobarConsolaDeFormacion([otro], ORIGEN, 'webkit', 'linux'), /errores en la consola/);
+  }
+  assert.throws(() => comprobarConsolaDeFormacion([aviso], ORIGEN, 'chromium', 'linux'), /errores en la consola/);
+  assert.throws(() => comprobarConsolaDeFormacion([aviso], ORIGEN, 'webkit', 'darwin'), /errores en la consola/);
+});
+
 const ENTORNO: EntornoObservacion = { motor: 'webkit', contexto: 'panel', origen: ORIGEN };
 const AVISO: EventoCsp = {
   directiva: 'style-src-attr',

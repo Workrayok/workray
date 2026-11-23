@@ -76,7 +76,10 @@ function ocultarUnidad(unidad) {
   unidad.hidden = true;
   ocultados.add(unidad);
 }
-/** Oculta la unidad semántica del acceso: no deja un li vacío ni una tarjeta sin destino. */
+/**
+ * Oculta la unidad semántica del acceso: no deja un li vacío, una tarjeta sin destino ni el grupo de acciones de la
+ * apertura de Inicio sin sus enlaces («Empezar» y el informe de ejemplo son los dos del recorrido).
+ */
 function aplicarEnlaces() {
   for (const elemento of ocultados) {
     elemento.hidden = false;
@@ -86,7 +89,8 @@ function aplicarEnlaces() {
     if (!(enlace instanceof HTMLAnchorElement) || accesoASeccionDisponible(enlace)) {
       continue;
     }
-    const unidad = enlace.closest('.menu-lista > li, .buscador-resultados > li, .historia') ?? enlace;
+    const unidad =
+      enlace.closest('.menu-lista > li, .buscador-resultados > li, .historia, .apertura-acciones') ?? enlace;
     if (unidad instanceof HTMLElement) {
       ocultarUnidad(unidad);
     }

@@ -3,13 +3,19 @@
 1. Copia el producto a un área externa sin perfiles, registros ni secretos; enlaza las dependencias instaladas.
 2. Módulo por módulo, en el orden del registro: descarga según la política de cada fuente (FUENTES), en serie y con
    una pausa antes de cada fuente con red, prepara y valida. Si todo el módulo queda en verde, publica sus carpetas
-   operativas de una vez, con su propio diario (sustitucion.py). Si falla una orden o supera su plazo, conserva su
+   operativas de una vez, con su propio diario (sustitucion.py); la primera publicación de una carpeta declarada es
+   automática y un corte la retira entera, y solo pide a una persona una carpeta publicada que el módulo ya no
+   produce o que cambia entre archivo y carpeta (rutas_a_publicar.py). Si falla una orden o supera su plazo, conserva su
    última versión buena publicada: sus carpetas del área vuelven a ser las publicadas, de
    modo que los módulos siguientes solo leen versiones publicadas. Si un módulo conservado lee de otro que acaba de
    publicar una versión nueva, o conserva un rojo previo, se valida otra vez con sus entradas actuales.
-3. El módulo final exporta los datos y construye sus recursos web en el área. Comprueba el producto y los artefactos
-   reales, y compara el paquete nuevo con el vigente; las ALARMAS lo paran. En verde, sustituye datos/, web/ y el mapa
-   CSP con un único diario recuperable. Ejecutar sobre una instalación que no esté atendiendo tráfico: varios
+3. El módulo final exporta los datos y compara el paquete nuevo con el vigente. Un archivo que pierde más del 20 % de
+   sus entradas o de sus cursos SOC queda en cuarentena: él y los que salen de sus mismas entradas conservan su versión
+   publicada, y el resto sigue (cuarentena_del_paquete.elegir_cuarentena). Compone, coteja la web construida y comprueba
+   los datos (verificar:datos; la batería completa la exige publicar el código); las ALARMAS lo paran. En verde, cambia
+   datos/, web/ y el mapa CSP con un único diario recuperable y registra la cuarentena (ejecuciones/cuarentena.json),
+   con un aviso por archivo que entra en ella. --aceptar-cuarentena ARCHIVO deja aceptado su cambio para la siguiente
+   ejecución. Ejecutar sobre una instalación que no esté atendiendo tráfico: varios
    renombrados no son una publicación atómica ante lectores concurrentes. Un fallo conserva la versión anterior.
 4. Veredicto: «verde» (todo publicado o sin cambios; código 0), «ámbar» (algún módulo conserva su última versión
    buena; código 3) o «rojo» (incoherencia o error interno de orquestación; código 1). Si el área no se puede
@@ -39,6 +45,7 @@ Uso: python3 -m plataforma_datos.orquestacion.actualizar [--ensayo] [--pendiente
          [--conservar-area] [--pausa S]
          [--sin-descargar FUENTE]...
      python3 -m plataforma_datos.orquestacion.actualizar --programada | --buscar-actualizaciones
+     python3 -m plataforma_datos.orquestacion.actualizar --aceptar-cuarentena ARCHIVO...
 """
 
 import argparse
@@ -59,7 +66,17 @@ from typing import Literal, NamedTuple
 from plataforma_datos.comun.entrada_salida import temporal_hermano
 from plataforma_datos.comun.nucleo import DATOS_RELATIVOS, ERRORES_CON_MOTIVO, RAIZ
 from plataforma_datos.comun.red import agente_de_usuario
+from plataforma_datos.cursos.fallos_almacen import codigo_en
 from plataforma_datos.orquestacion import comprobaciones_remotas, errores_de_actualizacion, ordenes, sustitucion
+from plataforma_datos.orquestacion.area_de_ensayo import NO_SE_COPIA as NO_SE_COPIA
+from plataforma_datos.orquestacion.area_de_ensayo import comprobar_area, preparar_area
+from plataforma_datos.orquestacion.area_de_ensayo import es_secreto as es_secreto
+from plataforma_datos.orquestacion.cuarentena_del_paquete import (
+    aceptar_desde_la_cli,
+    motivo_del_paquete,
+    poner_en_cuarentena,
+    registrar_cuarentena,
+)
 from plataforma_datos.orquestacion.ejecucion_observada import etapa_de_fuente, recepcion_de_orden
 from plataforma_datos.orquestacion.estado_de_la_actualizacion import (
     AMBAR,
@@ -67,11 +84,14 @@ from plataforma_datos.orquestacion.estado_de_la_actualizacion import (
     VERDE,
     Intento,
     ResultadoDelModulo,
+    bloquear_paquete,
+    hay_rojo_que_bloquea,
     leer_estado,
     pendientes,
     registrar_estado,
 )
 from plataforma_datos.orquestacion.informe_de_la_actualizacion import Resumen, escribir_informe
+from plataforma_datos.orquestacion.migrar_estado_actualizacion import ampliar_al_arrancar, aviso_del_estado
 from plataforma_datos.orquestacion.modulos import (
     CARPETA_DEL_PAQUETE,
     FUENTES_CON_CATALOGO,
@@ -92,27 +112,23 @@ from plataforma_datos.orquestacion.piezas_de_la_actualizacion import (
 )
 from plataforma_datos.orquestacion.procesos import bibliotecas_de_python, ejecutar_con_plazo
 from plataforma_datos.orquestacion.reconstruir import FUENTES_EN_ORDEN, ORDEN, etapas
+from plataforma_datos.orquestacion.restauracion_del_area import devolver_a_lo_publicado
+from plataforma_datos.orquestacion.rutas_a_publicar import rutas_a_publicar
 from plataforma_datos.orquestacion.seguimiento_de_comprobaciones import (
     Seguimiento,
     plan_desde_registro,
     reintentos_remotos_vencidos,
 )
+from plataforma_datos.orquestacion.seleccion_por_tema import acotar_plan, exigir_seleccion_admitida, modo_del_ciclo
+from plataforma_datos.orquestacion.sombra_del_ciclo import en_sombra
 
 CODIGO_AMBAR = 3  # algún módulo conserva su última versión buena; 1 queda para el rojo y para el cerrojo ocupado
 CODIGO_ROJO = 1
 # Fuentes cuyas capturas de un ciclo fallido se conservan como evidencia no admitida, fuera de lo publicado.
 FUENTES_CON_CAPTURAS_RETENIDAS = frozenset({"enlaces_lecturas", "acreditacion"})
 CAPTURAS_NO_ADMITIDAS = f"{CARPETA_DE_INFORMES}/capturas-no-admitidas"
-# Lo que no se copia al área: dependencias, cachés, estado local y secretos (que nunca salen de su sitio). Se excluye
-# por nombre en cualquier nivel del árbol, no solo en la raíz: también una subcarpeta llamada «actualizaciones» (los
-# informes y el estado) o «__pycache__» queda fuera.
-NO_SE_COPIA = frozenset(
-    {"node_modules", ".venv", ".git", "__pycache__", ".ruff_cache", ".wrangler", ".DS_Store", "actualizaciones"}
-)
-PREFIJOS_SECRETOS = (".dev.vars", ".env")
-SUFIJO_DE_PLANTILLA = ".example"  # plantillas versionadas, sin secretos (.dev.vars.example): sí se copian
 PAUSA_ANTES_DE_REINTENTAR = 60.0  # segundos antes de repetir una descarga que ha fallado
-PAUSA_ENTRE_FUENTES = 5.0  # segundos antes de cada fuente con red; cada fuente tiene además sus propias pausas
+PAUSA_ENTRE_FUENTES = 2.0  # s antes de cada fuente con red: la pausa por dominio de red.py no pasa de un proceso a otro
 TOPE_POR_ORDEN = 45 * 60  # segundos; la acreditación del BOE es la más lenta
 PYTHON = sys.executable
 # Códigos de salida de una orden que no llega a terminar, por convención: 124 si se pasa de su tiempo (timeout(1) de
@@ -144,6 +160,7 @@ ENTORNO_HEREDADO = (
     "SSL_CERT_DIR",
     "NODE_EXTRA_CA_CERTS",
     "PLAYWRIGHT_BROWSERS_PATH",
+    "FARO_HUMO_CHROMIUM",
     "FARO_HOY",
 )
 
@@ -161,7 +178,8 @@ class Orden(NamedTuple):
     etapa: str | None = None
 
 
-COMPROBACIONES = (Orden("Comprobaciones del producto", ("npm", "run", "verificar")),)
+COMPROBAR_LOS_DATOS = ("npm", "run", "verificar:datos")
+COMPROBACIONES = (Orden("Comprobaciones de los datos nuevos", COMPROBAR_LOS_DATOS),)
 
 # Primer paso de cada actualización: un cambio del código que admite el catálogo de Cursos exige repetir su auditoría
 # antes de que las fuentes o el seguimiento lo lean; sin él, la actualización quedaría bloqueada antes de componer.
@@ -300,8 +318,10 @@ class Opciones(NamedTuple):
     reintento: float = PAUSA_ANTES_DE_REINTENTAR
     solo: tuple[str, ...] | None = None  # selección inicial; sus publicaciones nuevas arrastran consumidores
     programada: bool = False
+    a_demanda: bool = False  # con programada: lo vencido, pedido fuera del horario; el ciclo lo anota aparte
     forzar_comprobaciones: bool = False
     reintentar_pendientes: bool = False
+    revisar_paquete_pendiente: bool = False
 
 
 class ResultadoActualizacion(NamedTuple):
@@ -337,10 +357,11 @@ def _ejecutar_proceso(orden: Sequence[str], area: Path, entorno: Mapping[str, st
     Returns:
         Código real o de fallo técnico y salida; ninguna evidencia se inventa aquí.
     """
+    tope = TOPE_POR_ORDEN
     try:
-        hecho = ejecutar_con_plazo(orden, area, TOPE_POR_ORDEN, entorno)
+        hecho = ejecutar_con_plazo(orden, area, tope, entorno)
     except subprocess.TimeoutExpired:
-        return Resultado(CODIGO_TIEMPO_AGOTADO, f"se pasó del tope de {TOPE_POR_ORDEN} s")
+        return Resultado(CODIGO_TIEMPO_AGOTADO, f"se pasó del tope de {tope} s")
     except OSError as error:
         return Resultado(CODIGO_NO_EJECUTABLE, f"no se pudo ejecutar {orden[0]}: {error}")
     return Resultado(hecho.returncode, hecho.stdout + hecho.stderr)
@@ -357,8 +378,8 @@ def ejecutar_orden(orden: Sequence[str], area: Path) -> Resultado:
         area: La carpeta donde se ejecuta.
 
     Returns:
-        Su código de salida y lo que escribió (salida estándar y de errores); CODIGO_TIEMPO_AGOTADO si se pasa de
-        TOPE_POR_ORDEN y CODIGO_NO_EJECUTABLE si no se puede ejecutar.
+        Su código y su salida conjunta. Al superar el plazo de la orden devuelve CODIGO_TIEMPO_AGOTADO.
+        Si no se puede ejecutar, devuelve CODIGO_NO_EJECUTABLE.
     """
     try:
         with recepcion_de_orden(orden, entorno_de_las_ordenes(os.environ)) as recepcion:
@@ -366,86 +387,6 @@ def ejecutar_orden(orden: Sequence[str], area: Path) -> Resultado:
             return resultado._replace(evidencia=recepcion.leer())
     except OSError as error:
         return Resultado(CODIGO_NO_EJECUTABLE, f"no se pudo ejecutar {orden[0]}: {error}")
-
-
-# ---------------------------------------------------------------------------------------------------------------------
-# Área de ensayo
-# ---------------------------------------------------------------------------------------------------------------------
-
-
-def es_secreto(nombre: str) -> bool:
-    """Indica si un archivo es de secretos (.dev.vars, .env y sus variantes), que no sale de su sitio.
-
-    Args:
-        nombre: El nombre del archivo, sin carpeta.
-
-    Returns:
-        True si empieza por un prefijo de PREFIJOS_SECRETOS y no es su plantilla (SUFIJO_DE_PLANTILLA).
-    """
-    return nombre.startswith(PREFIJOS_SECRETOS) and not nombre.endswith(SUFIJO_DE_PLANTILLA)
-
-
-def _ignorados(raiz: Path) -> Callable[[str, list[str]], set[str]]:
-    """Construye el filtro de copytree que deja fuera NO_SE_COPIA, los secretos y el registro local del consumo.
-
-    Args:
-        raiz: La raíz del repositorio que se copia.
-
-    Returns:
-        La función que, para una carpeta y sus nombres, dice cuáles no se copian.
-    """
-    privados = {
-        raiz / "registro",
-        raiz / "config" / "conexiones" / "perfiles",
-        raiz / DATOS_RELATIVOS / "ejecuciones",
-    }
-
-    def ignorar(directorio: str, nombres: list[str]) -> set[str]:
-        """Elige los nombres de `directorio` que no se copian.
-
-        Args:
-            directorio: La carpeta que copytree está copiando.
-            nombres: Lo que contiene.
-
-        Returns:
-            Los nombres que se quedan fuera.
-
-        Raises:
-            ValueError: Si un archivo a copiar es un enlace que rompe el aislamiento.
-        """
-        fuera = {nombre for nombre in nombres if nombre in NO_SE_COPIA or es_secreto(nombre)}
-        fuera |= {nombre for nombre in nombres if Path(directorio) / nombre in privados}
-        for nombre in set(nombres) - fuera:
-            ruta = Path(directorio) / nombre
-            if ruta.is_symlink():
-                raise ValueError(f"el área requiere archivos propios, no un enlace: {ruta}")
-        return fuera
-
-    return ignorar
-
-
-def _comprobar_area(raiz: Path, area: Path) -> None:
-    """Rechaza solapamientos y destinos existentes antes de copiar o reservar su limpieza.
-
-    Raises:
-        ValueError: Si el destino se solapa con el producto.
-        FileExistsError: Si otro proceso ya posee el destino.
-    """
-    origen, destino = raiz.resolve(), area.resolve()
-    if destino.is_relative_to(origen) or origen.is_relative_to(destino):
-        raise ValueError("el área debe estar fuera del producto y no contenerlo")
-    if area.exists() or area.is_symlink():
-        raise FileExistsError(f"el área ya existe y no pertenece a esta ejecución: {area}")
-
-
-def preparar_area(raiz: Path, area: Path) -> None:
-    """Copia los archivos operativos sin estado privado; reutiliza las dependencias instaladas."""
-    _comprobar_area(raiz, area)
-    shutil.copytree(raiz, area, ignore=_ignorados(raiz), symlinks=False)
-    for nombre in ("node_modules", ".venv"):
-        dependencias = raiz / nombre
-        if dependencias.is_dir():
-            (area / nombre).symlink_to(dependencias.resolve(), target_is_directory=True)
 
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -541,25 +482,27 @@ def huella(raiz: Path, rutas: tuple[str, ...]) -> str:
     return hashlib.sha256(json.dumps(arboles, sort_keys=True).encode()).hexdigest()
 
 
-def restaurar(raiz: Path, area: Path, rutas: tuple[str, ...]) -> None:
-    """Devuelve las carpetas del área a su versión publicada y lo comprueba.
+def restaurar(raiz: Path, area: Path, rutas: tuple[str, ...], *, conservar_lecturas: bool = False) -> str:
+    """Devuelve las carpetas del área a su versión publicada y lo comprueba; las que aún no se publicaron se retiran.
 
     Args:
         raiz: La raíz del repositorio (lo publicado).
         area: El área de ensayo.
         rutas: Las carpetas del módulo, relativas.
+        conservar_lecturas: Si las lecturas nuevas de sus fuentes pasan antes a lo publicado (restauracion_del_area).
+
+    Returns:
+        El aviso de las lecturas ilegibles que no se conservaron; vacío si no hay ninguna.
 
     Raises:
         OSError: Si el área no queda igual que lo publicado.
     """
-    for ruta in rutas:
-        shutil.rmtree(area / ruta, ignore_errors=True)
-        if (raiz / ruta).exists():
-            shutil.copytree(raiz / ruta, area / ruta, symlinks=True)
+    aviso = devolver_a_lo_publicado(raiz, area, rutas, conservar=conservar_lecturas)
     if huella(area, rutas) != huella(raiz, rutas) or any(
         (area / ruta).exists() for ruta in rutas if not (raiz / ruta).exists()
     ):
         raise OSError(f"el área no ha vuelto a lo publicado en {', '.join(rutas)}")
+    return aviso
 
 
 def publicar(raiz: Path, area: Path, modulo: str, rutas: tuple[str, ...], ensayo: bool) -> ResultadoDelModulo:
@@ -569,21 +512,17 @@ def publicar(raiz: Path, area: Path, modulo: str, rutas: tuple[str, ...], ensayo
         raiz: La raíz del repositorio.
         area: El área de ensayo.
         modulo: El identificador del módulo, que nombra su diario.
-        rutas: Sus carpetas o archivos, relativos; deben existir con el mismo tipo en ambos árboles.
+        rutas: Sus carpetas o archivos, relativos. Una que lo publicado aún no tiene y el área sí se crea sola, salvo
+            en el paquete; una que desaparece o cambia entre archivo y carpeta se publica a mano.
         ensayo: Si es un ensayo (no se publica nada).
 
     Returns:
         Verde, con la huella de lo publicado si se sustituyó.
 
     Raises:
-        OSError: Si una carpeta aparece o desaparece, o si la sustitución falla (ya deshecha).
+        OSError: Si una ruta desaparece o cambia de tipo, o si la sustitución falla (ya deshecha: lo creado se retira).
     """
-    cambian_de_forma = [ruta for ruta in rutas if (raiz / ruta).exists() != (area / ruta).exists()]
-    if cambian_de_forma:
-        raise OSError(f"aparece o desaparece {', '.join(cambian_de_forma)}: se revisa y se publica a mano")
-    presentes = tuple(ruta for ruta in rutas if (raiz / ruta).exists())
-    if any((raiz / ruta).is_dir() != (area / ruta).is_dir() for ruta in presentes):
-        raise OSError("una ruta cambia entre archivo y carpeta: se revisa y se publica a mano")
+    presentes = rutas_a_publicar(raiz, area, rutas, crea=modulo != PAQUETE)
     nueva = huella(area, presentes)
     if nueva == huella(raiz, presentes):
         return ResultadoDelModulo(VERDE, "sin cambios")
@@ -593,8 +532,11 @@ def publicar(raiz: Path, area: Path, modulo: str, rutas: tuple[str, ...], ensayo
     return ResultadoDelModulo(VERDE, "", nueva)
 
 
-def _restaurar_o_detener(raiz: Path, area: Path, rutas: tuple[str, ...], modulo: str) -> None:
-    """Usa el diario existente antes de devolver el área a lo realmente publicado.
+def _restaurar_o_detener(raiz: Path, area: Path, rutas: tuple[str, ...], modulo: str, *, lecturas: bool = False) -> str:
+    """Usa el diario existente antes de devolver el área a lo realmente publicado; con `lecturas`, las conserva.
+
+    Returns:
+        El aviso de las lecturas ilegibles que no se conservaron; vacío si no hay ninguna.
 
     Raises:
         AreaNoRestaurada: Si falla recuperar la raíz o restaurar el área.
@@ -602,11 +544,12 @@ def _restaurar_o_detener(raiz: Path, area: Path, rutas: tuple[str, ...], modulo:
     """
     try:
         recuperada = sustitucion.recuperar(raiz, rutas, diario(modulo))
-        restaurar(raiz, area, rutas)
+        aviso = restaurar(raiz, area, rutas, conservar_lecturas=lecturas)
     except Exception as error:
         raise AreaNoRestaurada("No se pudo restaurar el área; conservar recuperación") from error
     if recuperada == "completada":
         raise PublicacionConcluidaConError("Diario concluido; detener para revisar el registro")
+    return aviso
 
 
 def _guardar_si_falta(ruta: Path, contenido: bytes) -> None:
@@ -785,7 +728,7 @@ def ejecutar_modulo(
     except BaseException:
         _restaurar_o_detener(raiz, area, rutas, modulo.id)
         raise
-    _restaurar_o_detener(raiz, area, rutas, modulo.id)
+    motivo += _restaurar_o_detener(raiz, area, rutas, modulo.id, lecturas=not opciones.ensayo)
     return pasos, ResultadoDelModulo(AMBAR, motivo)
 
 
@@ -940,31 +883,13 @@ def _ejecutar_ronda(
         return error.pasos, error.resultados, True
 
 
-def _bloquear_paquete_incompatible(raiz: Path, resultados: dict[str, ResultadoDelModulo]) -> None:
-    """Mantiene rojos omitidos sin inventar otro intento de sus fuentes.
-
-    La guardia global no puede olvidar una incompatibilidad conocida solo porque
-    esta selección no incluye el módulo. Se registra el bloqueo del paquete; los
-    registros de las fuentes omitidas conservan sus fechas e intentos anteriores.
-    """
-    if any(resultado.veredicto == ROJO for resultado in resultados.values()):
-        return
-    previos = leer_estado(raiz)
-    pendientes = [
-        modulo.id
-        for modulo in MODULOS
-        if modulo.id not in resultados and previos.get(modulo.id, {}).get("veredicto") == ROJO
-    ]
-    if pendientes:
-        resultados[PAQUETE] = ResultadoDelModulo(
-            ROJO, "no se exporta: módulos conservados sin compatibilidad acreditada: " + ", ".join(pendientes)
-        )
-
-
 def ejecutar_paquete(
     raiz: Path, area: Path, ejecutor: Ejecutor, opciones: Opciones
 ) -> tuple[list[Paso], Comparacion, ResultadoDelModulo]:
-    """Exporta, ensambla y comprueba la entrega; solo entonces sustituye datos, web y mapa CSP.
+    """Exporta, aplica la cuarentena, ensambla y comprueba la entrega; solo entonces sustituye datos, web y mapa CSP.
+
+    La cuarentena se aplica justo después de exportar: la composición, el ensamblado, las pruebas y el cotejo de la web
+    trabajan ya con el paquete que se publicaría, así que acreditan su coherencia o lo dejan en ámbar.
 
     Args:
         raiz: La raíz del repositorio.
@@ -973,7 +898,7 @@ def ejecutar_paquete(
         opciones: Cómo se ejecuta la actualización.
 
     Returns:
-        Sus pasos, la comparación del paquete nuevo con el vigente y su resultado.
+        Sus pasos, la comparación del paquete nuevo con el vigente (con su cuarentena) y su resultado.
 
     Raises:
         RecuperacionIncompleta: Si el paquete requiere revisión del diario y su respaldo.
@@ -981,8 +906,8 @@ def ejecutar_paquete(
     composicion = Orden(
         "Componer el catálogo admitido de Cursos", (PYTHON, "-m", "plataforma_datos.cursos.componer_catalogo")
     )
-    ordenes = [EXPORTAR_EL_PAQUETE, composicion, *ENSAMBLADO, *COMPROBACIONES, COTEJO_DE_ARTEFACTOS]
-    pasos = ejecutar_pasos(area, ejecutor, ordenes, opciones)
+    ordenes = [EXPORTAR_EL_PAQUETE, composicion, *ENSAMBLADO, COTEJO_DE_ARTEFACTOS, *COMPROBACIONES]
+    pasos = ejecutar_pasos(area, ejecutor, ordenes[:1], opciones)
     exportado = bool(pasos) and pasos[0].en_verde
     try:
         comparacion = comparar(raiz, area, exportado)
@@ -993,16 +918,23 @@ def ejecutar_paquete(
                 f"la exportación y su diagnóstico fallaron; conservar el área {area}: {error}"
             ) from error
         raise
+    if exportado:
+        comparacion = poner_en_cuarentena(raiz, area, comparacion)
+        pasos += ejecutar_pasos(area, ejecutor, ordenes[1:], opciones)
     if len(pasos) < len(ordenes) or not pasos[-1].en_verde:
-        return pasos, comparacion, ResultadoDelModulo(AMBAR, f"{pasos[-1].nombre} en rojo (código {pasos[-1].codigo})")
+        motivo = f"{pasos[-1].nombre} en rojo (código {pasos[-1].codigo})"
+        # El código del almacén de Cursos llega al panel como valor cerrado (estado_panel); el resto, al informe.
+        fallo = codigo_en(pasos[-1].salida) if pasos[-1].nombre == composicion.nombre else None
+        return pasos, comparacion, ResultadoDelModulo(AMBAR, motivo if fallo is None else f"{motivo}: {fallo}")
     if comparacion.alarmas:
         return pasos, comparacion, ResultadoDelModulo(AMBAR, "; ".join(comparacion.alarmas))
     try:
-        return pasos, comparacion, publicar(raiz, area, PAQUETE, RUTAS_DE_LA_ENTREGA, opciones.ensayo)
+        resultado = publicar(raiz, area, PAQUETE, RUTAS_DE_LA_ENTREGA, opciones.ensayo)
     except sustitucion.RecuperacionIncompleta:
         raise
     except OSError as error:
         return pasos, comparacion, ResultadoDelModulo(AMBAR, f"no se pudo sustituir: {error}")
+    return pasos, comparacion, motivo_del_paquete(resultado, comparacion)
 
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -1010,19 +942,26 @@ def ejecutar_paquete(
 # ---------------------------------------------------------------------------------------------------------------------
 
 
-def decidir(resultados: dict[str, ResultadoDelModulo], ensayo: bool) -> Veredicto:
+def decidir(
+    resultados: dict[str, ResultadoDelModulo], ensayo: bool, conservados_de_apoyo: Sequence[str] = ()
+) -> Veredicto:
     """Decide el veredicto: rojo si un módulo quedó en rojo; ámbar si alguno conserva su versión; si no, verde.
+
+    El rojo de un módulo de apoyo no bloquea: cuenta como una versión conservada.
 
     Args:
         resultados: El resultado de cada módulo ejecutado.
         ensayo: Si es un ensayo (el texto lo dice).
+        conservados_de_apoyo: Módulos de apoyo en rojo desde un ciclo anterior que este no ejecutó.
 
     Returns:
         El estado y su texto para el informe (con los módulos conservados, o «(ensayo)»).
     """
-    if any(resultado.veredicto == ROJO for resultado in resultados.values()):
+    if hay_rojo_que_bloquea(resultados):
         return Veredicto(ROJO, ROJO)
-    conservados = [modulo for modulo, resultado in resultados.items() if resultado.veredicto == AMBAR]
+    # Pasado el rojo que bloquea, el que quede es de un módulo de apoyo: conserva su versión anterior.
+    conservados = [modulo for modulo, resultado in resultados.items() if resultado.veredicto in (AMBAR, ROJO)]
+    conservados += conservados_de_apoyo
     if conservados:
         return Veredicto(AMBAR, f"{AMBAR} (conservan su última versión buena: {', '.join(conservados)})")
     return Veredicto(VERDE, f"{VERDE} (ensayo)" if ensayo else VERDE)
@@ -1084,7 +1023,7 @@ def actualizar_con_resultado(
     raiz = raiz.resolve()
     _comprobar_opciones(opciones)
     if opciones.area is not None:
-        _comprobar_area(raiz, opciones.area)
+        comprobar_area(raiz, opciones.area)
     fallos = comprobar_registro()
     if fallos:
         print("No se actualiza: registro incoherente: " + "; ".join(fallos))
@@ -1095,6 +1034,12 @@ def actualizar_con_resultado(
             recuperados = recuperar_todo(raiz)
             if recuperados:
                 print(f"Sustituciones cortadas, ya resueltas: {', '.join(recuperados)}. Lo publicado está entero.")
+            if not opciones.ensayo and ampliar_al_arrancar(raiz):
+                print("Estado ampliado con los módulos nuevos del registro; el anterior queda en su respaldo.")
+            # Un estado que no se puede leer tal cual detiene el ciclo con una línea que dice qué orden lo resuelve.
+            if aviso := aviso_del_estado(raiz, ensayo=opciones.ensayo):
+                print(aviso)
+                return ResultadoActualizacion(CODIGO_ROJO, None, None, {})
             if comprobar_entrada is not None:
                 comprobar_entrada(raiz, comienzo)
             seleccion = _opciones_programadas(raiz, opciones, comienzo)
@@ -1103,11 +1048,11 @@ def actualizar_con_resultado(
             seguimiento = None
             if not seleccion.ensayo:
                 comprobaciones_remotas.migrar_registro(raiz)
-                modo = "programada" if seleccion.programada else "manual"
-                ciclo = comprobaciones_remotas.iniciar_ciclo(raiz, comienzo, modo)
+                ciclo = comprobaciones_remotas.iniciar_ciclo(raiz, comienzo, modo_del_ciclo(seleccion))
                 seguimiento = Seguimiento(raiz, ciclo, ejecutor, lambda: datetime.now(UTC))
                 ejecutor = seguimiento.ejecutar
-            return _actualizar(raiz, seleccion, ejecutor, comienzo, seguimiento)
+            with en_sombra(raiz, ensayo=seleccion.ensayo):
+                return _actualizar(raiz, seleccion, ejecutor, comienzo, seguimiento)
     except (sustitucion.ActualizacionEnCurso, sustitucion.RecuperacionIncompleta) as error:
         print(f"No se actualiza: {error}.")
         return ResultadoActualizacion(CODIGO_ROJO, None, None, {})
@@ -1148,7 +1093,7 @@ def _actualizar(
     """
     inicio = time.monotonic()
     area = opciones.area or Path(tempfile.mkdtemp(prefix="faro-actualizacion-")) / "repositorio"
-    _comprobar_area(raiz, area)
+    comprobar_area(raiz, area)
     conservar = opciones.conservar_area
     try:
         # Sobre lo publicado y antes de copiar el área: así lo leen igual las fuentes, el área y el seguimiento. Si no
@@ -1158,21 +1103,23 @@ def _actualizar(
         pasos, resultados, interrumpida = _ejecutar_ronda(raiz, area, ejecutor, opciones, seguimiento)
         pasos = [*revalidacion, *pasos]
         conservar = conservar or interrumpida
-        _bloquear_paquete_incompatible(raiz, resultados)
+        de_apoyo_en_rojo = bloquear_paquete(raiz, resultados, interrumpida)
         comparacion = Comparacion(None, [], [])
-        if all(resultado.veredicto != ROJO for resultado in resultados.values()):
+        if not hay_rojo_que_bloquea(resultados):
             pasos_del_paquete, comparacion, resultados[PAQUETE] = ejecutar_paquete(raiz, area, ejecutor, opciones)
             pasos += pasos_del_paquete
             if pasos_del_paquete and pasos_del_paquete[0].codigo:
                 # El subproceso puede haber conservado un respaldo tras una recuperación incompleta.
                 conservar = True
                 print(f"La exportación falló: se conserva el área {area} para revisar sus datos y respaldos.")
-        veredicto = decidir(resultados, opciones.ensayo)
+        veredicto = decidir(resultados, opciones.ensayo, de_apoyo_en_rojo)
         manuales = estado_de_las_manuales(raiz)
         resumen = Resumen(
             veredicto.texto, pasos, comparacion, manuales, time.monotonic() - inicio, opciones.sin_descargar
         )
         informe = escribir_informe(raiz, resumen)
+        if not opciones.ensayo and resultados.get(PAQUETE, ResultadoDelModulo(ROJO)).veredicto == VERDE:
+            registrar_cuarentena(raiz, comparacion, comienzo)
         registrar_estado(
             raiz, resultados, Intento(comienzo, veredicto.texto, informe), recompuestos=_recompuestos(opciones)
         )
@@ -1226,10 +1173,13 @@ def _opciones_programadas(raiz: Path, opciones: Opciones, ahora: datetime) -> Op
         return _opciones_de_pendientes(raiz, opciones, ahora)
     if not opciones.programada and not opciones.forzar_comprobaciones:
         return opciones
-    plan = plan_desde_registro(raiz, ahora, forzar=opciones.forzar_comprobaciones)
+    plan = acotar_plan(raiz, plan_desde_registro(raiz, ahora, forzar=opciones.forzar_comprobaciones), opciones.solo)
     if plan.revisiones:
         print("Conjuntos con revisión pendiente: " + ", ".join(plan.revisiones))
     if not plan.modulos:
+        if opciones.revisar_paquete_pendiente:
+            # El día de hoy puede cambiar la admisión. El paquete pasa otra vez por todas sus comprobaciones.
+            return opciones._replace(solo=(PAQUETE,), sin_descargar=tuple(FUENTES))
         print("No hay consultas automáticas vencidas ni reconstrucción pendiente; no acredita vigencia global.")
         return None
     locales = tuple(fuente for fuente in FUENTES if fuente not in plan.fuentes)
@@ -1277,6 +1227,10 @@ def _comprobar_opciones(opciones: Opciones) -> None:
         ValueError: Si la configuración externa combina modos o una segunda selección.
     """
     _comprobar_esperas(opciones)
+    if type(opciones.revisar_paquete_pendiente) is not bool or (
+        opciones.revisar_paquete_pendiente and not opciones.programada
+    ):
+        raise ValueError("la revisión de un paquete pendiente requiere la comprobación programada")
     if type(opciones.reintentar_pendientes) is not bool:
         raise ValueError("el modo de reintento debe ser booleano")
     if opciones.reintentar_pendientes and (
@@ -1287,8 +1241,7 @@ def _comprobar_opciones(opciones: Opciones) -> None:
         raise ValueError("los modos de comprobación deben ser booleanos")
     if opciones.programada and opciones.forzar_comprobaciones:
         raise ValueError("la comprobación programada y la forzada son modos distintos")
-    if (opciones.programada or opciones.forzar_comprobaciones) and opciones.solo is not None:
-        raise ValueError("la planificación no admite una segunda selección de módulos")
+    exigir_seleccion_admitida(opciones)
 
 
 def _pausa_de_la_cli(texto: str) -> float:
@@ -1340,7 +1293,21 @@ def main(argv: list[str] | None = None) -> int:
         metavar="FUENTE",
         help="no descargar esta fuente esta vez (se usa su copia vigente); se puede repetir",
     )
+    seleccion.add_argument(
+        "--aceptar-cuarentena",
+        action="append",
+        default=[],
+        metavar="ARCHIVO",
+        help=(
+            "aceptar que un archivo en cuarentena baje hasta las cifras vistas: una ejecución posterior lo publica si "
+            "su versión publicada es la misma, no trae menos entradas ni otra pérdida; no actualiza ahora"
+        ),
+    )
     argumentos = analizador.parse_args(argv)
+    if argumentos.aceptar_cuarentena:
+        if argumentos.ensayo or argumentos.area or argumentos.conservar_area or argumentos.sin_descargar:
+            analizador.error("--aceptar-cuarentena no actualiza: no admite otras opciones")
+        return aceptar_desde_la_cli(RAIZ, argumentos.aceptar_cuarentena)
     opciones = Opciones(
         ensayo=argumentos.ensayo,
         area=argumentos.area,

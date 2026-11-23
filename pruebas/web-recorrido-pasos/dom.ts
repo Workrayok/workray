@@ -46,6 +46,10 @@ export class Nodo extends Elemento {
     pagina.activeElement = this;
   }
   scrollIntoView() {}
+  scrollTo() {}
+  prepend(...hijos: Nodo[]) {
+    this.replaceChildren(...hijos, ...this.childNodes);
+  }
 }
 
 const crear = (nombre: string) => new Nodo(nombre);

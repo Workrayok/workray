@@ -1,25 +1,27 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { crearApi } from '../../src/api/api.ts';
 import { IDENTIDAD_WEB } from '../../src/comun/identidad-web.ts';
 import { CABECERA_CONTRATO, CONTRATO_API } from '../../src/comun/protocolo-web.ts';
 import { construirInforme } from '../../src/dominio/informe.ts';
 import { construirInformeBreve } from '../../src/dominio/informe-breve.ts';
+import { motorDeCursos } from '../../src/plataforma/motor-de-cursos.ts';
+import { crearApiLocal } from '../../src/plataforma/navegador/api-local.ts';
 import { cargarDatos } from '../../src/plataforma/node/datos.ts';
 import { renderizarInformeBreve } from '../../src/presentacion/informe-breve.ts';
 import { informeAdmitido } from '../../web/scripts/confianza/informe.js';
+import { FECHA_DEL_INFORME } from '../ayudas/fecha-del-informe.ts';
 
 const { fichaDeGrupo, gruposHijos, informeEnHtml } = await import('../../web/scripts/recorrido/api.js');
 
 import { olvidarLlamadas } from '../../web/scripts/recorrido/memoria-llamadas.js';
 import { fijarIdioma } from '../../web/scripts/textos.js';
-import { FECHA, prepararApi } from './ayudas.ts';
+import { prepararApi } from './ayudas.ts';
 
 const DATOS = cargarDatos(fileURLToPath(new URL('../../datos/', import.meta.url)));
 const ENTRADA = {
   isco08: '7512',
-  fecha: FECHA,
+  fecha: FECHA_DEL_INFORME,
   sinIa: true,
   tareas: [
     {
@@ -41,7 +43,7 @@ const OCUPACION = {
 
 test('API6 actual factual: datos y HTML ES/CA exactos contra renderizador admitido', async (t) => {
   t.mock.method(globalThis, 'fetch', () => assert.fail('No se permite ninguna red real'));
-  const api = await crearApi({ datos: DATOS, origenesPermitidos: [] });
+  const api = await crearApiLocal({ datos: DATOS, motorDeCursos });
   await prepararApi(t, async (p) => {
     const headers = new Headers(p.opciones.headers);
     headers.set('user-agent', IDENTIDAD_WEB['User-Agent']);
@@ -55,7 +57,7 @@ test('API6 actual factual: datos y HTML ES/CA exactos contra renderizador admiti
     fijarIdioma(idioma);
     olvidarLlamadas();
     const obtenido = await informeEnHtml(
-      { ocupacion: OCUPACION, fecha: FECHA, tareas: ENTRADA.tareas, sinIa: true },
+      { ocupacion: OCUPACION, fecha: FECHA_DEL_INFORME, tareas: ENTRADA.tareas, sinIa: true },
       idioma,
     );
     // El breve no lleva formación: sus dos hojas salen del informe sin la formación del motor de cursos.

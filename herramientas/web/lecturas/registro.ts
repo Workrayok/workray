@@ -44,7 +44,7 @@ export type PorIdioma = Record<IdiomaGenerado, string>;
  * Una lectura del registro: su tipo (guia, informe o nota), que decide su segmento; si acaso, su tema y su subtipo (un
  * manual, una infografía…), que la página no enseña; su nivel, su fuente, su fecha, su licencia, qué abre y sus textos.
  * Un enlace que no es https:// (una página o una ficha PDF de Faro) o que falta (una guía propia en preparación) es
- * contenido propio de Faro. Los campos `seccion` y `segmento` de registros anteriores ya no se leen.
+ * contenido propio de Faro. Los campos `seccion` y `segmento` no se leen.
  */
 export interface Lectura {
   id: string;

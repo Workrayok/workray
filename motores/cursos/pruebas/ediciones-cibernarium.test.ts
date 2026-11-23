@@ -1,122 +1,90 @@
-// Hechos de edición revisados: sin IA, sin HTML y sin cambiar el paquete de datos.
+// Hechos de la edición propia del censo de IA en la bolsa: lo completo no se ofrece y el botón publicado confirma.
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import type { ActividadCibernarium, EdicionCibernarium } from '../../../compartido/contratos/tipos-barcelona-activa.ts';
 import { cargarDatos } from '../../../src/plataforma/node/datos.ts';
-import { cibernariumDelInforme } from '../src/barcelona-activa.ts';
 import { bolsaDeCursos } from '../src/bolsa-de-cursos.ts';
 
 const HOY = '2026-10-21';
-const TRES_HORAS = 3;
-const DOS_HORAS = 2;
-const HORA_Y_MEDIA = 1.5;
-const VINCULADAS = 44;
-const REVISION = new URL(
-  '../../../plataforma_datos/cursos/fuentes/barcelonactiva/cibernarium-ediciones-revisadas.json',
-  import.meta.url,
-);
-const entradas = (
-  JSON.parse(readFileSync(REVISION, 'utf8')) as {
-    entradas: { original: ActividadCibernarium; edicion: EdicionCibernarium }[];
-  }
-).entradas;
+/** Cifras hexadecimales de una huella SHA-256. */
+const LARGO_SHA256 = 64;
 const datos = cargarDatos(fileURLToPath(new URL('../../../datos/', import.meta.url)));
 assert.ok(datos.barcelonaActiva);
 const base = datos.barcelonaActiva;
-const revisados = { ...base, cibernarium: entradas.map(({ original, edicion }) => ({ ...original, edicion })) };
-const bolsa = bolsaDeCursos({ ...datos, barcelonaActiva: revisados }, HOY);
-function curso(id: string) {
-  const encontrado = bolsa.find((c) => c.id === `cibernarium:${id}`);
-  assert.ok(encontrado, id);
-  return encontrado;
+
+function edicion(
+  inscripcion: Partial<EdicionCibernarium['inscripcion']>,
+  plazas: EdicionCibernarium['plazas'],
+): EdicionCibernarium {
+  return {
+    idFuente: 'x',
+    identidadInterna: `ba-edicion-v1:${'0'.repeat(LARGO_SHA256)}`,
+    vinculacion: 'id-edicion-publicado',
+    modalidad: 'en-linea',
+    sincronia: null,
+    horas: null,
+    duracionPublicada: null,
+    idioma: null,
+    disponibilidad: null,
+    sesiones: [],
+    inscripcion: { continuaDeclarada: null, apertura: null, botonVisible: null, estado: null, ...inscripcion },
+    plazas,
+    evidencia: {
+      url: 'https://cibernarium.barcelonactiva.cat/ca/web/guest/formacions',
+      observadoUTC: '2026-10-21T08:00:00Z',
+      origenFechaObservacion: 'consulta-http',
+      sha256Captura: 'a'.repeat(LARGO_SHA256),
+      normalizacionFechas: 'intervalo-publicado',
+      localizador: 'activities[0].listEditions[0]',
+    },
+  };
 }
 
-const sinPlazas = (r: (typeof entradas)[number]) =>
-  r.edicion.vinculacion !== 'pendiente' && r.edicion.plazas === 'sin-plazas';
+function bolsaCon(...actividades: ActividadCibernarium[]) {
+  const bolsa = bolsaDeCursos({ ...datos, barcelonaActiva: { ...base, cibernarium: actividades } }, HOY);
+  return bolsa.filter((c) => c.fuente === 'cibernarium');
+}
 
-test('las cuarenta y cinco revisiones conservan ID público y separan cuarenta y cuatro vinculadas de una pendiente', () => {
-  assert.equal(entradas.filter((r) => r.edicion.vinculacion !== 'pendiente').length, VINCULADAS);
-  // Las vinculadas con «sin-plazas» acreditado no se ofrecen; el resto sí, cada una con su evidencia.
-  assert.deepEqual(
-    new Set(bolsa.filter((c) => c.fuente === 'cibernarium').map((c) => c.id)),
-    new Set(entradas.filter((r) => !sinPlazas(r)).map((r) => `cibernarium:${r.original.id}`)),
-  );
-  assert.ok(entradas.every((r) => r.edicion.evidencia.sha256Captura));
-  assert.ok(entradas.filter((r) => !sinPlazas(r)).every((r) => curso(r.original.id).edicion?.evidencia.sha256Captura));
-});
-
-test('1493667 conserva continuidad declarada, horas e idioma; plazas desconocidas siguen pendientes', () => {
-  const c = curso('1493667');
-  assert.equal(c.horas, DOS_HORAS);
-  assert.equal(c.idioma, 'ca');
-  assert.equal(c.edicion?.sincronia, 'a-tu-ritmo');
-  assert.equal(c.edicion?.inscripcion.continuaDeclarada, true);
-  assert.equal(c.edicion?.plazas, null);
-});
-
-test('1603906 es Zoom con sesión fija y tres horas; conserva la falta de plazas y no se ofrece', () => {
-  const edicion = entradas.find((r) => r.original.id === '1603906')?.edicion;
-  assert.equal(edicion?.modalidad, 'en-linea');
-  assert.equal(edicion?.horas, TRES_HORAS);
-  assert.equal(edicion?.sincronia, 'horario-fijo');
-  assert.equal(edicion?.plazas, 'sin-plazas');
-  assert.ok(!bolsa.some((c) => c.id === 'cibernarium:1603906'));
-  const informe = cibernariumDelInforme(revisados, HOY);
-  assert.ok(!informe?.formaciones.some((f) => f.enlace.endsWith('=1603906')));
-});
-
-test('1567420 no toma la disponibilidad de otras ediciones y conserva su falta de plazas', () => {
-  const r = entradas.find((e) => e.original.id === '1567420');
-  assert.ok(r);
-  assert.equal(r.edicion.disponibilidad, null);
-  assert.deepEqual(r.edicion.sesiones.map((x) => x.fecha).sort(), ['2026-10-22', '2026-10-23']);
-  assert.equal(r.edicion.inscripcion.apertura, null);
-  assert.equal(r.edicion.plazas, 'sin-plazas');
-  assert.ok(!bolsa.some((c) => c.id === 'cibernarium:1567420'));
-});
-
-test('con los datos del paquete el 24/10/2026, las cinco ediciones sin plazas acreditadas no se ofrecen', () => {
-  const dia = '2026-10-24';
-  const cinco = ['1583112', '1603906', '1588261', '1587938', '1589041'];
-  for (const id of cinco) {
-    assert.equal(base.cibernarium.find((a) => a.id === id)?.edicion?.plazas, 'sin-plazas', id);
-  }
-  const ofrecidas = new Set(bolsaDeCursos(datos, dia).map((c) => c.id));
-  const informe = cibernariumDelInforme(base, dia);
-  for (const id of cinco) {
-    assert.ok(!ofrecidas.has(`cibernarium:${id}`), id);
-    assert.ok(!informe?.formaciones.some((f) => f.enlace.endsWith(`=${id}`)), id);
-  }
-});
-
-test('1587950 sin vinculación no hereda ni fechas nuevas ni plazas de una edición distinta', () => {
-  const c = curso('1587950');
-  assert.equal(c.inicio, '2026-11-25');
-  assert.equal(c.fin, '2026-11-26');
-  assert.equal(c.horas, null);
-  assert.equal(c.aDistancia, null);
-  assert.equal(c.edicion?.vinculacion, 'pendiente');
-});
-
-test('1607444 conserva original y hechos actuales, sin afirmar una causa para el cambio de fechas', () => {
-  const r = entradas.find((r) => r.original.id === '1607444');
-  assert.equal(r?.original.inicio, '2026-10-29');
-  assert.equal(curso('1607444').inicio, '2026-11-10');
-  assert.equal(curso('1607444').horas, HORA_Y_MEDIA);
-  assert.equal(curso('1607444').idioma, 'es');
-  assert.equal(curso('1607444').edicion?.idFuente, '1607444');
-});
-
-test('fuente antigua sigue legible, pero ausencia de estado no acredita inscripción ni plazas', () => {
-  const antigua = {
-    ...base,
-    cibernarium: [{ id: 'antigua', titulo: 'Curso', inicio: HOY, fin: '2026-12-31', modalidad: 'en-linea' as const }],
+function empezada(id: string, propia?: EdicionCibernarium): ActividadCibernarium {
+  return {
+    id,
+    titulo: `Curs ${id}`,
+    inicio: '2026-10-01',
+    fin: '2026-11-30',
+    modalidad: 'en-linea',
+    ...(propia ? { edicion: propia } : {}),
   };
-  assert.ok(cibernariumDelInforme(antigua, HOY));
-  const c = bolsaDeCursos({ ...datos, barcelonaActiva: antigua }, HOY).find((c) => c.id === 'cibernarium:antigua');
+}
+
+test('con el botón de inscripción publicado, la empezada se ofrece como inscripción confirmada y con fecha', () => {
+  const [c] = bolsaCon(empezada('1', edicion({ botonVisible: true, estado: 'abierta' }, null)));
   assert.ok(c);
-  assert.equal(c.momento, 'iniciado');
-  assert.equal(c.edicion, undefined);
+  assert.equal(c.inscripcion, 'confirmada');
+  assert.equal(c.conFecha, true);
+});
+
+test('con el botón oculto, sin ese dato o sin edición, la empezada no se ofrece', () => {
+  assert.deepEqual(bolsaCon(empezada('2', edicion({ botonVisible: false }, null))), []);
+  assert.deepEqual(bolsaCon(empezada('3', edicion({}, null))), []);
+  assert.deepEqual(bolsaCon(empezada('4')), []);
+});
+
+test('lo que la fuente da por completo no se ofrece aunque muestre el botón', () => {
+  assert.deepEqual(bolsaCon(empezada('5', edicion({ botonVisible: true, estado: 'abierta' }, 'sin-plazas'))), []);
+});
+
+test('lo que aún no ha empezado se ofrece con fecha y, sin botón, con la inscripción sin verificar', () => {
+  const [c] = bolsaCon({ ...empezada('6'), inicio: '2026-11-02' });
+  assert.ok(c);
+  assert.equal(c.conFecha, true);
+  assert.equal(c.inscripcion, 'sin-verificar');
+});
+
+test('con apertura futura (DISP52) y el botón visible, ni se ofrece empezada ni queda confirmada', () => {
+  const futura = edicion({ botonVisible: true, estado: 'apertura-futura' }, null);
+  assert.deepEqual(bolsaCon(empezada('7', futura)), []);
+  const [c] = bolsaCon({ ...empezada('8', futura), inicio: '2026-11-02' });
+  assert.ok(c);
+  assert.equal(c.inscripcion, 'sin-verificar');
 });

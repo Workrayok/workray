@@ -5,6 +5,7 @@ import type { EstadoClientePanel } from '../../web/administracion/cliente.js';
 import { resumirTablero } from '../../web/administracion/tablero-real.js';
 import { instantaneaSalud } from '../ayudas/salud-datos.ts';
 import { activarIdiomaPanel } from './idiomas.ts';
+import { fijarReloj } from './reloj-fijo.ts';
 
 const CUATRO_TARJETAS = 4;
 function activa(): Extract<EstadoClientePanel, { estado: 'activa' }> {
@@ -64,7 +65,8 @@ test('el tablero usa la sesión recibida, no consulta por su cuenta y borra dato
   assert.doesNotMatch(p.campo('tablero-salud').textContent, /2 de 3 activas/);
 });
 
-test('la fecha mostrada procede del registro y no afirma que la versión esté sirviendo', () => {
+test('la fecha mostrada procede del registro y no afirma que la versión esté sirviendo', (t) => {
+  fijarReloj(t);
   activarIdiomaPanel('es');
   const fecha = Date.parse('2026-10-17T12:00:00Z');
   const estado: EstadoClientePanel = {
@@ -76,6 +78,13 @@ test('la fecha mostrada procede del registro y no afirma que la versión esté s
         solicitudId: '11111111-1111-4111-8111-111111111111',
         revisionReserva: 1,
         fase: 'confirmada',
+        dosServicios: true,
+        motivoAbandono: null,
+        reintento: null,
+        datosSinPublicarDesde: null,
+        cierre: null,
+        motivoDetenida: null,
+        servidoDetenida: null,
         creadoEn: fecha,
         actualizadoEn: fecha,
         versionId: '22222222-2222-4222-8222-222222222222',
@@ -85,7 +94,9 @@ test('la fecha mostrada procede del registro y no afirma que la versión esté s
     },
   };
   const actualizacion = resumirTablero(estado)[3]?.estado ?? '';
-  assert.match(actualizacion, /2026-10-17T12:00:00\.000Z/);
-  assert.match(actualizacion, /en el registro/);
+  // Hora de Cataluña (CEST el 17/10) y sin la UTC, que queda para el detalle técnico.
+  assert.match(actualizacion, /hace 28 días, el 17 oct. 2026 a las 14:00/);
+  assert.doesNotMatch(actualizacion, /UTC|T12:00/);
+  assert.match(actualizacion, /según el registro/);
   assert.doesNotMatch(actualizacion, /versión activa|sirviendo/i);
 });

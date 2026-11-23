@@ -18,11 +18,10 @@ const NO_DISPONIBLE = 503;
 const RED_CORTADA = 'red cortada';
 const ESPERA_NAVEGACION_MS = 100;
 // biome-ignore lint/complexity/noExcessiveLinesPerFunction: Ensaya una única interacción de navegador completa.
-test('formulario Lightkeeper recorre los tres idiomas y conserva idioma, temas, aviso de credenciales y fragmento al entrar', async (t) => {
+test('el acceso abre en catalán y oscuro, permite cambiar el idioma y conserva el fragmento al entrar', async (t) => {
   const recursos = recursosDelCaso(t);
   const browser = await lanzarConPlazo(chromium, { headless: true }, t.name, { recursos });
-  // Sin elección guardada manda el idioma del navegador: con «ca» el acceso empieza en catalán.
-  const page = await browser.newPage({ reducedMotion: 'reduce', locale: 'ca-ES' });
+  const page = await browser.newPage({ locale: 'es-ES', colorScheme: 'light', reducedMotion: 'reduce' });
   let intentos = 0;
   try {
     await page.route(`${ORIGEN}/**`, async (route) => {
@@ -51,19 +50,16 @@ test('formulario Lightkeeper recorre los tres idiomas y conserva idioma, temas, 
         body: await respuesta.text(),
       });
     });
-    // Así llega la redirección del portal: la página pedida en volver y su fragmento, que el navegador conserva.
-    await page.goto(`${ORIGEN}/acceso-web?volver=%2Frecorrido.html#pasar=marcador`);
+    // El idioma de la ruta protegida y su fragmento llegan al destino después de identificarse.
+    await page.goto(`${ORIGEN}/acceso-web?volver=%2Frecorrido.html%3Fidioma%3Des#pasar=marcador`);
     assert.equal(await page.title(), TEXTOS_ACCESO.ca.pestana);
     assert.equal(await page.locator('h1').textContent(), TEXTOS_ACCESO.ca.titulo);
     assert.equal(await page.locator('#descripcion').textContent(), TEXTOS_ACCESO.ca.descripcion);
-    for (const idioma of ['en', 'es']) {
-      await page.locator('#idioma-entrada').click();
-      assert.equal(await page.title(), TEXTOS_ACCESO[idioma].pestana);
-      assert.equal(await page.locator('h1').textContent(), TEXTOS_ACCESO[idioma].titulo);
-      assert.equal(await page.locator('#descripcion').textContent(), TEXTOS_ACCESO[idioma].descripcion);
-    }
-    await page.locator('#tema-entrada').click();
-    assert.equal(await page.locator('html').getAttribute('data-tema'), 'claro');
+    await page.locator('#idioma-entrada').click();
+    assert.equal(await page.title(), TEXTOS_ACCESO.es.pestana);
+    assert.equal(await page.locator('h1').textContent(), TEXTOS_ACCESO.es.titulo);
+    assert.equal(await page.locator('#tema-entrada').count(), 0);
+    assert.equal(await page.locator('html').evaluate((nodo) => getComputedStyle(nodo).colorScheme), 'dark');
     assert.equal(await page.locator('#campo-clave').isVisible(), false);
     await page.locator('#campo-usuario').fill('Faro');
     await page.locator('#campo-usuario').press('Enter');
@@ -81,7 +77,10 @@ test('formulario Lightkeeper recorre los tres idiomas y conserva idioma, temas, 
     assert.equal(await page.locator('#entrar').isDisabled(), false);
     assert.equal(new URL(page.url()).hash, '#pasar=marcador');
     await page.locator('#campo-clave').fill('correcta');
-    await Promise.all([page.waitForURL('**/recorrido.html#pasar=marcador'), page.locator('#entrar').click()]);
+    await Promise.all([
+      page.waitForURL(`${ORIGEN}/recorrido.html?idioma=es#pasar=marcador`),
+      page.locator('#entrar').click(),
+    ]);
     await page.getByText('contenido protegido').waitFor();
     assert.equal(new URL(page.url()).hash, '#pasar=marcador');
     assert.equal(await page.evaluate(() => localStorage.getItem('faro-idioma')), 'es');
@@ -110,10 +109,10 @@ async function servirConCausas(page, causas) {
   });
 }
 
-test('cada rechazo (403, 429, 503 y red cortada) dice su causa en los tres idiomas y reactiva el botón', async (t) => {
+test('cada rechazo (403, 429, 503 y red cortada) dice su causa en los dos idiomas y reactiva el botón', async (t) => {
   const recursos = recursosDelCaso(t);
   const browser = await lanzarConPlazo(chromium, { headless: true }, t.name, { recursos });
-  const page = await browser.newPage({ reducedMotion: 'reduce', locale: 'ca-ES' });
+  const page = await browser.newPage({ locale: 'ca-ES', reducedMotion: 'reduce' });
   const casos = [
     [PROHIBIDO, 'error-credenciales'],
     [DEMASIADOS, 'error-intentos'],
@@ -136,11 +135,8 @@ test('cada rechazo (403, 429, 503 y red cortada) dice su causa en los tres idiom
       );
       assert.equal(await page.locator('#error-acceso').textContent(), TEXTOS_ACCESO.ca[clave], String(causa));
       assert.equal(await page.locator('#volver-usuario').isDisabled(), false, String(causa));
-      // El ciclo completo, catalán → inglés → castellano → catalán, cambia también el aviso ya mostrado.
-      for (const idioma of ['en', 'es']) {
-        await page.locator('#idioma-entrada').click();
-        assert.equal(await page.locator('#error-acceso').textContent(), TEXTOS_ACCESO[idioma][clave], String(causa));
-      }
+      await page.locator('#idioma-entrada').click();
+      assert.equal(await page.locator('#error-acceso').textContent(), TEXTOS_ACCESO.es[clave], String(causa));
       await page.locator('#idioma-entrada').click();
     }
   } finally {
@@ -148,9 +144,10 @@ test('cada rechazo (403, 429, 503 y red cortada) dice su causa en los tres idiom
   }
 });
 
-/** Entra sin elección previa con el navegador en ese idioma y devuelve el de la página y el que recibe la aplicación. */
-async function idiomaAlEntrar(browser, locale) {
-  const page = await browser.newPage({ locale });
+test('al entrar sin haber elegido idioma no se guarda ninguno: la aplicación aplica la misma regla que el portal', async (t) => {
+  const recursos = recursosDelCaso(t);
+  const browser = await lanzarConPlazo(chromium, { headless: true }, t.name, { recursos });
+  const page = await browser.newPage({ locale: 'ca-ES' });
   try {
     await page.route(`${ORIGEN}/**`, async (route) => {
       const request = route.request();
@@ -171,28 +168,12 @@ async function idiomaAlEntrar(browser, locale) {
       });
     });
     await page.goto(`${ORIGEN}/acceso-web`);
-    const mostrado = await page.locator('html').getAttribute('lang');
+    assert.equal(await page.locator('html').getAttribute('lang'), 'ca');
     await page.locator('#campo-usuario').fill('Faro');
     await page.locator('#campo-usuario').press('Enter');
     await page.locator('#campo-clave').fill('clave-sintetica');
     await Promise.all([page.waitForURL('**/inicio.html'), page.locator('#entrar').click()]);
-    return { mostrado, recibido: await page.evaluate(() => localStorage.getItem('faro-idioma')) };
-  } finally {
-    await page.close();
-  }
-}
-
-test('al entrar sin elección previa, la aplicación recibe el idioma que el portal mostraba según el del navegador', async (t) => {
-  const recursos = recursosDelCaso(t);
-  const browser = await lanzarConPlazo(chromium, { headless: true }, t.name, { recursos });
-  try {
-    for (const [locale, idioma] of [
-      ['ca-ES', 'ca'],
-      ['es-ES', 'es'],
-      ['fr-FR', 'en'],
-    ]) {
-      assert.deepEqual(await idiomaAlEntrar(browser, locale), { mostrado: idioma, recibido: idioma }, locale);
-    }
+    assert.equal(await page.evaluate(() => localStorage.getItem('faro-idioma')), null);
   } finally {
     await cerrarSinSustituir(() => recursos.cerrar(browser), 'el navegador no se cerró');
   }
@@ -391,7 +372,7 @@ const MOTORES_DEL_RECORRIDO = [
 ];
 for (const [javaScriptEnabled, motor] of EXTENSION === undefined ? [] : MOTORES_DEL_RECORRIDO) {
   const forma = javaScriptEnabled ? 'con JavaScript' : 'sin JavaScript, con el envío nativo';
-  test(`el acceso al recorrido (${motor.name()}), ${forma}, dice el aviso de 429 y de 503 en los tres idiomas`, async (t) => {
+  test(`el acceso al recorrido (${motor.name()}), ${forma}, dice el aviso de 429 y de 503 en los dos idiomas`, async (t) => {
     const { browser, temporal, recursos } = await lanzar(motor, t);
     const casos = [
       [DEMASIADOS, 'error-intentos'],
@@ -400,7 +381,6 @@ for (const [javaScriptEnabled, motor] of EXTENSION === undefined ? [] : MOTORES_
     const idiomas = [
       ['es', 'es-ES'],
       ['ca', 'ca-ES'],
-      ['en', 'en-US'],
     ];
     try {
       for (const [idioma, locale] of idiomas) {

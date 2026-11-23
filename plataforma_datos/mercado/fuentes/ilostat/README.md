@@ -35,7 +35,7 @@ Originales: `ilostat`.
 
 | Conjunto | Clase | Alcance | Operación | Intervalo de consulta (días UTC) |
 | --- | --- | --- | --- | --- |
-| ilostat | cambiante | serie-abierta | descargar | 7 |
+| ilostat | cambiante | serie-abierta | descargar | 30 |
 
 El intervalo de consulta no es la frecuencia de publicación ni acredita una tarea instalada.
 Dependencias: territorios, mundo_eurostat.

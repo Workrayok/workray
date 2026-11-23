@@ -1,5 +1,8 @@
 import { paginarCatalogoPrivado } from './catalogo-privado.js';
+import type { CerrarPublicacion } from './cierre-publicacion.ts';
 import { leerObservacionDatosTrabajo, type ObservacionDatosTrabajo } from './datos-trabajo.ts';
+import { operarCierrePublicacion } from './http-cierre-publicacion.ts';
+import { recuperarActualizacion } from './http-recuperacion.ts';
 import { type CapacidadVigilantePanel, errorVigilanteHttp, operarVigilante } from './http-vigilante.ts';
 // Enrutador portable del panel; la composición lo monta antes del servidor público cuando corresponda.
 // Access identifica cada petición. El token exclusivo de cada página se transmite solo en X-Faro-Sesion:
@@ -12,14 +15,15 @@ import { aBase64Url, deBase64Url } from '../comun/base64url.js';
 import { ESTADO_HTTP } from '../comun/estados-http.ts';
 import { sha256Hex } from '../comun/huella.ts';
 import { esObjeto } from '../comun/json.ts';
+import * as encuesta from '../encuesta/panel-http.ts';
 import type { GuardiaAdministrativa, PrincipalAdministrativo } from '../plataforma/acceso-administrativo.ts';
 import type { AlmacenAccesos } from './accesos.ts';
 import { atenderAccesosPanel } from './accesos-http.ts';
-import { type AlmacenActivacion, leerEstadoActivacionPrivado } from './activacion.ts';
+import type { AlmacenActivacion } from './activacion.ts';
+import { activacionObservada, type TrabajosObservados } from './activacion-observada.ts';
 import { leerResultadoSolicitudActualizacion, type ResultadoSolicitudActualizacion } from './actualizacion.ts';
 import { validarOrigenAdministrativo } from './configuracion.ts';
 import { esRevisionControles, leerPoliticaControles, type PoliticaControles } from './controles.ts';
-import { leerEstadoActivacion } from './estado-activacion.js';
 import { type LectorEstadoDatosPanel, leerEstadoDatosPanel } from './estado-datos.js';
 import type { AlmacenInstitucionesPanel } from './instituciones.ts';
 import {
@@ -27,7 +31,7 @@ import {
   esOperacionInstituciones,
   type OperacionInstituciones,
 } from './instituciones-http.ts';
-import { leerResultadoReconciliacion, type ResultadoReconciliacion } from './reconciliacion.ts';
+import type { ResultadoReconciliacion } from './reconciliacion.ts';
 import type { AlmacenRecorrido } from './recorrido.ts';
 import { operarRecorrido } from './recorrido-http.ts';
 import type { AlmacenSeccionesPanel } from './secciones-almacen.ts';
@@ -43,7 +47,6 @@ import {
 import {
   leerReferenciaTrabajo,
   leerResultadoLecturaTrabajo,
-  leerResultadoRetiradaTrabajo,
   leerRetiradaTrabajo,
   leerSolicitudTrabajo,
   type ReferenciaTrabajo,
@@ -61,6 +64,7 @@ const BYTES_TOKEN_PANEL = 32;
 const TOKEN_PANEL = /^[A-Za-z0-9_-]{43}$/;
 type Operacion =
   | OperacionInstituciones
+  | encuesta.Operacion
   | 'leerAccesos'
   | 'abrir'
   | 'estado'
@@ -79,6 +83,7 @@ type Operacion =
   | 'actualizar'
   | 'retirar'
   | 'reconciliar'
+  | 'cerrarPublicacion'
   | 'comprobarVigilante'
   | 'historialVigilante'
   | 'prepararVigilante';
@@ -109,6 +114,8 @@ const RUTAS: ReadonlyMap<string, Operacion> = new Map([
   ['/administracion/api/datos/actualizar', 'actualizar'],
   ['/administracion/api/datos/retirar', 'retirar'],
   ['/administracion/api/datos/reconciliar', 'reconciliar'],
+  ['/administracion/api/datos/cerrar-publicacion', 'cerrarPublicacion'],
+  ...encuesta.RUTAS,
 ] as const);
 
 /** Operaciones cerradas; la composición conserva el almacén y el solicitador durable entre peticiones. */
@@ -131,6 +138,8 @@ export interface CapacidadActualizacionPanel {
       senal: AbortSignal,
     ) => Promise<ResultadoReconciliacion>;
   };
+  /** Cerrar sin publicar una publicación detenida o incierta; solo con la activación habilitada. */
+  readonly cerrarPublicacion?: CerrarPublicacion;
 }
 export interface OpcionesRouterAdministrativo {
   readonly vigilante?: CapacidadVigilantePanel;
@@ -145,11 +154,14 @@ export interface OpcionesRouterAdministrativo {
   readonly leerCatalogoPrivado?: () => Promise<ObservacionDatosTrabajo | null>;
   /** Lectura del registro existente; nunca prepara tablas ni habilita efectos de activación. */
   readonly leerActivacion?: AlmacenActivacion['leerActivacionPrivada'];
+  /** El almacén de trabajos que acompaña a la activación, para saber si un reintento sigue posible. */
+  readonly leerTrabajosDeActivacion?: () => Promise<TrabajosObservados>;
   readonly actualizacion?: CapacidadActualizacionPanel;
   readonly secciones?: AlmacenSeccionesPanel;
   readonly recorrido?: AlmacenRecorrido;
   readonly instituciones?: AlmacenInstitucionesPanel;
   readonly accesos?: AlmacenAccesos;
+  readonly encuesta?: encuesta.AlmacenPanel;
 }
 
 class RechazoPanel extends Error {
@@ -411,26 +423,10 @@ async function consultarActivacion(
   if (!opciones.leerActivacion) {
     return respuesta({ error: 'no_disponible' }, ESTADO_HTTP.noDisponible);
   }
-  const privado = leerEstadoActivacionPrivado(await opciones.leerActivacion());
+  // Con el almacén de trabajos, el panel sabe si la oportunidad de reintentar una abandonada sigue abierta.
+  const trabajos = opciones.leerTrabajosDeActivacion ? await opciones.leerTrabajosDeActivacion() : undefined;
+  const activacion = activacionObservada(await opciones.leerActivacion(), trabajos);
   senal.throwIfAborted();
-  const ultima = privado.ultimaActivacion;
-  const activacion = leerEstadoActivacion({
-    version: privado.version,
-    revision: privado.revision,
-    ultimaActivacion:
-      ultima === null
-        ? null
-        : {
-            solicitudId: ultima.trabajo.solicitudId,
-            revisionReserva: ultima.trabajo.revisionReserva,
-            fase: ultima.fase,
-            creadoEn: ultima.creadoEn,
-            actualizadoEn: ultima.actualizadoEn,
-            versionId: ultima.versionId,
-            deploymentId: ultima.deploymentId,
-            error: ultima.error,
-          },
-  });
   const sesion = leerEstadoSesionPanel(await opciones.almacen.comprobarSesion(acceso));
   senal.throwIfAborted();
   return sesion.estado === 'activa' ? respuesta({ estado: 'activa', sesion, activacion }) : respuestaSesion(sesion);
@@ -485,6 +481,7 @@ async function atender(
   const cuerpo = await cuerpoDe(peticion);
   if (
     !esOperacionInstituciones(operacion) &&
+    !encuesta.esOperacion(operacion) &&
     ![
       'cambiar',
       'cambiarSecciones',
@@ -492,6 +489,7 @@ async function atender(
       'actualizar',
       'retirar',
       'reconciliar',
+      'cerrarPublicacion',
       'leerAccesos',
       'catalogoPrivado',
       'historialVigilante',
@@ -515,6 +513,9 @@ function operarPanelAutenticado(
 ): Promise<Response> {
   if (esOperacionInstituciones(operacion)) {
     return operarInstituciones(opciones, acceso, { operacion, cuerpo }, senal);
+  }
+  if (encuesta.esOperacion(operacion)) {
+    return encuesta.operar(opciones, acceso, { operacion, cuerpo }, { senal, respuesta, respuestaSesion, rechazar });
   }
   switch (operacion) {
     case 'comprobarVigilante':
@@ -592,13 +593,37 @@ function operarDatos(
     operacion,
     cuerpo,
   }: {
-    operacion: 'catalogoPrivado' | 'datos' | 'activacion' | 'trabajo' | 'actualizar' | 'retirar' | 'reconciliar';
+    operacion: Extract<
+      Operacion,
+      | 'catalogoPrivado'
+      | 'datos'
+      | 'activacion'
+      | 'trabajo'
+      | 'actualizar'
+      | 'retirar'
+      | 'reconciliar'
+      | 'cerrarPublicacion'
+    >;
     cuerpo: Record<string, unknown>;
   },
   senal: AbortSignal,
 ): Promise<Response> {
   if (operacion === 'retirar' || operacion === 'reconciliar') {
-    return recuperarActualizacion(opciones, acceso, recuperacionDe(cuerpo, operacion), senal);
+    return recuperarActualizacion(
+      opciones,
+      acceso,
+      { solicitud: recuperacionDe(cuerpo, operacion), senal },
+      {
+        respuesta,
+        respuestaSesion,
+      },
+    );
+  }
+  if (operacion === 'cerrarPublicacion') {
+    const cerrarPublicacion = opciones.actualizacion?.cerrarPublicacion;
+    const ayudas = { respuesta, respuestaSesion, rechazar };
+    const capacidad = { almacen: opciones.almacen, ...(cerrarPublicacion ? { cerrarPublicacion } : {}) };
+    return operarCierrePublicacion(capacidad, acceso, { cuerpo, senal }, ayudas);
   }
   if (operacion === 'catalogoPrivado') {
     return consultarCatalogoPrivado(opciones, acceso, cuerpo, senal);
@@ -610,38 +635,6 @@ function operarDatos(
     return consultarActivacion(opciones, acceso, senal);
   }
   return operarActualizacion(opciones, acceso, operacion === 'actualizar' ? solicitudDe(cuerpo) : null, senal);
-}
-/** Retirar requiere CAS dentro del almacén; reconciliar solo registra un fin remoto confirmado, nunca lo ordena. */
-async function recuperarActualizacion(
-  opciones: OpcionesRouterAdministrativo,
-  acceso: AccesoSesionPanel,
-  solicitud: ReturnType<typeof recuperacionDe>,
-  senal: AbortSignal,
-): Promise<Response> {
-  const inicial = leerEstadoSesionPanel(await opciones.almacen.comprobarSesion(acceso));
-  senal.throwIfAborted();
-  if (inicial.estado !== 'activa') {
-    return respuestaSesion(inicial);
-  }
-  const capacidad = opciones.actualizacion?.recuperacion;
-  if (!capacidad) {
-    return respuesta({ error: 'no_disponible' }, ESTADO_HTTP.noDisponible);
-  }
-  const resultado =
-    solicitud.operacion === 'retirar'
-      ? leerResultadoRetiradaTrabajo(await capacidad.retirar(acceso, solicitud.entrada, senal))
-      : leerResultadoReconciliacion(await capacidad.reconciliar(acceso, solicitud.entrada, senal));
-  senal.throwIfAborted();
-  if (!('sesion' in resultado)) {
-    return respuestaSesion(resultado);
-  }
-  const sesion = leerEstadoSesionPanel(await opciones.almacen.comprobarSesion(acceso));
-  senal.throwIfAborted();
-  if (sesion.estado !== 'activa') {
-    return respuestaSesion(sesion);
-  }
-  const conflicto = resultado.estado === 'conflicto' || ('decision' in resultado && resultado.decision === 'conflicto');
-  return respuesta({ ...resultado, sesion }, conflicto ? ESTADO_HTTP.conflicto : ESTADO_HTTP.correcto);
 }
 function respuestaDeError(error: unknown): Response {
   const vigilante = errorVigilanteHttp(error);

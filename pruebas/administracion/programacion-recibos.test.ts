@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
 import test, { type TestContext } from 'node:test';
 import type { AccionActualizacion } from '../../src/administracion/ejecutor-github.ts';
+import type { AccionManual } from '../../src/administracion/estado-trabajos.js';
 import { crearReceptorInicioActualizacion } from '../../src/administracion/inicio-actualizacion.ts';
 import {
   crearReceptorResultadoActualizacion,
@@ -73,7 +74,7 @@ function transaccion<T>(db: DatabaseSync, accion: () => T): T {
     throw error;
   }
 }
-async function fixture(t: TestContext, accion: AccionActualizacion) {
+async function fixture(t: TestContext, accion: AccionManual | 'comprobar-programada') {
   const db = new DatabaseSync(':memory:');
   t.after(() => db.close());
   const sql: SqlAccesoPublico = {

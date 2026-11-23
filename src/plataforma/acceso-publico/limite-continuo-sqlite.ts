@@ -11,7 +11,17 @@ export interface IdentificadoresLimite {
   readonly recientes: readonly string[];
   /** Huellas de la versión 1, en su tabla antigua `administracion_recorrido_intentos`. */
   readonly anteriores: readonly string[];
+  /**
+   * Huellas del prefijo ancho de la red (/48 en IPv6, /24 en IPv4), la del periodo actual y las de los vecinos. Solo se
+   * usan con la tabla llena; sin ellas, una red nueva se rechaza por saturación.
+   */
+  readonly prefijo?: { readonly clave: string; readonly recientes: readonly string[] };
 }
+/**
+ * Lo que decide el límite: true si admite el intento; false si la red ha agotado sus intentos; «saturado» si la tabla
+ * está llena y el prefijo de la red tampoco tiene cupo, que no es culpa de esa red.
+ */
+export type DecisionDelLimite = boolean | 'saturado';
 /**
  * Versión del contrato entre el Worker y el objeto para los intentos. Viaja en el primer nivel del mensaje: el objeto
  * rechaza entero el mensaje de un Worker de otra versión, y un objeto anterior rechaza el de este por la clave de más.
@@ -24,10 +34,26 @@ const MAX_RECIENTES = 4;
 export const VENTANA_MS = 900_000;
 /** Intentos admitidos por clave dentro de la ventana. */
 export const MAX_INTENTOS = 10;
+/**
+ * Claves distintas que caben en cada tabla. Con la tabla llena, las redes ya conocidas (con fila propia o de un periodo
+ * vecino) se siguen contando, aunque su huella del periodo sea nueva; las que no tienen ninguna cuentan en la fila de
+ * su prefijo (consumirEnElPrefijo). Cada red conocida ocupa como mucho una fila por cada periodo vivo de la ventana,
+ * así que lo que pasa del tope queda acotado.
+ */
 const MAX_FILAS = 10_000;
+/**
+ * Con la tabla llena, una red nueva cuenta en la fila de su prefijo ancho, con un cupo propio: unas 10.000 redes /64 de
+ * un mismo /48 llenan la tabla, pero no gastan el cupo de los demás prefijos. Cada prefijo admite MAX_INTENTOS_PREFIJO
+ * intentos por ventana y la tabla de prefijos, MAX_PREFIJOS a la vez, con el mismo margen acotado que la de redes.
+ */
+const MAX_PREFIJOS = 1000;
+const MAX_INTENTOS_PREFIJO = 30;
+const RED = { tabla: 'portal_limite_continuo', maximo: MAX_INTENTOS } as const;
+const PREFIJO = { tabla: 'portal_limite_prefijos', maximo: MAX_INTENTOS_PREFIJO } as const;
+type TablaDeMarcas = typeof RED | typeof PREFIJO;
 const HUELLA = /^[a-f0-9]{64}$/;
-function intentosVigentes(sql: SqlAccesoPublico, clave: string, ahora: number) {
-  const fila = sql.filas('SELECT marcas FROM portal_limite_continuo WHERE clave=?', clave)[0];
+function intentosVigentes(sql: SqlAccesoPublico, clave: string, ahora: number, de: TablaDeMarcas = RED) {
+  const fila = sql.filas(`SELECT marcas FROM ${de.tabla} WHERE clave=?`, clave)[0];
   let marcas: unknown = [];
   if (fila) {
     if (typeof fila.marcas !== 'string') {
@@ -37,7 +63,7 @@ function intentosVigentes(sql: SqlAccesoPublico, clave: string, ahora: number) {
   }
   if (
     !Array.isArray(marcas) ||
-    marcas.length > MAX_INTENTOS ||
+    marcas.length > de.maximo ||
     !marcas.every((n) => Number.isSafeInteger(n) && n >= 0 && n <= ahora)
   ) {
     throw new Error('Límite no disponible');
@@ -47,11 +73,14 @@ function intentosVigentes(sql: SqlAccesoPublico, clave: string, ahora: number) {
 function intentosEnVentana(sql: SqlAccesoPublico, ids: IdentificadoresLimite, ahora: number) {
   const propios = intentosVigentes(sql, ids.clave, ahora);
   let total = propios.vigentes.length + intentosAnteriores(sql, ids.anteriores, ahora);
+  let conocida = propios.existe;
   for (const id of ids.recientes) {
-    total += intentosVigentes(sql, id, ahora).vigentes.length;
+    const vecinos = intentosVigentes(sql, id, ahora);
+    total += vecinos.vigentes.length;
+    conocida ||= vecinos.existe;
   }
   total -= duplicados(sql, ids, ahora);
-  return { ...propios, total };
+  return { vigentes: propios.vigentes, total, conocida };
 }
 
 /** Descuenta una relación solo si ambas marcas siguen disponibles. */
@@ -143,14 +172,59 @@ function retirarVencidos(sql: SqlAccesoPublico, ahora: number): void {
     ahora,
   );
   sql.ejecutar('DELETE FROM portal_limite_continuo WHERE caduca<=?', ahora);
+  sql.ejecutar('DELETE FROM portal_limite_prefijos WHERE caduca<=?', ahora);
   sql.ejecutar('DELETE FROM administracion_recorrido_intentos WHERE caduca<=?', ahora);
 }
 
-function exigirCapacidad(sql: SqlAccesoPublico) {
-  const total = sql.filas('SELECT count(*) AS total FROM portal_limite_continuo')[0];
-  if (!total || typeof total.total !== 'number' || total.total >= MAX_FILAS) {
-    throw new Error('Límite lleno');
+/** Si la tabla admite otra clave; un recuento ilegible deja el límite fuera de servicio. */
+function cabeOtraClave(
+  sql: SqlAccesoPublico,
+  tabla: 'portal_limite_continuo' | 'administracion_recorrido_intentos' | 'portal_limite_prefijos',
+) {
+  const fila = sql.filas(`SELECT count(*) AS total FROM ${tabla}`)[0];
+  if (!fila || typeof fila.total !== 'number') {
+    throw new Error('Límite no disponible');
   }
+  return fila.total < (tabla === 'portal_limite_prefijos' ? MAX_PREFIJOS : MAX_FILAS);
+}
+
+/** Escribe las marcas vigentes de una clave, con la nueva, y alarga su caducidad hasta el final de la ventana. */
+function anotar(
+  sql: SqlAccesoPublico,
+  de: TablaDeMarcas,
+  { clave, vigentes }: { clave: string; vigentes: number[] },
+  ahora: number,
+): void {
+  vigentes.push(ahora);
+  sql.ejecutar(
+    `INSERT INTO ${de.tabla} (clave,marcas,caduca) VALUES (?,?,?) ON CONFLICT(clave) DO UPDATE SET marcas=excluded.marcas,caduca=excluded.caduca`,
+    clave,
+    JSON.stringify(vigentes),
+    ahora + VENTANA_MS,
+  );
+}
+
+/**
+ * Con la tabla de redes llena y la red sin fila, el intento cuenta en la fila de su prefijo ancho. Sin huellas de
+ * prefijo, con su cupo gastado o sin sitio para un prefijo nuevo, el intento se rechaza por saturación.
+ */
+function consumirEnElPrefijo(sql: SqlAccesoPublico, ids: IdentificadoresLimite, ahora: number): DecisionDelLimite {
+  if (!ids.prefijo) {
+    return 'saturado';
+  }
+  const propios = intentosVigentes(sql, ids.prefijo.clave, ahora, PREFIJO);
+  let total = propios.vigentes.length;
+  let conocido = propios.existe;
+  for (const id of ids.prefijo.recientes) {
+    const vecinos = intentosVigentes(sql, id, ahora, PREFIJO);
+    total += vecinos.vigentes.length;
+    conocido ||= vecinos.existe;
+  }
+  if (total >= MAX_INTENTOS_PREFIJO || (!conocido && !cabeOtraClave(sql, 'portal_limite_prefijos'))) {
+    return 'saturado';
+  }
+  anotar(sql, PREFIJO, { clave: ids.prefijo.clave, vigentes: propios.vigentes }, ahora);
+  return true;
 }
 
 function huellas(valor: unknown, maximo: number): valor is readonly string[] {
@@ -161,6 +235,17 @@ function huellas(valor: unknown, maximo: number): valor is readonly string[] {
     new Set(valor).size === valor.length
   );
 }
+/** Sin prefijo vale; con él, su huella y sus vecinas tienen la forma de las de la red. */
+function prefijoValido({ prefijo }: IdentificadoresLimite): boolean {
+  return (
+    prefijo === undefined ||
+    (typeof prefijo === 'object' &&
+      prefijo !== null &&
+      HUELLA.test(prefijo.clave) &&
+      huellas(prefijo.recientes, MAX_RECIENTES) &&
+      !prefijo.recientes.includes(prefijo.clave))
+  );
+}
 function exigirIdentificadores(ids: IdentificadoresLimite, ahora: number): void {
   if (
     !ids ||
@@ -168,6 +253,7 @@ function exigirIdentificadores(ids: IdentificadoresLimite, ahora: number): void 
     !huellas(ids.recientes, MAX_RECIENTES) ||
     ids.recientes.includes(ids.clave) ||
     !huellas(ids.anteriores, 2) ||
+    !prefijoValido(ids) ||
     !Number.isSafeInteger(ahora) ||
     ahora < 0 ||
     ahora > Number.MAX_SAFE_INTEGER - VENTANA_MS
@@ -198,6 +284,26 @@ function prepararEsquemaEspejos(sql: SqlAccesoPublico, estado: Record<string, un
   }
 }
 
+function prepararEsquemaPrefijos(sql: SqlAccesoPublico, estado: Record<string, unknown>): void {
+  const prefijos = sql.filas("SELECT name FROM sqlite_master WHERE type='table' AND name='portal_limite_prefijos'");
+  if (Object.hasOwn(estado, 'limite_prefijos_version')) {
+    if (estado.limite_prefijos_version !== 1 || prefijos.length !== 1) {
+      throw new Error('Esquema de prefijos incompleto');
+    }
+    return;
+  }
+  if (prefijos.length) {
+    throw new Error('Esquema de prefijos incompleto');
+  }
+  sql.ejecutar(
+    'ALTER TABLE publico_estado ADD COLUMN limite_prefijos_version INTEGER NOT NULL DEFAULT 0 CHECK(limite_prefijos_version IN (0,1))',
+  );
+  sql.ejecutar(
+    'CREATE TABLE portal_limite_prefijos (clave TEXT PRIMARY KEY, marcas TEXT NOT NULL, caduca INTEGER NOT NULL) STRICT',
+  );
+  sql.ejecutar('UPDATE publico_estado SET limite_prefijos_version=1 WHERE id=1');
+}
+
 function sumarIntentoAntiguo(sql: SqlAccesoPublico, clave: string, ahora: number): boolean {
   const fila = sql.filas('SELECT usados FROM administracion_recorrido_intentos WHERE clave=?', clave)[0];
   if (fila) {
@@ -209,9 +315,8 @@ function sumarIntentoAntiguo(sql: SqlAccesoPublico, clave: string, ahora: number
     }
     sql.ejecutar('UPDATE administracion_recorrido_intentos SET usados=usados+1 WHERE clave=?', clave);
   } else {
-    const capacidad = sql.filas('SELECT count(*) AS total FROM administracion_recorrido_intentos')[0];
-    if (!capacidad || typeof capacidad.total !== 'number' || capacidad.total >= MAX_FILAS) {
-      throw new Error('Límite lleno');
+    if (!cabeOtraClave(sql, 'administracion_recorrido_intentos')) {
+      return false;
     }
     sql.ejecutar('INSERT INTO administracion_recorrido_intentos VALUES (?,?,1)', clave, ahora + VENTANA_MS);
   }
@@ -245,32 +350,27 @@ export class AlmacenLimiteContinuoSqlite {
         sql.ejecutar('UPDATE publico_estado SET limite_continuo_version=1 WHERE id=1');
       }
       prepararEsquemaEspejos(sql, estado);
+      prepararEsquemaPrefijos(sql, estado);
     });
   }
   /** Gasta un intento de la huella actual si la ventana, sumadas todas sus huellas, aún lo admite. */
-  consumir(ids: IdentificadoresLimite, ahora: number): boolean {
+  consumir(ids: IdentificadoresLimite, ahora: number): DecisionDelLimite {
     exigirIdentificadores(ids, ahora);
     return this.sql.transaccion(() => {
       retirarVencidos(this.sql, ahora);
-      const { existe, vigentes, total } = intentosEnVentana(this.sql, ids, ahora);
+      const { vigentes, total, conocida } = intentosEnVentana(this.sql, ids, ahora);
       if (total >= MAX_INTENTOS) {
         return false;
       }
-      if (!existe) {
-        exigirCapacidad(this.sql);
+      if (!conocida && !cabeOtraClave(this.sql, 'portal_limite_continuo')) {
+        return consumirEnElPrefijo(this.sql, ids, ahora);
       }
-      vigentes.push(ahora);
-      this.sql.ejecutar(
-        'INSERT INTO portal_limite_continuo (clave,marcas,caduca) VALUES (?,?,?) ON CONFLICT(clave) DO UPDATE SET marcas=excluded.marcas,caduca=excluded.caduca',
-        ids.clave,
-        JSON.stringify(vigentes),
-        ahora + VENTANA_MS,
-      );
+      anotar(this.sql, RED, { clave: ids.clave, vigentes }, ahora);
       return true;
     });
   }
   /** Conserva la lectura de 12g; ambas representaciones y su relación se escriben juntas. */
-  consumirConEspejo(ids: IdentificadoresLimite, ahora: number): boolean {
+  consumirConEspejo(ids: IdentificadoresLimite, ahora: number): DecisionDelLimite {
     exigirIdentificadores(ids, ahora);
     const antigua = ids.anteriores[0];
     if (!antigua) {
@@ -278,30 +378,25 @@ export class AlmacenLimiteContinuoSqlite {
     }
     return this.sql.transaccion(() => {
       retirarVencidos(this.sql, ahora);
-      const { existe, vigentes, total } = intentosEnVentana(this.sql, ids, ahora);
+      const { vigentes, total, conocida } = intentosEnVentana(this.sql, ids, ahora);
+      const fila = this.sql.filas('SELECT usados FROM administracion_recorrido_intentos WHERE clave=?', antigua)[0];
       if (total >= MAX_INTENTOS) {
         return false;
       }
-      const fila = this.sql.filas('SELECT usados FROM administracion_recorrido_intentos WHERE clave=?', antigua)[0];
+      // Sin sitio en alguna de las dos tablas, la red nueva cuenta solo en su prefijo: no deja fila ni espejo.
+      if (
+        !conocida &&
+        ((!fila && !cabeOtraClave(this.sql, 'administracion_recorrido_intentos')) ||
+          !cabeOtraClave(this.sql, 'portal_limite_continuo'))
+      ) {
+        return consumirEnElPrefijo(this.sql, ids, ahora);
+      }
       if (!fila) {
-        const capacidad = this.sql.filas('SELECT count(*) AS total FROM administracion_recorrido_intentos')[0];
-        if (!capacidad || typeof capacidad.total !== 'number' || capacidad.total >= MAX_FILAS) {
-          throw new Error('Límite lleno');
-        }
         this.sql.ejecutar('INSERT INTO administracion_recorrido_intentos VALUES (?,?,1)', antigua, ahora + VENTANA_MS);
       } else {
         this.sql.ejecutar('UPDATE administracion_recorrido_intentos SET usados=usados+1 WHERE clave=?', antigua);
       }
-      if (!existe) {
-        exigirCapacidad(this.sql);
-      }
-      vigentes.push(ahora);
-      this.sql.ejecutar(
-        'INSERT INTO portal_limite_continuo (clave,marcas,caduca) VALUES (?,?,?) ON CONFLICT(clave) DO UPDATE SET marcas=excluded.marcas,caduca=excluded.caduca',
-        ids.clave,
-        JSON.stringify(vigentes),
-        ahora + VENTANA_MS,
-      );
+      anotar(this.sql, RED, { clave: ids.clave, vigentes }, ahora);
       this.sql.ejecutar(
         'INSERT INTO portal_limite_espejos (antigua,nueva,marca) VALUES (?,?,?)',
         antigua,
@@ -311,7 +406,10 @@ export class AlmacenLimiteContinuoSqlite {
       return true;
     });
   }
-  /** Contrato de 12g: la huella llega sin información que permita deducir la red. */
+  /**
+   * Contrato de 12g: la huella llega sin información que permita deducir la red ni su prefijo, así que con la tabla
+   * llena una huella nueva se rechaza como antes, sin cupo de prefijo.
+   */
   consumirAntiguo(clave: string, ahora: number): boolean {
     if (
       typeof clave !== 'string' ||
@@ -335,10 +433,10 @@ export class AlmacenLimiteContinuoSqlite {
     exigirIdentificadores(ids, ahora);
     return this.sql.transaccion(() => intentosEnVentana(this.sql, ids, ahora).total < MAX_INTENTOS);
   }
-  /** Instante en que vence el contador más próximo de las dos tablas; null si no queda ninguno. */
+  /** Instante en que vence el contador más próximo de las tres tablas; null si no queda ninguno. */
   vencimiento(): number | null {
     const fila = this.sql.filas(
-      'SELECT min(caduca) AS caduca FROM (SELECT caduca FROM portal_limite_continuo UNION ALL SELECT caduca FROM administracion_recorrido_intentos)',
+      'SELECT min(caduca) AS caduca FROM (SELECT caduca FROM portal_limite_continuo UNION ALL SELECT caduca FROM administracion_recorrido_intentos UNION ALL SELECT caduca FROM portal_limite_prefijos)',
     )[0];
     if (!fila || (fila.caduca !== null && (typeof fila.caduca !== 'number' || !Number.isSafeInteger(fila.caduca)))) {
       throw new Error('Límite no disponible');

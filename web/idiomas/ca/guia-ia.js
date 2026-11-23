@@ -88,7 +88,7 @@ export const TEXTOS_GUIA_IA = {
   'entender-ia.ejemplo.cifra': 'el {cifra}',
   'entender-ia.ejemplo.cifra.vocal': 'l’{cifra}',
   'entender-ia.ejemplo.nota':
-    'Són percentatges reals de Salamandra 2B, un model de llenguatge obert del Barcelona Supercomputing Center, calculats el 19 d’octubre de 2026. El model reparteix el 100 % entre totes les paraules que coneix; aquí es veuen les més probables.',
+    'Són percentatges reals de Salamandra 2B, un model de llenguatge obert del Barcelona Supercomputing Center, calculats el 19 d’octubre del 2026. El model reparteix el 100 % entre totes les paraules que coneix; aquí es veuen les més probables.',
   'entender-ia.p3.probable':
     'Aquesta és la base de tot el que escriu, i per això escriu amb tanta facilitat. La idea de fons és senzilla: {0}. Moltes vegades és el mateix, però no sempre. Si li preguntes pel termini d’una reclamació sense explicar-li el teu cas ni deixar-li consultar fonts, et pot donar el que es repeteix més en els textos, no necessàriament el teu. I no sempre es queda amb la primera paraula de la llista: tria entre les més probables, com amb un dau trucat en què les de dalt surten més sovint, per no escriure sempre el mateix. Per això la mateixa pregunta et pot donar respostes una mica diferents.',
   'entender-ia.p3.probable.idea': 'tria el que és probable, no el que és cert',
@@ -407,7 +407,7 @@ export const TEXTOS_GUIA_IA = {
   'entender-ia.referencia.3':
     'Gmyrek, P., Berg, J. i Bescond, D. (2023). {0}. ILO Working Paper 96. Ginebra: Organització Internacional del Treball. {1}',
   'entender-ia.referencia.5':
-    'Reglament (UE) 2024/1689 del Parlament Europeu i del Consell, de 13 de juny de 2024, d’Intel·ligència Artificial. Diari Oficial de la Unió Europea, sèrie L, 12 de juliol de 2024. Articles 3.1, 4, 14 i 113. {0}',
+    'Reglament (UE) 2024/1689 del Parlament Europeu i del Consell, de 13 de juny de 2024, d’Intel·ligència Artificial. Diari Oficial de la Unió Europea, sèrie L, 12 de juliol de 2024. Articles 3.1, 4, 14 i 113. {0} Els articles 4 i 113 es citen amb la redacció que els dona el Reglament (UE) 2026/1744, de 8 de juliol de 2026 (Diari Oficial de la Unió Europea, sèrie L, 24 de juliol de 2026). {1}',
   'entender-ia.referencia.6':
     'Universitat de Hèlsinki i MinnaLearn. {0} (curs en línia, versió per a Espanya), capítol 1.1. {1}',
   'entender-ia.referencia.7': 'Maldita.es (24 de juny de 2025). {0}. {1}',

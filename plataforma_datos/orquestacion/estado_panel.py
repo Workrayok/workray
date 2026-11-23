@@ -1,7 +1,7 @@
 """Instantánea observada de datos para el panel, sin ejecutar actualizaciones ni identificar la versión servida.
 
 Uso: python -m plataforma_datos.orquestacion.estado_panel.
-La salida estándar contiene únicamente el contrato JSON v4;
+La salida estándar contiene únicamente el contrato JSON en la versión que lee el servidor (VERSION_PANEL_EMITIDA);
 los errores se comunican de forma genérica por stderr, sin rutas, informes o mensajes de fuentes.
 """
 
@@ -14,15 +14,25 @@ from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import Any
 
-from plataforma_datos.comun.nucleo import RAIZ, ErrorFuente
+from plataforma_datos.comun.nucleo import DATOS_RELATIVOS, RAIZ, ErrorFuente
 from plataforma_datos.contratos.fuentes import cargar_descriptores
+from plataforma_datos.cursos import almacen_catalogo
+from plataforma_datos.cursos.componer_catalogo import CONJUNTO_SIN_APLICAR, fundae_conservado_sin_aplicar
+from plataforma_datos.cursos.fallos_almacen import codigo_en
 from plataforma_datos.orquestacion import comprobaciones_remotas
 from plataforma_datos.orquestacion.contrato_comprobaciones_panel import (
     CLAVE_REVISION_PENDIENTE,
+    MOTIVOS_SALIDA_PARCIAL,
     TEMAS_PANEL,
+    VERSION_PANEL_EMITIDA,
+    VERSION_PANEL_RETENIDOS,
     VERSION_PANEL_REVISION_PENDIENTE,
     validar_catalogo_panel,
+    validar_recuento_de_enlaces,
+    validar_salida_parcial,
 )
+from plataforma_datos.orquestacion.cuarentena_panel import CLAVE_RETENIDOS, retenidos_del_panel
+from plataforma_datos.orquestacion.ediciones_observadas import campos_del_panel
 from plataforma_datos.orquestacion.estado_de_la_actualizacion import (
     AMBAR,
     ARCHIVO,
@@ -48,6 +58,7 @@ INSTANTE_UTC = re.compile(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:Z|\+00:00)")
 HUELLA = re.compile(r"[0-9a-f]{64}")
 CAMPOS_REGISTRO = frozenset(SIN_INTENTO)
 ERROR_GENERICO = "No se pudo consultar el estado de los datos."
+PAQUETE = "paquete"
 
 
 class EstadoPanelInvalido(ValueError):
@@ -157,6 +168,16 @@ def _resultado(registro: dict[str, Any], ultimo: datetime) -> str | None:
 
 
 def _modulo(nombre: str, entrada: object, observado: datetime) -> dict[str, Any]:
+    fila = _modulo_sin_almacen(nombre, entrada, observado)
+    # El paquete dice si falló por su almacén de Cursos: un código cerrado, nunca el motivo libre. Sin ese fallo la fila
+    # conserva su forma anterior, que también lee un servidor que aún no conoce el campo.
+    codigo = codigo_en(entrada["motivo"]) if nombre == PAQUETE and fila["veredicto"] in (AMBAR, ROJO) else None
+    if codigo is not None:
+        fila["motivoAlmacen"] = codigo
+    return fila
+
+
+def _modulo_sin_almacen(nombre: str, entrada: object, observado: datetime) -> dict[str, Any]:
     registro = _objeto(entrada, CAMPOS_REGISTRO)
     _exigir(registro["motivo"] is None or isinstance(registro["motivo"], str))
     resultado = {
@@ -189,7 +210,7 @@ def modulos_de_registro_panel(documento: dict[str, Any] | None, observado: datet
     Returns:
         Una fila de estado por módulo, en el orden del panel.
     """
-    _exigir((*(modulo.id for modulo in MODULOS), "paquete") == IDS)
+    _exigir((*(modulo.id for modulo in MODULOS), PAQUETE) == IDS)
     if documento is None:
         return [_modulo(nombre, SIN_INTENTO, observado) for nombre in IDS]
     comprobar_cabecera_estado(documento)
@@ -216,19 +237,20 @@ def _operacion(registro: dict[str, Any] | None) -> dict[str, Any] | None:
     }
 
 
-def _fuentes(raiz: Path, comprobaciones: dict[str, Any]) -> list[dict[str, Any]]:
+def _fuentes(raiz: Path, comprobaciones: dict[str, Any], ahora: datetime) -> list[dict[str, Any]]:
     filas = []
     for nombre, fuente in FUENTES.items():
         fecha = fecha_de_la_fuente(raiz, nombre)
-        filas.append(
-            {
-                "id": nombre,
-                "politica": fuente.politica,
-                "fecha": _fecha(fecha.isoformat()) if fecha else None,
-                "plazoDias": plazo(nombre),
-                "ultimaOperacion": _operacion(comprobaciones["fuentes"].get(nombre)),
-            }
-        )
+        fila = {
+            "id": nombre,
+            "politica": fuente.politica,
+            "fecha": _fecha(fecha.isoformat()) if fecha else None,
+            "plazoDias": plazo(nombre),
+            "ultimaOperacion": _operacion(comprobaciones["fuentes"].get(nombre)),
+        }
+        # Una edición nueva observada es un hecho, no un fallo, y su aviso es de esa fila: viajan solo cuando los hay,
+        # y sin ellos la fila conserva la forma que también lee un servidor que aún no conoce los campos.
+        filas.append({**fila, **campos_del_panel(raiz, nombre, ahora)})
     return filas
 
 
@@ -271,6 +293,75 @@ def _consulta_parcial(raiz: Path, fuente: str) -> dict[str, int] | None:
     return {"unidadesFallidas": marca["unidades_fallidas"], "unidadesEsperadas": marca["unidades_esperadas"]}
 
 
+def _fundae_sin_aplicar(raiz: Path) -> bool:
+    """Si el almacén de Cursos conserva sin aplicar un conjunto de FUNDAE: un pendiente o el validado aún sin instalar.
+
+    Returns:
+        True si alguno se calculó con otras identidades o no trae altas para un almacén sin las suyas.
+    """
+    base = raiz / almacen_catalogo.RUTA
+    if not (base / "validacion.json").is_file():
+        return False
+    return fundae_conservado_sin_aplicar(raiz, base) is not None
+
+
+def salida_parcial(raiz: Path, fuente: str) -> dict[str, object] | None:
+    """Lo que la última validación admitida de una fuente dice que su salida no recoge: motivos, descartes, avisos.
+
+    Returns:
+        `motivos` (códigos cerrados), `descartadas` y `aRevisar` (recuentos), o None si no hay nada que decir.
+    """
+    ruta = raiz / DATOS_RELATIVOS / "validados" / fuente / "validacion.json"
+    if fuente not in ("fundae", "barcelonactiva", "enlaces", "hp_life", "cibervoluntarios") or not ruta.is_file():
+        return None
+    informe = json.loads(ruta.read_text(encoding="utf-8"))
+    if not str(informe.get("estado", "")).startswith("Admitido"):
+        return None
+    marca = informe.get("consulta_parcial") or {}
+    motivos = [m for m in str(marca.get("motivo", "")).split(", ") if m]
+    # Los avisos del Cibernàrium (plazas que no se pudieron leer, cambio de portlet) se dicen una vez por motivo.
+    motivos += sorted({str(a.get("motivo")) for a in informe.get("avisos", [])} - set(motivos))
+    if fuente == "fundae" and _fundae_sin_aplicar(raiz):
+        motivos.append(CONJUNTO_SIN_APLICAR)
+    # Un motivo que ya no está en la lista (un informe guardado antes) se filtra; lo demás se conserva. La lista está
+    # atada a los motivos que escriben los lectores por una prueba (test_salida_parcial_panel).
+    motivos = [m for m in motivos if m in MOTIVOS_SALIDA_PARCIAL]
+    salida = {
+        "motivos": motivos,
+        "descartadas": len(informe.get("descartadas", [])),
+        "aRevisar": len(informe.get("a_revisar", [])),
+    }
+    if not (motivos or salida["descartadas"] or salida["aRevisar"]):
+        return None
+    validar_salida_parcial(salida)
+    return salida
+
+
+def recuento_de_enlaces(raiz: Path, fuente: str) -> dict[str, int] | None:
+    """Los enlaces que la última validación admitida de la comprobación de enlaces dice haber comprobado.
+
+    Returns:
+        `comprobados`, `ocultos` y `sinComprobar`, o None si la fuente no es la de enlaces o no hay una validación
+        admitida con sus cifras.
+    """
+    ruta = raiz / DATOS_RELATIVOS / "validados" / fuente / "validacion.json"
+    if fuente != "enlaces" or not ruta.is_file():
+        return None
+    informe = json.loads(ruta.read_text(encoding="utf-8"))
+    if not str(informe.get("estado", "")).startswith("Admitido"):
+        return None
+    cobertura = informe.get("cobertura")
+    if not isinstance(cobertura, dict) or not {"comprobados", "ocultos", "sin_comprobar"} <= set(cobertura):
+        return None
+    recuento = {
+        "comprobados": cobertura["comprobados"],
+        "ocultos": cobertura["ocultos"],
+        "sinComprobar": cobertura["sin_comprobar"],
+    }
+    validar_recuento_de_enlaces(recuento)
+    return recuento
+
+
 def _seguimiento_remoto(raiz: Path, registro: dict[str, object]) -> list[dict[str, object]]:
     """Expone hechos remotos separados sin mensajes libres, URLs ni rutas privadas.
 
@@ -287,6 +378,7 @@ def _seguimiento_remoto(raiz: Path, registro: dict[str, object]) -> list[dict[st
         seguimiento = registro["seguimiento_remoto"].get(fuente, {})
         pendientes = seguimiento.get("incidencias_pendientes", {})
         proxima = proxima_consulta(registro, fuente)
+        salida = salida_parcial(raiz, fuente)
         filas.append(
             {
                 "fuente": fuente,
@@ -299,6 +391,8 @@ def _seguimiento_remoto(raiz: Path, registro: dict[str, object]) -> list[dict[st
                 "proximaConsultaEn": None if proxima is None else proxima.isoformat(),
                 "consultaParcial": _consulta_parcial(raiz, fuente),
                 "coberturaLimitada": COBERTURAS_LIMITADAS.get(fuente),
+                **({"salidaParcial": salida} if salida is not None else {}),
+                **({"enlaces": enlaces} if (enlaces := recuento_de_enlaces(raiz, fuente)) is not None else {}),
             }
         )
     return filas
@@ -324,12 +418,13 @@ def _catalogo_fuentes() -> list[dict[str, str]]:
     ]
 
 
-def estado_panel(raiz: Path, ahora: datetime) -> dict[str, Any]:
-    """Obtiene los hechos y metadatos v5 sin escribir, descargar ni acreditar una entrega activa.
+def estado_panel(raiz: Path, ahora: datetime, version: int = VERSION_PANEL_EMITIDA) -> dict[str, Any]:
+    """Obtiene los hechos y metadatos sin escribir, descargar ni acreditar una entrega activa.
 
     Args:
         raiz: Instalación cuyos datos operativos se observan.
         ahora: Instante UTC con zona horaria; no se consulta un reloj adicional.
+        version: La v5 o la v6, que añade los cambios retenidos; por omisión, la que lee el servidor publicado.
 
     Returns:
         Instantánea saneada con fuentes y módulos en el orden de sus registros.
@@ -339,13 +434,14 @@ def estado_panel(raiz: Path, ahora: datetime) -> dict[str, Any]:
     """
     try:
         _exigir(isinstance(ahora, datetime) and ahora.tzinfo is not None and ahora.utcoffset() == UTC.utcoffset(ahora))
+        _exigir(version in (VERSION_PANEL_REVISION_PENDIENTE, VERSION_PANEL_RETENIDOS))
         modulos = modulos_de_registro_panel(_leer_registro(raiz), ahora)
         registro = comprobaciones_remotas.leer_registro(raiz)
         comprobaciones = _comprobaciones(registro, ahora)
         snapshot = {
-            "version": VERSION_PANEL_REVISION_PENDIENTE,
+            "version": version,
             "observadoEn": ahora.isoformat().replace("+00:00", "Z"),
-            "fuentes": _fuentes(raiz, registro),
+            "fuentes": _fuentes(raiz, registro, ahora),
             "modulos": modulos,
             # Fecha desde la que la revisión está pendiente: solo un aviso del panel, nunca una caducidad.
             CLAVE_REVISION_PENDIENTE: _fecha(revision_pendiente_de_la_formacion_abierta(raiz, ahora.date())),
@@ -355,6 +451,8 @@ def estado_panel(raiz: Path, ahora: datetime) -> dict[str, Any]:
             snapshot["seguimientoRemoto"] = _seguimiento_remoto(raiz, registro)
         snapshot["catalogoFuentes"] = _catalogo_fuentes()
         snapshot.setdefault("seguimientoRemoto", None)
+        if version >= VERSION_PANEL_RETENIDOS:
+            snapshot[CLAVE_RETENIDOS] = retenidos_del_panel(raiz)
         validar_catalogo_panel(snapshot)
         return snapshot
     except (ErrorFuente, OSError, ValueError, TypeError, OverflowError, RecursionError) as error:

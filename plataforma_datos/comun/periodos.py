@@ -9,8 +9,8 @@ MESES_ES = ("enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "ago
             "noviembre", "diciembre")  # fmt: skip
 MESES_CA = ("gener", "febrer", "març", "abril", "maig", "juny", "juliol", "agost", "setembre", "octubre", "novembre",
             "desembre")  # fmt: skip
-# En catalán, «de» ante vocal (o hache y vocal) se apostrofa: «d'abril», «d'agost», «d'octubre» (ortografía del IEC).
-# Se escribe con el apóstrofo recto, el que usan los textos en catalán de la app.
+# En catalán, «de» ante vocal (o hache y vocal) se apostrofa: «d’abril», «d’agost», «d’octubre» (ortografía del IEC).
+# Con el apóstrofo tipográfico (’) y «del» ante el año, como el módulo de fechas de la app (src/comun/fechas.js).
 _DE_ANTE_VOCAL = re.compile(r"\bde (?=h?[aeiouàèéíïòóúü])", re.IGNORECASE)
 
 
@@ -46,8 +46,8 @@ def mes_anterior(periodo: str, meses: int) -> str:
 def rotulo_de_doce_meses(periodo: str, meses: tuple[str, ...], plantilla: str) -> str:
     """Escribe el rótulo de los 12 meses que terminan en `periodo`: «de julio de 2025 a junio de 2026».
 
-    En catalán (`meses` es MESES_CA), «de» ante un mes que empieza por vocal se apostrofa, también el de la plantilla:
-    «d'abril de 2025 a març de 2026».
+    En catalán (`meses` es MESES_CA), el año va tras «del», y «de» ante un mes que empieza por vocal se apostrofa,
+    también el de la plantilla: «d’abril del 2025 a març del 2026».
 
     Args:
         periodo: El último mes, AAAA-MM.
@@ -59,12 +59,12 @@ def rotulo_de_doce_meses(periodo: str, meses: tuple[str, ...], plantilla: str) -
     """
 
     def nombre(mes: str) -> str:
-        """«julio de 2025» (o en catalán) para un mes AAAA-MM.
+        """«julio de 2025» (en catalán, «juliol del 2025») para un mes AAAA-MM.
 
         Returns:
-            El nombre del mes seguido de «de» y el año.
+            El nombre del mes seguido de «de» (en catalán, «del») y el año.
         """
-        return f"{meses[int(mes[5:]) - 1]} de {mes[:4]}"
+        return f"{meses[int(mes[5:]) - 1]} {'del' if meses == MESES_CA else 'de'} {mes[:4]}"
 
     rotulo = plantilla.format(inicio=nombre(mes_anterior(periodo, 11)), fin=nombre(periodo))
-    return _DE_ANTE_VOCAL.sub("d'", rotulo) if meses == MESES_CA else rotulo
+    return _DE_ANTE_VOCAL.sub("d’", rotulo) if meses == MESES_CA else rotulo

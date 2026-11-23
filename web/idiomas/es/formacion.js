@@ -1,19 +1,21 @@
 // Objetivos propios y condiciones del camino; las afirmaciones de los cursos conservan su idioma.
 export const TEXTOS_FORMACION = {
   'formacion.agenda.fecha-pasada': 'La fecha de inicio ya ha pasado. Elige hoy o un día posterior.',
-  'formacion.dos.sin-aula': 'Sin calendario de acceso al aula acreditado.',
+  'formacion.dos.sin-aula': 'El proveedor no publica un calendario de acceso al aula.',
   'formacion.dos.gratis': 'Formación gratuita según los datos publicados.',
   'formacion.dos.registro-si': 'El proveedor indica que es necesario registrarse.',
   'formacion.dos.registro-no': 'El proveedor indica que no es necesario registrarse.',
 
-  'formacion.dos.limite': 'Límite publicado aplicable',
   'formacion.dos.aula': 'Acceso al aula',
   'formacion.dos.matricula': 'Matrícula',
-  'formacion.dos.sin-matricula': 'Sin fecha de matrícula acreditada.',
+  'formacion.dos.sin-matricula': 'El proveedor no publica fechas de matrícula.',
   'formacion.dos.incidencia': 'La última comprobación del enlace registró una incidencia.',
-  'formacion.dos.sin-ficha': 'Sin ficha de aprendizaje acreditada. Consulta los requisitos y contenidos del proveedor.',
+  'formacion.dos.sin-ficha':
+    'Lightkeeper no ha podido revisar el programa de este curso. Consulta los requisitos y los contenidos en la página del proveedor.',
   'formacion.dos.requisitos': 'Requisitos publicados en la ficha',
-  'formacion.dos.sin-requisitos': 'La ficha no acredita requisitos concretos; consulta las condiciones del proveedor.',
+  'formacion.dos.sin-requisitos': 'La ficha no publica requisitos concretos; consulta las condiciones del proveedor.',
+  'formacion.dos.informacion':
+    'La ficha también publica esta información, que no es una condición para seguir el curso.',
 
   'formacion.agenda.nivel-digital': 'Qué quieres practicar en competencias digitales',
   'formacion.agenda.elige-nivel': 'Selecciona una opción',
@@ -32,19 +34,48 @@ export const TEXTOS_FORMACION = {
   'formacion.agenda.dia.6': 'Sábado',
   'formacion.agenda.dia.7': 'Domingo',
 
-  'formacion.dos.titulo': 'Elige dos cursos',
+  'formacion.dos.titulo': 'Elige tus cursos',
   'formacion.dos.ayuda':
-    'Elige un curso de inteligencia artificial y otro de competencias digitales. Tus niveles se guardan en el plan; esta lista no se filtra por nivel.',
+    'Puedes elegir un curso de inteligencia artificial y otro de competencias digitales, solo uno o ninguno. Tus niveles se guardan en el plan; esta lista no se filtra por nivel.',
   'formacion.dos.ia': 'Inteligencia artificial',
   'formacion.dos.digital': 'Competencias digitales',
   'formacion.dos.sin-oferta':
-    'No hay ofertas con estas condiciones. Revisa el idioma, la modalidad, el registro y los requisitos, o continúa con el informe laboral.',
+    'No hay cursos de este grupo con tus condiciones. Puedes guardar la hoja sin un curso de este grupo o cambiar tus preferencias.',
   'formacion.dos.condiciones':
     'Consulta el programa, los requisitos y la disponibilidad en la página del proveedor antes de inscribirte.',
-  'formacion.dos.falta': 'Elige un curso de cada grupo.',
+  'formacion.dos.ninguno': 'Ningún curso de este grupo',
+  'formacion.dos.detalles': 'Ver detalles',
+  'formacion.dos.objetivos': 'Objetivos publicados en la ficha',
+  'formacion.dos.guardara.0':
+    'Si guardas ahora, tu hoja no tendrá cursos: incluirá recursos de Lightkeeper para seguir aprendiendo mientras tanto.',
+  'formacion.dos.guardara.1': 'Si guardas ahora, tu hoja tendrá un curso.',
+  'formacion.dos.guardara.2': 'Si guardas ahora, tu hoja tendrá dos cursos.',
+  'formacion.mientras.titulo': 'Mientras tanto',
+  'formacion.mientras.intro':
+    'Esta hoja no incluye cursos. Mientras tanto, puedes seguir aprendiendo con estos recursos abiertos de Lightkeeper.',
+  'formacion.mientras.guia':
+    'Guía «Entender la IA»: qué es la IA generativa, para qué sirve y cómo usarla con cuidado.',
+  'formacion.mientras.desafio': 'Desafío de 12 preguntas para comprobar por tu cuenta lo que ya sabes de IA.',
+  'formacion.mientras.biblioteca':
+    'Biblioteca: lecturas seleccionadas sobre la IA y el trabajo, cada una con su fuente.',
+  'formacion.mientras.acreditacion':
+    'Si tienes experiencia en tu trabajo, el apartado «Acreditar tu experiencia» explica cómo pedir que se reconozca.',
+  'formacion.mientras.volver':
+    'Puedes volver a preparar la hoja más adelante o cambiar tus preferencias para ver otras ofertas.',
+  'formacion.calendario.boton': 'Añadir a mi calendario',
+  'formacion.calendario.ayuda':
+    'Descarga tus días de estudio y las sesiones publicadas para abrirlos en el calendario de tu móvil o de tu ordenador.',
+  'formacion.calendario.estudio': 'Estudio',
+  'formacion.calendario.sesion': 'Sesión publicada',
+  'formacion.calendario.ficha': 'Ficha oficial del curso',
+  'formacion.calendario.nota':
+    'Día de estudio propuesto por Lightkeeper según tu disponibilidad. Confirma fechas y horarios con el proveedor.',
+  'formacion.calendario.nota-sesion':
+    'Sesión publicada por el proveedor. Confirma la fecha y el horario con el proveedor.',
+  'formacion.dijiste.titulo': 'Lo que nos dijiste',
+  // Tarjeta de la hoja en «Tu carpeta» cuando se guarda sin cursos.
+  'formacion.carpeta.sin-cursos': 'Recursos para seguir aprendiendo',
 
-  'formacion.titulo': 'Tu camino de aprendizaje',
-  'formacion.subtitulo': 'Una propuesta de Lightkeeper basada en contenido y oferta acreditados',
   'formacion.introduccion':
     'Elige qué quieres practicar. Las etapas describen un objetivo; no son un diagnóstico de tu nivel ni una acreditación oficial. Tus respuestas se quedan en este dispositivo.',
   'formacion.etapa': 'Qué quieres practicar',
@@ -77,80 +108,15 @@ export const TEXTOS_FORMACION = {
   'formacion.fallo':
     'No se ha podido comprobar la formación acreditada. Conserva tus preferencias y vuelve a intentarlo.',
   'formacion.idioma.falta': 'Selecciona al menos un idioma que puedas seguir.',
-  'formacion.parcial': 'Hay aportes útiles, pero esta selección no cubre toda la etapa.',
-  'formacion.completa':
-    'El camino reúne contenidos para todos los criterios de esta etapa. Completar cursos no demuestra por sí solo que domines la tarea.',
-  'formacion.sin_oferta':
-    'No hay una propuesta acreditada que cumpla estas condiciones. Los objetivos siguen siendo útiles; Lightkeeper no inventa un curso para cubrirlos.',
-  'formacion.huecos': 'Lo que queda por cubrir',
-  'formacion.aportes': 'Qué aporta esta formación',
-  'formacion.por_que': 'Por qué aparece aquí',
-  'formacion.complementarios': 'Opciones complementarias',
   'formacion.confirmada':
     'Tu hoja de ruta está preparada. Incluye lo que se puede justificar y lo que sigue pendiente.',
-  'formacion.criterio.tarea_sencilla': 'Una tarea sencilla completa',
-  'formacion.criterio.privacidad': 'Privacidad al usar IA',
-  'formacion.criterio.contraste': 'Contraste del resultado',
-  'formacion.criterio.tarea_real': 'Una tarea real de tu trabajo',
-  'formacion.criterio.mejorar_instrucciones': 'Mejora de las instrucciones',
-  'formacion.criterio.criterios_explicitos': 'Criterios explícitos de evaluación',
-  'formacion.criterio.procedimiento_verificable': 'Un procedimiento que otra persona pueda verificar',
-  'formacion.criterio.fuentes_y_limites': 'Fuentes y límites documentados',
-  'formacion.criterio.caso_complejo': 'Un caso complejo verificado o con automatización supervisada',
-  'formacion.comprobacion.inicial':
-    'Antes de dar la tarea por buena, explica qué datos has protegido y contrasta el resultado con una fuente fiable o con un ejemplo que puedas comprobar.',
-  'formacion.comprobacion.intermedio':
-    'Conserva una primera versión y una mejora de tus instrucciones. Compara los resultados con criterios escritos de antemano y justifica qué conservarías.',
-  'formacion.comprobacion.avanzado':
-    'Entrega el procedimiento, sus fuentes y sus límites. Otra persona debe poder reproducir la verificación del caso complejo o revisar la automatización y detenerla.',
-  'formacion.paso.inicial':
-    'Elige una tarea pequeña y de bajo riesgo. Evita datos personales o confidenciales y decide cómo comprobarás la respuesta.',
-  'formacion.paso.intermedio':
-    'Elige una tarea real, escribe qué sería un resultado aceptable y compara al menos dos versiones de las instrucciones.',
-  'formacion.paso.avanzado':
-    'Define un caso complejo, los puntos de control y las condiciones para detenerte o pedir revisión humana. Puedes trabajar sin programar.',
-  'formacion.doc.objetivo': '1 · Tu objetivo',
-  'formacion.doc.camino': '2 · Un camino con fundamento',
-  'formacion.doc.comprobar': '3 · El resultado que comprobarás',
-  'formacion.doc.siguiente': '4 · Tu siguiente paso',
-  'formacion.doc.condiciones': 'Acceso y condiciones',
-  'formacion.doc.fuentes': 'Fuentes y alcance',
-  'formacion.doc.inferencia':
-    'La relación entre el temario y tu objetivo es una revisión de Lightkeeper; no es una declaración del centro ni una equivalencia de niveles.',
-  'formacion.doc.sin_programa':
-    'No hay un recurso que pueda proponerse con las comprobaciones actuales. No significa que no exista formación fuera de esta entrega.',
-  'formacion.doc.sin_fechas':
-    'No constan calendarios acreditados de matrícula o formación. Consulta las fechas y los requisitos en la página oficial antes de inscribirte.',
-  'formacion.doc.requisitos':
-    'No se publican requisitos en el cuerpo del curso revisado; esto no confirma tu admisión personal.',
-  'formacion.doc.registro':
-    'La inscripción requiere una cuenta según la declaración publicada. La cuenta y la matrícula las decides en el sitio del proveedor.',
-  'formacion.doc.gratis':
-    'Formación gratuita según la evidencia publicada. Los costes de certificado y prácticas se comprueban por separado.',
-  'formacion.doc.fecha': 'Selección preparada el',
-  'formacion.doc.vigencia': 'La oferta puede cambiar: vuelve a comprobarla antes de inscribirte.',
-  'formacion.doc.pie': 'Lightkeeper · Formación · Objetivos y comprobaciones',
   'formacion.doc.expirada':
     'Una oferta de esta hoja ha llegado a la fecha límite que publicó su proveedor. Vuelve a preparar la hoja para comprobar qué oferta sigue vigente.',
   'formacion.requisitos': 'Requisitos que debes confirmar',
   'formacion.requisitos.ayuda':
     'Marca solo lo que puedas afirmar. Lo desconocido mantiene el descarte; no equivale a admisión personal.',
   'formacion.quitar-programa': 'No incluir este programa ni sus otras ediciones',
-  'formacion.quitar': 'No incluir este recurso',
   'formacion.actualizada': 'La oferta ha cambiado. Revisa la propuesta actual antes de guardarla.',
-  'formacion.doc.etapa': 'Etapa de práctica',
-  'formacion.doc.cobertura': 'Cobertura de esta etapa',
-  'formacion.doc.cubierto': 'Con apoyo en el temario revisado',
-  'formacion.doc.pendiente': 'Sin cobertura acreditada',
-  'formacion.doc.ficha': 'Ficha pública recibida el',
-  'formacion.doc.oferta': 'Oferta comprobada el',
   'formacion.doc.aviso-enlace':
     'En mi última revisión, este enlace no respondió como esperaba. Si no se abre, busca el curso en la web del proveedor.',
-  'formacion.doc.worksheet': 'Anota tu prueba y qué resultado considerarías aceptable.',
-  'formacion.doc.alcance':
-    'La revisión parte de la ficha pública; no acredita haber cursado las lecciones, dominar una competencia ni obtener un nivel o certificado. La admisión personal la decide el proveedor.',
-  'formacion.doc.folio': 'Hoja {numero} de 2',
-  'formacion.doc.entrada': 'Requisitos publicados que has declarado cumplir',
-  'formacion.doc.opciones': 'Otras aportaciones que puedes valorar',
-  'formacion.doc.practica': 'Del contenido a tu práctica',
 };

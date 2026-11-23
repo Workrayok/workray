@@ -41,7 +41,7 @@ Originales: `mundo-eurostat`.
 
 | Conjunto | Clase | Alcance | Operación | Intervalo de consulta (días UTC) |
 | --- | --- | --- | --- | --- |
-| mundo_eurostat | cambiante | serie-abierta | descargar | 7 |
+| mundo_eurostat | cambiante | serie-abierta | descargar | 30 |
 
 El intervalo de consulta no es la frecuencia de publicación ni acredita una tarea instalada.
 Dependencias: tich, empresas.

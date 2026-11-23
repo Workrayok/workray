@@ -15,8 +15,6 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { comprobarEnsayoProduccion } from '../../herramientas/cloudflare/comprobar-ensayo-produccion.ts';
-import { comprobarEntregaOficial } from '../../herramientas/cloudflare/comprobar-oficial.ts';
 import {
   desplegarEntrega,
   type EjecutorDespliegue,
@@ -26,6 +24,8 @@ import {
 } from '../../herramientas/cloudflare/desplegar.ts';
 import { ARCHIVOS, origenDeEnsayoAutorizado } from '../../herramientas/cloudflare/preparar-despliegue.ts';
 import { versionDelPaquete } from '../../src/plataforma/paquete-publicado.ts';
+import { comprobarEnsayoProduccion } from '../ayudas/comprobar-ensayo-produccion.ts';
+import { comprobarEntregaOficial } from '../ayudas/comprobar-oficial.ts';
 
 const RAIZ = fileURLToPath(new URL('../../', import.meta.url));
 const DESPLEGAR = fileURLToPath(new URL('../../herramientas/cloudflare/desplegar.ts', import.meta.url));
@@ -341,6 +341,25 @@ test('una migración pendiente solo se aplica nombrándola en la publicación de
   }
 });
 
+test('publicar para terminar una activación da a la versión su etiqueta y la huella del artefacto', async () => {
+  const f = instalacion('oficial');
+  try {
+    const { ejecutor, ordenes } = ejecutorFalso();
+    const intencion = '11111111-1111-4111-8111-111111111111';
+    await desplegarEntrega(solicitud(f, { intencion }), ejecutor);
+    const argumentos = ordenes[0]?.argumentos ?? [];
+    assert.equal(argumentos[argumentos.indexOf('--tag') + 1], intencion);
+    assert.equal(argumentos[argumentos.indexOf('--message') + 1], f.sha256);
+    const sinIntencion = ejecutorFalso();
+    await desplegarEntrega(solicitud(f), sinIntencion.ejecutor);
+    assert.equal(sinIntencion.ordenes[0]?.argumentos.includes('--tag'), false);
+    const nada = ejecutorFalso();
+    await assert.rejects(desplegarEntrega(solicitud(f, { intencion: 'otra' }), nada.ejecutor), /solicitudId/);
+    assert.deepEqual(nada.ordenes, []);
+  } finally {
+    f.limpiar();
+  }
+});
 test('si Wrangler falla o la entrega cambia durante la orden, el despliegue se detiene con error', async () => {
   const f = instalacion('oficial');
   try {

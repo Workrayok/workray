@@ -8,6 +8,7 @@ from unittest import mock
 
 import plataforma_datos.mercado.fuentes.ocupados.lector as ocupados
 from plataforma_datos.comun.nucleo import Controles, FormatoInesperado, ValidacionFallida
+from plataforma_datos.mercado.fuentes.ocupados.piezas import constantes_ocupados, ocupados_idescat, rotulos_ocupados
 from plataforma_datos.mercado.pruebas.test_ocupados import _fila
 
 
@@ -227,11 +228,36 @@ class PruebaOcupadosActualizable(unittest.TestCase):
             ocupados._controles_ine(controles, cno2, ine)
             self.assertFalse(controles.admitido)
 
+    def test_los_rotulos_se_componen_desde_los_anios(self) -> None:
+        """Con otro último año el rótulo sale bien; una plantilla sin hueco o con uno sin valor falla."""
+        self.assertEqual(
+            rotulos_ocupados.de_los_anios(ocupados.PLANTILLA_LIMITES, ("2021", "2022", "2023", "2024", "2025")),
+            ocupados.LIMITES.replace("2022–2023", "2022–2025").replace("2022 y 2023", "los años desde 2022 hasta 2025"),
+        )
+        self.assertIn(
+            "Censo anual 2021–2025",
+            rotulos_ocupados.de_los_anios(ocupados.PLANTILLA_DEL_TITULO[ocupados.TABLA_69959], ("2021", "2025")),
+        )
+        for plantilla in ("Censo anual 2021–2023", "Censo anual {periodo} y {otro}"):
+            with self.subTest(plantilla=plantilla), self.assertRaises(FormatoInesperado):
+                rotulos_ocupados.de_los_anios(plantilla, ("2021", "2024"))
+
+    def test_una_parte_del_plan_sin_tabla_detiene_la_descarga(self) -> None:
+        """El plan se comprueba entero: una parte que no es de ninguna de sus tablas no pasa en silencio."""
+        ajena = {"archivo": "ajena.json", "url": "https://api.idescat.cat/taules/v2/otra?YEAR=2024"}
+        with self.assertRaisesRegex(FormatoInesperado, "no son de ninguna de sus tablas"):
+            ocupados_idescat.comprobar_plan({}, [ajena], lambda _nombre: {})
+
     def test_periodos_y_privacidad_conservan_literales_actuales(self) -> None:
         """Las citas históricas quedan idénticas y los nuevos años respetan el umbral."""
-        for texto in (ocupados.CITA, ocupados.NOMBRE_FUENTE, ocupados.LIMITES):
-            self.assertEqual(ocupados._periodos(texto, ("2022", "2023")), texto)
-            ampliado = ocupados._periodos(texto, ("2022", "2023", "2024"))
+        plantillas = {
+            constantes_ocupados.CITA: constantes_ocupados.PLANTILLA_CITA,
+            constantes_ocupados.NOMBRE_FUENTE: constantes_ocupados.PLANTILLA_NOMBRE_FUENTE,
+            ocupados.LIMITES: ocupados.PLANTILLA_LIMITES,
+        }
+        for texto, plantilla in plantillas.items():
+            self.assertEqual(rotulos_ocupados.de_los_anios(plantilla, ("2022", "2023")), texto)
+            ampliado = rotulos_ocupados.de_los_anios(plantilla, ("2022", "2023", "2024"))
             self.assertIn("2024", ampliado)
             self.assertNotIn("2023", ampliado)
         for total in (None, 99, 100):

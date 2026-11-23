@@ -11,7 +11,10 @@ const interfaces = new Set([
 ]);
 registerHooks({
   resolve(spec, contexto, siguiente) {
-    if (contexto.parentURL?.endsWith('/plan-formacion/preguntar-acreditacion.js') && spec === '../conversacion.js') {
+    const pideLaConversacion = ['/plan-formacion/preguntar-acreditacion.js', '/formacion/fallo.js'].some((modulo) =>
+      contexto.parentURL?.endsWith(modulo),
+    );
+    if (pideLaConversacion && spec === '../conversacion.js') {
       return { url: new URL('./interfaz-doble.ts', import.meta.url).href, shortCircuit: true };
     }
     if (contexto.parentURL?.includes('/web/scripts/recorrido/')) {

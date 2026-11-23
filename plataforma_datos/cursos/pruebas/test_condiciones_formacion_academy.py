@@ -330,7 +330,7 @@ class CicloInscripcionAcademyPruebas(unittest.TestCase):
         """Rechaza vigencia vacía, futura, con vencimiento propio o sin enlace a la fecha de una prueba."""
         _, publico = self.caso.componer()
         oferta = next(o for o in publico["ofertas"] if o["unidad"]["id"] == flujo.ID)
-        contrato_entrega_catalogo._oferta(oferta, publico["corte_proyeccion_utc"])
+        contrato_entrega_catalogo._oferta(oferta, publico["corte_proyeccion_utc"], publico["schema_version"])
         for variante in ("vacio", "futuro", "con_vencimiento", "sin_referencia", "desconocido"):
             fila = copy.deepcopy(oferta)
             h = fila["hechos"]["requiere_registro_previo"]
@@ -345,7 +345,7 @@ class CicloInscripcionAcademyPruebas(unittest.TestCase):
             else:
                 h.update(valor=None, motivo="comprobacion_vencida")
             with self.subTest(variante=variante), self.assertRaises(contrato_entrega_catalogo.ErrorEntregaCatalogo):
-                contrato_entrega_catalogo._oferta(fila, publico["corte_proyeccion_utc"])
+                contrato_entrega_catalogo._oferta(fila, publico["corte_proyeccion_utc"], publico["schema_version"])
 
     def test_faq_cambiada_se_admite_como_desconocida_sin_presumir_registro(self) -> None:
         """Mantiene oferta y modalidad, pero el registro ya no está acreditado."""

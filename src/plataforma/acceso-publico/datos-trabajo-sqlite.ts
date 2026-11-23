@@ -4,7 +4,13 @@ import {
   MAX_OBSERVACION_DATOS_BYTES,
   type ObservacionDatosTrabajo,
 } from '../../administracion/datos-trabajo.ts';
-import { type EstadoTrabajosPrivado, exigirTrabajo, objetoTrabajo } from '../../administracion/trabajos.ts';
+import {
+  type EstadoTrabajosPrivado,
+  exigirTrabajo,
+  objetoTrabajo,
+  type ReciboTrabajo,
+} from '../../administracion/trabajos.ts';
+import { prepararCandidatoPendiente } from './candidato-pendiente-sqlite.ts';
 import type { SqlAccesoPublico } from './sqlite.ts';
 
 function existeTabla(sql: SqlAccesoPublico): boolean {
@@ -15,6 +21,7 @@ function existeTabla(sql: SqlAccesoPublico): boolean {
 export function prepararDatosTrabajoSqlite(sql: SqlAccesoPublico, trabajos: EstadoTrabajosPrivado): void {
   const metadata = sql.filas('SELECT * FROM publico_estado WHERE id=1')[0];
   exigirTrabajo(metadata?.version === 1 && metadata.trabajo_panel_version === 1);
+  prepararCandidatoPendiente(sql, metadata, trabajos.ultimoTrabajo);
   if (Object.hasOwn(metadata, 'datos_trabajo_version')) {
     leerDatosTrabajoSqlite(sql, trabajos);
     return;
@@ -54,14 +61,13 @@ export function leerDatosTrabajoSqlite(
   if (observacion.recibo.revisionReserva < t.revisionReserva) {
     return null;
   }
-  const { solicitudId: _id, accion: _accion, revisionReserva: _revision, ...resultado } = observacion.recibo;
   exigirTrabajo(
     t.estado === 'terminado' &&
       observacion.recibo.solicitudId === t.solicitudId &&
       observacion.recibo.accion === t.accion &&
       observacion.huellaRecibo === t.huellaRecibo &&
       fila.sha === t.confianza.sha &&
-      JSON.stringify(resultado) === JSON.stringify(t.resultado),
+      JSON.stringify(resultadoDelRecibo(observacion.recibo)) === JSON.stringify(t.resultado),
   );
   return observacion;
 }
@@ -73,4 +79,9 @@ export function guardarDatosTrabajoSqlite(
   const comprobada = leerObservacionDatosTrabajo(observacion);
   exigirTrabajo(/^[0-9a-f]{40}$/.test(sha));
   sql.ejecutar('UPDATE administracion_datos_trabajo SET documento=?,sha=? WHERE id=1', JSON.stringify(comprobada), sha);
+}
+
+export function resultadoDelRecibo(recibo: ReciboTrabajo) {
+  const { solicitudId: _id, accion: _accion, revisionReserva: _revision, ...resultado } = recibo;
+  return resultado;
 }

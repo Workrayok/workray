@@ -20,8 +20,10 @@ import { fileURLToPath } from 'node:url';
 import {
   crearEjecutorWrangler,
   type EjecutorWrangler,
+  ErrorVersionesCloudflare,
   ejecutarVersionesCloudflare,
   type OrdenWrangler,
+  respuestaAcotada,
 } from '../../herramientas/cloudflare/versiones.ts';
 import { versionDelPaquete } from '../../src/plataforma/paquete-publicado.ts';
 
@@ -41,13 +43,14 @@ const PLAZO_MS = 5_000;
 const MAX_SALIDA = 16_777_216;
 const PLAZO_LECTURA_MS = 30_000;
 const PLAZO_MUTACION_MS = 120_000;
+const MAX_SALIDA_RESPUESTA = 16_384;
 function sha(bytes: Uint8Array): string {
   return createHash('sha256').update(bytes).digest('hex');
 }
 function bytes(valor: unknown): Buffer {
   return Buffer.from(JSON.stringify(valor));
 }
-function contenidos() {
+function contenidos(conCursos: boolean) {
   const dato = bytes({ uno: 1 }),
     manifiesto = bytes({ 'uno.json': { sha256: sha(dato) } });
   const paquete = versionDelPaquete(sha(manifiesto)),
@@ -60,6 +63,13 @@ function contenidos() {
     [`web/paquete/${paquete}/manifiesto.json`, manifiesto],
     [`web/paquete/${paquete}/uno.json`, dato],
   ]);
+  if (conCursos) {
+    archivos.set(
+      'worker-cursos/worker.mjs',
+      Buffer.from("import datos from './datos/uno.json'; export default datos;"),
+    );
+    archivos.set('worker-cursos/datos/uno.json', dato);
+  }
   const dispositivo = {
     formato: 1,
     paquete,
@@ -72,10 +82,33 @@ function contenidos() {
   archivos.set('web/firmas/manifiesto.json', bytes(dispositivo));
   return { archivos, paquete, manifiesto, dispositivo };
 }
-function fixture() {
+/** El principal de ejemplo con enlaces, variables y secretos de la entidad, que el adaptador conserva sin imprimir. */
+function escribirConfiguracionPrincipal(padre: string) {
+  const configuracion = JSON.parse(
+    readFileSync(new URL('../../config/cloudflare/wrangler.example.jsonc', import.meta.url), 'utf8'),
+  );
+  configuracion.account_id = ID_CUENTA;
+  configuracion.vars = { ENTIDAD: 'privada-no-imprimir' };
+  configuracion.kv_namespaces = [{ binding: 'OTRO', id: ID_NAMESPACE }];
+  configuracion.secrets = { required: ['SECRETO_REMOTO'] };
+  const config = join(padre, 'entidad.json');
+  writeFileSync(config, bytes(configuracion), { mode: PRIVADO });
+  return { configuracion, config };
+}
+/** La pareja de la instalación: el binding CURSOS del ejemplo principal apunta al `name` del ejemplo de Cursos. */
+function escribirConfiguracionCursos(padre: string) {
+  const configuracionCursos = JSON.parse(
+    readFileSync(new URL('../../config/cloudflare/wrangler.cursos.example.jsonc', import.meta.url), 'utf8'),
+  );
+  configuracionCursos.account_id = ID_CUENTA;
+  const configCursos = join(padre, 'cursos.json');
+  writeFileSync(configCursos, bytes(configuracionCursos), { mode: PRIVADO });
+  return { configuracionCursos, configCursos };
+}
+function fixture(conCursos = true) {
   const padre = mkdtempSync(join(realpathSync(tmpdir()), 'versiones Año 2026-'));
   const artefacto = join(padre, 'artefacto'),
-    { archivos, paquete, manifiesto, dispositivo } = contenidos();
+    { archivos, paquete, manifiesto, dispositivo } = contenidos(conCursos);
   for (const [ruta, contenido] of archivos) {
     mkdirSync(dirname(join(artefacto, ruta)), { recursive: true });
     writeFileSync(join(artefacto, ruta), contenido);
@@ -91,26 +124,22 @@ function fixture() {
       .map(([ruta, b]) => ({ ruta, bytes: b.length, sha256: sha(b) })),
   });
   writeFileSync(join(artefacto, 'artefacto.json'), descriptor);
-  const configuracion = JSON.parse(
-    readFileSync(new URL('../../config/cloudflare/wrangler.example.jsonc', import.meta.url), 'utf8'),
-  );
-  configuracion.account_id = ID_CUENTA;
-  configuracion.vars = { ENTIDAD: 'privada-no-imprimir' };
-  configuracion.kv_namespaces = [{ binding: 'OTRO', id: ID_NAMESPACE }];
-  configuracion.secrets = { required: ['SECRETO_REMOTO'] };
-  const config = join(padre, 'entidad.json');
-  writeFileSync(config, bytes(configuracion), { mode: PRIVADO });
+  const { configuracion, config } = escribirConfiguracionPrincipal(padre);
+  const { configuracionCursos, configCursos } = escribirConfiguracionCursos(padre);
   const solicitud = {
     version: 1,
     operacion: 'subir',
+    servicio: 'principal',
     intencionId: INTENCION,
     configuracion: config,
+    configuracionCursos: configCursos,
     artefacto: { ruta: artefacto, revisionCodigo: REVISION, huellaPaquete: paquete, sha256Artefacto: sha(descriptor) },
   };
   return {
     padre,
     artefacto,
     configuracion,
+    configuracionCursos,
     solicitud,
     archivos,
     limpiar: () => rmSync(padre, { recursive: true, force: true }),
@@ -549,14 +578,14 @@ test('CLI exige solicitud privada cerrada y devuelve solo error JSON corto sin s
       const resultado = cli();
       assert.equal(resultado.status, 1);
       assert.equal(resultado.stderr, '');
-      assert.equal(resultado.stdout, '{"version":1,"error":"entrada-invalida"}\n');
+      assert.equal(resultado.stdout, '{"version":1,"error":"entrada-invalida","efecto":"ninguno"}\n');
     }
     writeFileSync(archivo, bytes(f.solicitud));
     chmodSync(archivo, PUBLICO);
-    assert.equal(cli().stdout, '{"version":1,"error":"entrada-invalida"}\n');
+    assert.equal(cli().stdout, '{"version":1,"error":"entrada-invalida","efecto":"ninguno"}\n');
     rmSync(archivo);
     symlinkSync(f.solicitud.configuracion, archivo);
-    assert.equal(cli().stdout, '{"version":1,"error":"entrada-invalida"}\n');
+    assert.equal(cli().stdout, '{"version":1,"error":"entrada-invalida","efecto":"ninguno"}\n');
   } finally {
     f.limpiar();
   }
@@ -595,6 +624,236 @@ test('el lanzador oficial acota stdout/stderr durante ejecución y aplica plazos
         /wrangler-incierto/,
       );
       assert.equal(llamadas, 1);
+    }
+  } finally {
+    f.limpiar();
+  }
+});
+
+/** El Worker de Cursos con su configuración de ejemplo, completada con la cuenta como en una instalación real. */
+function fixtureCursos(conCursos = true) {
+  const f = fixture(conCursos);
+  return { ...f, cursos: { ...f.solicitud, servicio: 'cursos' } };
+}
+test('Worker de Cursos: sube solo su carpeta del artefacto, sin la web, y dice a qué servicio responde', () => {
+  const f = fixtureCursos();
+  try {
+    const ejecutar: EjecutorWrangler = (orden) => {
+      const copia = JSON.parse(readFileSync(join(orden.cwd, 'wrangler.json'), 'utf8'));
+      assert.deepEqual(copia, {
+        ...f.configuracionCursos,
+        main: join(f.artefacto, 'worker-cursos/worker.mjs'),
+        base_dir: join(f.artefacto, 'worker-cursos'),
+      });
+      comprobarArgumentos(orden, ['versions', 'upload', '--no-bundle', '--keep-vars', '--tag', INTENCION]);
+      return salida(orden, 'log', { ...evento('version-upload'), worker_name: 'faro-cursos' });
+    };
+    const resultado = ejecutarVersionesCloudflare(f.cursos, ejecutar);
+    assert.equal(resultado.servicio, 'cursos');
+    assert.deepEqual(resultado.resultado, { versionId: VERSION });
+    assert.equal(
+      ejecutarVersionesCloudflare(f.solicitud, (orden) => salida(orden, 'log', evento('version-upload'))).servicio,
+      'principal',
+    );
+  } finally {
+    f.limpiar();
+  }
+});
+test('Worker de Cursos: un perfil ajeno, un servicio desconocido o un artefacto sin Cursos se rechazan sin Wrangler', () => {
+  const f = fixtureCursos();
+  const noInvocar: EjecutorWrangler = () => assert.fail('No debe invocar Wrangler');
+  try {
+    const ajenos = [
+      { assets: f.configuracion.assets },
+      { durable_objects: f.configuracion.durable_objects },
+      { version_metadata: { binding: 'CF_VERSION_METADATA' } },
+      { vars: { ENTIDAD: 'x' } },
+      { routes: [{ pattern: 'faro.example/*' }] },
+      { triggers: { crons: [] } },
+      { workers_dev: true },
+      { compatibility_flags: [] },
+      { limits: { cpu_ms: 50 } },
+    ];
+    for (const ajeno of ajenos) {
+      writeFileSync(f.cursos.configuracionCursos, bytes({ ...f.configuracionCursos, ...ajeno }));
+      for (const solicitud of [f.cursos, f.solicitud]) {
+        assert.throws(() => ejecutarVersionesCloudflare(solicitud, noInvocar), /configuracion-incompatible/);
+      }
+    }
+    // Cada configuración en el lugar de la otra.
+    writeFileSync(f.cursos.configuracionCursos, bytes(f.configuracion));
+    assert.throws(() => ejecutarVersionesCloudflare(f.cursos, noInvocar), /configuracion-incompatible/);
+    writeFileSync(f.cursos.configuracionCursos, bytes(f.configuracionCursos));
+    writeFileSync(f.solicitud.configuracion, bytes(f.configuracionCursos));
+    assert.throws(() => ejecutarVersionesCloudflare(f.solicitud, noInvocar), /configuracion-incompatible/);
+    writeFileSync(f.solicitud.configuracion, bytes(f.configuracion));
+    assert.throws(
+      () => ejecutarVersionesCloudflare({ ...f.cursos, configuracionCursos: f.solicitud.configuracion }, noInvocar),
+      /entrada-invalida/,
+    );
+    for (const servicio of [undefined, 'unificado']) {
+      assert.throws(() => ejecutarVersionesCloudflare({ ...f.cursos, servicio }, noInvocar), /entrada-invalida/);
+    }
+  } finally {
+    f.limpiar();
+  }
+  const sin = fixtureCursos(false);
+  try {
+    assert.throws(
+      () => ejecutarVersionesCloudflare(sin.cursos, () => assert.fail('No debe invocar Wrangler')),
+      /artefacto-invalido/,
+    );
+  } finally {
+    sin.limpiar();
+  }
+});
+
+test('pareja de Workers: el binding CURSOS del principal nombra al de Cursos, con otro nombre, o nada se sube', () => {
+  const f = fixtureCursos();
+  const noInvocar: EjecutorWrangler = () => assert.fail('No debe invocar Wrangler');
+  try {
+    const parejas: [Record<string, unknown>, Record<string, unknown>][] = [
+      // El mismo nombre en los dos: subir Cursos sustituiría la web.
+      [
+        { ...f.configuracion, services: [{ binding: 'CURSOS', service: 'faro' }] },
+        { ...f.configuracionCursos, name: 'faro' },
+      ],
+      [{ ...f.configuracion, services: undefined }, f.configuracionCursos],
+      [{ ...f.configuracion, services: [] }, f.configuracionCursos],
+      [{ ...f.configuracion, services: [{ binding: 'CURSOS', service: 'otro-cursos' }] }, f.configuracionCursos],
+      [{ ...f.configuracion, services: [{ binding: 'OTRO', service: 'faro-cursos' }] }, f.configuracionCursos],
+    ];
+    for (const [principal, cursos] of parejas) {
+      writeFileSync(f.solicitud.configuracion, bytes(principal));
+      writeFileSync(f.cursos.configuracionCursos, bytes(cursos));
+      for (const solicitud of [f.cursos, { ...f.solicitud, operacion: 'estado' }]) {
+        assert.throws(() => ejecutarVersionesCloudflare(solicitud, noInvocar), /configuracion-incompatible/);
+      }
+    }
+    writeFileSync(f.solicitud.configuracion, bytes(f.configuracion));
+    writeFileSync(f.cursos.configuracionCursos, bytes(f.configuracionCursos));
+    const subida = ejecutarVersionesCloudflare(f.cursos, (orden) =>
+      salida(orden, 'log', { ...evento('version-upload'), worker_name: 'faro-cursos' }),
+    );
+    assert.equal(subida.servicio, 'cursos');
+  } finally {
+    f.limpiar();
+  }
+});
+/** El efecto que declara un fallo del adaptador: `ninguno`, `rechazado` o `incierto`. */
+function efectoDe(accion: () => unknown): string {
+  try {
+    accion();
+  } catch (error) {
+    assert.ok(error instanceof ErrorVersionesCloudflare);
+    return `${error.codigo}:${error.efecto}`;
+  }
+  return assert.fail('Se esperaba un fallo');
+}
+test('un fallo antes de lanzar la orden que cambia Cloudflare declara que no hubo efecto', () => {
+  const f = fixture();
+  const desplegar = { ...f.solicitud, operacion: 'desplegar', versionId: VERSION, anteriorDeploymentId: ANTERIOR };
+  try {
+    writeFileSync(f.solicitud.configuracionCursos, bytes({ ...f.configuracionCursos, name: 'faro' }));
+    assert.equal(
+      efectoDe(() => ejecutarVersionesCloudflare(f.solicitud, () => assert.fail('No debe invocar Wrangler'))),
+      'configuracion-incompatible:ninguno',
+    );
+    writeFileSync(f.solicitud.configuracionCursos, bytes(f.configuracionCursos));
+    const otro = (orden: OrdenWrangler) => salida(orden, deployment(DEPLOYMENT));
+    assert.equal(
+      efectoDe(() => ejecutarVersionesCloudflare(desplegar, otro)),
+      'deployment-distinto:ninguno',
+    );
+  } finally {
+    f.limpiar();
+  }
+});
+test('tras lanzar la orden, solo la migración pendiente es un rechazo explícito; lo demás es incierto', () => {
+  const f = fixture();
+  const desplegar = { ...f.solicitud, operacion: 'desplegar', versionId: VERSION, anteriorDeploymentId: ANTERIOR };
+  try {
+    const migracion = (orden: OrdenWrangler) => {
+      salida(orden, null);
+      writeFileSync(orden.stderr, 'This Worker has a pending Durable Object migration, which cannot be applied by');
+      return { status: 1 };
+    };
+    assert.equal(
+      efectoDe(() => ejecutarVersionesCloudflare(f.solicitud, migracion)),
+      'configuracion-incompatible:rechazado',
+    );
+    const fallo = (orden: OrdenWrangler) => {
+      salida(orden, null);
+      return { status: 1 };
+    };
+    assert.equal(
+      efectoDe(() => ejecutarVersionesCloudflare(f.solicitud, fallo)),
+      'wrangler-incierto:incierto',
+    );
+    assert.equal(
+      efectoDe(() => ejecutarVersionesCloudflare(f.solicitud, () => ({ status: null }))),
+      'wrangler-incierto:incierto',
+    );
+    const sinRegistro = (orden: OrdenWrangler) => salida(orden, 'ok');
+    assert.equal(
+      efectoDe(() => ejecutarVersionesCloudflare(f.solicitud, sinRegistro)),
+      'resultado-invalido:incierto',
+    );
+    let llamada = 0;
+    const despliegaSinEstado = (orden: OrdenWrangler) =>
+      llamada++ === 0 ? salida(orden, deployment()) : { status: null };
+    assert.equal(
+      efectoDe(() => ejecutarVersionesCloudflare(desplegar, despliegaSinEstado)),
+      'wrangler-incierto:incierto',
+    );
+  } finally {
+    f.limpiar();
+  }
+});
+
+test('una respuesta que no cabe es incierta si la orden ya se lanzó', () => {
+  const grande = { version: 1, resultado: { relleno: 'x'.repeat(MAX_SALIDA_RESPUESTA) } } as unknown as Parameters<
+    typeof respuestaAcotada
+  >[0];
+  assert.equal(
+    efectoDe(() => respuestaAcotada(grande, true)),
+    'resultado-invalido:incierto',
+  );
+  assert.equal(
+    efectoDe(() => respuestaAcotada(grande, false)),
+    'resultado-invalido:ninguno',
+  );
+  const pequena = { version: 1 } as unknown as Parameters<typeof respuestaAcotada>[0];
+  assert.equal(respuestaAcotada(pequena, true), pequena);
+});
+test('el estado de un Worker se lee sin el artefacto, con la pareja comprobada; las demás operaciones lo exigen', () => {
+  const f = fixture();
+  const sin = { ...f.solicitud, operacion: 'estado', artefacto: null };
+  try {
+    rmSync(f.artefacto, { recursive: true, force: true });
+    for (const servicio of ['principal', 'cursos'] as const) {
+      const resultado = ejecutarVersionesCloudflare({ ...sin, servicio }, (orden) => {
+        const copia = JSON.parse(readFileSync(join(orden.cwd, 'wrangler.json'), 'utf8'));
+        assert.ok(String(copia.main).startsWith(join(orden.cwd, 'sin-artefacto')));
+        comprobarArgumentos(orden, ['deployments', 'status', '--json']);
+        return salida(orden, deployment());
+      });
+      assert.equal(resultado.artefacto, null);
+      assert.deepEqual(resultado.resultado, {
+        deploymentId: ANTERIOR,
+        versiones: [{ versionId: VERSION, porcentaje: 100 }],
+      });
+    }
+    writeFileSync(f.solicitud.configuracionCursos, bytes({ ...f.configuracionCursos, name: 'faro' }));
+    assert.throws(
+      () => ejecutarVersionesCloudflare(sin, () => assert.fail('No debe invocar Wrangler')),
+      /configuracion-incompatible/,
+    );
+    for (const operacion of ['subir', 'versiones']) {
+      assert.throws(
+        () => ejecutarVersionesCloudflare({ ...sin, operacion }, () => assert.fail('No debe invocar Wrangler')),
+        /entrada-invalida/,
+      );
     }
   } finally {
     f.limpiar();

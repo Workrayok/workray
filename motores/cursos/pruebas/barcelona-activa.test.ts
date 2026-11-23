@@ -7,6 +7,23 @@ import type { EdicionCibernarium } from '../../../compartido/contratos/tipos-bar
 import { cibernariumDelInforme, type DatosBarcelonaActiva, fichaDeBarcelonaActiva } from '../src/barcelona-activa.ts';
 
 const HOY = '2026-10-10';
+/**
+ * Recorte fijo de un paquete de forma anterior: las 9 actividades de datos/barcelonactiva.json (sha256
+ * d60cddf5da1af4c53dd0c454ad4e0744269589c9a75e4be2aa89374efbc77bad, el publicado el 15/11/2026) cuya edición no es
+ * la propia: 1 «pendiente» y 8 «fechas-coincidentes». No lee datos/, que la operación regenera.
+ */
+const PAQUETE_ANTERIOR = new URL('./cibernarium-paquete-forma-anterior.json', import.meta.url);
+const ANTIGUAS_EN_EL_RECORTE = 9;
+const DIA_MS = 86_400_000;
+const FIN_FECHA = 10;
+/** Cifras hexadecimales de una huella SHA-256. */
+const LARGO_SHA256 = 64;
+/** Lo que deja ofrecer una actividad en línea ya empezada: el botón de inscripción que muestra la fuente. */
+const CON_BOTON = {
+  edicion: edicionPropia({
+    inscripcion: { continuaDeclarada: null, apertura: null, botonVisible: true, estado: 'abierta' },
+  }),
+};
 const DATOS: DatosBarcelonaActiva = {
   cita: 'Barcelona Activa · consulta de prueba',
   consulta: '2026-10-07',
@@ -15,7 +32,7 @@ const DATOS: DatosBarcelonaActiva = {
   ocupaciones: { '1112.1': 'uuid-1' },
   cibernarium: [
     { id: '3', titulo: 'Tercera', inicio: '2026-11-02', fin: '2026-11-02', modalidad: 'presencial' },
-    { id: '1', titulo: 'Hoy', inicio: HOY, fin: '2026-10-12', modalidad: 'en-linea' },
+    { id: '1', titulo: 'Hoy', inicio: HOY, fin: '2026-10-12', modalidad: 'en-linea', ...CON_BOTON },
     { id: '2', titulo: 'Segunda', inicio: '2026-10-11', fin: '2026-10-20', modalidad: 'en-linea' },
     { id: '4', titulo: 'Empezada', inicio: '2026-10-09', fin: '2026-10-30', modalidad: 'presencial' },
   ],
@@ -62,7 +79,6 @@ test('las próximas preceden a las en línea iniciadas y conservan todos sus cam
         inicio: '2026-10-11',
         fin: '2026-10-20',
         modalidad: 'en-linea',
-        inscripcionAbierta: false,
       },
       {
         titulo: 'Tercera',
@@ -70,7 +86,6 @@ test('las próximas preceden a las en línea iniciadas y conservan todos sus cam
         inicio: '2026-11-02',
         fin: '2026-11-02',
         modalidad: 'presencial',
-        inscripcionAbierta: false,
       },
       {
         titulo: 'Hoy',
@@ -78,7 +93,7 @@ test('las próximas preceden a las en línea iniciadas y conservan todos sus cam
         inicio: HOY,
         fin: '2026-10-12',
         modalidad: 'en-linea',
-        inscripcionAbierta: false,
+        edicion: CON_BOTON.edicion,
       },
     ],
     fuente: DATOS.cita,
@@ -88,7 +103,6 @@ test('las próximas preceden a las en línea iniciadas y conservan todos sus cam
 
 test('la modalidad presencial solo se selecciona antes del inicio', () => {
   const datos = datosCon([{ id: 'p', titulo: 'Presencial', inicio: HOY, fin: '2026-10-12', modalidad: 'presencial' }]);
-  assert.equal(formaciones(datos, '2026-10-09')[0]?.inscripcionAbierta, false);
   for (const hoy of [HOY, '2026-10-11', '2026-10-12']) {
     assert.equal(cibernariumDelInforme(datos, hoy), null);
   }
@@ -96,9 +110,6 @@ test('la modalidad presencial solo se selecciona antes del inicio', () => {
 
 test('sin revisión no se acredita inscripción aunque la en línea incluye el inicio y el día anterior al fin, y excluye el fin', () => {
   const datos = datosCon([{ id: 'l', titulo: 'En línea', inicio: HOY, fin: '2026-10-12', modalidad: 'en-linea' }]);
-  assert.equal(formaciones(datos, '2026-10-09')[0]?.inscripcionAbierta, false);
-  assert.equal(formaciones(datos)[0]?.inscripcionAbierta, false);
-  assert.equal(formaciones(datos, '2026-10-11')[0]?.inscripcionAbierta, false);
   assert.equal(cibernariumDelInforme(datos, '2026-10-12'), null);
   assert.equal(cibernariumDelInforme(datos, '2026-10-13'), null);
 });
@@ -106,7 +117,6 @@ test('sin revisión no se acredita inscripción aunque la en línea incluye el i
 test('una actividad de un solo día se selecciona únicamente antes de ese día en ambas modalidades', () => {
   for (const modalidad of ['en-linea', 'presencial'] as const) {
     const datos = datosCon([{ id: 'u', titulo: 'Un día', inicio: HOY, fin: HOY, modalidad }]);
-    assert.equal(formaciones(datos, '2026-10-09')[0]?.inscripcionAbierta, false);
     assert.equal(cibernariumDelInforme(datos, HOY), null);
   }
 });
@@ -116,9 +126,9 @@ test('el orden usa inicio para próximas y fin para iniciadas, con desempate alf
     { id: 'f2', titulo: 'Zebra', inicio: '2026-10-11', fin: '2026-12-01', modalidad: 'presencial' },
     { id: 'f1', titulo: 'Ànec', inicio: '2026-10-11', fin: '2026-12-02', modalidad: 'en-linea' },
     { id: 'f3', titulo: 'Abans', inicio: '2026-10-12', fin: '2026-10-12', modalidad: 'presencial' },
-    { id: 'a3', titulo: 'Abans', inicio: '2026-10-01', fin: '2026-10-12', modalidad: 'en-linea' },
-    { id: 'a2', titulo: 'Zebra', inicio: '2026-10-02', fin: '2026-10-11', modalidad: 'en-linea' },
-    { id: 'a1', titulo: 'Ànec', inicio: '2026-10-03', fin: '2026-10-11', modalidad: 'en-linea' },
+    { id: 'a3', titulo: 'Abans', inicio: '2026-10-01', fin: '2026-10-12', modalidad: 'en-linea', ...CON_BOTON },
+    { id: 'a2', titulo: 'Zebra', inicio: '2026-10-02', fin: '2026-10-11', modalidad: 'en-linea', ...CON_BOTON },
+    { id: 'a1', titulo: 'Ànec', inicio: '2026-10-03', fin: '2026-10-11', modalidad: 'en-linea', ...CON_BOTON },
   ]);
   assert.deepEqual(
     formaciones(datos).map(({ enlace }) => enlace.slice(DATOS.url_actividad.length)),
@@ -129,9 +139,9 @@ test('el orden usa inicio para próximas y fin para iniciadas, con desempate alf
 test('los empates completos conservan el orden de entrada dentro de cada bloque', () => {
   const datos = datosCon([
     { id: 'p2', titulo: 'Igual', inicio: '2026-10-11', fin: '2026-10-20', modalidad: 'presencial' },
-    { id: 'a2', titulo: 'Igual', inicio: '2026-10-02', fin: '2026-10-12', modalidad: 'en-linea' },
+    { id: 'a2', titulo: 'Igual', inicio: '2026-10-02', fin: '2026-10-12', modalidad: 'en-linea', ...CON_BOTON },
     { id: 'p1', titulo: 'Igual', inicio: '2026-10-11', fin: '2026-10-12', modalidad: 'en-linea' },
-    { id: 'a1', titulo: 'Igual', inicio: '2026-10-03', fin: '2026-10-12', modalidad: 'en-linea' },
+    { id: 'a1', titulo: 'Igual', inicio: '2026-10-03', fin: '2026-10-12', modalidad: 'en-linea', ...CON_BOTON },
   ]);
   assert.deepEqual(
     formaciones(datos).map(({ enlace }) => enlace.slice(DATOS.url_actividad.length)),
@@ -159,59 +169,128 @@ test('la selección y las fichas conservan intactos el paquete, las actividades 
   assert.deepEqual(datos, antes);
 });
 
-const REVISADAS = new URL(
-  '../../../plataforma_datos/cursos/fuentes/barcelonactiva/cibernarium-ediciones-revisadas.json',
-  import.meta.url,
-);
-function horarioFijo(
-  continuaDeclarada: boolean,
-  plazas: EdicionCibernarium['plazas'] = null,
-): DatosBarcelonaActiva['cibernarium'][number] {
-  const { entradas } = JSON.parse(readFileSync(REVISADAS, 'utf8')) as {
-    entradas: { edicion: EdicionCibernarium }[];
+/** Una edición propia como la publica el censo de IA: solo hechos directos de la API, lo demás no consta. */
+function edicionPropia(cambios: Partial<EdicionCibernarium> = {}): EdicionCibernarium {
+  return {
+    idFuente: 'fijo',
+    identidadInterna: `ba-edicion-v1:${'0'.repeat(LARGO_SHA256)}`,
+    vinculacion: 'id-edicion-publicado',
+    modalidad: 'en-linea',
+    sincronia: null,
+    horas: null,
+    duracionPublicada: null,
+    idioma: null,
+    disponibilidad: null,
+    sesiones: [],
+    inscripcion: { continuaDeclarada: null, apertura: null, botonVisible: null, estado: null },
+    plazas: null,
+    evidencia: {
+      url: 'https://cibernarium.barcelonactiva.cat/ca/web/guest/formacions?pagina=0',
+      observadoUTC: '2026-09-29T10:00:00Z',
+      origenFechaObservacion: 'consulta-http',
+      sha256Captura: 'a'.repeat(LARGO_SHA256),
+      normalizacionFechas: 'intervalo-publicado',
+      localizador: 'activities[0].listEditions[0]',
+    },
+    ...cambios,
   };
-  const base = entradas.find((e) => e.edicion.sincronia === 'horario-fijo')?.edicion;
-  assert.ok(base);
+}
+
+function horarioFijo(plazas: EdicionCibernarium['plazas'] = null): DatosBarcelonaActiva['cibernarium'][number] {
   return {
     id: 'fijo',
     titulo: 'Horari fix',
     inicio: '2026-10-01',
     fin: '2026-10-20',
     modalidad: 'en-linea',
-    edicion: {
-      ...base,
-      vinculacion: 'fechas-coincidentes',
+    edicion: edicionPropia({
       sincronia: 'horario-fijo',
-      disponibilidad: { desde: '2026-10-01', hasta: '2026-10-20' },
-      inscripcion: { ...base.inscripcion, continuaDeclarada },
+      sesiones: [{ fecha: '2026-10-01', inicioLocal: '10:00', finLocal: '12:00' }],
       plazas,
-    },
+    }),
   };
 }
 
-test('una edición de horario fijo con inscripción confirmada se conserva al empezar; sin ella, no', () => {
-  const confirmada = datosCon([horarioFijo(true)]);
-  const [conservada] = formaciones(confirmada, HOY);
-  assert.equal(conservada?.inscripcionAbierta, true);
-  assert.equal(cibernariumDelInforme(confirmada, '2026-10-21'), null);
-  assert.equal(cibernariumDelInforme(datosCon([horarioFijo(false)]), HOY), null);
-  assert.equal(formaciones(datosCon([horarioFijo(false)]), '2026-09-30')[0]?.inscripcionAbierta, false);
+test('una edición de horario fijo solo se ofrece antes de su inicio', () => {
+  assert.equal(formaciones(datosCon([horarioFijo()]), '2026-09-30').length, 1);
+  assert.equal(cibernariumDelInforme(datosCon([horarioFijo()]), HOY), null);
 });
 
-test('«sin-plazas» acreditado en una edición vinculada no se ofrece; una revisión posterior con plazas la reabre', () => {
-  const agotada = horarioFijo(false, 'sin-plazas');
-  assert.equal(cibernariumDelInforme(datosCon([agotada]), '2026-09-30'), null);
-  assert.ok(agotada.edicion);
-  const posterior = {
-    ...agotada,
-    edicion: {
-      ...agotada.edicion,
-      plazas: 'disponibles-publicadas' as const,
-      evidencia: { ...agotada.edicion.evidencia, observadoUTC: '2026-09-29T10:00:00Z' },
-    },
+test('«sin-plazas» publicado en la edición propia no se ofrece; sin dato de plazas se ofrece según sus fechas', () => {
+  assert.equal(cibernariumDelInforme(datosCon([horarioFijo('sin-plazas')]), '2026-09-30'), null);
+  assert.equal(formaciones(datosCon([horarioFijo(null)]), '2026-09-30').length, 1);
+});
+
+test('en línea ya empezada: solo con el botón visible hoy y la inscripción abierta; si no, no se ofrece', () => {
+  const empezada = (
+    botonVisible: boolean | null,
+    estado: EdicionCibernarium['inscripcion']['estado'] = 'abierta',
+  ): DatosBarcelonaActiva['cibernarium'][number] => ({
+    id: 'e',
+    titulo: 'Empezada',
+    inicio: '2026-10-01',
+    fin: '2026-10-30',
+    modalidad: 'en-linea',
+    edicion: edicionPropia({ inscripcion: { continuaDeclarada: null, apertura: null, botonVisible, estado } }),
+  });
+  assert.equal(formaciones(datosCon([empezada(true)])).length, 1);
+  assert.equal(cibernariumDelInforme(datosCon([empezada(false)]), HOY), null);
+  assert.equal(cibernariumDelInforme(datosCon([empezada(null)]), HOY), null);
+  // Una apertura futura (DISP52) con el botón visible no dice que ya se pueda entrar.
+  assert.equal(cibernariumDelInforme(datosCon([empezada(true, 'apertura-futura')]), HOY), null);
+  assert.equal(cibernariumDelInforme(datosCon([empezada(true, null)]), HOY), null);
+  const sinEdicion = {
+    id: 's',
+    titulo: 'Sense',
+    inicio: '2026-10-01',
+    fin: '2026-10-30',
+    modalidad: 'en-linea' as const,
   };
-  const [reabierta] = formaciones(datosCon([posterior]), '2026-09-30');
-  assert.equal(reabierta?.edicion?.plazas, 'disponibles-publicadas');
-  // Un desconocido no se convierte en agotado: sin dato de plazas se sigue ofreciendo según sus fechas.
-  assert.equal(formaciones(datosCon([horarioFijo(false, null)]), '2026-09-30').length, 1);
+  assert.equal(cibernariumDelInforme(datosCon([sinEdicion]), HOY), null);
+});
+
+test('una edición con otra vinculación no se aplica: sus hechos de edición no constan', () => {
+  const desconocida = {
+    id: 'v',
+    titulo: 'Vinculada',
+    inicio: '2026-10-20',
+    fin: '2026-10-21',
+    modalidad: 'presencial' as const,
+    edicion: {
+      ...edicionPropia({ sincronia: 'a-tu-ritmo', disponibilidad: { desde: '2026-10-01', hasta: '2026-12-31' } }),
+      vinculacion: 'otra-cosa',
+    } as unknown as EdicionCibernarium,
+  };
+  const [f] = formaciones(datosCon([desconocida]));
+  assert.ok(f);
+  assert.deepEqual([f.inicio, f.fin, f.modalidad, 'edicion' in f], ['2026-10-20', '2026-10-21', 'presencial', false]);
+});
+
+test('el paquete publicado de forma anterior: sus ediciones «pendiente» y «fechas-coincidentes» no se aplican', () => {
+  const recorte = JSON.parse(readFileSync(PAQUETE_ANTERIOR, 'utf8')) as Pick<DatosBarcelonaActiva, 'cibernarium'>;
+  const antiguas = recorte.cibernarium.filter(
+    (a) => a.edicion && (a.edicion.vinculacion as string) !== 'id-edicion-publicado',
+  );
+  assert.equal(antiguas.length, ANTIGUAS_EN_EL_RECORTE);
+  const paquete = DATOS;
+  for (const actividad of antiguas) {
+    // Un día antes de su inicio se selecciona por sus propias fechas, sin edición.
+    const antes = new Date(Date.parse(`${actividad.inicio}T00:00:00Z`) - DIA_MS).toISOString().slice(0, FIN_FECHA);
+    const informe = cibernariumDelInforme({ ...paquete, cibernarium: [actividad] }, antes);
+    const f = informe?.formaciones[0];
+    assert.ok(f, actividad.id);
+    assert.deepEqual(
+      [f.inicio, f.fin, f.modalidad, 'edicion' in f],
+      [actividad.inicio, actividad.fin, actividad.modalidad, false],
+    );
+  }
+});
+
+test('a tu ritmo se ofrece hasta su fin publicado', () => {
+  const ritmo = {
+    ...horarioFijo(),
+    edicion: edicionPropia({ sincronia: 'a-tu-ritmo', disponibilidad: { desde: '2026-10-01', hasta: '2026-10-20' } }),
+  };
+  assert.equal(formaciones(datosCon([ritmo])).length, 1);
+  assert.equal(cibernariumDelInforme(datosCon([ritmo]), '2026-10-21'), null);
 });

@@ -1,14 +1,13 @@
-/* Informe breve «La IA y tu trabajo»: dos hojas, impresas en las páginas A4 que necesiten
-   (presentacion/informe-breve.ts). Todo va dentro de .informe-breve, para no tocar la página que lo recibe. Cada
-   hoja es un contenedor: en pantalla crece con el texto; las medidas van en cqi (centésimas del ancho de la hoja),
-   también al imprimir en A4. En el móvil las medidas pasan a píxeles. Diseño plano: sin sombras, halos ni
-   animaciones. Las medidas que dependen de los datos llegan como data-ancho y data-valor y la web las convierte en
-   --ancho y --valor (scripts/informe.js): sin estilos en línea. «Baja» se representa en naranja; el gráfico de
-   columnas muestra la cifra en cada barra. Incrustado en el recorrido, el informe baja un nivel sus encabezados (h1
-   → h2…): las clases de sus piezas conservan el aspecto en ambos niveles. */
+/* Informe breve «La IA y tu trabajo»: dos hojas, impresas en dos páginas A4 (presentacion/informe-breve.ts). Todo
+   va dentro de .informe-breve, para no tocar la página que lo recibe. Cada hoja es un contenedor: en pantalla crece
+   con el texto; las medidas van en cqi (centésimas del ancho de la hoja), también al imprimir en A4. En el móvil las
+   medidas pasan a píxeles. Diseño plano: sin sombras, halos ni animaciones. Las medidas que dependen de los datos
+   llegan como data-ancho y data-valor y la web las convierte en --ancho y --valor (scripts/informe.js): sin estilos
+   en línea. «Baja» se representa en naranja; el gráfico de columnas muestra la cifra en cada barra. Incrustado en el
+   recorrido, el informe baja un nivel sus encabezados (h1 → h2…): las clases de sus piezas conservan el aspecto en
+   ambos niveles. */
 
 .informe-breve {
-  color-scheme: light;
   --papel: #fdfcf8;
   --laton: #9a7a43;
   --tinta: #17212a;
@@ -25,9 +24,15 @@
   --fuente-texto: "Space Grotesk", system-ui, sans-serif;
   --fuente-mono: "JetBrains Mono", ui-monospace, monospace;
   --ancho-hoja: min(900px, 100%);
-  color: var(--tinta);
   font-family: var(--fuente-texto);
   -webkit-font-smoothing: antialiased;
+}
+
+/* Las hojas y los apartados de consulta son papel: claros y con su tinta en los dos temas. Lo demás (el cierre con sus
+   botones y avisos) se pinta sobre la página y sigue su tema, día o noche. */
+.informe-breve :is(.hoja, .ib-contexto) {
+  color-scheme: light;
+  color: var(--tinta);
 }
 
 .informe-breve * {
@@ -156,6 +161,11 @@
     position: static;
     margin: 3cqi var(--margen);
   }
+
+  /* En una hoja estrecha el folio no se parte en dos líneas («1 /» y «2»): el texto del pie cede el sitio. */
+  .informe-breve .hoja-pie-folio {
+    white-space: nowrap;
+  }
 }
 
 @media screen and (max-width: 759px) {
@@ -168,9 +178,6 @@
   }
 
   .informe-breve .hoja {
-    --t-xs: 12px;
-    --t-s: 15px;
-    --t-m: 17px;
     --margen: 18px;
   }
 
@@ -203,8 +210,9 @@
   margin: 4mm 0;
 }
 
-/* En papel el informe ocupa las hojas que necesite: cada hoja empieza página y continúa en la siguiente si no cabe.
-   El folio lo numera el propio motor de impresión con la página real y el total real. */
+/* En papel el informe ocupa sus dos hojas, una por página. La hoja 1 imprime enteras las tareas que caben y una línea
+   dice cuántas son; las demás se quedan en el informe en pantalla (presentacion/informe-breve/tareas-en-papel.ts). El
+   folio lo numera el propio motor de impresión con la página real y el total real. */
 @page informe {
   size: A4 portrait;
   margin: 4mm 0 6mm;
@@ -233,8 +241,7 @@
     margin: 0;
   }
 
-  .informe-breve .hoja,
-  .informe-breve .ib-contexto {
+  .informe-breve .hoja {
     page: informe;
   }
 
@@ -332,7 +339,7 @@
 
 .informe-breve .ib-cabecera {
   display: grid;
-  grid-template-columns: 1fr auto;
+  grid-template-columns: minmax(max-content, 1fr) minmax(0, auto);
   align-items: end;
   gap: 1.2cqi 4cqi;
   padding: 2.4cqi 0 1.3cqi;
@@ -340,6 +347,7 @@
 }
 
 .informe-breve .ib-cabecera-2 {
+  grid-template-columns: 1fr;
   padding-top: 2cqi;
 }
 
@@ -624,12 +632,20 @@
   list-style: none;
 }
 
-.informe-breve .ib-tarea-nombre {
+.informe-breve .ib-tarea-nombre,
+.informe-breve .ib-tarea-celda {
   font-size: var(--ib-s);
   line-height: 1.2;
 }
 
 .informe-breve .ib-tarea-tiempo {
+  font-size: var(--t-xs);
+  color: var(--tenue);
+}
+
+/* El sello de Faro y la marca «Incierta» siguen al nombre en su misma celda, con la letra de los sellos. Pueden
+   partirse entre una marca y otra: cada sello conserva su nombre entero (white-space del sello en la portada). */
+.informe-breve .ib-tarea-marcas {
   font-size: var(--t-xs);
   color: var(--tenue);
 }
@@ -660,6 +676,15 @@
   gap: 0.6cqi 1.2cqi;
   margin: 1cqi 0 0;
   font-size: var(--t-xs);
+  color: var(--tenue);
+}
+
+/* La línea que dice cuántas tareas caben en la hoja impresa, con la letra de la leyenda: solo sale en papel. */
+.informe-breve .ib-tareas-fuera {
+  display: none;
+  margin: 1cqi 0 0;
+  font-size: var(--t-xs);
+  line-height: 1.45;
   color: var(--tenue);
 }
 
@@ -892,10 +917,8 @@
 
 @media screen and (max-width: 759px) {
   .informe-breve .hoja.ib {
-    --ib-m: 18px;
     --ib-h1: 30px;
     --ib-cifra: 28px;
-    --ib-mono: 11px;
     --ib-gap: 20px;
   }
 
@@ -927,9 +950,6 @@
   }
 
   .informe-breve .hoja.ib {
-    --ib-s: 15px;
-    --ib-bluf: 17px;
-    --ib-h3: 18px;
     --ib-fig-num: 40px;
     --ib-fig-h: auto;
   }
@@ -975,7 +995,8 @@
     gap: 4px 10px;
   }
 
-  .informe-breve .ib-tarea-nombre {
+  .informe-breve .ib-tarea-nombre,
+  .informe-breve .ib-tarea-celda {
     grid-column: 1 / -1;
   }
 
@@ -1393,6 +1414,14 @@
   max-height: 15.8cqi;
 }
 
+/* En pantalla el alto no baja del que tiene en la hoja de 1080 px: en una hoja más estrecha el gráfico no encoge sus
+   cifras por debajo de lo legible y lo limita su ancho. */
+@media screen {
+  .informe-breve .ib-columnas-v2 {
+    max-height: max(15.8cqi, 170px);
+  }
+}
+
 @media screen and (max-width: 759px) {
   .informe-breve .ib-columnas-v2 {
     max-height: none;
@@ -1535,6 +1564,22 @@
     white-space: nowrap;
   }
 
+  /* Una palabra más ancha que su columna se parte para no invadir las de al lado; así la cuenta las líneas el reparto
+     de tareas-en-papel.ts. */
+  .informe-breve .ib-tarea-nombre {
+    overflow-wrap: anywhere;
+  }
+
+  /* En papel, la hoja 1 imprime las tareas que caben enteras (tareas-en-papel.ts); las demás (y la cabecera y la
+     leyenda de las filas, si no cabe ninguna) se quedan en pantalla, y la línea de debajo lo dice. */
+  .informe-breve [data-solo-pantalla] {
+    display: none;
+  }
+
+  .informe-breve .ib-tareas-fuera {
+    display: block;
+  }
+
   .informe-breve .ib-tarjeta p {
     line-height: 1.2;
   }
@@ -1555,12 +1600,17 @@
     column-gap: 0.6cqi;
   }
 
+  /* La primera columna lleva el nombre del grupo de la persona, que puede ser largo: recibe la mayor parte. */
+  .informe-breve .ib-tabla-tendencias th:nth-child(1) {
+    width: 44%;
+  }
+
   .informe-breve .ib-tabla-tendencias th:nth-child(3) {
-    width: 23%;
+    width: 18%;
   }
 
   .informe-breve .ib-tabla-tendencias th:nth-child(4) {
-    width: 17%;
+    width: 14%;
   }
 
   .informe-breve .ib-tabla-tendencias td:last-child {
@@ -1588,105 +1638,7 @@
   overflow-x: auto;
 }
 
-/* El título impreso de cada apartado de consulta (piezas.ts, desplegableDeConsulta()) repite el del desplegable: en
-   pantalla no se pinta y, sin caja, tampoco lo leen los lectores de pantalla, que oyen el del summary. */
-@media screen {
-  .informe-breve .ib-contexto-titulo {
-    display: none;
-  }
-}
-
 @media print {
-  /* Los apartados de consulta se imprimen enteros, abiertos, con el ancho y los márgenes de la hoja. */
-  .informe-breve .ib-contexto {
-    width: auto;
-    margin: 0;
-    padding: 6mm 14.7mm 0;
-    background: none;
-  }
-
-  .informe-breve .ib-contexto .contenido {
-    overflow: visible;
-  }
-
-  /* El apartado censal termina con el relleno inferior de .contenido (22 px), sin el margen final de 1 em de su último
-     párrafo, la cita de la fuente, que ya no se parte (más abajo). En Firefox, con el informe obtenido en el recorrido
-     con formación, ese margen bastaba para pasar el apartado entero a la página siguiente y dejar en blanco dos
-     tercios de la anterior. Es un ajuste de 1 em, solo en papel; el margen sale de la hoja del navegador, a la que esta
-     regla gana. */
-  .informe-breve .ib-contexto-censal .contenido > p:last-child {
-    margin-bottom: 0;
-  }
-
-  .informe-breve .ib-contexto table {
-    width: 100%;
-  }
-
-  .informe-breve .ib-contexto thead {
-    display: table-header-group;
-  }
-
-  /* Abierto o cerrado, en papel no salen el «+» y el «−» del desplegable (el ::after de como-lo-sabemos-y-cierre.css,
-     al que estos selectores ganan en especificidad) ni el marcador nativo del summary. */
-  .informe-breve .ib-contexto.metodo summary {
-    list-style: none;
-  }
-
-  .informe-breve .ib-contexto.metodo summary::after {
-    content: none;
-  }
-
-  .informe-breve .ib-contexto.metodo summary::-webkit-details-marker {
-    display: none;
-  }
-
-  /* Firefox no respeta break-after: avoid en el summary: con el apartado al final de una página, deja el título solo y
-     el contenido en la siguiente. Con el apartado abierto (como lo deja impresion.js), en papel no se imprime el
-     summary: su título va al principio del contenido y no se separa de su primer bloque. Con el apartado cerrado (sin
-     impresion.js, como el HTML de REST incrustado o sin JS), el contenido no se pinta y se imprime solo el summary. */
-  .informe-breve .ib-contexto details[open] > summary,
-  .informe-breve details.ib-contexto[open] > summary {
-    display: none;
-  }
-
-  /* El título impreso lleva el relleno y el peso del summary; la letra y el interlineado los hereda del contenido
-     (.metodo .contenido, 0,9rem y 1,7). */
-  .informe-breve .ib-contexto-titulo {
-    margin: 0;
-    padding: 18px 0;
-    font-weight: 500;
-  }
-
-  .informe-breve .ib-contexto-cabeza {
-    break-inside: avoid;
-  }
-
-  /* WebKit solo evita las líneas sueltas al principio y al final de una página si se declaran orphans y widows: sin
-     ellos dejaba solas en otra página las últimas líneas de la cita de la fuente. Esa cita, el último párrafo del
-     apartado, tampoco se parte: si no cabe, pasa entera a la página siguiente. */
-  .informe-breve .ib-contexto p {
-    orphans: 2;
-    widows: 2;
-  }
-
-  .informe-breve .ib-contexto .contenido > p:last-child {
-    break-inside: avoid;
-  }
-
-  /* El número de fila va arriba, como el texto de su tarea, y con la raya de las demás celdas, no con la de los
-     encabezados: si la fila se parte entre dos páginas, el número sale en la primera, con el principio de su tarea. */
-  .informe-breve .ib-tabla tbody th {
-    vertical-align: top;
-    border-bottom-color: var(--linea);
-  }
-
-  /* El contenido parte las palabras largas para no salirse de la hoja (overflow-wrap: anywhere); los encabezados de la
-     tabla, de columna y de fila, no, para que ninguno quede cortado a media palabra. */
-  .informe-breve .ib-contexto .contenido th {
-    overflow-wrap: normal;
-  }
-
-  .informe-breve .ib-contexto tr,
   .informe-breve .ib-tarea,
   .informe-breve .ib-tarjeta {
     break-inside: avoid;
@@ -1766,6 +1718,14 @@
   display: none;
 }
 
+/* Los pies de la tabla impresa llevan la letra de los pies de su bloque. */
+.informe-breve .ib-serie-papel p {
+  font-size: var(--t-xs);
+  color: var(--tenue);
+}
+
+/* Los apartados de consulta (el detalle de las tareas y los contextos de los datos) son solo de pantalla: en papel no
+   salen, abiertos o cerrados, y no suman páginas. */
 @media print {
   .informe-breve .ib-contexto,
   .informe-breve .ib-figura-ancha {
@@ -1789,6 +1749,31 @@
     margin-bottom: 0.3cqi;
     padding-bottom: 0.2cqi;
   }
+  /* La tabla, el cierre y el pie de la segunda hoja ceden separación: una línea de holgura sin quitar contenido. */
+  .informe-breve .hoja.ib:has(.ib-cabecera-2) .ib-tabla {
+    line-height: 1.3;
+  }
+  .informe-breve .hoja.ib:has(.ib-cabecera-2) .ib-final > .ib-cuerpo {
+    padding-bottom: 0.3cqi;
+  }
+  .informe-breve .hoja.ib:has(.ib-cabecera-2) .hoja-pie {
+    padding-top: 0.6cqi;
+  }
+  /* El título de la ocupación se repite en el antetítulo y en el encabezado de la hoja: si es largo, se parte en
+     varias líneas con el interlineado de la letra pequeña, y el sello de su fuente se queda a su lado. */
+  .informe-breve .ib-cabecera-2 .ib-antetitulo > span:last-child {
+    line-height: 1.25;
+  }
+  .informe-breve .ib-seccion-ocupacion {
+    flex-wrap: nowrap;
+  }
+  .informe-breve .ib-seccion-ocupacion > span {
+    min-width: 0;
+    line-height: 1.25;
+  }
+  .informe-breve .ib-seccion-ocupacion > small {
+    flex: none;
+  }
   .informe-breve .ib-tarjeta {
     padding-block: 0.4cqi;
   }
@@ -1797,5 +1782,732 @@
   }
   .informe-breve .ib-leer {
     padding-block: 0.4cqi;
+  }
+}
+/* Presentación compartida del ejemplo y los informes del recorrido. */
+.informe-breve {
+  --ib-panel: #efebe4;
+  --ib-panel-suave: #f4f0e9;
+  --ib-raya: #d4cabb;
+  --ib-azul: #1e5b96;
+  --ib-pista: #dcd5c8;
+}
+
+.informe-breve .ib-cabecera-retrato {
+  display: flex;
+  justify-content: space-between;
+  align-items: start;
+  gap: 0.75em;
+  border-bottom: 3px solid #8c7c63;
+}
+
+.informe-breve .ib-cabecera-retrato > .ib-marca {
+  margin-block-start: 0.45em;
+  white-space: nowrap;
+}
+
+.informe-breve .ib-ficha {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.4em 1em;
+  padding: 0.72em 0.92em;
+  border: 1px solid var(--ib-raya);
+  border-radius: 0.46em;
+  background: var(--ib-panel-suave);
+}
+
+.informe-breve .ib-ficha > div {
+  display: block;
+  min-width: 0;
+}
+.informe-breve .ib-ficha :is(dt, dd) {
+  display: inline;
+}
+.informe-breve .ib-ficha dt {
+  color: var(--tenue);
+}
+.informe-breve .ib-ficha dt::after {
+  content: ": ";
+}
+.informe-breve .ib-ficha dd {
+  font-weight: 600;
+  margin: 0;
+}
+
+.informe-breve .ib-cartas {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.7rem;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.informe-breve .ib-cartas[data-cartas="1"] {
+  grid-template-columns: minmax(0, 1fr);
+}
+.informe-breve .ib-cartas[data-cartas="2"] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.informe-breve .ib-carta {
+  display: grid;
+  grid-template-rows: auto auto 1fr auto;
+  padding: 0.9rem 1.15rem 0.75rem;
+  border: 1px solid var(--ib-raya);
+  border-radius: 10px;
+  min-width: 0;
+  background: var(--ib-panel);
+  scroll-margin-top: 5rem;
+}
+
+.informe-breve .ib-carta > :is(h2, h3, h4) {
+  margin: 0;
+  padding: 0 0 0.45em;
+  color: inherit;
+  font: 500 clamp(1rem, 1.85cqi, 1.3rem) / 1.24 var(--fuente-titulo);
+  text-wrap: balance;
+}
+
+.informe-breve .ib-carta-figura {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  min-width: 0;
+  min-height: 7.35rem;
+  padding: 0.45rem 0;
+  border-block: 1px solid var(--ib-raya);
+}
+
+.informe-breve .ib-carta-lectura {
+  padding: 0.6rem 0 0.45rem;
+  overflow-wrap: anywhere;
+  font-size: var(--ib-s);
+  line-height: 1.43;
+}
+
+.informe-breve .ib-fuente-breve {
+  display: block;
+  margin-top: auto;
+  padding-top: 0.45em;
+  border-top: 1px solid var(--ib-raya);
+  color: var(--tenue);
+  font-size: var(--t-xs);
+  line-height: 1.3;
+}
+
+/* El hueco del anillo (radio interior de 30 sobre 80) aloja la cifra y su rótulo: con 10rem de ancho y el rótulo en
+   0,875rem caben «de 12 tasques» y «de cada 100» en todas las pantallas. En papel manda su propia medida, en cqi. */
+.informe-breve .ib-anillo {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  width: min(100%, 10rem);
+  aspect-ratio: 1;
+  line-height: 1.12;
+  font-variant-numeric: tabular-nums;
+}
+.informe-breve .ib-anillo svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: var(--ib-pista);
+  stroke-width: 8;
+}
+.informe-breve .ib-anillo .ib-anillo-valor {
+  stroke: var(--ib-azul);
+}
+.informe-breve .ib-anillo > :is(strong, span) {
+  position: relative;
+  z-index: 1;
+  max-width: 76%;
+  text-align: center;
+}
+.informe-breve .ib-anillo > strong {
+  font: 500 1.95rem / 1 var(--fuente-titulo);
+}
+.informe-breve .ib-anillo-unidad {
+  margin-top: 0.35em;
+  font-size: 0.875rem;
+  color: var(--tenue);
+}
+.informe-breve .ib-cartas-senales .ib-anillo > strong {
+  font-size: 1.32rem;
+}
+
+.informe-breve .ib-indicador-jornada {
+  width: min(100%, 9.5rem);
+  height: auto;
+}
+.informe-breve .ib-indicador-jornada text {
+  fill: currentColor;
+  font-family: var(--fuente-titulo);
+}
+.informe-breve .ib-indicador-jornada text:last-child {
+  fill: var(--tenue);
+  font-family: var(--fuente-texto);
+  font-size: var(--ib-jornada-unidad, 13px);
+}
+.informe-breve .ib-niveles-grupo {
+  width: 100%;
+  text-align: center;
+}
+.informe-breve .ib-nivel-rotulo {
+  font: 500 1.12em / 1.2 var(--fuente-titulo);
+}
+.informe-breve .ib-niveles-luces {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.35em;
+  margin: 0.85em 0 0.65em;
+}
+.informe-breve .ib-nivel-luz {
+  display: grid;
+  place-items: center;
+  flex: 0 1 1.9em;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #cbd5c8;
+  color: #4e5148;
+}
+.informe-breve .ib-nivel-luz:nth-child(2) {
+  background: #d6dac9;
+}
+.informe-breve .ib-nivel-luz:nth-child(3) {
+  background: #ded5c2;
+}
+.informe-breve .ib-nivel-luz:nth-child(4) {
+  background: #e5d6c7;
+}
+.informe-breve .ib-nivel-luz:nth-child(5) {
+  background: #e8cbd0;
+}
+.informe-breve .ib-nivel-luz[data-activo] {
+  color: white;
+  background: #9f3045;
+  outline: 2px solid #9f3045;
+  outline-offset: 2px;
+}
+.informe-breve .ib-carta-eje {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.45em;
+  width: 100%;
+  font-size: var(--t-xs);
+  color: var(--tenue);
+}
+
+.informe-breve :is(.ib-barras-compactas, .ib-meses, .ib-sectores-leyenda) {
+  width: 100%;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.informe-breve .ib-barras-compactas {
+  display: grid;
+  gap: 0.55em;
+}
+.informe-breve .ib-barras-compactas li > div {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: 0.6em;
+  font-size: var(--ib-s);
+  line-height: 1.27;
+}
+.informe-breve .ib-barra-cifra {
+  flex: none;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.informe-breve .ib-carta-pista {
+  display: block;
+  margin: 0.26em 0 0.07em;
+  background: var(--ib-pista);
+}
+.informe-breve .ib-barra-tramo {
+  display: block;
+  height: 100%;
+  width: var(--ancho, 0%);
+  background: var(--ib-azul);
+}
+.informe-breve .ib-tipos-contrato,
+.informe-breve .ib-carta .ib-medidor {
+  width: 100%;
+}
+.informe-breve .ib-tipos-contrato li + li .ib-barra-tramo {
+  background: #a59a84;
+}
+.informe-breve .ib-carta-figura > .ib-carta-eje,
+.informe-breve .ib-tipos-contrato > .ib-carta-eje {
+  margin-top: 0.35em;
+}
+
+.informe-breve .ib-meses {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 0.18em;
+  height: 7.55rem;
+  padding-bottom: 0.2em;
+}
+.informe-breve .ib-meses li {
+  min-width: 0;
+  min-height: 0;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  justify-items: center;
+}
+.informe-breve .ib-mes-columna {
+  width: 72%;
+  display: flex;
+  align-items: flex-end;
+}
+.informe-breve .ib-mes-barra {
+  height: var(--ancho, 0%);
+  width: 100%;
+  background: #6685a4;
+  border-radius: 0.13em 0.13em 0 0;
+}
+.informe-breve .ib-mes-barra[data-maximo] {
+  background: #174c7e;
+}
+.informe-breve .ib-mes-nombre {
+  display: block;
+  margin: 0.4em 0;
+  font-size: var(--t-xs);
+}
+.informe-breve .ib-sectores-pastel {
+  display: block;
+  width: min(100%, 11.45rem);
+  height: auto;
+}
+.informe-breve .ib-sectores-pastel text {
+  font:
+    700 var(--ib-rotulo-sector, 11.5px) system-ui,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+  dominant-baseline: central;
+}
+.informe-breve .ib-sector-ambito {
+  margin: 0 0 0.45em;
+  color: var(--tenue);
+  font-size: var(--t-xs);
+}
+.informe-breve .ib-sectores-leyenda {
+  display: grid;
+  gap: 0.35em;
+}
+.informe-breve .ib-sectores-leyenda li {
+  display: grid;
+  grid-template-columns: 0.7em minmax(0, 1fr);
+  gap: 0.45em;
+  align-items: start;
+}
+.informe-breve .ib-color-sector {
+  width: 0.65em;
+  height: 0.65em;
+  margin-top: 0.3em;
+  background: #245889;
+}
+.informe-breve .ib-color-sector[data-sector="1"] {
+  background: #788c68;
+}
+.informe-breve .ib-color-sector[data-sector="2"] {
+  background: #b07d58;
+}
+.informe-breve .ib-color-sector[data-sector="3"] {
+  background: #b7aea0;
+}
+
+.informe-breve :is(.ib-contratos-territorio, .ib-perfil-retrato) {
+  background: var(--ib-panel-suave);
+  border: 1px solid var(--ib-raya);
+  border-radius: 10px;
+  padding: 1.15rem;
+}
+.informe-breve .ib-perfil-retrato .ib-p2 {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 8.8rem) minmax(0, 2fr);
+  gap: 0.55em 1em;
+  padding-block: 0.43em;
+  align-items: center;
+}
+.informe-breve .ib-perfil-retrato .ib-p2-cifra {
+  white-space: nowrap;
+}
+.informe-breve .ib-perfil-retrato .ib-p2-barra {
+  margin: 0;
+  grid-column: auto;
+}
+.informe-breve .ib-perfil-retrato .ib-origen {
+  margin-top: 0.55em;
+}
+.informe-breve .ib-comarca[data-resto] .ib-comarca-pista span {
+  background: var(--ib-azul);
+}
+
+.informe-breve
+  :is(
+    .ib-tarea-pista,
+    .ib-tarea-relleno,
+    .ib-medidor-pista,
+    .ib-medidor-relleno,
+    .ib-comarca-pista,
+    .ib-comarca-pista > span,
+    .ib-p2-barra,
+    .ib-p2-relleno,
+    .ib-carta-pista,
+    .ib-barra-tramo
+  ) {
+  border-radius: 999px;
+}
+.informe-breve :is(.ib-tarea-pista, .ib-medidor-pista, .ib-comarca-pista, .ib-p2-barra, .ib-carta-pista) {
+  height: 0.62rem;
+}
+.informe-breve :is(.ib-tarea-pista, .ib-medidor-pista, .ib-comarca-pista, .ib-p2-barra) {
+  background: var(--ib-pista);
+}
+.informe-breve :is(.ib-comarca-pista > span, .ib-medidor-relleno, .ib-p2-relleno) {
+  background: var(--ib-azul);
+}
+.informe-breve .ib-tarea-relleno[data-franja="baja"] {
+  background: #427956;
+}
+.informe-breve .ib-tarea-relleno[data-franja="media"] {
+  background: #a37117;
+}
+.informe-breve .ib-tarea-relleno[data-franja="alta"] {
+  background: #9e4154;
+}
+.informe-breve .ib-subtitulo-tareas {
+  margin: 0.2em 0 0.6em;
+  color: var(--tenue);
+  font-size: var(--ib-s);
+}
+.informe-breve .ib-bloque-tareas > .ib-seccion {
+  margin: 0;
+  border: 0;
+  text-transform: none;
+  letter-spacing: normal;
+  font: 550 clamp(1.1rem, 2.35cqi, 1.5rem) / 1.23 var(--fuente-titulo);
+}
+.informe-breve .ib-tarea-nivel {
+  font: 400 var(--t-xs) / 1.2 var(--fuente-texto);
+  color: var(--tenue);
+  text-align: end;
+}
+
+.informe-breve .ib-mercado .ib-tarjeta {
+  background: var(--ib-panel);
+}
+.informe-breve .ib-mercado .ib-tarjeta-cabeza {
+  display: grid;
+  grid-template-columns: 1.25em minmax(0, 1fr) auto;
+  grid-template-rows: auto;
+  align-items: start;
+  gap: 0.4em;
+}
+.informe-breve .ib-mercado .ib-tarjeta-cabeza > * {
+  grid-row: 1;
+}
+.informe-breve .ib-mercado .ib-estado {
+  grid-column: 3;
+  margin: 0;
+  justify-self: end;
+  white-space: nowrap;
+}
+.informe-breve .ib-mercado .ib-icono {
+  width: 1.1em;
+  height: 1.1em;
+}
+.informe-breve .ib-mercado .ib-cifra {
+  margin-block: 0.2em;
+}
+.informe-breve .ib-mercado .ib-tarjeta-titulo {
+  min-width: 0;
+  overflow-wrap: normal;
+  font-weight: 500;
+}
+.informe-breve .ib-mercado .ib-tarjeta[data-tono="favorable"] {
+  border-top-color: #25885b;
+}
+.informe-breve .ib-mercado .ib-tarjeta:is([data-tono="alerta"], [data-estimacion]) {
+  border-top-color: #a97920;
+}
+.informe-breve .ib-mercado .ib-estado[data-tono="favorable"] {
+  color: #176a49;
+  border-color: #25885b;
+  background: #e4f4eb;
+}
+.informe-breve .ib-mercado :is(.ib-estado[data-tono="alerta"], [data-estimacion] .ib-estado) {
+  color: #644514;
+  border-color: #a97920;
+  background: #fff1d4;
+}
+
+@media screen {
+  .informe-breve .ib-cartas {
+    display: grid;
+  }
+  /* En pantalla la hoja mide 1080 px como máximo y nunca más que su contenedor: en una ventana más estrecha se adapta
+     a su ancho, sin desplazamiento lateral. Esta regla va después de la del móvil, así que también lo cumple allí. */
+  .informe-breve {
+    --ancho-hoja: min(1080px, 100%);
+    --papel: #fdfcf8;
+    --tinta: #292722;
+    --tenue: #625c53;
+    --linea: #d6cfc2;
+    --azul-niebla: var(--ib-panel-suave);
+    --azul-claro: var(--ib-pista);
+    --azul-profundo: var(--ib-azul);
+  }
+  /* La escala de letra sigue al ancho de la hoja, con un suelo legible: en una hoja estrecha (móvil o tableta) el
+     cuerpo no baja de 14 px. En la hoja de 1080 px cada medida en cqi ya supera su suelo y no cambia. */
+  .informe-breve .hoja.ib {
+    --t-xs: max(14px, 1.42cqi);
+    --t-s: max(15px, 1.75cqi);
+    --t-m: max(17px, 2.05cqi);
+    --ib-mono: max(11px, 1.15cqi);
+    --ib-s: max(15px, 1.55cqi);
+    --ib-bluf: max(17px, 1.72cqi);
+    --ib-h3: max(18px, 1.85cqi);
+    --ib-m: clamp(24px, 3.4cqi, 38px);
+    border-color: #d8d0c3;
+    box-shadow: 0 14px 40px rgb(43 37 28 / 9%);
+  }
+  .informe-breve .ib-banda {
+    display: none;
+  }
+  .informe-breve .ib-bluf {
+    background: var(--ib-panel-suave);
+    border-left-color: #9a7a43;
+  }
+  .informe-breve .ib-contratos-territorio .ib-comarca {
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr) 2.8em;
+  }
+  .informe-breve .ib-mercado .ib-estado {
+    font-size: 0.68rem;
+    padding: 0.3em 0.51em;
+  }
+  .informe-breve .ib-cartas-mercado .ib-carta-figura {
+    min-height: 9.5rem;
+  }
+  .informe-breve .ib-cartas-senales .ib-carta {
+    background: var(--ib-panel-suave);
+  }
+  .informe-breve .ib-mes-nombre {
+    transform: rotate(-55deg);
+  }
+  .informe-breve .ib-tarea-nombre {
+    overflow-wrap: anywhere;
+  }
+  .informe-breve .ib-tarea-tiempo,
+  .informe-breve .ib-leyenda-tareas,
+  .informe-breve .ib-tareas-cabeza > :not(.ib-escala),
+  .informe-breve .ib-final .ib-tuyo,
+  .informe-breve .ib-final .ib-fuentes {
+    display: none;
+  }
+  .informe-breve .ib-tareas-cabeza,
+  .informe-breve .ib-tarea {
+    grid-template-columns: minmax(0, 40%) minmax(0, 1fr) 2.45em 3.75em;
+  }
+  .informe-breve .ib-tareas-cabeza > .ib-escala {
+    grid-column: 2;
+  }
+}
+
+@media screen and (min-width: 760px) {
+  .informe-breve .ib-cartas > .ib-carta {
+    grid-template-rows: subgrid;
+    grid-row: span 4;
+    row-gap: 0;
+  }
+}
+@media screen and (min-width: 1100px) {
+  .informe-breve .ib-mercado[data-tarjetas="4"] {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+  }
+}
+@media screen and (min-width: 760px) and (max-width: 1099px) {
+  .informe-breve .ib-mercado[data-tarjetas="4"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media screen and (max-width: 759px) {
+  .informe-breve .hoja.ib {
+    --ib-m: clamp(14px, 4cqi, 28px);
+  }
+  .informe-breve .ib-cartas,
+  .informe-breve .ib-cartas[data-cartas] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .informe-breve .ib-ficha > div:first-child {
+    flex-basis: 100%;
+  }
+  .informe-breve .ib-tareas-cabeza,
+  .informe-breve .ib-tarea {
+    grid-template-columns: minmax(0, 1fr) 2em 3.75em;
+  }
+  .informe-breve .ib-tareas-cabeza > .ib-escala {
+    grid-column: 1;
+  }
+  .informe-breve .ib-tarea > .ib-tarea-celda {
+    grid-column: 1 / -1;
+  }
+  .informe-breve .ib-tarea-pista {
+    grid-column: 1;
+  }
+  .informe-breve .ib-tarea-valor {
+    grid-column: 2;
+  }
+  .informe-breve .ib-perfil-retrato .ib-p2 {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .informe-breve .ib-perfil-retrato .ib-p2-barra {
+    grid-area: 2 / 1 / 3 / -1;
+  }
+  .informe-breve .ib-niveles-grupo {
+    max-width: 15rem;
+  }
+}
+
+@media print {
+  .informe-breve .ib-cartas:not([data-solo-pantalla]) {
+    display: grid;
+  }
+  .informe-breve .hoja.ib {
+    --ib-m: 7mm;
+    --ib-gap: 0.7cqi;
+  }
+  .informe-breve .ib-cabecera-retrato {
+    border-bottom-width: 1.5pt;
+  }
+  .informe-breve .ib-ficha {
+    padding: 0.65cqi 0.9cqi;
+    gap: 0.35cqi 0.8cqi;
+  }
+  .informe-breve .ib-cartas {
+    gap: 0.8cqi;
+  }
+  .informe-breve .ib-cartas-mercado[data-cartas="3"] {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.6fr);
+  }
+  .informe-breve .ib-carta {
+    padding: 1cqi 1.2cqi;
+    border-radius: 1cqi;
+    break-inside: avoid;
+  }
+  .informe-breve .ib-carta > :is(h2, h3, h4) {
+    font-size: 1.85cqi;
+  }
+  .informe-breve .ib-carta-figura {
+    padding: 0.5cqi 0;
+    min-height: 9.8cqi;
+  }
+  .informe-breve .ib-carta-lectura {
+    padding: 0.65cqi 0 0.45cqi;
+    font-size: 1.5cqi;
+    line-height: 1.3;
+  }
+  .informe-breve .ib-fuente-breve,
+  .informe-breve .ib-carta-eje {
+    font-size: 1.35cqi;
+  }
+  .informe-breve .ib-anillo {
+    width: min(100%, 9.5cqi);
+  }
+  .informe-breve .ib-anillo > strong {
+    font-size: 2.55cqi;
+  }
+  .informe-breve .ib-anillo-unidad {
+    font-size: 1.35cqi;
+  }
+  .informe-breve .ib-indicador-jornada {
+    --ib-jornada-unidad: 18.5px;
+    width: min(100%, 13.5cqi);
+  }
+  .informe-breve .ib-niveles-luces {
+    margin-block: 0.65cqi;
+  }
+  .informe-breve .ib-nivel-luz {
+    flex-basis: 2.5cqi;
+  }
+  .informe-breve .ib-barras-compactas {
+    gap: 0.25cqi;
+  }
+  .informe-breve .ib-barras-compactas li > div {
+    font-size: 1.43cqi;
+  }
+  .informe-breve .ib-carta .ib-cifra-figura {
+    font-size: 3.1cqi;
+  }
+  .informe-breve .ib-meses {
+    height: 10.3cqi;
+  }
+  .informe-breve .ib-mes-nombre {
+    font-size: 1.15cqi;
+    letter-spacing: -0.025em;
+  }
+  .informe-breve #sectores-recepcion {
+    grid-template-columns: 11cqi minmax(0, 1fr);
+    grid-template-rows: auto 1fr auto;
+    column-gap: 0.9cqi;
+  }
+  .informe-breve #sectores-recepcion > :is(h3, .ib-fuente-breve) {
+    grid-column: 1 / -1;
+  }
+  .informe-breve #sectores-recepcion .ib-carta-lectura {
+    border-top: 1px solid var(--ib-raya);
+  }
+  .informe-breve .ib-sectores-pastel {
+    --ib-rotulo-sector: 23px;
+    width: 100%;
+  }
+  .informe-breve .ib-sectores-leyenda {
+    gap: 0.18cqi;
+  }
+  .informe-breve :is(.ib-contratos-territorio, .ib-perfil-retrato) {
+    padding: 0.85cqi;
+    border-radius: 1cqi;
+  }
+  .informe-breve .ib-perfil-retrato .ib-p2 {
+    padding-block: 0.2cqi;
+    gap: 0.45cqi;
+    grid-template-columns: 23cqi 14cqi minmax(0, 1fr);
+  }
+  .informe-breve .ib-perfil-retrato .ib-origen {
+    margin-top: 0.35cqi;
+  }
+  .informe-breve .ib-bloque-tareas > .ib-seccion {
+    font-size: 2.4cqi;
+  }
+  .informe-breve .ib-subtitulo-tareas {
+    font-size: 1.65cqi;
+    margin-block: 0.15cqi;
+  }
+  .informe-breve :is(.ib-tarea-pista, .ib-medidor-pista, .ib-comarca-pista, .ib-p2-barra, .ib-carta-pista) {
+    height: 0.95cqi;
+  }
+  .informe-breve .ib-tareas-cabeza,
+  .informe-breve .ib-tarea {
+    grid-template-columns: 36.5cqi 7.5cqi minmax(0, 1fr) 3.4cqi 5.6cqi;
+  }
+  .informe-breve .ib-mercado .ib-tarjeta-cabeza {
+    grid-template-columns: 1.7cqi minmax(0, 1fr) auto;
+    min-height: 3.6cqi;
+  }
+  .informe-breve .ib-mercado .ib-estado {
+    grid-column: 3;
+    font-size: 1.15cqi;
+  }
+  .informe-breve .ib-mercado .ib-tarjeta-titulo {
+    font-size: 1.65cqi;
   }
 }

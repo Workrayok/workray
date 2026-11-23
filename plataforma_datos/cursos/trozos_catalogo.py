@@ -27,6 +27,11 @@ MAGIA = b"faro-trozos\n"
 VERSION = 1
 # Solo las capturas grandes justifican el manifiesto; las pequeñas se guardan enteras como siempre.
 UMBRAL = 4 * 1024 * 1024
+# Las fichas web comparten cabeceras y plantillas incluso entre ediciones de pocos KiB.
+UMBRAL_FICHA = 32 * 1024
+MIN_TROZO_FICHA = 4 * 1024
+MAX_TROZO_FICHA = 32 * 1024
+MASCARA_FICHA = 255
 MIN_TROZO = 8 * 1024
 MAX_TROZO = 128 * 1024
 # Con un candidato cada 10-30 bytes (también dentro de base64), 1/1024 da trozos de unos 30 KiB.
@@ -73,7 +78,7 @@ class Manifiesto:
     trozos: tuple[tuple[str, int], ...]
 
 
-def cortes(datos: bytes) -> tuple[int, ...]:
+def cortes(datos: bytes, *, ficha_mediana: bool = False) -> tuple[int, ...]:
     """Calcula los finales de trozo deterministas y definidos por el contenido.
 
     Un corte cae tras un separador cuya ventana previa cumple la máscara, sin bajar
@@ -82,14 +87,17 @@ def cortes(datos: bytes) -> tuple[int, ...]:
     Returns:
         Posiciones finales crecientes; la última es len(datos).
     """
+    minimo, maximo, mascara = (
+        (MIN_TROZO_FICHA, MAX_TROZO_FICHA, MASCARA_FICHA) if ficha_mediana else (MIN_TROZO, MAX_TROZO, MASCARA)
+    )
     salida, inicio, total = [], 0, len(datos)
-    while total - inicio > MAX_TROZO:
+    while total - inicio > maximo:
         fin = None
-        posicion = inicio + MIN_TROZO - 1
-        limite = inicio + MAX_TROZO
+        posicion = inicio + minimo - 1
+        limite = inicio + maximo
         while (encontrado := _CANDIDATO.search(datos, posicion, limite)) is not None:
             candidato = encontrado.end()
-            if zlib.crc32(datos[candidato - VENTANA : candidato]) & MASCARA == 0:
+            if zlib.crc32(datos[candidato - VENTANA : candidato]) & mascara == 0:
                 fin = candidato
                 break
             posicion = candidato
@@ -100,9 +108,9 @@ def cortes(datos: bytes) -> tuple[int, ...]:
     return tuple(salida)
 
 
-def _trozos(datos: bytes) -> Iterator[bytes]:
+def _trozos(datos: bytes, *, ficha_mediana: bool) -> Iterator[bytes]:
     inicio = 0
-    for fin in cortes(datos):
+    for fin in cortes(datos, ficha_mediana=ficha_mediana):
         yield datos[inicio:fin]
         inicio = fin
 
@@ -240,8 +248,11 @@ def manifiesto_de(ruta: Path, sha: str, *, limite: int) -> Manifiesto | None:
     if dato.st_size > MAX_MANIFIESTO:
         return None
     with ruta.open("rb") as archivo:
-        contenido = archivo.read(MAX_MANIFIESTO + 1)
-    if not contenido.startswith(MAGIA) or hashlib.sha256(contenido).hexdigest() == sha:
+        prefijo = archivo.read(len(MAGIA))
+        if prefijo != MAGIA:
+            return None
+        contenido = prefijo + archivo.read(MAX_MANIFIESTO + 1 - len(prefijo))
+    if hashlib.sha256(contenido).hexdigest() == sha:
         return None
     exigir(dato.st_nlink == 1, "Archivo de trozos con alias duro")
     manifiesto = leer_manifiesto(contenido, limite=limite)
@@ -325,9 +336,21 @@ def preparar_manifiesto(destino: Path, cuerpo: bytes) -> bytes | None:
         Bytes del manifiesto que reconstruye el cuerpo, o None si es pequeño y se guarda entero.
     """
     exigir(len(cuerpo) <= MAX_CUERPO, "Cuerpo excesivo para conservar")
-    if len(cuerpo) < UMBRAL:
+    ficha_mediana = (
+        UMBRAL_FICHA <= len(cuerpo) < UMBRAL
+        and any(p.name == RAIZ_EVIDENCIAS for p in destino.parents[:NIVELES_EVIDENCIAS])
+        and (
+            destino.suffix in {".body", ".html"}
+            or (
+                destino.suffix == ".ref"
+                and destino.parent.name == "conservadas"
+                and cuerpo[:256].lstrip().lower().startswith((b"<!doctype html", b"<html"))
+            )
+        )
+    )
+    if len(cuerpo) < UMBRAL and not ficha_mediana:
         return None
-    piezas = [(hashlib.sha256(p).hexdigest(), p) for p in _trozos(cuerpo)]
+    piezas = [(hashlib.sha256(p).hexdigest(), p) for p in _trozos(cuerpo, ficha_mediana=ficha_mediana)]
     for sha, pieza in dict(piezas).items():
         _escribir_exclusivo(ruta_trozo(destino, sha), pieza, ".trozo-")
     manifiesto = Manifiesto(

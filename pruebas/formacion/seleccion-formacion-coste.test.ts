@@ -5,7 +5,8 @@ import type { OfertaCatalogo } from '../../src/catalogo-cursos/contrato.ts';
 import { seleccionarFormacion } from '../../src/seleccion-formacion/seleccionar.ts';
 import { AHORA_FORMACION, casoDeFormacion } from '../fixtures/seleccion-formacion.ts';
 
-const MAX_LECTURAS_POR_OFERTA = 4;
+// Una cifra fija por oferta: el plan decide el idioma una sola vez por oferta, con la misma pieza que Cursos.
+const MAX_LECTURAS_POR_OFERTA = 8;
 const CATALOGO_PEQUENO = 64;
 const CATALOGO_GRANDE = 512;
 const MAX_COMPLEMENTARIOS = 3;

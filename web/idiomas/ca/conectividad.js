@@ -18,7 +18,7 @@ export const TEXTOS_CONECTIVIDAD = {
   'conectividad.estado.confirmado': 'Estat confirmat per Lightkeeper.',
   'conectividad.estado.sin-conexion': 'No es pot comprovar sense connexió.',
   'conectividad.estado.no-disponible': 'No s’ha pogut comprovar l’estat. Torna-ho a provar.',
-  'conectividad.comprobado': 'Comprovat a les {hora}',
+  'conectividad.comprobado': 'Comprovat {hora}',
   'conectividad.repetir': 'Tornar a comprovar',
   'conectividad.sin-script':
     'Activa JavaScript per comprovar l’estat actual. Aquesta pàgina no dedueix si un servei està apagat.',

@@ -145,47 +145,70 @@ export type ContactoEntidad = Pick<
 
 /** Las especialidades del SEPE cuyo programa en PDF se ha comprobado que responde. */
 export interface ProgramasSepe {
-  /** Fecha (AAAA-MM-DD) en que se pidió el PDF de cada especialidad del catálogo. */
+  /** Fecha (AAAA-MM-DD) de la comprobación más antigua de los PDF enlazados. */
   comprobado: string;
-  /** Cuántas especialidades se comprobaron: todas las del catálogo del paquete. */
+  /** Cuántas especialidades tiene el catálogo del paquete. */
   candidatas: number;
   /** Las especialidades cuyo PDF respondió como un PDF, en orden. */
   codigos: string[];
 }
 
-/** Las webs de las entidades del Consorci que no responden: el informe no las enseña. */
-export interface WebsComprobadas {
-  /** Fecha (AAAA-MM-DD) en que se pidió cada web. */
-  comprobado: string;
-  /** Cuántas webs distintas se comprobaron. */
-  candidatas: number;
-  /** Las que están rotas o no respondieron dos veces seguidas, en orden: no se enseñan. */
-  rotas: string[];
-  /** Las que hoy no respondieron por primera vez: se siguen enseñando hasta la comprobación siguiente. */
-  sin_respuesta: string[];
-}
-
 /**
- * Los cursos de la copia del SOC que ya no están en la oferta que el SOC publica en datos abiertos: su ficha del SOC
- * puede no existir, y el informe no los enseña.
+ * Un enlace que el informe no enseña, con la evidencia que lo justifica: su dirección dio un 404 o un 410 en la última
+ * observación concluyente. Una observación posterior que responda lo saca de la lista.
  */
-export interface CursosComprobados {
-  /** Fecha (AAAA-MM-DD) de la oferta con que se contrastó la copia. */
+export interface EnlaceOculto {
+  /** La dirección que se pidió. */
+  url: string;
+  /** El código recibido (404 o 410); null en lo que el paquete anterior ocultaba y aún no se ha vuelto a consultar. */
+  codigo_http: number | null;
+  /** Instante (UTC, ISO 8601) de la observación, o de la comprobación anterior si aún no hay consulta propia. */
+  observado_el: string;
+  /** Dónde terminó la consulta tras las redirecciones. */
+  url_final: string | null;
+  /** El identificador del curso, solo en los cursos del SOC. */
+  id?: string;
+}
+
+/** Las webs de las entidades del Consorci: las que el informe no enseña porque su dirección no existe. */
+export interface WebsComprobadas {
+  /** Fecha (AAAA-MM-DD) de la observación más reciente. */
   comprobado: string;
-  /** Cuántos cursos de la copia se contrastaron. */
+  /** Cuántas webs distintas se comprueban. */
+  candidatas: number;
+  /** Las webs con evidencia vigente de que no existen, en orden de dirección: no se enseñan. */
+  ocultas: EnlaceOculto[];
+}
+
+/** Las fichas del SOC de los cursos de la copia: las que el informe no enseña porque su dirección no existe. */
+export interface CursosComprobados {
+  /** Fecha (AAAA-MM-DD) de la observación más reciente. */
+  comprobado: string;
+  /** Cuántos cursos se comprueban. */
   candidatos: number;
-  /** Los identificadores de los que ya no están en la oferta, en orden. */
-  fuera_de_la_oferta: string[];
+  /** Los cursos con evidencia vigente de que su ficha no existe, en orden de identificador: no se enseñan. */
+  ocultos: EnlaceOculto[];
 }
 
 /**
- * Registro de comprobaciones de los enlaces del paquete: qué programas del SEPE responden, qué webs de entidades
- * no y qué cursos del SOC ya no están en su oferta.
+ * Observaciones de los enlaces del paquete: qué programas del SEPE responden como un PDF y qué webs y fichas de cursos
+ * tienen evidencia vigente de no existir.
  */
 export interface EnlacesComprobados {
+  version: 2;
   programas: ProgramasSepe;
   webs: WebsComprobadas;
   cursos: CursosComprobados;
+}
+
+/**
+ * La forma del registro sin versión: lista las webs rotas y los cursos fuera de la oferta de una comprobación sin
+ * guardar el código ni la fecha de cada enlace. Se sigue aplicando mientras el paquete publicado sea de esta forma.
+ */
+export interface EnlacesComprobadosAnteriores {
+  programas: ProgramasSepe;
+  webs: { comprobado: string; candidatas: number; rotas: string[]; sin_respuesta: string[] };
+  cursos: { comprobado: string; candidatos: number; fuera_de_la_oferta: string[] };
 }
 
 /** El programa oficial de una especialidad: su PDF y el día en que se comprobó que responde. */

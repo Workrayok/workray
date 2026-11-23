@@ -4,6 +4,7 @@ import hashlib
 import json
 import sqlite3
 import unittest
+from copy import deepcopy
 from dataclasses import replace
 from pathlib import Path
 from unittest.mock import patch
@@ -161,6 +162,23 @@ class ActualizacionCiberPruebas(unittest.TestCase):
         posterior = registro_vigencia.consultar_unidad(segunda / "catalogo.sqlite3", tipo="recurso", id=id)
         self.assertEqual(anterior["evaluacion"], posterior["evaluacion"])
 
+    def test_procesa_la_ausencia_o_el_cambio_de_ruta_una_vez_por_recepcion(self) -> None:
+        """Un nuevo censo se vuelve a leer, repetir el mismo no renueva las unidades pendientes."""
+        datos = json.loads((self.raiz / self.fila["cuerpo"]["archivo"]).read_bytes())
+        datos["hydra:member"][0]["activityCatalogMaterials"][0]["slug"] = "ruta-nueva"
+        modificada = self.rx.captura(adquisicion.url_pagina(1), json.dumps(datos).encode())
+        for indice, captura in enumerate((self.rx.pagina(1, [1], 1), modificada)):
+            conjunto = self.rx.calcular([captura])
+            destino = self.raiz / f"censo-{indice}"
+            control = ciber.aplicar(
+                self.entrada, conjunto=conjunto, original=self.raiz, destino=destino, corte="2026-10-23T18:30:00Z"
+            )
+            self.assertEqual(control["aplicados_por_fuente"].get("cibervoluntarios"), ciber.firma(conjunto))
+            estado = registro_vigencia.consultar_unidad(
+                destino / "catalogo.sqlite3", tipo="recurso", id=self.programa["id"]
+            )
+            self.assertIsNone(estado["evaluacion"])
+
     def test_ancla_de_titulo_visible_y_url_codificada_se_conserva(self) -> None:
         """Equivalencia solo de la representación ya usada, sin fusionar identidades."""
         seleccionado = ciber.seleccionar_material_del_programa(
@@ -177,6 +195,85 @@ class ActualizacionCiberPruebas(unittest.TestCase):
             ciber.seleccionar_material_del_programa(self.programa, {20: (alterada, self.fila)}, {20}, {}),
             "ruta_actual_distinta_requiere_revision_de_identidad",
         )
+
+    def test_ruta_registrada_resuelve_la_edicion_espanola(self) -> None:
+        """El buscador identifica la misma actividad, el material elegido por el visor y su Moodle."""
+        aux = self.rx.auxiliares
+        revisado = patch.multiple(
+            metodo_interfaz,
+            VERSIONES_REVISADAS={(aux["declaraciones"]["cuerpo"]["sha256"], aux["componente"]["cuerpo"]["sha256"])},
+            IDIOMA_SHA256=aux["idioma"]["cuerpo"]["sha256"],
+        )
+        revisado.start()
+        self.addCleanup(revisado.stop)
+        nativo = json.loads((self.raiz / self.fila["cuerpo"]["archivo"]).read_bytes())
+        actividad = nativo["hydra:member"][0]
+        actividad.update(status="Disponible", erased=False)
+        material = actividad["activityCatalogMaterials"][0]
+        material["slug"] = "diseño-nuevo"
+        actividad["activityCatalogMaterials"].append({**material, "id": 29, "slug": self.slug, "type": "Formación"})
+        pagina = self.rx.captura(adquisicion.url_pagina(1), json.dumps(nativo).encode())
+        consulta = adquisicion.API + "?activityCatalogMaterials.slug=" + quote(self.slug, safe="") + "&lang=es"
+        respuesta = self.rx.captura(consulta, json.dumps(nativo).encode())
+        with patch.object(adquisicion.comun, "recibir_url", return_value=respuesta) as recibir:
+            self.assertEqual(adquisicion._consultar_rutas(self.raiz, [self.fila], [self.programa]), {})
+            recibir.assert_not_called()
+            self.rx.auxiliares.update(adquisicion._consultar_rutas(self.raiz, [pagina], [self.programa]))
+            recibir.assert_called_once_with(
+                consulta,
+                self.raiz,
+                self.programa["id"],
+                perfil="datos",
+                tipo_respuesta="application/ld+json",
+                seguir_redirecciones=False,
+            )
+        conjunto = self.rx.calcular([pagina])
+        destino = self.raiz / "ruta-acreditada"
+        ciber.aplicar(
+            self.entrada, conjunto=conjunto, original=self.raiz, destino=destino, corte="2026-10-23T18:30:00Z"
+        )
+        base = destino / "catalogo.sqlite3"
+        evaluacion = registro_vigencia.consultar_unidad(base, tipo="recurso", id=self.programa["id"])["evaluacion"]
+        self.assertEqual(evaluacion["resultado"]["estado"], "disponible-publicamente")
+        self.assertEqual(evaluacion["entradas"]["oferta"]["url"], self.programa["url"])
+        self.assertTrue(
+            any(e["url"] == consulta for o in evaluacion["entradas"]["observaciones"] for e in o["evidencias"])
+        )
+        solicitud = almacen.solicitud(destino)
+        _, publico = entrega_catalogo._proyectar(
+            entrega_catalogo.SolicitudEntrega(
+                admision=solicitud,
+                sha256_admision=self.ref(solicitud.validacion_destino).sha256,
+                area=self.raiz / "entrega",
+                corte_utc="2026-10-23T18:30:00Z",
+            )
+        )
+        self.assertEqual(
+            [o["url"] for o in publico["ofertas"] if o["unidad"]["id"] == self.programa["id"]], [self.programa["url"]]
+        )
+        for campo, valor in (
+            ("id", 65),
+            ("moodleLink", "https://e-learning.cibervoluntarios.org/course/view.php?id=65"),
+        ):
+            with self.subTest(campo=campo):
+                falsa = deepcopy(nativo)
+                falsa["hydra:member"][0]["activityCatalogMaterials"][0][campo] = valor
+                self.rx.auxiliares["ruta:20"] = self.rx.captura(consulta, json.dumps(falsa).encode())
+                ctx = ciber.puente.contexto(self.raiz, self.rx.auxiliares)
+                materiales, seleccionados = ciber.leer_materiales_del_intento(self.raiz, conjunto)
+                self.assertEqual(
+                    ciber.seleccionar_material_del_programa(self.programa, materiales, seleccionados, ctx),
+                    "ruta_actual_distinta_requiere_revision_de_identidad",
+                )
+        for respuesta in (
+            {**nativo, "hydra:totalItems": 2},
+            {**nativo, "hydra:member": [actividad, actividad]},
+            {**nativo, "hydra:member": [{**actividad, "activityCatalogMaterials": [material, {**material, "id": 27}]}]},
+            {**nativo, "hydra:member": [{**actividad, "erased": True}]},
+        ):
+            with self.subTest(respuesta=respuesta):
+                captura = self.rx.captura(consulta, json.dumps(respuesta).encode())
+                self.assertIsNone(adquisicion.rutas_publicas.leer(self.raiz, captura))
 
     def test_alias_inicia_confirmacion_actual_sin_cambiar_negocio_historico(self) -> None:
         """La prueba directa no finge un original Fundae ausente ni reimporta negocio."""
@@ -278,8 +375,7 @@ class ActualizacionCiberPruebas(unittest.TestCase):
         # de validación, admisión o selección de oferta de la aplicación.
         with patch.multiple(
             metodo_interfaz,
-            PRINCIPAL_SHA256=aux["declaraciones"]["cuerpo"]["sha256"],
-            COMPONENTE_SHA256=aux["componente"]["cuerpo"]["sha256"],
+            VERSIONES_REVISADAS={(aux["declaraciones"]["cuerpo"]["sha256"], aux["componente"]["cuerpo"]["sha256"])},
             IDIOMA_SHA256=aux["idioma"]["cuerpo"]["sha256"],
         ):
             destino = self.raiz / "alta"

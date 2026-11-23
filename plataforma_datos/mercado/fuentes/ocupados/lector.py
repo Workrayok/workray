@@ -23,7 +23,7 @@ import json
 import math
 import re
 import sys
-from collections.abc import Callable, Iterable, Iterator, Mapping
+from collections.abc import Iterable, Mapping
 from typing import Any
 
 from plataforma_datos.comun.entrada_salida import (
@@ -51,11 +51,11 @@ from plataforma_datos.comun.red import descargar_originales
 from plataforma_datos.comun.textos_y_cifras import numero_es, pct
 from plataforma_datos.mercado.fuentes.ocupados.piezas.constantes_ocupados import (
     ANIOS,
+    ANIOS_HISTORICOS,
     ARCHIVOS,
     ARCHIVOS_AUXILIARES,
     CATALUNA_CNO3,
     CATALUNA_IDESCAT,
-    CITA,
     CIUDADES_INE,
     CONTEXTO,
     CONTRASTE_CON_EL_CENSO_2021,
@@ -71,9 +71,11 @@ from plataforma_datos.mercado.fuentes.ocupados.piezas.constantes_ocupados import
     MIN_PERSONAS,
     MUNICIPIOS,
     NO_PUBLICADO,
-    NOMBRE_FUENTE,
     NOMENCLATOR,
     ORIGINAL,
+    PLANTILLA_CITA,
+    PLANTILLA_DEL_TITULO,
+    PLANTILLA_NOMBRE_FUENTE,
     PRIMER_ANIO_COMPARABLE,
     PROCEDENCIA,
     REDONDEO_IDESCAT,
@@ -90,10 +92,12 @@ from plataforma_datos.mercado.fuentes.ocupados.piezas.constantes_ocupados import
 )
 from plataforma_datos.mercado.fuentes.ocupados.piezas.ocupados_idescat import (
     comprobar_datos,
-    comprobar_parte,
+    comprobar_plan,
     planificar_partes,
+    tablas_del_plan,
 )
 from plataforma_datos.mercado.fuentes.ocupados.piezas.ocupados_idescat import fecha_actualizada as _fecha_actualizada
+from plataforma_datos.mercado.fuentes.ocupados.piezas.rotulos_ocupados import de_los_anios
 from plataforma_datos.ocupaciones.fuentes.clasificaciones.lector import (
     CODIGO_NO_CONSTA,
     TOTAL_OCUPACIONES,
@@ -116,12 +120,13 @@ VARIABLE_MUNICIPIOS_INE = "Municipios"
 ANIO_DEL_CENSO_2021 = "2021"
 ANIO_DE_LA_CAMBRA = "2022"
 # Lo que estas cifras son y no son; se publica en la validación.
-LIMITES = (
+PLANTILLA_LIMITES = (
     "Datos del grupo de ocupación, no de personas. La ocupación del censo sale de registros administrativos "
-    "(contratos, en su mayoría) y una parte la imputa el INE. 2021 es el censo decenal y 2022–2023 el anual, con otro "
-    "método: solo se comparan 2022 y 2023. Es población ocupada que reside en el territorio, no contratación ni "
+    "(contratos, en su mayoría) y una parte la imputa el INE. 2021 es el censo decenal y {periodo_anual} el anual, con "
+    "otro método: solo se comparan {comparables}. Es población ocupada que reside en el territorio, no contratación ni "
     "vacantes. Cifras redondeadas al azar a múltiplos de 3 por el Idescat."
 )
+LIMITES = de_los_anios(PLANTILLA_LIMITES, ANIOS_HISTORICOS)
 
 # Piezas internas
 
@@ -164,19 +169,6 @@ def _anadir(
     fila = filas.setdefault(clave, {"territorio": clave[0], "cno11": clave[1], "anio": clave[2]})
     exigir(sexo not in fila, f"ocupados: observación duplicada {clave}, {sexo}")
     fila[sexo] = valor
-
-
-def _periodos(texto: str, anios: tuple[str, ...]) -> str:
-    """Actualiza los rótulos históricos con el último año realmente recibido.
-
-    Returns:
-        El mismo literal para la captura histórica; los periodos reales si la serie crece.
-    """
-    ultimo = anios[-1]
-    texto = texto.replace("2021–2023", f"2021–{ultimo}").replace("2022–2023", f"2022–{ultimo}")
-    if ultimo != "2023":
-        texto = texto.replace("2022 y 2023", f"los años desde 2022 hasta {ultimo}")
-    return texto
 
 
 def _anios(filas: Iterable[dict[str, Any]]) -> tuple[str, ...]:
@@ -866,23 +858,6 @@ def cifras_publicables(fila: dict[str, Any]) -> dict[str, Any] | None:
     return {"ocupados": fila["total"], "pct_mujeres": mujeres}
 
 
-def _tablas_del_plan(
-    metadatos: Mapping[str, dict[str, Any]], partes: list[dict[str, Any]], lector: Callable[[str], dict[str, Any]]
-) -> Iterator[tuple[str, dict[str, Any]]]:
-    """Lee solo los originales enumerados por el plan y comprueba el alcance exacto de cada uno.
-
-    Yields:
-        Nombre histórico de tabla y cada respuesta íntegra que la compone.
-    """
-    for archivo, meta in zip(ARCHIVOS[:4], METADATOS_IDESCAT, strict=True):
-        for parte in partes:
-            if parte["url"].startswith(archivo["url"] + "&YEAR="):
-                anios = tuple(parte["url"].partition("&YEAR=")[2].split(","))
-                tabla = lector(parte["archivo"])
-                comprobar_parte(tabla, metadatos[meta["archivo"]], anios)
-                yield archivo["archivo"], tabla
-
-
 def _exigir_inventario(procedencia: dict[str, Any], archivos: Iterable[dict[str, Any]]) -> None:
     """Rechaza capturas ambiguas o mezcladas; nunca deduce partes a partir de un glob del directorio."""
     registros = procedencia.get("archivos")
@@ -930,8 +905,7 @@ def descargar(aceptar_cambio: bool = False) -> None:
     metadatos = {archivo["archivo"]: leer_json(ORIGINAL / archivo["archivo"]) for archivo in METADATOS_IDESCAT}
     partes = planificar_partes(metadatos)
     registros.extend(descargar_originales([*partes, *ARCHIVOS_AUXILIARES], ORIGINAL, aceptar_cambio))
-    for _nombre, _tabla in _tablas_del_plan(metadatos, partes, lambda nombre: leer_json(ORIGINAL / nombre)):
-        pass
+    comprobar_plan(metadatos, partes, lambda nombre: leer_json(ORIGINAL / nombre))
     anios = _anios(
         {"anio": anio} for anio in etiquetas_jsonstat(metadatos[METADATOS_IDESCAT[0]["archivo"]], DIMENSION_ANIO)
     )
@@ -940,10 +914,10 @@ def descargar(aceptar_cambio: bool = False) -> None:
             periodo = _anios(
                 {"anio": str(celda.anio)} for celda in celdas_tempus(leer_json(ORIGINAL / registro["archivo"]))
             )
-            registro["titulo"] = _periodos(registro["titulo"], periodo)
+            registro["titulo"] = de_los_anios(PLANTILLA_DEL_TITULO[registro["archivo"]], periodo)
     procedencia = {
-        "fuente": _periodos(NOMBRE_FUENTE, anios),
-        "cita": _periodos(CITA, anios),
+        "fuente": de_los_anios(PLANTILLA_NOMBRE_FUENTE, anios),
+        "cita": de_los_anios(PLANTILLA_CITA, anios),
         "licencia": LICENCIA,
         "licencia_texto": {"idescat": LICENCIA_TEXTO_IDESCAT, "ine": LICENCIA_TEXTO_INE},
         IDESCAT_PARTES: 1,
@@ -971,7 +945,7 @@ def preparar() -> None:
         contexto = _contexto()
     else:
         cno3, cno2 = [], []
-        for nombre, tabla in _tablas_del_plan(metadatos, partes, lambda nombre: leer_json(original(FUENTE, nombre))):
+        for nombre, tabla in tablas_del_plan(metadatos, partes, lambda nombre: leer_json(original(FUENTE, nombre))):
             destino = cno3 if nombre == TABLA_17980 else cno2
             destino.extend(_filas_de_tabla(tabla, tabla["id"][1]))
         tablas = {
@@ -1008,7 +982,7 @@ def validar() -> None:
         "estado": controles.estado,
         "comprobado_utc": ahora_utc(),
         "cobertura": _cobertura(cno3, conjunto),
-        "limites": _periodos(LIMITES, tuple(conjunto["anios"])),
+        "limites": de_los_anios(PLANTILLA_LIMITES, tuple(conjunto["anios"])),
         "controles": controles.lista,
     }
     cerrar_validacion(FUENTE, informe, controles, lambda: conjunto, compacto=True)

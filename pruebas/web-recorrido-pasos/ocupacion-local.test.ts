@@ -345,6 +345,25 @@ test('la propuesta enseña la más parecida y las alternativas como tarjetas igu
   assert.equal(boton(PARECIDA), undefined);
 });
 
+test('una propuesta hecha sin la búsqueda por significado o sin el clasificador lo dice en la conversación', async () => {
+  const nota = resolver(traducible('recorrido.local.comparacion-reducida'));
+  for (const [lectura, conNota] of [
+    [{ sinComprension: false, conVectores: false, conClasificador: true }, true],
+    [{ sinComprension: false, conVectores: true, conClasificador: false }, true],
+    [{ sinComprension: false, conVectores: true, conClasificador: true }, false],
+    [LECTURA, false],
+  ] as const) {
+    prepararDom();
+    soltarEspera();
+    reiniciarEstado();
+    reiniciarInterfaz();
+    prepararPasos({ ...PROPUESTA, lectura });
+    empezarConversacion();
+    await enviar('camarero');
+    assert.equal(dicho().includes(nota), conNota, JSON.stringify(lectura));
+  }
+});
+
 test('«Continuar» con la más parecida se le manda al motor como «Sí» y deja las tarjetas retiradas', async () => {
   prepararPasos(PROPUESTA, SIRVES);
   empezarConversacion();

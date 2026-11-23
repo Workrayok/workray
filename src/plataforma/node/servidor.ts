@@ -31,6 +31,7 @@ import { esDescubrimientoOAuth } from '../../api/socios/descubrimiento-oauth.ts'
 import { RUTA_ACTIVAR_INVITACION, RUTA_CONSULTAR_INVITACION } from '../../api/socios/metadatos.ts';
 import { ESTADO_HTTP } from '../../comun/estados-http.ts';
 import { ARCHIVO_EXCLUSIONES_WEB, exclusionesDeArchivos } from '../../comun/exclusiones-de-archivos.ts';
+import { crearEntradaNode, RUTA_DE_LA_ENCUESTA } from '../../encuesta/entrada-node.ts';
 import {
   type AdministracionMontada,
   esRutaAdministrativa,
@@ -48,12 +49,14 @@ import {
 } from '../cabeceras-web.ts';
 import { respuestaDelCatalogo } from '../catalogo-de-apis.ts';
 import { esDescripcionDeConectividad, respuestaDeDescripcion } from '../descripcion-conectividad.ts';
+import { PAGINA_NO_EXISTE } from '../pagina-no-existe.ts';
 import { archivoDelPaquetePublicado, CACHE_DEL_PAQUETE } from '../paquete-publicado.ts';
 import { crearPuntoDeAvisos } from '../punto-de-avisos.ts';
 import { type DatosDeSeguridad, datosDeSeguridad, RUTA_SECURITY_TXT, textoDeSecurityTxt } from '../seguridad-txt.ts';
 import { type CarpetaExacta, esArchivoExacto } from './archivo-exacto.ts';
 import { type DeLaWeb, enviarArchivo, responderTexto } from './envio-de-archivos.ts';
 import { servirSinPortal } from './estado-del-portal.ts';
+import { enviarPaginaNoExiste, recibeLaPaginaNoExiste } from './pagina-no-existe.ts';
 import { paqueteParaPublicar } from './paquete-publicado.ts';
 import { materializarRespuesta } from './respuesta-http.ts';
 import { esRutaDeSecciones, respuestaWebSegunSecciones } from './secciones-v3.ts';
@@ -95,7 +98,7 @@ export interface OpcionesServidor {
   api: (peticion: Request) => Promise<Response>;
   /** El mismo plazo del perfil que recibe crearApi; no se mantiene una segunda configuración. */
   plazoMs?: number;
-  /** Autoridad persistida y enrutador preparados una vez durante la composición. */
+  /** Autoridad persistida y enrutador preparados una vez durante la composición, con el almacén de la encuesta. */
   administracion?: AdministracionMontada;
   /** Almacén privado estable de la instalación sin panel; nunca dentro de web/. */
   archivoAutoridadSecciones?: string;
@@ -167,8 +170,8 @@ interface Web extends CarpetaExacta {
 
 /**
  * Sirve un archivo de la web con sus cabeceras de seguridad; 400 si la ruta está mal codificada; 404 si no se sirve
- * (fuera de la carpeta, excluido, inexistente o no exactamente en esa ruta); 405 si el método no es GET ni HEAD; 500 si
- * el disco falla de otro modo.
+ * (fuera de la carpeta, excluido, inexistente o no exactamente en esa ruta), con la página que lo explica si es la
+ * carga de una página (pagina-no-existe.ts); 405 si el método no es GET ni HEAD; 500 si el disco falla de otro modo.
  */
 function servirArchivo(web: Web, ruta: string, res: ServerResponse): void {
   const decodificada = decodificarRuta(ruta);
@@ -182,22 +185,23 @@ function servirArchivo(web: Web, ruta: string, res: ServerResponse): void {
   const dentro = archivo.startsWith(web.carpeta.endsWith(sep) ? web.carpeta : web.carpeta + sep);
   const rutaWeb = relativa.split(sep).join('/');
   const excluido = web.excluidos.some((patron) => patron.test(rutaWeb));
-  if (!dentro || excluido) {
-    responderTexto(res, ESTADO_HTTP.noEncontrado, 'No encontrado', web.cabeceras.web);
-    return;
-  }
   let exacto: boolean;
   try {
-    exacto = esArchivoExacto(web, relativa);
+    exacto = dentro && !excluido && esArchivoExacto(web, relativa);
   } catch {
     responderTexto(res, ESTADO_HTTP.errorInterno, 'Error interno', web.cabeceras.web);
     return;
   }
-  if (!exacto) {
+  const publicada = `/${rutaWeb}`;
+  if (recibeLaPaginaNoExiste(res.req, publicada, exacto)) {
+    enviarPaginaNoExiste(web, res);
+    return;
+  }
+  // La página de una dirección que no existe no es una dirección propia: por su nombre, fuera de una navegación, 404.
+  if (!exacto || publicada === PAGINA_NO_EXISTE) {
     responderTexto(res, ESTADO_HTTP.noEncontrado, 'No encontrado', web.cabeceras.web);
     return;
   }
-  const publicada = `/${rutaWeb}`;
   enviarArchivo(
     archivo,
     {
@@ -660,7 +664,8 @@ function servidaPorElServidor(opciones: Servido, propias: Propias, destino: URL,
 /**
  * El servidor local: la portada redirige a inicio.html, /.well-known/security.txt dice a quién avisar de un fallo,
  * /.well-known/api-catalog, las API que ofrece, /avisos-del-navegador
- * recibe los avisos técnicos del navegador (con las cabeceras de la API, como en el Worker), /paquete/<huella>/ sirve
+ * recibe los avisos técnicos del navegador y /encuesta/responder las respuestas de la encuesta (los dos con las
+ * cabeceras de la API, como en el Worker), /paquete/<huella>/ sirve
  * el paquete publicado, /api/* (y /mcp y A2A, si están encendidos) va a la API y el resto son archivos de la web, salvo
  * lo que deja fuera su .assetsignore, que se lee al crearlo.
  *
@@ -683,6 +688,12 @@ export function crearServidor(pedidas: OpcionesServidor): Server {
   };
   // El punto de avisos de este servidor, con su tope de envíos por minuto; se atiende como una API más.
   const conAvisos: Servido = { ...opciones, api: crearPuntoDeAvisos() };
+  // El punto de la encuesta, con su ventana de envíos y el almacén del montaje del panel (entrada-node.ts).
+  const conEncuesta: Servido = { ...opciones, api: crearEntradaNode(opciones.administracion) };
+  const puntosPropios = new Map([
+    [RUTA_DE_AVISOS, conAvisos],
+    [RUTA_DE_LA_ENCUESTA, conEncuesta],
+  ]);
   const atender = (destino: URL, req: IncomingMessage, res: ServerResponse): void => {
     if (esRutaPrivada(destino.pathname)) {
       atenderApi(opciones, destino, req, res);
@@ -694,12 +705,12 @@ export function crearServidor(pedidas: OpcionesServidor): Server {
     if (servidoDelPaquete(opciones, destino.pathname, res)) {
       return;
     }
-    const deAvisos = destino.pathname === RUTA_DE_AVISOS;
-    if (!deAvisos && !vaALaApi(opciones, destino.pathname)) {
+    const propio = puntosPropios.get(destino.pathname);
+    if (!propio && !vaALaApi(opciones, destino.pathname)) {
       servirWebPublica(opciones, web, destino, { req, res });
       return;
     }
-    atenderApi(deAvisos ? conAvisos : opciones, destino, req, res);
+    atenderApi(propio ?? opciones, destino, req, res);
   };
   return createServer((req, res) => {
     const destino = destinoAdmitido(opciones, req, res);

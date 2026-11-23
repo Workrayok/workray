@@ -14,13 +14,13 @@ from plataforma_datos.comun.entrada_salida import guardar_json
 from plataforma_datos.comun.huella_json import sha256_json
 from plataforma_datos.cursos import admision_catalogo as admision
 from plataforma_datos.cursos import almacen_catalogo as almacen
+from plataforma_datos.cursos import catalogo, politicas_vigencia, vigencia
 from plataforma_datos.cursos import operacion_fuente as comun
-from plataforma_datos.cursos import politicas_vigencia
 from plataforma_datos.cursos import registro_vigencia as registro
 from plataforma_datos.cursos.contrato_entrega_catalogo import exigir
-from plataforma_datos.cursos.fuentes.fundae import adquisicion, conocidos
+from plataforma_datos.cursos.fuentes.fundae import adquisicion, censo_digitalizate, conocidos, digitalizate
 
-CODIGO = ("adquisicion.py", "conocidos.py", "actualizacion.py", "politica_vigencia_v2.json")
+CODIGO = ("adquisicion.py", "censo_digitalizate.py", "conocidos.py", "actualizacion.py", "politica_vigencia_v2.json")
 
 
 def _sha(ruta: Path) -> str:
@@ -41,6 +41,25 @@ def firma(conjunto: dict) -> str:
             "evaluador": registro.firma_evaluador()["sha256"],
         }
     )
+
+
+def recalcular(original: Path, conjunto: dict, entidades: dict) -> dict:
+    """El conjunto que sale de sus propias capturas con esas entidades conocidas.
+
+    Usa el índice admitido, no el último intento: originales puede contener una consulta posterior fallida y nunca
+    debe invalidar la versión buena.
+
+    Returns:
+        El conjunto calculado para ese almacén, sin su `procedencia_sha256`.
+    """
+    procedencia = {
+        "schema_version": 1,
+        "fuente_id": "fundae",
+        "capturas": conjunto["recepciones"],
+        "auxiliares": conjunto["auxiliares"],
+        **({"censo": conjunto["censo"]["documento"]} if "censo" in conjunto else {}),
+    }
+    return adquisicion.calcular(original, procedencia, entidades)
 
 
 def _conservar(original: Path, captura: dict, destino: Path, inventario: dict) -> None:
@@ -104,6 +123,48 @@ def _registrar(base: Path, programa: dict, observacion: dict, corte: str) -> dic
     return {"id": programa["id"], "conservada_fuente_directa": None, "evaluacion": referencia}
 
 
+def _dar_altas(conjunto: dict, original: Path, destino: Path, inventario: dict, corte: str) -> list[dict]:
+    """Da de alta, con su destino y su proveedor, los recursos nuevos de un censo completo de Digitalízate.
+
+    Cada alta entra por el mismo camino y con las mismas validaciones que las demás (`catalogo.cargar_lote`, con sus
+    capturas comprobadas) y registra su presencia en el censo. Un censo parcial no da altas.
+
+    Returns:
+        El resultado del registro de cada alta.
+    """
+    censo = conjunto.get("censo")
+    if not censo or not censo["altas"]:
+        return []
+    for captura in censo_digitalizate.capturas(censo["documento"]):
+        _conservar(original, captura, destino, inventario)
+    lectura = censo_digitalizate.leer(original, censo["documento"])
+    exigir(lectura["completo"], "Altas de Digitalízate desde un censo que no es completo")
+    archivo = {h: n for n, h in sorted(inventario.items())}
+    programas = []
+    for rid in censo["altas"]:
+        visto = lectura["recursos"][rid]
+        prueba = visto["evidencia"]
+        evidencia = {
+            "url": prueba["url"],
+            "capturado_utc": prueba["consultado_utc"],
+            "sha256": prueba["cuerpo"]["sha256"],
+            "archivo": archivo[prueba["cuerpo"]["sha256"]],
+        }
+        programas.append(censo_digitalizate.programa(visto, evidencia))
+    base = destino / "catalogo.sqlite3"
+    # El lote lleva la fecha de la consulta más reciente de las fichas que acreditan sus altas, no la de la aplicación.
+    fechas = [lectura["recursos"][rid]["evidencia"]["consultado_utc"] for rid in censo["altas"]]
+    observado = max(fechas, key=lambda f: vigencia.instante_utc(f, "ficha de Digitalízate"))
+    lote = {"schema_version": 1, "observado_utc": observado, "fuente_lote": "fundae:censo-digitalizate:1"}
+    lote.update(proveedores=[], programas=programas, ediciones=[])
+    with closing(sqlite3.connect(base)) as conexion:
+        # Un almacén recién sembrado aún no tiene el publicador: la primera alta lo incorpora.
+        if conexion.execute("SELECT 1 FROM proveedores WHERE id=?", (digitalizate.PUBLICADOR_ID,)).fetchone() is None:
+            lote["proveedores"] = [digitalizate.PROVEEDOR_PUBLICADOR]
+    catalogo.cargar_lote(base, lote, True, destino)
+    return [_registrar(base, p, adquisicion.observacion_censo(p, lectura, None), corte) for p in programas]
+
+
 def aplicar(entrada: almacen.EntradaCatalogo, *, conjunto: dict, original: Path, destino: Path, corte: str) -> dict:
     """Crea y admite una instantánea conservando entrada y negocio de todas las fuentes.
 
@@ -113,17 +174,8 @@ def aplicar(entrada: almacen.EntradaCatalogo, *, conjunto: dict, original: Path,
     """
     entidades = conocidos.leer(entrada)
     programas = {p["id"]: p for p in entidades["programas"]}
-    # Usa el índice admitido, no el último intento: originales puede contener
-    # una consulta posterior fallida y nunca debe invalidar la versión buena.
-    procedencia = {
-        "schema_version": 1,
-        "fuente_id": "fundae",
-        "capturas": conjunto["recepciones"],
-        "auxiliares": conjunto["auxiliares"],
-    }
     exigir(
-        adquisicion.calcular(original, procedencia, entidades)
-        == {k: v for k, v in conjunto.items() if k != "procedencia_sha256"},
+        recalcular(original, conjunto, entidades) == {k: v for k, v in conjunto.items() if k != "procedencia_sha256"},
         "Conjunto FUNDAE no reproducido desde sus capturas",
     )
     exigir(
@@ -133,7 +185,8 @@ def aplicar(entrada: almacen.EntradaCatalogo, *, conjunto: dict, original: Path,
     inventario = {p["archivo"]: p["sha256"] for p in control["archivos_conservados"]}
     for captura in conjunto["auxiliares"].values():
         _conservar(original, captura, destino, inventario)
-    resultados, presencias_programas, vistos = [], [], set()
+    altas = _dar_altas(conjunto, original, destino, inventario, corte)
+    resultados, presencias_programas, vistos = list(altas), [], set()
     for fila in conjunto["observaciones_catalogo"]:
         id = fila["id"]
         exigir(id in programas and id not in vistos, "Observación FUNDAE repetida o de entidad no admitida")

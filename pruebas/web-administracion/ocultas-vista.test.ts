@@ -110,8 +110,11 @@ test('avisos internos de revisión y de fallo, y motivos antiguos legibles, sin 
   p.publicar({ ...estado, ocultas: { ...estado.ocultas, ofertasOcultas } });
   const [primera, segunda] = p.campo('ocultas-lista').querySelectorAll('article');
   assert.ok(primera && segunda);
-  assert.match(primera.textContent, /Revisión pendiente desde 2000-01-01T00:00:00Z/);
-  assert.match(primera.textContent, /La última consulta falló el 2026-10-15T11:30:00Z/);
+  assert.match(
+    primera.textContent,
+    /Revisión pendiente: venció hace \d+ días, el 1 ene. 2000 a la 1:00 \(registro en UTC: 2000-01-01T00:00:00Z\)/,
+  );
+  assert.match(primera.textContent, /La última consulta falló [^(]+\(registro en UTC: 2026-10-15T11:30:00Z\)/);
   assert.match(primera.textContent, /fecha límite publicada por la fuente \(limite_publicado_alcanzado\)/);
   assert.match(primera.textContent, /no consta un cierre del curso \(enlace_de_ficha_no_encontrado\)/);
   assert.doesNotMatch(segunda.textContent, /Revisión pendiente|consulta falló/);
@@ -120,8 +123,11 @@ test('avisos internos de revisión y de fallo, y motivos antiguos legibles, sin 
   assert.equal(JSON.stringify(ofertasOcultas), copia);
   p.cambiarIdioma('ca');
   const catalan = p.campo('ocultas-lista').textContent;
-  assert.match(catalan, /Revisió pendent des de 2000-01-01T00:00:00Z/);
-  assert.match(catalan, /La darrera consulta va fallar el 2026-10-15T11:30:00Z/);
+  assert.match(
+    catalan,
+    /Revisió pendent: va vèncer fa \d+ dies, l’1 de gen. del 2000 a la 1:00 \(registre en UTC: 2000-01-01T00:00:00Z\)/,
+  );
+  assert.match(catalan, /La darrera consulta va fallar [^(]+\(registre en UTC: 2026-10-15T11:30:00Z\)/);
 });
 function catalogoMixto() {
   const publicada = { motivoRetencion: null, decision: 'disponible-publicamente' };
@@ -170,13 +176,16 @@ test('resumen de cursos publicados con revisión vencida o consulta fallida: avi
   });
   p.publicar({ ...estado, ocultas: { ...estado.ocultas, ofertasOcultas } });
   const lista = p.campo('ocultas-lista');
-  assert.match(lista.textContent, /revisión interna pendiente: 2 \(la más antigua, desde 2000-01-01T00:00:00Z\)/);
+  assert.match(
+    lista.textContent,
+    /revisión interna pendiente: 2 \(la más antigua venció [^(]+\(registro en UTC: 2000-01-01T00:00:00Z\)\)/,
+  );
   assert.match(lista.textContent, /última consulta falló: 1\. Siguen publicados/);
   assert.match(lista.textContent, /formato anterior y está pendiente de reevaluarse/);
   assert.match(lista.textContent, /dirección dio un error en la última revisión: 1\. Siguen publicados con su enlace/);
   assert.match(
     lista.textContent,
-    /Error de la dirección de la ficha en la última revisión: 2026-10-15T09:00:00Z · http · HTTP 410/,
+    /Error de la dirección de la ficha en la última revisión: [^(]+\(registro en UTC: 2026-10-15T09:00:00Z\) · http · HTTP 410/,
   );
   assert.doesNotMatch(lista.textContent, /cierre|apartar|retirad/iu);
   // Las publicadas no pasan a retenidas ni cambian su decisión.
@@ -187,5 +196,8 @@ test('resumen de cursos publicados con revisión vencida o consulta fallida: avi
   assert.match(lista.textContent, /revisió interna pendent: 2/);
   assert.match(lista.textContent, /darrera consulta dels quals ha fallat: 1/);
   assert.match(lista.textContent, /adreça dels quals va donar un error a la darrera revisió: 1/);
-  assert.match(lista.textContent, /Error de l’adreça de la fitxa a la darrera revisió: 2026-10-15T09:00:00Z/);
+  assert.match(
+    lista.textContent,
+    /Error de l’adreça de la fitxa a la darrera revisió: [^(]+\(registre en UTC: 2026-10-15T09:00:00Z\)/,
+  );
 });

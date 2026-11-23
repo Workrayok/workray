@@ -27,43 +27,45 @@ async function registrarFoco(pagina, ingresar, { prefijo, idioma, tema, resultad
   assert.ok(tab || opcionTab, 'El enlace presenta foco visible al navegar con teclado');
 }
 
+const IDIOMAS_PUBLICOS = ['ca', 'es'];
+
 async function aspectoPortada(pagina, salida, prefijo, resultadosFoco) {
+  await pagina.evaluate(() => {
+    localStorage.setItem('faro-idioma', 'es');
+    localStorage.setItem('faro-tema', 'claro');
+  });
+  await pagina.reload();
   const ingresar = pagina.locator('.acceso a');
-  for (const idioma of ['ca', 'es']) {
-    for (const tema of ['oscuro', 'claro']) {
-      assert.equal(await pagina.locator('html').getAttribute('lang'), idioma);
-      assert.equal(await pagina.locator('html').getAttribute('data-tema'), tema);
-      assert.equal(await pagina.locator('#titulo').evaluate((e) => getComputedStyle(e).color), 'rgb(255, 255, 255)');
-      await pagina.screenshot({ path: join(salida, `${prefijo}-portada-${idioma}-${tema}.png`), fullPage: true });
-      const normal = await ingresar.evaluate((e) => getComputedStyle(e).backgroundColor);
-      await ingresar.hover();
-      await pagina.waitForFunction(
-        ({ color }) => getComputedStyle(document.querySelector('.acceso a')).backgroundColor !== color,
-        { color: normal },
-      );
-      if (idioma === 'es' && tema === 'oscuro') {
-        await pagina.screenshot({ path: join(salida, `${prefijo}-ingresar-hover.png`), fullPage: true });
-      }
-      await registrarFoco(pagina, ingresar, { prefijo, idioma, tema, resultadosFoco });
-      if (idioma === 'es' && tema === 'oscuro') {
-        await pagina.screenshot({ path: join(salida, `${prefijo}-ingresar-foco.png`), fullPage: true });
-      }
-      await pagina.locator('#tema-entrada').click();
+  assert.equal(await pagina.locator('#tema-entrada').count(), 0);
+  for (const idioma of IDIOMAS_PUBLICOS) {
+    assert.equal(await pagina.locator('html').getAttribute('lang'), idioma);
+    assert.equal(await pagina.locator('body').evaluate((e) => getComputedStyle(e).backgroundColor), 'rgb(0, 0, 0)');
+    assert.equal(await pagina.locator('#titulo').evaluate((e) => getComputedStyle(e).color), 'rgb(255, 255, 255)');
+    await pagina.screenshot({ path: join(salida, `${prefijo}-portada-${idioma}-oscuro.png`), fullPage: true });
+    const normal = await ingresar.evaluate((e) => getComputedStyle(e).backgroundColor);
+    await ingresar.hover();
+    await pagina.waitForFunction(
+      (color) => getComputedStyle(document.querySelector('.acceso a')).backgroundColor !== color,
+      normal,
+    );
+    if (idioma === 'es') {
+      await pagina.screenshot({ path: join(salida, `${prefijo}-ingresar-hover.png`), fullPage: true });
+    }
+    await registrarFoco(pagina, ingresar, { prefijo, idioma, tema: 'oscuro', resultadosFoco });
+    if (idioma === 'es') {
+      await pagina.screenshot({ path: join(salida, `${prefijo}-ingresar-foco.png`), fullPage: true });
     }
     await pagina.locator('#idioma-entrada').click();
   }
-  return resultadosFoco;
 }
 
 async function aspectoAcceso(pagina, salida, prefijo) {
-  for (const idioma of ['ca', 'es']) {
-    for (const tema of ['oscuro', 'claro']) {
-      assert.equal(await pagina.locator('html').getAttribute('lang'), idioma);
-      assert.equal(await pagina.locator('html').getAttribute('data-tema'), tema);
-      assert.equal(await pagina.locator('#titulo').innerText(), TEXTOS_ACCESO[idioma].titulo);
-      await pagina.screenshot({ path: join(salida, `${prefijo}-acceso-${idioma}-${tema}.png`), fullPage: true });
-      await pagina.locator('#tema-entrada').click();
-    }
+  assert.equal(await pagina.locator('#tema-entrada').count(), 0);
+  assert.equal(await pagina.locator('html').evaluate((e) => getComputedStyle(e).colorScheme), 'dark');
+  for (const idioma of IDIOMAS_PUBLICOS) {
+    assert.equal(await pagina.locator('html').getAttribute('lang'), idioma);
+    assert.equal(await pagina.locator('#titulo').innerText(), TEXTOS_ACCESO[idioma].titulo);
+    await pagina.screenshot({ path: join(salida, `${prefijo}-acceso-${idioma}-oscuro.png`), fullPage: true });
     await pagina.locator('#idioma-entrada').click();
   }
 }
@@ -82,6 +84,16 @@ export async function entrarPortal(pagina, credenciales) {
   assert.equal(respuesta.status(), HTTP_OK);
   assert.match((await respuesta.allHeaders())['set-cookie'] ?? '', /Max-Age=3600/i);
   await pagina.locator('#formulario-acceso').waitFor({ state: 'detached' });
+}
+
+/** La salida espera a que terminen las lecturas que inicia la aplicación al identificarse. */
+async function entrarYEsperarInicio(pagina, credenciales) {
+  const pendientes = ['/secciones-v3.json', '/modo-recorrido.json', '/acceso-web/estado'].map(async (ruta) => {
+    const respuesta = await pagina.waitForResponse((r) => new URL(r.url()).pathname === ruta);
+    assert.equal(respuesta.status(), HTTP_OK, ruta);
+    assert.equal(await respuesta.finished(), null, ruta);
+  });
+  await Promise.all([...pendientes, entrarPortal(pagina, credenciales)]);
 }
 
 async function comprobarSesionYCierre(pagina, contexto, origen) {
@@ -130,14 +142,17 @@ export async function probarPortal({ contexto, origen, credenciales, salida, nom
     await pagina.locator('#error-acceso').waitFor({ state: 'visible' });
     assert.ok(!(await pagina.locator('#error-acceso').innerText()).includes(credenciales.usuario));
     assert.equal(await pagina.locator('#campo-clave').getAttribute('type'), 'password');
-    await entrarPortal(pagina, credenciales);
+    await entrarYEsperarInicio(pagina, credenciales);
+    await pagina.locator('button.tema-boton').first().waitFor({ state: 'attached' });
+    assert.equal(await pagina.locator('html').getAttribute('data-tema'), 'claro');
+    assert.equal(await pagina.locator('html').getAttribute('data-idioma'), 'ca');
     await comprobarSesionYCierre(pagina, contexto, origen);
     assert.deepEqual(errores, []);
     return {
       portada: true,
       teclado,
-      idiomas: ['es', 'ca'],
-      temas: ['oscuro', 'claro'],
+      idiomas: IDIOMAS_PUBLICOS,
+      temas: ['oscuro'],
       errorGenerico: true,
       cookieSegura: true,
       cierre: true,

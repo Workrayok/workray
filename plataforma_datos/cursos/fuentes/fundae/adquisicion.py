@@ -13,7 +13,7 @@ from pathlib import Path
 from plataforma_datos.comun.nucleo import FormatoInesperado
 from plataforma_datos.cursos import operacion_fuente as comun
 from plataforma_datos.cursos import vigencia
-from plataforma_datos.cursos.fuentes.fundae import digitalizate
+from plataforma_datos.cursos.fuentes.fundae import digitalizate, lectura
 from plataforma_datos.cursos.tipos_json import ObjetoJson
 
 FUENTE = "fundae"
@@ -25,6 +25,7 @@ URLS = {
 }
 MAX_FILAS = 20_000
 METODO = "fundae-presencia-catalogo:1"
+METODO_CENSO = "fundae-censo-digitalizate:1"
 
 
 def pagina(original: Path, captura: dict, nombre: str) -> tuple[object | None, dict]:
@@ -170,6 +171,156 @@ def observacion_fallo(programa: dict, meta: dict, captura: dict) -> dict:
     return {"id": METODO + ":fallo:" + firma, **cuerpo}
 
 
+def observacion_censo(programa: dict, censo: dict, en_indice: bool | None) -> dict:
+    """La presencia de un recurso conocido en un censo completo de Digitalízate, con la evidencia que la acredita.
+
+    El estado lo decide `estado_digitalizate.estado`. La evidencia es la ficha que lo trae; si falta, la ficha de su
+    proveedor activo o el 404 de su proveedor que ya no existe; si el proveedor está en la lista de baja, esa lista;
+    si no, la lista activa.
+
+    Returns:
+        Observación de catálogo compatible con vigencia.
+    """
+    from plataforma_datos.cursos.fuentes.fundae import estado_digitalizate
+
+    rid, proveedor = programa["datos"].get("id_recurso_fuente"), proveedor_de(programa)
+    completa, presente, _ = estado_digitalizate.estado(censo, rid, proveedor, en_indice)
+    visto = censo["recursos"].get(rid)
+    baja = proveedor in censo["dados_de_baja"] and len(censo["evidencias"]) > 1
+    prueba = visto["evidencia"] if visto else censo["pruebas_del_proveedor"].get(proveedor)
+    prueba = prueba or censo["evidencias"][1 if baja else 0]
+    cuerpo = {
+        "tipo": "catalogo",
+        "intentado_el": prueba["inicio_utc"],
+        "terminado_el": prueba["consultado_utc"],
+        "resultado": "correcta",
+        "url_consultada": prueba["url"],
+        "detalle": {
+            "url_final": prueba["url"],
+            "codigo_http": prueba["http"],
+            "tipo_destino": "catalogo",
+            "identidad_buscada": programa["id"],
+            "lectura_completa": completa,
+            "presente": presente,
+        },
+        "evidencias": [
+            {
+                "alcance": "catalogo",
+                "url": prueba["url"],
+                "capturado_utc": prueba["consultado_utc"],
+                "sha256": prueba["cuerpo"]["sha256"],
+                "localizador": {"tipo": "campo", "valor": visto["localizador"] if visto else "/"},
+            }
+        ],
+    }
+    firma = hashlib.sha256(
+        json.dumps([programa["id"], cuerpo], sort_keys=True, ensure_ascii=False, separators=(",", ":")).encode()
+    ).hexdigest()
+    return {"id": METODO_CENSO + ":" + firma, **cuerpo}
+
+
+def _observaciones(conocidos: dict, leidas: dict, caidos: dict, censo: dict | None) -> tuple[list, list, int]:
+    """La observación de cada entidad conocida: por el censo completo, por su índice, o el fallo del índice caído.
+
+    Returns:
+        Las observaciones, las unidades con su índice caído y cuántas se esperaban.
+    """
+    observaciones, fallidas, esperadas = [], [], 0
+    for nombre, catalogo in (("digitalizate", 1), ("subvencionada", 3)):
+        propios = [p for p in conocidos["programas"] if p["proveedor_id"] == f"fundae:publicador:catalogo:{catalogo}"]
+        esperadas += len(propios)
+        if catalogo == 1 and censo is not None and censo["completo"]:
+            # Una ausencia del censo solo retira si el índice del catálogo 1 respondido ese día tampoco la lista.
+            indice = (
+                {f["idRecursoFormativo"] for f in leidas["digitalizate"]["filas"]} if "digitalizate" in leidas else None
+            )
+            for p in propios:
+                rid = p["datos"].get("id_recurso_fuente")
+                en_indice = None if indice is None else rid in indice
+                observaciones.append({"id": p["id"], "observacion": observacion_censo(p, censo, en_indice)})
+            continue
+        if nombre in caidos:
+            # Un índice caído no prueba ausencia: cada unidad suya registra el fallo de la consulta.
+            for p in propios:
+                observaciones.append({"id": p["id"], "observacion": observacion_fallo(p, *caidos[nombre])})
+                fallidas.append(p["id"])
+            continue
+        del_indice = leidas[nombre]
+        indices = {
+            f["idRecursoFormativo"] if catalogo == 1 else f["codigoTitulacion"]: "/respuesta/" + str(i)
+            for i, f in enumerate(del_indice["filas"])
+        }
+        for p in propios:
+            clave = p["datos"].get("id_recurso_fuente") if catalogo == 1 else p["datos"].get("codigo_especialidad")
+            observaciones.append({"id": p["id"], "observacion": observacion(p, del_indice["meta"], indices.get(clave))})
+    return observaciones, fallidas, esperadas
+
+
+def _leer_censo(original: Path, documento: ObjetoJson) -> dict | None:
+    from plataforma_datos.cursos.fuentes.fundae import censo_digitalizate
+
+    return censo_digitalizate.leer(original, documento["censo"]) if documento.get("censo") else None
+
+
+def proveedor_de(programa: dict) -> int | None:
+    """El proveedor de Digitalízate de una entidad conocida del catálogo 1.
+
+    Returns:
+        Su `idEmpresaDigitalizate`, o None si no consta.
+    """
+    entidad = programa["datos"].get("entidad_publicada")
+    return entidad.get("id") if isinstance(entidad, dict) else None
+
+
+def huella_de_identidades(conocidos: dict) -> str:
+    """La huella de las identidades FUNDAE con las que se calcula un conjunto.
+
+    El conjunto solo se aplica a un almacén con esas mismas identidades.
+
+    Returns:
+        SHA-256 de sus identificadores ordenados.
+    """
+    return hashlib.sha256(json.dumps(sorted(p["id"] for p in conocidos["programas"])).encode()).hexdigest()
+
+
+def _resumen_del_censo(documento: dict, censo: dict, conocidos: dict, leidas: dict) -> dict:
+    """Lo que el conjunto admitido conserva del censo: su documento, si es completo, sus altas y sus avisos.
+
+    Returns:
+        El resumen del censo, con las altas que cumplen el criterio de pertenencia.
+    """
+    from plataforma_datos.cursos.fuentes.fundae import censo_digitalizate
+
+    ya = {p["datos"].get("id_recurso_fuente") for p in conocidos["programas"]}
+    from plataforma_datos.cursos.fuentes.fundae import estado_digitalizate
+
+    indice = {f["idRecursoFormativo"] for f in leidas["digitalizate"]["filas"]} if "digitalizate" in leidas else None
+    avisos = {}
+    for p in conocidos["programas"]:
+        if p["proveedor_id"] != "fundae:publicador:catalogo:1":
+            continue
+        rid = p["datos"].get("id_recurso_fuente")
+        aviso = estado_digitalizate.estado(censo, rid, proveedor_de(p), None if indice is None else rid in indice)[2]
+        if aviso:
+            avisos.setdefault(aviso, []).append(p["id"])
+    contradicen = sorted(avisos.get(censo_digitalizate.CONTRADICE, []))
+    return {
+        "documento": documento,
+        "identidades_sha256": huella_de_identidades(conocidos),
+        "completo": censo["completo"],
+        "motivo": censo["motivo"] or (censo_digitalizate.CONTRADICE if contradicen else None),
+        "sin_noticia": sorted(avisos.get(censo_digitalizate.FORMA, [])),
+        "dados_de_baja": censo["dados_de_baja"],
+        "no_disponibles": censo["no_disponibles"],
+        "contradicen": contradicen,
+        "proveedores": len(censo["proveedores"]),
+        "recursos": len(censo["recursos"]),
+        "fallidas": censo["fallidas"],
+        "descuadres": censo["descuadres"],
+        "altas": censo_digitalizate.altas(censo, ya),
+    }
+
+
 def calcular(original: Path, documento: ObjetoJson, conocidos: dict) -> dict:
     """Reproduce solo capturas identificadas y las cruza con entidades admitidas.
 
@@ -212,26 +363,9 @@ def calcular(original: Path, documento: ObjetoJson, conocidos: dict) -> dict:
         else:
             filas = _filas(dato, 1 if nombre == "digitalizate" else 3)
         leidas[nombre] = {"filas": filas, "meta": meta}
-    observaciones, fallidas, esperadas = [], [], 0
-    for nombre, catalogo in (("digitalizate", 1), ("subvencionada", 3)):
-        propios = [p for p in conocidos["programas"] if p["proveedor_id"] == f"fundae:publicador:catalogo:{catalogo}"]
-        esperadas += len(propios)
-        if nombre in caidos:
-            # Un índice caído no prueba ausencia: cada unidad suya registra el fallo de la consulta.
-            for p in propios:
-                observaciones.append({"id": p["id"], "observacion": observacion_fallo(p, *caidos[nombre])})
-                fallidas.append(p["id"])
-            continue
-        lectura = leidas[nombre]
-        indices = {
-            f["idRecursoFormativo"] if catalogo == 1 else f["codigoTitulacion"]: "/respuesta/" + str(i)
-            for i, f in enumerate(lectura["filas"])
-        }
-        for p in conocidos["programas"]:
-            if p["proveedor_id"] != f"fundae:publicador:catalogo:{catalogo}":
-                continue
-            clave = p["datos"].get("id_recurso_fuente") if catalogo == 1 else p["datos"].get("codigo_especialidad")
-            observaciones.append({"id": p["id"], "observacion": observacion(p, lectura["meta"], indices.get(clave))})
+    # El censo completo de Digitalízate acredita presencia y ausencia del catálogo 1; si no, manda el índice.
+    censo = _leer_censo(original, documento)
+    observaciones, fallidas, esperadas = _observaciones(conocidos, leidas, caidos, censo)
     resultado = {
         "schema_version": 1,
         "fuente_id": FUENTE,
@@ -246,6 +380,8 @@ def calcular(original: Path, documento: ObjetoJson, conocidos: dict) -> dict:
             "Presencia en agregador no acredita destino, disponibilidad individual, gratuidad individual ni edición."
         ],
     }
+    if censo is not None:
+        resultado["censo"] = _resumen_del_censo(documento["censo"], censo, conocidos, leidas)
     if fallos:
         resultado["consulta_parcial"] = {
             "canales_fallidos": sorted(caidos),
@@ -255,16 +391,35 @@ def calcular(original: Path, documento: ObjetoJson, conocidos: dict) -> dict:
     return resultado
 
 
-def descargar(conocidos: dict, original: Path, anterior: dict) -> None:
+def _recibir_dato(url: str, carpeta: Path) -> dict:
+    return comun.recibir_url(url, carpeta, None, perfil="datos")
+
+
+def descargar(conocidos: dict, original: Path, anterior: dict) -> lectura.Resultado:
     """Recibe tres índices en serie; ningún destino de terceros ni cuenta.
 
     Los intentos y fechas se conservan incluso ante respuesta fallida. Un error
     local de integridad/programación se propaga, sin reemplazar la versión admitida.
+    Al final emite la lectura del censo; si no se puede emitir, el resultado lo dice y nada más cambia.
+
+    Returns:
+        La lectura emitida y los problemas que impidieron emitirla, si los hubo.
     """
     comun.exigir(conocidos.get("fuente_id") == FUENTE, "Identidades de otra fuente", FormatoInesperado)
-    auxiliares = {}
+    auxiliares, censo = {}, None
     try:
         for nombre, url in URLS.items():
             auxiliares[nombre] = comun.recibir_url(url, original, None, perfil="datos")
+        # El censo de Digitalízate: la lista de proveedores y una ficha por proveedor con cursos.
+        from plataforma_datos.cursos.fuentes.fundae import censo_digitalizate
+
+        # También se pide la ficha de cada proveedor con recursos ya conocidos, aunque falte de la lista.
+        proveedores = {
+            p["datos"]["entidad_publicada"]["id"]
+            for p in conocidos.get("programas", [])
+            if isinstance(p["datos"].get("entidad_publicada"), dict)
+        }
+        censo = censo_digitalizate.consultar(original, _recibir_dato, proveedores)
     finally:
-        comun.guardar_capturas_de_fuente(original, FUENTE, [], anterior, auxiliares)
+        comun.guardar_capturas_de_fuente(original, FUENTE, [], anterior, auxiliares, censo=censo)
+    return lectura.emitir(original, censo, anterior, _leer_censo)

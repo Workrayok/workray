@@ -78,3 +78,70 @@ El recorrido usa los motores locales; no hay una opción para activar inferencia
 un proveedor para utilizarlo. El servidor prepara la configuración pública correspondiente sin incluir secretos.
 El funcionamiento sin conexión requiere los artefactos del motor y una copia local completa y comprobada,
 según la [guía de construcción](construccion-web.md). Arrancar el servidor no acredita esa instalación sin conexión.
+
+## Preparar la instalación en detalle
+
+El [README](../README.md#empezar) resume los pasos. Este apartado explica cada requisito.
+
+### Intérpretes y SQLite
+
+Se requiere Node de la rama 24 desde 24.22.3 y Python de la rama 3.12 desde 3.12.15 en versión final.
+El catálogo y las búsquedas de ocupaciones usan el SQLite de Python. El almacén administrativo local usa el
+SQLite de Node. Ambos requieren SQLite 3.54.1 o posterior con FTS5. El mantenimiento usa
+macOS ARM64 o Linux x86_64; otras plataformas requieren comprobación propia. Las dependencias pertenecen a esta
+instalación y no deben enlazarse a entornos de otro proyecto.
+
+En macOS ARM64 se puede preparar un intérprete privado si el Python de la instalación incluye un SQLite anterior.
+El preparador parte de CPython 3.12.15 de `python-build-standalone` y utiliza las herramientas de compilación de
+Apple. Descarga las [fuentes de Python 3.12.15](https://www.python.org/downloads/release/python-31215/) y la
+amalgamación desde la dirección que imprime la primera orden. El preparador verifica ambos archivos. El último
+argumento es el directorio permanente donde los entornos de Faro encontrarán su biblioteca.
+
+```sh
+python3.12 -I herramientas/mantenimiento/fuente-sqlite.py
+python3.12 -I herramientas/mantenimiento/preparar-python-macos.py \
+  "$HOME/Downloads/Python-3.12.15.tar.xz" "$HOME/Downloads/sqlite-amalgamation-3540100.zip" \
+  "$HOME/.local/share/faro/python/3.12.15-sqlite-3.54.1"
+```
+
+La distribución oficial de Node 24.22.3 incorpora SQLite 3.54.1. Si se instala de forma privada en
+`~/.local/share/faro/node/v24.22.3`, para usar ambos intérpretes en la terminal del proyecto se ejecuta
+`export PATH="$HOME/.local/share/faro/node/v24.22.3/bin:$HOME/.local/share/faro/python/3.12.15-sqlite-3.54.1/bin:$PATH"`.
+El actualizador de GitHub prepara sus propios intérpretes en cada ejecución. [Distribuciones oficiales de Node](https://nodejs.org/dist/v24.22.3/)
+
+### Dependencias
+
+`export npm_config_update_notifier=false` evita que npm consulte su registro para anunciar versiones nuevas, una
+consulta de red que ni la instalación ni la verificación necesitan. Vale, en bash y en zsh, para las órdenes que se
+escriban después en esa misma terminal; en una terminal nueva hay que repetirla.
+
+El preparador Python (`plataforma_datos.orquestacion.preparar_dependencias`) crea una `.venv` nueva; no sustituye una
+existente. Comprueba las ruedas y sus huellas fijadas en `config/dependencias-python.lock.json` antes de instalarlas
+sin red mediante pip. La [confianza TLS](confianza-tls.md) utiliza certificados explícitos y una semilla oficial
+comprobada. `requirements.txt` fija las dependencias de mantenimiento y `requirements-dev.txt` añade las de
+verificación.
+
+La instalación de los navegadores de Playwright empieza con `env -i`, que deja fuera el resto del entorno, salvo
+`PLAYWRIGHT_BROWSERS_PATH` si está definida: esa variable indica dónde se instalan los navegadores, y la verificación
+y los ensayos la transmiten al buscarlos, así que la instalación tiene que usar la misma carpeta. Es la misma orden
+que la [comprobación en navegadores](../pruebas/navegadores/README.md).
+
+### Base ESCO en la integración continua y en la verificación
+
+El workflow de calidad obtiene la base preparada desde la release privada `datos-verificacion` del repositorio.
+El activo `esco-<sha256-de-la-base>.zip` contiene `biblioteca-esco.sqlite` y su `validacion.json`. El job
+usa su permiso temporal de lectura del repositorio. Antes de instalar ambos archivos comprueba la integridad
+del ZIP, la huella de la base declarada en `datos/manifiesto.json` y la de la captura fijada en `captura.sha256`.
+
+La etapa «Base ESCO local», la primera de `npm run verificar` y de `npm test`, comprueba el resultado: la base
+tiene que ser un archivo propio de esta instalación, no un enlace simbólico ni duro, y su huella tiene que coincidir
+con la que fija `datos/manifiesto.json`. Un enlace duro no es una base propia: comparte el mismo archivo con otra
+instalación. Una copia sí lo es, también un clon de APFS (`cp -c`), que se modifica con independencia del original.
+Además, el informe `var/actualizacion/validados/esco/validacion.json` que escribe `lector validar` tiene que ser
+también un archivo propio y registrar esa misma base y la captura que fija `captura.sha256`. Si falta algo o alguna
+huella no coincide, la verificación falla y explica qué hacer; nunca omite la comprobación.
+
+La orden `.venv/bin/python -m plataforma_datos.ocupaciones.fuentes.esco.lector descargar` obtiene una captura nueva
+de la API: es una actualización de datos, no reproduce necesariamente la huella fijada y no sirve para comprobar
+esta entrega. La [fuente ESCO](../plataforma_datos/ocupaciones/fuentes/esco/README.md) describe su alcance y su
+licencia.

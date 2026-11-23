@@ -49,7 +49,7 @@
       "clase": "cambiante",
       "alcance": "recurso-actual-sin-edicion",
       "operacion": "descargar",
-      "intervalo_dias": 7
+      "intervalo_dias": 30
     }
   ],
   "dependencias": [],

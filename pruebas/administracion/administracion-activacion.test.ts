@@ -1,22 +1,30 @@
 /** Autoridad real SQLite y protocolo del binding, sin red ni despliegue Cloudflare. */
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import { mkdtempSync, realpathSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import test, { type TestContext } from 'node:test';
+import { fileURLToPath } from 'node:url';
 import {
+  type ActivacionPrivada,
   type AlmacenActivacion,
   type AlmacenRecuperacionActivacion,
   type EstadoActivacionPrivado,
   type EvidenciaActivacion,
   type EvidenciaIntentoActivacionCompletado,
   leerEstadoActivacionPrivado,
+  leerEvidenciaActivacion,
+  leerPasoActivacion,
   leerRegistroPasoActivacion,
   type PasoActivacion,
   type SolicitudActivacion,
 } from '../../src/administracion/activacion.ts';
+import { activacionObservada } from '../../src/administracion/activacion-observada.ts';
 import type { PoliticaControles } from '../../src/administracion/controles.ts';
+import { FASES_ACTIVACION as FASES_PUBLICAS } from '../../src/administracion/estado-activacion.js';
+import { FASES_ACTIVACION } from '../../src/administracion/fases-activacion.ts';
 import type { IdentidadEjecucionGitHub } from '../../src/administracion/oidc-github.ts';
 import type { AlmacenPreparacionPanel } from '../../src/administracion/sesion.ts';
 import type { AlmacenTrabajosActualizacion } from '../../src/administracion/trabajos.ts';
@@ -36,6 +44,8 @@ const ID = '11111111-1111-4111-8111-111111111111';
 const OTRO_ID = '22222222-2222-4222-8222-222222222222';
 const VERSION = '33333333-3333-4333-8333-333333333333';
 const DESPLIEGUE = '44444444-4444-4444-8444-444444444444';
+const VERSION_CURSOS = '55555555-5555-4555-8555-555555555555';
+const DESPLIEGUE_CURSOS = '66666666-6666-4666-8666-666666666666';
 const TAM_SHA = 40;
 const TAM_HASH = 64;
 const TAM_PAQUETE = 16;
@@ -69,8 +79,45 @@ const EVIDENCIA: EvidenciaActivacion = {
     huellaPaquete: 'd'.repeat(TAM_PAQUETE),
     sha256Artefacto: 'e'.repeat(TAM_HASH),
   },
-  anterior: { versionId: ID, deploymentId: OTRO_ID },
+  anterior: {
+    principal: { versionId: ID, deploymentId: OTRO_ID },
+    cursos: { versionId: OTRO_ID, deploymentId: ID },
+  },
 };
+/** La evidencia de una activación de un servicio, que publica solo el principal. */
+const EVIDENCIA_UN_SERVICIO: EvidenciaActivacion = { ...EVIDENCIA, anterior: { versionId: ID, deploymentId: OTRO_ID } };
+const PASOS_CURSOS: readonly PasoActivacion[] = [
+  { tipo: 'subiendo-cursos' },
+  { tipo: 'cursos-subida', versionIdCursos: VERSION_CURSOS },
+  { tipo: 'promoviendo-cursos' },
+  { tipo: 'cursos-confirmado', versionIdCursos: VERSION_CURSOS, deploymentIdCursos: DESPLIEGUE_CURSOS },
+];
+/** Primer efecto de cada forma y su evidencia: Cursos en la de dos servicios, el principal en la de uno. */
+const FORMAS = {
+  'dos servicios': {
+    evidencia: EVIDENCIA,
+    primero: { tipo: 'subiendo-cursos' },
+    segundo: { tipo: 'cursos-subida', versionIdCursos: VERSION_CURSOS },
+  },
+  'un servicio': {
+    evidencia: EVIDENCIA_UN_SERVICIO,
+    primero: { tipo: 'subiendo' },
+    segundo: { tipo: 'subida', versionId: VERSION },
+  },
+} as const satisfies Record<
+  string,
+  { evidencia: EvidenciaActivacion; primero: PasoActivacion; segundo: PasoActivacion }
+>;
+type Forma = keyof typeof FORMAS;
+/** Deja la activación reservada con la forma de un servicio, como la guarda un servidor que solo publica el principal. */
+function aUnServicio(db: DatabaseSync): void {
+  const fila = db.prepare('SELECT documento FROM administracion_activacion WHERE id=1').get();
+  assert.ok(typeof fila?.documento === 'string');
+  const estado = JSON.parse(fila.documento);
+  delete estado.ultimaActivacion.versionIdCursos;
+  delete estado.ultimaActivacion.deploymentIdCursos;
+  db.prepare('UPDATE administracion_activacion SET documento=? WHERE id=1').run(JSON.stringify(estado));
+}
 const SOLICITUD: SolicitudActivacion = { solicitudId: ID, revisionReserva: 1, runId: '123', revisionEsperada: 0 };
 type Backend = AlmacenActivacion & AlmacenTrabajosActualizacion & AlmacenPreparacionPanel;
 function identidad(runId = '123'): IdentidadEjecucionGitHub {
@@ -157,42 +204,51 @@ test('preparación es aditiva, explícita y no reconstruye una autoridad perdida
   assert.equal(f.db.prepare("SELECT name FROM sqlite_master WHERE name='administracion_activacion'").get(), undefined);
 });
 
-test('dos conexiones Node reservan una vez y persisten incertidumbre sin volver a autorizar upload', async (t) => {
-  const temporal = mkdtempSync(join(realpathSync(tmpdir()), 'activacion-node-'));
-  const opciones = { archivo: join(temporal, 'autoridad.sqlite'), maxClientes: 2 };
-  let a = crearAlmacenPublicoNode(opciones);
-  const b = crearAlmacenPublicoNode(opciones);
-  t.after(() => {
+for (const forma of Object.keys(FORMAS) as Forma[]) {
+  test(`${forma}: dos conexiones Node reservan una vez y persisten incertidumbre sin volver a autorizar upload`, async (t) => {
+    const temporal = mkdtempSync(join(realpathSync(tmpdir()), 'activacion-node-'));
+    const opciones = { archivo: join(temporal, 'autoridad.sqlite'), maxClientes: 2 };
+    let a = crearAlmacenPublicoNode(opciones);
+    const b = crearAlmacenPublicoNode(opciones);
+    t.after(() => {
+      a.close();
+      b.close();
+      rmSync(temporal, { recursive: true });
+    });
+    const backend = a.sesion as AlmacenSesionPanelSqlite;
+    await preparar(backend);
+    await construir(backend);
+    const reservas = await Promise.all([
+      a.activacion.reservarActivacion(SOLICITUD, identidad()),
+      b.activacion.reservarActivacion(SOLICITUD, identidad()),
+    ]);
+    assert.deepEqual(reservas.map((r) => r.estado).sort(), ['aplicado', 'repetido']);
+    if (forma === 'un servicio') {
+      const db = new DatabaseSync(opciones.archivo);
+      aUnServicio(db);
+      db.close();
+    }
+    const { evidencia, primero } = FORMAS[forma];
+    assert.equal((await paso(a.activacion, { tipo: 'preparar', evidencia })).estado, 'aplicado');
+    const registro = { ...SOLICITUD, revisionEsperada: 2, paso: primero };
+    const subidas = await Promise.all([
+      a.activacion.registrarPasoActivacion(registro, identidad()),
+      b.activacion.registrarPasoActivacion(registro, identidad()),
+    ]);
+    assert.deepEqual(subidas.map((r) => r.estado).sort(), ['aplicado', 'repetido']);
+    const antes = await a.activacion.leerActivacionPrivada();
     a.close();
-    b.close();
-    rmSync(temporal, { recursive: true });
+    a = crearAlmacenPublicoNode(opciones);
+    assert.deepEqual(await a.activacion.leerActivacionPrivada(), antes);
+    assert.equal((await a.activacion.registrarPasoActivacion(registro, identidad())).estado, 'repetido');
+    assert.equal((await paso(a.activacion, { tipo: 'rechazar', error: 'despliegue_no_admitido' })).estado, 'conflicto');
+    assert.deepEqual(await a.activacion.leerActivacionPrivada(), antes);
+    assert.equal((await a.activacion.leerActivacionPrivada()).ultimaActivacion?.fase, primero.tipo);
   });
-  const backend = a.sesion as AlmacenSesionPanelSqlite;
-  await preparar(backend);
-  await construir(backend);
-  const reservas = await Promise.all([
-    a.activacion.reservarActivacion(SOLICITUD, identidad()),
-    b.activacion.reservarActivacion(SOLICITUD, identidad()),
-  ]);
-  assert.deepEqual(reservas.map((r) => r.estado).sort(), ['aplicado', 'repetido']);
-  assert.equal((await paso(a.activacion, { tipo: 'preparar', evidencia: EVIDENCIA })).estado, 'aplicado');
-  const registro = { ...SOLICITUD, revisionEsperada: 2, paso: { tipo: 'subiendo' } } as const;
-  const subidas = await Promise.all([
-    a.activacion.registrarPasoActivacion(registro, identidad()),
-    b.activacion.registrarPasoActivacion(registro, identidad()),
-  ]);
-  assert.deepEqual(subidas.map((r) => r.estado).sort(), ['aplicado', 'repetido']);
-  const antes = await a.activacion.leerActivacionPrivada();
-  a.close();
-  a = crearAlmacenPublicoNode(opciones);
-  assert.deepEqual(await a.activacion.leerActivacionPrivada(), antes);
-  assert.equal((await a.activacion.registrarPasoActivacion(registro, identidad())).estado, 'repetido');
-  assert.equal((await paso(a.activacion, { tipo: 'rechazar', error: 'despliegue_no_admitido' })).estado, 'conflicto');
-  assert.deepEqual(await a.activacion.leerActivacionPrivada(), antes);
-});
+}
 
 test('la instantánea permanece aunque se construya después; fases fijan versión y cotejan evidencia servida', async (t) => {
-  const { backend } = sqlFixture(t);
+  const { backend, db } = sqlFixture(t);
   await preparar(backend);
   await construir(backend);
   await backend.reservarActivacion(SOLICITUD, identidad());
@@ -202,6 +258,7 @@ test('la instantánea permanece aunque se construya después; fases fijan versi�
   assert.deepEqual((await backend.leerActivacionPrivada()).ultimaActivacion?.trabajo, instantanea);
   const pasos: PasoActivacion[] = [
     { tipo: 'preparar', evidencia: EVIDENCIA },
+    ...PASOS_CURSOS,
     { tipo: 'subiendo' },
     { tipo: 'subida', versionId: VERSION },
     { tipo: 'promoviendo' },
@@ -220,6 +277,10 @@ test('la instantánea permanece aunque se construya después; fases fijan versi�
   const resultado = await paso(backend, confirmar);
   assert.equal(resultado.estado, 'aplicado');
   assert.equal(resultado.activacion.ultimaActivacion?.fase, 'confirmada');
+  assert.equal(
+    db.prepare('SELECT solicitud FROM administracion_candidato_pendiente').get()?.solicitud,
+    nueva.solicitudId,
+  );
   assert.equal(
     (await backend.reservarActivacion({ ...nueva, revisionEsperada: resultado.activacion.revision }, identidad('124')))
       .estado,
@@ -270,6 +331,7 @@ test('solo último validado moderno, misma run y pins frescos pueden reservar o 
   legado.version = 1;
   delete legado.ultimoTrabajo.protocoloInicio;
   delete legado.ultimoTrabajo.inicioConfirmado;
+  delete legado.ultimoTrabajo.origen;
   db.prepare('UPDATE administracion_trabajo SET documento=?').run(JSON.stringify(legado));
   assert.equal((await backend.reservarActivacion(nueva, identidad('124'))).estado, 'conflicto');
 });
@@ -327,7 +389,7 @@ test('activación conserva bytes de sesión, controles, cuotas, socios y revocac
   assert.equal((await backend.leerActivacionPrivada()).revision, 0);
   await backend.reservarActivacion(SOLICITUD, identidad());
   await paso(backend, { tipo: 'preparar', evidencia: EVIDENCIA });
-  await paso(backend, { tipo: 'subiendo' });
+  await paso(backend, { tipo: 'subiendo-cursos' });
   assert.deepEqual(ajenos(), antes);
 });
 
@@ -376,6 +438,7 @@ function durableFixture(t: TestContext) {
   };
   t.after(() => db.close());
   return {
+    db,
     backend: new AlmacenPublicoDurable(espacio),
     fetch: (p: Request) => servidor.fetch(p),
     consultas: () => consultas,
@@ -384,32 +447,38 @@ function durableFixture(t: TestContext) {
     },
   };
 }
-test('binding conserva la instantánea y una respuesta perdida de subiendo no recupera el permiso', async (t) => {
-  const f = durableFixture(t);
-  await preparar(f.backend);
-  await construir(f.backend);
-  await f.backend.reservarActivacion(SOLICITUD, identidad());
-  await paso(f.backend, { tipo: 'preparar', evidencia: EVIDENCIA });
-  let perder = true;
-  const cliente = new AlmacenPublicoDurable({
-    idFromName: (n) => n,
-    get: () => ({
-      fetch: async (p) => {
-        const respuesta = await f.fetch(p);
-        if (perder) {
-          perder = false;
-          throw new Error('respuesta perdida');
-        }
-        return respuesta;
-      },
-    }),
+for (const forma of Object.keys(FORMAS) as Forma[]) {
+  test(`${forma}: binding conserva la instantánea y una respuesta perdida de subiendo no recupera el permiso`, async (t) => {
+    const f = durableFixture(t);
+    await preparar(f.backend);
+    await construir(f.backend);
+    await f.backend.reservarActivacion(SOLICITUD, identidad());
+    if (forma === 'un servicio') {
+      aUnServicio(f.db);
+    }
+    const { evidencia, primero } = FORMAS[forma];
+    await paso(f.backend, { tipo: 'preparar', evidencia });
+    let perder = true;
+    const cliente = new AlmacenPublicoDurable({
+      idFromName: (n) => n,
+      get: () => ({
+        fetch: async (p) => {
+          const respuesta = await f.fetch(p);
+          if (perder) {
+            perder = false;
+            throw new Error('respuesta perdida');
+          }
+          return respuesta;
+        },
+      }),
+    });
+    const registro = { ...SOLICITUD, revisionEsperada: 2, paso: primero };
+    await assert.rejects(cliente.registrarPasoActivacion(registro, identidad()), AlmacenPublicoNoDisponible);
+    f.reiniciar();
+    assert.equal((await cliente.registrarPasoActivacion(registro, identidad())).estado, 'repetido');
+    assert.equal((await cliente.leerActivacionPrivada()).ultimaActivacion?.fase, primero.tipo);
   });
-  const registro = { ...SOLICITUD, revisionEsperada: 2, paso: { tipo: 'subiendo' } } as const;
-  await assert.rejects(cliente.registrarPasoActivacion(registro, identidad()), AlmacenPublicoNoDisponible);
-  f.reiniciar();
-  assert.equal((await cliente.registrarPasoActivacion(registro, identidad())).estado, 'repetido');
-  assert.equal((await cliente.leerActivacionPrivada()).ultimaActivacion?.fase, 'subiendo');
-});
+}
 
 test('binding rechaza rutas/JSON excesivo y respuestas de otra referencia o fase', async (t) => {
   const f = durableFixture(t);
@@ -485,10 +554,12 @@ function evidenciaIntento(runAttempt = '1'): EvidenciaIntentoActivacionCompletad
 async function comprobarCercadoRecuperacion(
   backend: AlmacenRecuperacionActivacion,
   concedida: EstadoActivacionPrivado,
+  forma: Forma,
 ) {
   const i2 = { ...identidad(), runAttempt: '2' };
+  const { primero, segundo } = FORMAS[forma];
   assert.equal((await backend.reservarActivacion(SOLICITUD, identidad())).estado, 'conflicto');
-  const registro = { ...SOLICITUD, revisionEsperada: concedida.revision, paso: { tipo: 'subiendo' } as const };
+  const registro = { ...SOLICITUD, revisionEsperada: concedida.revision, paso: primero };
   assert.equal((await backend.registrarPasoActivacion(registro, identidad())).estado, 'conflicto');
   assert.equal((await backend.registrarPasoRecuperacionActivacion(registro, identidad())).estado, 'conflicto');
   assert.equal((await backend.registrarPasoRecuperacionActivacion(registro, i2)).estado, 'aplicado');
@@ -501,16 +572,24 @@ async function comprobarCercadoRecuperacion(
     evidenciaIntento('2'),
   );
   assert.equal(relevo3.estado, 'aplicado');
-  assert.equal(relevo3.activacion.ultimaActivacion?.fase, 'subiendo');
+  assert.equal(relevo3.activacion.ultimaActivacion?.fase, primero.tipo);
   assert.deepEqual(relevo3.activacion.ultimaActivacion?.trabajo, concedida.ultimaActivacion?.trabajo);
   assert.equal((await backend.registrarPasoRecuperacionActivacion(registro, i2)).estado, 'conflicto');
   const siguiente = {
     ...SOLICITUD,
     revisionEsperada: relevo3.activacion.revision,
-    paso: { tipo: 'subida', versionId: VERSION } as const,
+    paso: segundo,
   };
   assert.equal((await backend.registrarPasoRecuperacionActivacion(siguiente, i2)).estado, 'conflicto');
   assert.equal((await backend.registrarPasoRecuperacionActivacion(siguiente, i3)).estado, 'aplicado');
+}
+/** Reserva y prepara con la forma indicada; la de un servicio se deja como la guarda un servidor que publica solo el principal. */
+async function reservarYPreparar(f: { db: DatabaseSync; backend: Backend }, forma: Forma) {
+  await f.backend.reservarActivacion(SOLICITUD, identidad());
+  if (forma === 'un servicio') {
+    aUnServicio(f.db);
+  }
+  await paso(f.backend, { tipo: 'preparar', evidencia: FORMAS[forma].evidencia });
 }
 async function comprobarNegativosRecuperacion(backend: AlmacenRecuperacionActivacion, antes: EstadoActivacionPrivado) {
   const i2 = { ...identidad(), runAttempt: '2' };
@@ -526,16 +605,20 @@ async function comprobarNegativosRecuperacion(backend: AlmacenRecuperacionActiva
     assert.deepEqual(await backend.leerActivacionPrivada(), antes);
   }
 }
-for (const adaptador of ['sqlite', 'durable'] as const) {
-  test(`recuperación ${adaptador}: CAS del intento exacto conserva la instantánea y cerca originales y supervisores antiguos`, async (t) => {
-    const backend: AlmacenRecuperacionActivacion & Backend =
-      adaptador === 'sqlite' ? sqlFixture(t).backend : durableFixture(t).backend;
+for (const [adaptador, forma] of [
+  ['sqlite', 'dos servicios'],
+  ['durable', 'dos servicios'],
+  ['sqlite', 'un servicio'],
+  ['durable', 'un servicio'],
+] as const) {
+  test(`recuperación ${adaptador}, ${forma}: CAS del intento exacto conserva la instantánea y cerca originales y supervisores antiguos`, async (t) => {
+    const f = adaptador === 'sqlite' ? sqlFixture(t) : durableFixture(t);
+    const backend: AlmacenRecuperacionActivacion & Backend = f.backend;
     await preparar(backend);
     await construir(backend);
     const i2 = { ...identidad(), runAttempt: '2' };
     assert.equal((await backend.recuperarActivacion(SOLICITUD, i2, evidenciaIntento())).estado, 'conflicto');
-    await backend.reservarActivacion(SOLICITUD, identidad());
-    await paso(backend, { tipo: 'preparar', evidencia: EVIDENCIA });
+    await reservarYPreparar(f, forma);
     const antes = await backend.leerActivacionPrivada();
     assert.ok(!Object.hasOwn(antes.ultimaActivacion as object, 'recuperacion'));
     const solicitud = { ...SOLICITUD, revisionEsperada: antes.revision };
@@ -568,7 +651,7 @@ for (const adaptador of ['sqlite', 'durable'] as const) {
       ).estado,
       'conflicto',
     );
-    await comprobarCercadoRecuperacion(backend, concedida);
+    await comprobarCercadoRecuperacion(backend, concedida, forma);
   });
 }
 
@@ -648,4 +731,288 @@ test('binding de recuperación rechaza prueba libre, supervisor ajeno y respuest
     });
     await assert.rejects(cliente.recuperarActivacion(solicitud, i2, prueba), AlmacenPublicoNoDisponible);
   }
+});
+
+test('dos servicios: Cursos se publica y se confirma antes del principal, sin saltos ni identificadores ajenos', async (t) => {
+  const { backend } = sqlFixture(t);
+  await preparar(backend);
+  await construir(backend);
+  await backend.reservarActivacion(SOLICITUD, identidad());
+  const reservada = (await backend.leerActivacionPrivada()).ultimaActivacion;
+  assert.equal(reservada?.versionIdCursos, null);
+  assert.equal(reservada?.deploymentIdCursos, null);
+  // Una reserva de dos servicios no admite la evidencia de un solo servicio.
+  assert.equal((await paso(backend, { tipo: 'preparar', evidencia: EVIDENCIA_UN_SERVICIO })).estado, 'conflicto');
+  assert.equal((await paso(backend, { tipo: 'preparar', evidencia: EVIDENCIA })).estado, 'aplicado');
+  // El principal no empieza hasta que Cursos está confirmado.
+  assert.equal((await paso(backend, { tipo: 'subiendo' })).estado, 'conflicto');
+  const [subiendo, subida, promoviendo, confirmado] = PASOS_CURSOS as [
+    PasoActivacion,
+    PasoActivacion,
+    PasoActivacion,
+    PasoActivacion,
+  ];
+  for (const p of [subiendo, subida, promoviendo]) {
+    assert.equal((await paso(backend, p)).estado, 'aplicado');
+  }
+  const ajeno = { tipo: 'cursos-confirmado', versionIdCursos: VERSION, deploymentIdCursos: DESPLIEGUE_CURSOS } as const;
+  assert.equal((await paso(backend, ajeno)).estado, 'conflicto');
+  const resultado = await paso(backend, confirmado);
+  assert.equal(resultado.estado, 'aplicado');
+  const actual = resultado.activacion.ultimaActivacion;
+  assert.equal(actual?.fase, 'cursos-confirmado');
+  assert.deepEqual([actual?.versionIdCursos, actual?.deploymentIdCursos], [VERSION_CURSOS, DESPLIEGUE_CURSOS]);
+  assert.deepEqual([actual?.versionId, actual?.deploymentId], [null, null]);
+  const repetido = await backend.registrarPasoActivacion(
+    { ...SOLICITUD, revisionEsperada: resultado.activacion.revision - 1, paso: confirmado },
+    identidad(),
+  );
+  assert.equal(repetido.estado, 'repetido');
+  assert.equal((await paso(backend, { tipo: 'rechazar', error: 'candidato_no_verificable' })).estado, 'conflicto');
+  assert.equal((await paso(backend, { tipo: 'subiendo' })).estado, 'aplicado');
+});
+
+test('una activación guardada con la forma de un servicio se sigue leyendo y se termina sin pasar por Cursos', async (t) => {
+  const f = sqlFixture(t);
+  await preparar(f.backend);
+  await construir(f.backend);
+  await f.backend.reservarActivacion(SOLICITUD, identidad());
+  const estado = await f.backend.leerActivacionPrivada();
+  const { versionIdCursos, deploymentIdCursos, ...unServicio } = estado.ultimaActivacion as ActivacionPrivada;
+  assert.deepEqual([versionIdCursos, deploymentIdCursos], [null, null]);
+  f.db
+    .prepare('UPDATE administracion_activacion SET documento=? WHERE id=1')
+    .run(JSON.stringify({ ...estado, ultimaActivacion: unServicio }));
+  assert.equal(
+    Object.hasOwn((await f.backend.leerActivacionPrivada()).ultimaActivacion as object, 'versionIdCursos'),
+    false,
+  );
+  assert.equal((await paso(f.backend, { tipo: 'preparar', evidencia: EVIDENCIA })).estado, 'conflicto');
+  assert.equal((await paso(f.backend, { tipo: 'preparar', evidencia: EVIDENCIA_UN_SERVICIO })).estado, 'aplicado');
+  assert.equal((await paso(f.backend, { tipo: 'subiendo-cursos' })).estado, 'conflicto');
+  for (const p of [
+    { tipo: 'subiendo' },
+    { tipo: 'subida', versionId: VERSION },
+    { tipo: 'promoviendo' },
+    {
+      tipo: 'confirmada',
+      versionId: VERSION,
+      deploymentId: DESPLIEGUE,
+      sha256ManifiestoWeb: EVIDENCIA.sha256ManifiestoWeb,
+    },
+  ] as const) {
+    assert.equal((await paso(f.backend, p)).estado, 'aplicado');
+  }
+  const final = (await f.backend.leerActivacionPrivada()).ultimaActivacion;
+  assert.equal(final?.fase, 'confirmada');
+  assert.equal(f.db.prepare('SELECT id FROM administracion_candidato_pendiente').get(), undefined);
+  assert.equal(Object.hasOwn(final as object, 'versionIdCursos'), false);
+});
+
+test('lectores: los campos y fases de Cursos solo valen en la forma de dos servicios', () => {
+  const base = leerPasoActivacion({ tipo: 'cursos-subida', versionIdCursos: VERSION_CURSOS });
+  assert.deepEqual(base, { tipo: 'cursos-subida', versionIdCursos: VERSION_CURSOS });
+  assert.throws(() => leerPasoActivacion({ tipo: 'cursos-subida', versionId: VERSION_CURSOS }));
+  assert.throws(() => leerPasoActivacion({ tipo: 'cursos-confirmado', versionIdCursos: VERSION_CURSOS }));
+  assert.throws(() => leerPasoActivacion({ tipo: 'subiendo-cursos', versionIdCursos: VERSION_CURSOS }));
+  assert.throws(() =>
+    leerEvidenciaActivacion({ ...EVIDENCIA, anterior: { principal: EVIDENCIA_UN_SERVICIO.anterior } }),
+  );
+});
+
+test('las tres listas de fases coinciden: servidor, estado del panel y orquestador', () => {
+  const python = spawnSync(
+    fileURLToPath(new URL('../../.venv/bin/python', import.meta.url)),
+    ['-c', 'import json\nfrom plataforma_datos.orquestacion.lectura_activacion import FASES\nprint(json.dumps(FASES))'],
+    { cwd: fileURLToPath(new URL('../..', import.meta.url)), encoding: 'utf8', timeout: 30_000 },
+  );
+  assert.equal(python.status, 0, python.stderr);
+  assert.deepEqual([...FASES_PUBLICAS], [...FASES_ACTIVACION]);
+  assert.deepEqual(JSON.parse(python.stdout), [...FASES_ACTIVACION]);
+});
+
+const HASTA_CURSOS_SUBIDA = 3;
+/** Pasos hasta cada fase no terminal de una forma, en orden. */
+const PASOS_DE_LA_FORMA: Record<Forma, readonly PasoActivacion[]> = {
+  'dos servicios': [
+    { tipo: 'preparar', evidencia: EVIDENCIA },
+    ...PASOS_CURSOS,
+    { tipo: 'subiendo' },
+    { tipo: 'subida', versionId: VERSION },
+    { tipo: 'promoviendo' },
+  ],
+  'un servicio': [
+    { tipo: 'preparar', evidencia: EVIDENCIA_UN_SERVICIO },
+    { tipo: 'subiendo' },
+    { tipo: 'subida', versionId: VERSION },
+    { tipo: 'promoviendo' },
+  ],
+};
+function abandono(forma: Forma, observado = FORMAS[forma].evidencia.anterior) {
+  return { tipo: 'abandonar', motivo: 'a-mano', observado } as const;
+}
+for (const adaptador of ['sqlite', 'durable'] as const) {
+  for (const forma of Object.keys(FORMAS) as Forma[]) {
+    test(`abandonar ${adaptador}, ${forma}: cierra desde cada fase no terminal con lo anterior servido y libera la reserva`, async (t) => {
+      const pasos = PASOS_DE_LA_FORMA[forma];
+      for (let hasta = 0; hasta <= pasos.length; hasta++) {
+        const f = adaptador === 'sqlite' ? sqlFixture(t) : durableFixture(t);
+        await preparar(f.backend);
+        await construir(f.backend);
+        await f.backend.reservarActivacion(SOLICITUD, identidad());
+        if (forma === 'un servicio') {
+          aUnServicio(f.db);
+        }
+        for (const p of pasos.slice(0, hasta)) {
+          assert.equal((await paso(f.backend, p)).estado, 'aplicado');
+        }
+        const fase = (await f.backend.leerActivacionPrivada()).ultimaActivacion?.fase;
+        const resultado = await paso(f.backend, abandono(forma));
+        assert.equal(resultado.estado, 'aplicado', `${fase}`);
+        const actual = resultado.activacion.ultimaActivacion;
+        assert.equal(actual?.fase, 'abandonada');
+        assert.deepEqual(actual?.abandono, {
+          motivo: 'a-mano',
+          observado: FORMAS[forma].evidencia.anterior,
+        });
+        // Acuse perdido: el mismo paso con la revisión anterior es una repetición, no otro cambio.
+        const repetido = await f.backend.registrarPasoActivacion(
+          { ...SOLICITUD, revisionEsperada: resultado.activacion.revision - 1, paso: abandono(forma) },
+          identidad(),
+        );
+        assert.equal(repetido.estado, 'repetido');
+        // Desde una fase terminal no se abandona, y la reserva queda libre para el trabajo siguiente.
+        assert.equal((await paso(f.backend, abandono(forma))).estado, 'conflicto');
+        const siguiente = await construir(f.backend, OTRO_ID, '124');
+        assert.equal((await f.backend.reservarActivacion(siguiente, identidad('124'))).estado, 'aplicado', `${fase}`);
+      }
+    });
+  }
+}
+test('abandonar se rechaza sin cambios si algún Worker sirve otra cosa, con otra forma o desde confirmada o rechazada', async (t) => {
+  const { backend } = sqlFixture(t);
+  await preparar(backend);
+  await construir(backend);
+  await backend.reservarActivacion(SOLICITUD, identidad());
+  // Hasta `cursos-subida`: una versión de Cursos subida y sin desplegar.
+  for (const p of PASOS_DE_LA_FORMA['dos servicios'].slice(0, HASTA_CURSOS_SUBIDA)) {
+    await paso(backend, p);
+  }
+  const antes = await backend.leerActivacionPrivada();
+  const { principal, cursos } = EVIDENCIA.anterior as {
+    principal: { versionId: string; deploymentId: string };
+    cursos: { versionId: string; deploymentId: string };
+  };
+  for (const observado of [
+    { principal, cursos: { ...cursos, versionId: VERSION_CURSOS } },
+    { principal: { ...principal, versionId: VERSION }, cursos },
+    principal,
+  ]) {
+    assert.equal((await paso(backend, abandono('dos servicios', observado))).estado, 'conflicto');
+    assert.deepEqual(await backend.leerActivacionPrivada(), antes);
+  }
+  // Otro despliegue de la misma versión anterior sí vale: es lo que deja una vuelta atrás a mano.
+  const vueltaAtras = { principal, cursos: { ...cursos, deploymentId: VERSION } };
+  assert.equal((await paso(backend, abandono('dos servicios', vueltaAtras))).estado, 'aplicado');
+  const terminal = sqlFixture(t);
+  await preparar(terminal.backend);
+  await construir(terminal.backend);
+  await terminal.backend.reservarActivacion(SOLICITUD, identidad());
+  await paso(terminal.backend, { tipo: 'rechazar', error: 'candidato_no_verificable' });
+  assert.equal((await paso(terminal.backend, abandono('dos servicios'))).estado, 'conflicto');
+  assert.throws(() => leerPasoActivacion({ ...abandono('dos servicios'), motivo: 'libre' }));
+});
+
+test('el panel ve la abandonada con su motivo y sin la versión subida que nunca se sirvió', async (t) => {
+  const { backend } = sqlFixture(t);
+  await preparar(backend);
+  await construir(backend);
+  await backend.reservarActivacion(SOLICITUD, identidad());
+  for (const p of PASOS_DE_LA_FORMA['dos servicios'].slice(0, 2)) {
+    await paso(backend, p);
+  }
+  await paso(backend, { ...abandono('dos servicios'), motivo: 'rechazo-previo' });
+  const privado = await backend.leerActivacionPrivada();
+  assert.equal(privado.ultimaActivacion?.versionIdCursos, null);
+  const visto = activacionObservada(privado).ultimaActivacion;
+  assert.equal(visto?.fase, 'abandonada');
+  assert.equal(visto?.motivoAbandono, 'rechazo-previo');
+  assert.deepEqual([visto?.versionId, visto?.deploymentId], [null, null]);
+});
+test('anotar un rechazo detiene sin cambiar de fase, solo con un efecto en curso, y se borra al avanzar', async (t) => {
+  const { backend } = sqlFixture(t);
+  await preparar(backend);
+  await construir(backend);
+  await backend.reservarActivacion(SOLICITUD, identidad());
+  const anotar = { tipo: 'anotar-rechazo', motivo: 'rechazo-proveedor', observado: EVIDENCIA.anterior } as const;
+  // En `preparada` no hay efecto en curso: no se admite.
+  await paso(backend, { tipo: 'preparar', evidencia: EVIDENCIA });
+  assert.equal((await paso(backend, anotar)).estado, 'conflicto');
+  await paso(backend, { tipo: 'subiendo-cursos' });
+  // Lo observado tiene la forma de la activación.
+  assert.equal((await paso(backend, { ...anotar, observado: EVIDENCIA_UN_SERVICIO.anterior })).estado, 'conflicto');
+  const anotada = await paso(backend, anotar);
+  assert.equal(anotada.estado, 'aplicado');
+  assert.equal(anotada.activacion.ultimaActivacion?.fase, 'subiendo-cursos');
+  assert.deepEqual(anotada.activacion.ultimaActivacion?.detenida, {
+    motivo: 'rechazo-proveedor',
+    observado: EVIDENCIA.anterior,
+  });
+  const repetida = await backend.registrarPasoActivacion(
+    { ...SOLICITUD, revisionEsperada: anotada.activacion.revision - 1, paso: anotar },
+    identidad(),
+  );
+  assert.equal(repetida.estado, 'repetido');
+  const visto = activacionObservada(await backend.leerActivacionPrivada()).ultimaActivacion;
+  assert.equal(visto?.motivoDetenida, 'rechazo-proveedor');
+  // Sin la versión de Cursos de la intención en servicio, lo servido ha cambiado fuera de esta publicación.
+  assert.equal(visto?.servidoDetenida, 'cambiado');
+  const avanza = await paso(backend, { tipo: 'cursos-subida', versionIdCursos: VERSION_CURSOS });
+  assert.equal(avanza.estado, 'aplicado');
+  assert.equal(Object.hasOwn(avanza.activacion.ultimaActivacion as object, 'detenida'), false);
+  assert.equal(activacionObservada(avanza.activacion).ultimaActivacion?.motivoDetenida, null);
+  assert.throws(() => leerPasoActivacion({ ...anotar, motivo: 'a-mano' }));
+  // Una detenida en una fase sin efecto en curso no se lee.
+  const estado = await backend.leerActivacionPrivada();
+  assert.throws(() =>
+    leerEstadoActivacionPrivado({
+      ...estado,
+      ultimaActivacion: {
+        ...estado.ultimaActivacion,
+        detenida: { motivo: 'rechazo-previo', observado: EVIDENCIA.anterior },
+      },
+    }),
+  );
+});
+
+test('detenida sin observación: si no se pudo comprobar qué se sirve, el panel lo ve como desconocido', async (t) => {
+  const { backend } = sqlFixture(t);
+  await preparar(backend);
+  await construir(backend);
+  await backend.reservarActivacion(SOLICITUD, identidad());
+  await paso(backend, { tipo: 'preparar', evidencia: EVIDENCIA });
+  await paso(backend, { tipo: 'subiendo-cursos' });
+  const anotada = await paso(backend, { tipo: 'anotar-rechazo', motivo: 'rechazo-previo', observado: null });
+  assert.equal(anotada.estado, 'aplicado');
+  assert.deepEqual(anotada.activacion.ultimaActivacion?.detenida, { motivo: 'rechazo-previo', observado: null });
+  const visto = activacionObservada(await backend.leerActivacionPrivada()).ultimaActivacion;
+  assert.deepEqual([visto?.motivoDetenida, visto?.servidoDetenida], ['rechazo-previo', 'desconocido']);
+});
+test('detenida tras cursos-confirmado: Cursos nuevo y el principal anterior se ven como formación no disponible', async (t) => {
+  const { backend } = sqlFixture(t);
+  await preparar(backend);
+  await construir(backend);
+  await backend.reservarActivacion(SOLICITUD, identidad());
+  for (const p of [
+    { tipo: 'preparar', evidencia: EVIDENCIA } as const,
+    ...PASOS_CURSOS,
+    { tipo: 'subiendo' } as const,
+  ]) {
+    await paso(backend, p);
+  }
+  const { principal } = EVIDENCIA.anterior as { principal: { versionId: string; deploymentId: string } };
+  const observado = { principal, cursos: { versionId: VERSION_CURSOS, deploymentId: DESPLIEGUE_CURSOS } };
+  await paso(backend, { tipo: 'anotar-rechazo', motivo: 'rechazo-proveedor', observado });
+  const visto = activacionObservada(await backend.leerActivacionPrivada()).ultimaActivacion;
+  assert.deepEqual([visto?.motivoDetenida, visto?.servidoDetenida], ['rechazo-proveedor', 'cursos-nuevo']);
 });

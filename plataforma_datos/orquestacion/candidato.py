@@ -2,6 +2,12 @@
 
 La raíz es configuración privada del ejecutor, no una ruta recibida por HTTP. El recibo describe un candidato,
 no una versión activa. La CLI deja el JSON fuera del candidato y solo imprime mensajes cerrados.
+
+Un intento en ámbar sin ningún rojo y con el paquete en verde se valida: el paquete publica lo que sí se actualizó y
+cada módulo que falló conserva su última versión publicada entera (actualizar.ejecutar_modulo la restaura y la comprueba
+por huella). La composición de Cursos solo lee el conjunto admitido de cada fuente y los originales que cita por
+huella, así que unos originales nuevos de una consulta fallida no entran en el paquete. «conservados» lista esos
+módulos con la fecha de la versión que conservan.
 """
 
 import argparse
@@ -17,11 +23,12 @@ from typing import Any, Literal
 
 from plataforma_datos.comun.nucleo import ErrorFuente
 from plataforma_datos.orquestacion import actualizar
-from plataforma_datos.orquestacion.almacen_trabajos import ACCIONES
-from plataforma_datos.orquestacion.estado_de_la_actualizacion import VERDE
+from plataforma_datos.orquestacion.almacen_trabajos import ACCIONES, VERSION_RECIBO_CONSERVADOS, conservados_del_estado
+from plataforma_datos.orquestacion.estado_de_la_actualizacion import ROJO, VERDE
 from plataforma_datos.orquestacion.estado_panel import EstadoPanelInvalido, estado_panel
 from plataforma_datos.orquestacion.modulos import PAQUETE
 from plataforma_datos.orquestacion.piezas_de_la_actualizacion import CARPETA_DE_INFORMES
+from plataforma_datos.orquestacion.seleccion_por_tema import MODULOS_DE_CURSOS_DIARIOS
 
 MAX_INFORME_BYTES = 256 * 1024
 # La identidad procede del mismo contrato que usan la publicación y el servidor; no se recalcula en Python.
@@ -29,7 +36,9 @@ CODIGO_IDENTIDAD = """import {paqueteParaPublicar} from './src/plataforma/node/p
 console.log(JSON.stringify({version:paqueteParaPublicar('./datos').version}));"""
 ORDEN_IDENTIDAD = ("node", "--input-type=module", "-e", CODIGO_IDENTIDAD)
 VERSION_PUBLICA = re.compile(r"[0-9a-f]{16}")
-type Accion = Literal["actualizar-datos", "reintentar-pendientes", "comprobar-programada"]
+type Accion = Literal[
+    "actualizar-datos", "reintentar-pendientes", "comprobar-programada", "comprobar-vencidas", "actualizar-cursos"
+]
 
 
 def _exigir(condicion: bool) -> None:
@@ -43,7 +52,7 @@ def _utc(momento: datetime) -> str:
 
 def _recibo(accion: str, resultado: str, estado: dict | None, veredicto: str | None = None) -> dict[str, Any]:
     return {
-        "version": 3,
+        "version": VERSION_RECIBO_CONSERVADOS,
         "catalogo": None,
         "accion": accion,
         "resultado": resultado,
@@ -52,6 +61,7 @@ def _recibo(accion: str, resultado: str, estado: dict | None, veredicto: str | N
         "estado": estado,
         "huellaPaquete": None,
         "error": None,
+        "conservados": conservados_del_estado(estado),
     }
 
 
@@ -95,12 +105,29 @@ def _identidad(raiz: Path, ejecutor: actualizar.Ejecutor) -> str:
     return version
 
 
-def _ejecutar(raiz: Path, accion: Accion, ejecutor: actualizar.Ejecutor) -> dict[str, Any]:
-    opciones = actualizar.Opciones(
+def opciones_de_la_accion(accion: Accion, revisar_paquete_pendiente: bool = False) -> actualizar.Opciones:
+    """Traduce una acción cerrada del trabajo a las opciones de la actualización.
+
+    «comprobar-vencidas» selecciona lo mismo que la programada y solo cambia cómo se anota el ciclo.
+    «actualizar-cursos» es la búsqueda forzada de «actualizar-datos» acotada a los cursos que se leen a diario.
+
+    Returns:
+        Las opciones con que el motor ejecuta la acción.
+    """
+    return actualizar.Opciones(
         reintentar_pendientes=accion == "reintentar-pendientes",
-        programada=accion == "comprobar-programada",
-        forzar_comprobaciones=accion == "actualizar-datos",
+        programada=accion in ("comprobar-programada", "comprobar-vencidas"),
+        a_demanda=accion == "comprobar-vencidas",
+        solo=MODULOS_DE_CURSOS_DIARIOS if accion == "actualizar-cursos" else None,
+        revisar_paquete_pendiente=revisar_paquete_pendiente,
+        forzar_comprobaciones=accion in ("actualizar-datos", "actualizar-cursos"),
     )
+
+
+def _ejecutar(
+    raiz: Path, accion: Accion, ejecutor: actualizar.Ejecutor, revisar_paquete_pendiente: bool
+) -> dict[str, Any]:
+    opciones = opciones_de_la_accion(accion, revisar_paquete_pendiente)
     intento = actualizar.actualizar_con_resultado(raiz, opciones, ejecutor, comprobar_entrada=estado_panel)
     if (
         (opciones.programada or opciones.reintentar_pendientes)
@@ -117,14 +144,20 @@ def _ejecutar(raiz: Path, accion: Accion, ejecutor: actualizar.Ejecutor) -> dict
     snapshot = _estado_del_intento(raiz, intento)
     veredicto = actualizar.decidir(intento.resultados, False).estado
     paquete = intento.resultados.get(PAQUETE)
-    if intento.codigo != 0 or paquete is None or paquete.veredicto != VERDE:
+    # En ámbar sin paquete nuevo no hay nada que publicar: se rechaza y «conservados» dice qué quedó atrás.
+    sin_novedad = veredicto != VERDE and paquete is not None and paquete.publicado is None
+    if veredicto == ROJO or paquete is None or paquete.veredicto != VERDE or sin_novedad:
         return {**_recibo(accion, "rechazado", snapshot, veredicto), "error": "actualizacion_no_admitida"}
     version = _identidad(raiz, ejecutor)
     return {**_recibo(accion, "validado", snapshot, veredicto), "huellaPaquete": version}
 
 
 def ejecutar_candidato(
-    raiz_candidata: Path, accion: Accion, ejecutor: actualizar.Ejecutor = actualizar.ejecutar_orden
+    raiz_candidata: Path,
+    accion: Accion,
+    ejecutor: actualizar.Ejecutor = actualizar.ejecutar_orden,
+    *,
+    revisar_paquete_pendiente: bool = False,
 ) -> dict[str, Any]:
     """Actualiza solo la raíz candidata explícita y entrega un recibo saneado.
 
@@ -132,9 +165,11 @@ def ejecutar_candidato(
         raiz_candidata: Checkout privado, hidratado, exclusivo de este job y sin tráfico.
         accion: Una de las operaciones cerradas.
         ejecutor: Ejecutor de órdenes fijadas; permite dobles sin red en pruebas.
+        revisar_paquete_pendiente: Recompone la generación privada si un trabajo anterior quedó sin activar.
 
     Returns:
-        Recibo v3 con estado y proyección privada admitida; no acredita una publicación efectiva.
+        Recibo v4 con estado, módulos conservados y proyección privada admitida; no acredita una publicación
+        efectiva.
     """
     _exigir(accion in ACCIONES)
     try:
@@ -144,7 +179,7 @@ def ejecutar_candidato(
             redirect_stdout(diagnostico),
             redirect_stderr(diagnostico),
         ):
-            recibo = _ejecutar(raiz_candidata.resolve(), accion, ejecutor)
+            recibo = _ejecutar(raiz_candidata.resolve(), accion, ejecutor, revisar_paquete_pendiente)
             if recibo["estado"] is not None:
                 from plataforma_datos.cursos.panel_catalogo import crear
 
@@ -155,7 +190,7 @@ def ejecutar_candidato(
         return {**_recibo(accion, "rechazado", None), "error": "candidato_no_verificable"}
 
 
-def _crear_recibo(ruta: Path, raiz: Path, accion: Accion) -> dict[str, Any]:
+def _crear_recibo(ruta: Path, raiz: Path, accion: Accion, revisar_paquete_pendiente: bool = False) -> dict[str, Any]:
     """Reserva el temporal antes de ejecutar y publica bytes completos sin sobrescribir.
 
     El enlace atómico es no-clobber en macOS/Linux; el temporal pertenece al mismo sistema de archivos.
@@ -169,7 +204,7 @@ def _crear_recibo(ruta: Path, raiz: Path, accion: Accion) -> dict[str, Any]:
     ) as archivo:
         temporal = Path(archivo.name)
         try:
-            recibo = ejecutar_candidato(raiz, accion)
+            recibo = ejecutar_candidato(raiz, accion, revisar_paquete_pendiente=revisar_paquete_pendiente)
             json.dump(recibo, archivo, ensure_ascii=False, separators=(",", ":"))
             archivo.write("\n")
             archivo.flush()
@@ -193,11 +228,14 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("accion", choices=ACCIONES)
     parser.add_argument("raiz", type=Path)
     parser.add_argument("--recibo", type=Path, required=True)
+    parser.add_argument("--revisar-paquete-pendiente", action="store_true")
     argumentos = parser.parse_args(argv)
     try:
         _exigir(not argumentos.recibo.resolve().is_relative_to(argumentos.raiz.resolve()))
         _exigir(not argumentos.recibo.exists() and not argumentos.recibo.is_symlink())
-        recibo = _crear_recibo(argumentos.recibo, argumentos.raiz, argumentos.accion)
+        recibo = _crear_recibo(
+            argumentos.recibo, argumentos.raiz, argumentos.accion, argumentos.revisar_paquete_pendiente
+        )
     except (OSError, ValueError):
         print("No se pudo preparar el recibo del candidato.", file=sys.stderr)
         return 1

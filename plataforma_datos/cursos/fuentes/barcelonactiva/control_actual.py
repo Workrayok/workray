@@ -1,10 +1,14 @@
 """Selección actual de pruebas por edición, con contextos compartidos no recursivos."""
 
 import re
+from pathlib import Path
 
 from plataforma_datos.comun.huella_json import sha256_json
+from plataforma_datos.cursos import admision_catalogo as admision
+from plataforma_datos.cursos import almacen_catalogo as almacen
 from plataforma_datos.cursos.contrato_entrega_catalogo import exigir
 from plataforma_datos.cursos.fuentes.barcelonactiva import identidades_actuales
+from plataforma_datos.cursos.recepciones_catalogo import json_bytes
 
 MAX_EDICIONES = 20000
 SHA = re.compile(r"[a-f0-9]{64}")
@@ -20,6 +24,57 @@ def referencia(captura: dict) -> dict:
         k + "_sha256": captura[k]["sha256"] if captura.get(k) is not None else None
         for k in ("cuerpo", "recibo", "metadatos")
     }
+
+
+def leer_anterior(destino: Path, control: dict, inventario: dict) -> dict:
+    """Recupera y valida las últimas recepciones de las ediciones.
+
+    Returns:
+        Documento conservado o colecciones vacías en la primera aplicación.
+    """
+    if "control-cibernarium" not in control["procedencia"]:
+        return {"recepciones": [], "contextos": {}}
+    referencias = {
+        sha: admision.ReferenciaArchivo(ruta=almacen.ruta_relativa(destino, nombre), sha256=sha)
+        for nombre, sha in inventario.items()
+    }
+    ref = control["procedencia"]["control-cibernarium"]
+    anterior = almacen.leer_documento_indexado(referencias[ref["sha256"]], referencias)
+    validar(anterior)
+    return anterior
+
+
+def contexto(api: dict, normas: dict, anterior: dict | None) -> dict:
+    """Selecciona las normas acreditadas para la recepción de una edición.
+
+    Returns:
+        Pruebas de la API, de las normas vigentes y de su último intento.
+    """
+    intento = referencia(normas)
+    seleccionada = intento if normas["lectura"]["identificada"] else (anterior or {}).get("normas")
+    return {"api": referencia(api), "normas": seleccionada, "normas_intento": intento}
+
+
+def guardar_seleccion(destino: Path, control: dict, inventario: dict, nuevas: list[dict], contextos: dict) -> None:
+    """Conserva la última recepción de cada edición y los contextos que se usan."""
+    anterior = leer_anterior(destino, control, inventario)
+    filas = {f["id"]: f for f in anterior["recepciones"]}
+    contextos = {**anterior["contextos"], **contextos}
+    filas.update({f["id"]: f for f in nuevas})
+    if not filas:
+        return
+    usados = {f["contexto_sha256"] for f in filas.values()}
+    documento = {
+        "schema_version": 1,
+        "fuente_id": "barcelonactiva",
+        "canal": "cibernarium",
+        "recepciones": [filas[k] for k in sorted(filas)],
+        "contextos": {k: contextos[k] for k in sorted(usados)},
+    }
+    validar(documento)
+    control["procedencia"]["control-cibernarium"] = almacen.archivar_documento(
+        json_bytes(documento), destino, inventario, campos_evento=frozenset({"recepciones", "contextos"})
+    )
 
 
 def validar(dato: object) -> None:
@@ -41,7 +96,11 @@ def validar(dato: object) -> None:
     for sha, ctx in contextos.items():
         exigir(
             isinstance(ctx, dict)
-            and set(ctx) == {"api", "normas", "normas_intento", "identidad"}
+            and set(ctx)
+            in (
+                {"api", "normas", "normas_intento", "identidad"},
+                {"api", "normas", "normas_intento", "identidad", "ficha"},
+            )
             and sha == sha256_json(ctx),
             "Contexto Cibernàrium alterado",
         )
@@ -49,7 +108,7 @@ def validar(dato: object) -> None:
         for campo, captura in ctx.items():
             if campo == "identidad":
                 continue
-            if campo == "normas" and captura is None:
+            if campo in ("normas", "ficha") and captura is None:
                 continue
             exigir(
                 isinstance(captura, dict) and set(captura) == {"cuerpo_sha256", "recibo_sha256", "metadatos_sha256"},

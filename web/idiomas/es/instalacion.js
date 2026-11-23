@@ -37,7 +37,7 @@ export const TEXTOS_INSTALACION = {
   'doctor.pdf.ayuda': 'En la ventana que se abre, elige «Guardar como PDF».',
   'doctor.correo': 'Enviar por correo',
   'doctor.correo.ayuda': 'Se abre tu programa de correo con el resumen escrito; adjunta el PDF antes de enviarlo.',
-  'doctor.correo.asunto': 'Comprobar Lightkeeper: informe del {fecha}',
+  'doctor.correo.asunto': 'Comprobar Lightkeeper: informe {fecha}',
   'doctor.correo.adjunto': 'Adjunto el informe en PDF.',
   'doctor.navegador.nombre': 'Navegador',
   'doctor.navegador.completo.detalle': 'Tiene todo lo que Lightkeeper necesita.',
@@ -100,6 +100,15 @@ export const TEXTOS_INSTALACION = {
   'sin-conexion.titulo': 'Sin conexión · Lightkeeper',
   'sin-conexion.titulo-principal': 'Esta página no está disponible',
   'sin-conexion.volver': 'Volver al inicio',
+
+  // ---------- Página que no existe (no-existe.html) ----------
+  'no-existe.descripcion':
+    'Puede que la dirección esté mal escrita o que la página haya cambiado de sitio. Puedes volver al inicio y seguir desde allí.',
+  'no-existe.texto':
+    'Puede que la dirección esté mal escrita o que la página haya cambiado de sitio. Puedes volver al inicio y seguir desde allí.',
+  'no-existe.titulo': 'Página no encontrada · Lightkeeper',
+  'no-existe.titulo-principal': 'Esta página no existe',
+  'no-existe.volver': 'Ir al inicio',
 
   // ---------- Páginas de estado del service worker (herramientas/web/servicio/politica-del-servicio.ts) ----------
   'servicio.acceso-sin-conexion':

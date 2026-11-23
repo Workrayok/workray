@@ -1,6 +1,11 @@
 import type { DocumentoRecorrido, ModoRecorrido, ResultadoRecorrido } from '../../administracion/recorrido.ts';
 import type { AccesoSesionPanel } from '../../administracion/sesion.ts';
-import { AlmacenLimiteContinuoSqlite, type IdentificadoresLimite, VENTANA_MS } from './limite-continuo-sqlite.ts';
+import {
+  AlmacenLimiteContinuoSqlite,
+  type DecisionDelLimite,
+  type IdentificadoresLimite,
+  VENTANA_MS,
+} from './limite-continuo-sqlite.ts';
 import type { CubrirVencimiento } from './mantenimiento-durable.ts';
 import { cambiarModoSqlite, leerModoSqlite, prepararEsquemaRecorrido } from './recorrido-sqlite.ts';
 import { leerSeccionesConAutoridad } from './secciones-autoridad-sqlite.ts';
@@ -21,24 +26,27 @@ export class AlmacenSesionRecorridoSqlite extends AlmacenSesionVigilanteSqlite {
     this.limiteContinuo = new AlmacenLimiteContinuoSqlite(sql);
     this.cubrir = opciones.cubrir;
   }
-  private consumir(clave: IdentificadoresLimite): Promise<boolean> {
+  private consumir(clave: IdentificadoresLimite): Promise<DecisionDelLimite> {
     const ahora = Date.now();
     return this.cubrir(ahora + VENTANA_MS, () => this.limiteContinuo.consumir(clave, ahora));
   }
-  async consumirIntentoRecorrido(clave: IdentificadoresLimite): Promise<boolean> {
+  async consumirIntentoRecorrido(clave: IdentificadoresLimite): Promise<DecisionDelLimite> {
     return this.consumir(clave);
   }
   async consumirIntentoRecorridoAntiguo(clave: string): Promise<boolean> {
     const ahora = Date.now();
     return this.cubrir(ahora + VENTANA_MS, () => this.limiteContinuo.consumirAntiguo(clave, ahora));
   }
-  async consumirIntentoRecorridoConEspejo(clave: IdentificadoresLimite): Promise<boolean> {
+  async consumirIntentoRecorridoConEspejo(clave: IdentificadoresLimite): Promise<DecisionDelLimite> {
     const ahora = Date.now();
     return this.cubrir(ahora + VENTANA_MS, () => this.limiteContinuo.consumirConEspejo(clave, ahora));
   }
-  /** La credencial correcta solo se coteja con la ventana: no escribe ni toca la alarma. La errónea gasta un intento. */
+  /**
+   * La credencial correcta solo se coteja con la ventana: no escribe ni toca la alarma. La errónea gasta un intento; la
+   * entrega privada responde igual, sin texto, a la red bloqueada y a la saturación.
+   */
   async decidirIntentoPrivado(clave: IdentificadoresLimite, valido: boolean): Promise<boolean> {
-    return valido ? this.limiteContinuo.admite(clave, Date.now()) : this.consumir(clave);
+    return valido ? this.limiteContinuo.admite(clave, Date.now()) : (await this.consumir(clave)) === true;
   }
   /** Vencimiento del contador de intentos más próximo, en milisegundos. */
   vencimientoLimites(): number | null {

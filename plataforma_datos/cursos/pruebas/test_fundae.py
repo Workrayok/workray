@@ -1,4 +1,4 @@
-"""Pruebas de fundae.py: los hechos de una edición, sin contactos, y los controles de la validación."""
+"""Pruebas de FUNDAE: los hechos de una edición, sin contactos, y los controles de la validación."""
 
 import copy
 import io
@@ -7,6 +7,7 @@ from contextlib import redirect_stdout
 
 import plataforma_datos.cursos.fuentes.fundae.lector as fundae
 from plataforma_datos.comun.nucleo import Controles, FormatoInesperado
+from plataforma_datos.cursos.fuentes.fundae import hechos, salida
 
 EDICION = 3177
 CODIGO = "IFCT0049"
@@ -41,7 +42,7 @@ def centro() -> dict[str, object]:
         "centrosRFO": [fila()],
         "curso": {
             "codigoTitulacion": CODIGO,
-            "idModalidad": fundae.TELEFORMACION,
+            "idModalidad": hechos.TELEFORMACION,
             "denominacion": "CHATGPT E  INTELIGENCIA ARTIFICAL",
             "descripcionEstructurasSectoriales": "INTERSECTORIAL",
             "descripcionNivelDigitalizacion": "Intermedio",
@@ -62,7 +63,7 @@ class PruebaEdicion(unittest.TestCase):
 
     def test_los_hechos_de_una_edicion_sin_sus_contactos(self) -> None:
         """Nombre y entidad con espacios simples, plazo en días, colectivos con su nombre y ningún contacto."""
-        leida = fundae.edicion(CODIGO, EDICION, {"centrosRFO": [fila(1), fila()]}, centro(), COLECTIVOS)
+        leida = hechos.edicion(CODIGO, EDICION, {"centrosRFO": [fila(1), fila()]}, centro(), COLECTIVOS)
         self.assertEqual(
             leida,
             {
@@ -102,55 +103,68 @@ class PruebaEdicion(unittest.TestCase):
         }
         for caso, (de_la_entidad, lista, difusiones) in casos.items():
             with self.subTest(caso), self.assertRaises(FormatoInesperado):
-                fundae.edicion(CODIGO, EDICION, difusiones, de_la_entidad, lista)
+                hechos.edicion(CODIGO, EDICION, difusiones, de_la_entidad, lista)
         with self.assertRaises(FormatoInesperado):
-            fundae.fecha_api("31/10/2026")
+            hechos.fecha_api("31/10/2026")
 
 
 class PruebaControles(unittest.TestCase):
-    """Los controles de la validación sobre las ediciones leídas."""
+    """Los controles de la validación sobre las ediciones compuestas."""
 
-    def ediciones(self) -> list[dict[str, object]]:
-        """Una edición por especialidad comprobada, como las deja preparar.
+    def preparado(self) -> dict[str, object]:
+        """Tres ediciones con su evidencia completa, como las deja preparar.
 
         Returns:
-            Las ediciones leídas.
+            Lo preparado para validar.
         """
-        base = fundae.edicion(CODIGO, EDICION, {"centrosRFO": [fila()]}, centro(), COLECTIVOS)
-        return [
-            {**copy.deepcopy(base), "id": str(identificador), "especialidad": codigo}
-            for codigo, identificador in fundae.EDICIONES.items()
-        ]
+        base = hechos.edicion(CODIGO, EDICION, {"centrosRFO": [fila()]}, centro(), COLECTIVOS)
+        prueba = {
+            "url": "https://agora.fundae.es/",
+            "http": 200,
+            "consultado_utc": "2026-10-23T10:00:01Z",
+            "cuerpo": {"archivo": "a.body", "sha256": "a"},
+            "recibo": {"archivo": "a.json", "sha256": "a"},
+        }
+        publicadas = [{**copy.deepcopy(base), "id": str(EDICION + n)} for n in range(3)]
+        return {
+            "conjunto": {"consulta": "2026-10-23", "ediciones": publicadas},
+            "evidencias": {e["id"]: dict.fromkeys(salida.FICHAS, prueba) for e in publicadas},
+        }
 
-    def test_las_ediciones_comprobadas_pasan(self) -> None:
-        """Con las 24 especialidades, plazos en orden y sin contactos, todo se admite."""
+    def controlar(self, preparado: dict[str, object]) -> Controles:
+        """Pasa los controles sin comprobar archivos conservados (eso lo cubre test_fundae_ediciones).
+
+        Returns:
+            Los controles anotados.
+        """
         controles = Controles()
         with redirect_stdout(io.StringIO()):
-            fundae._controles(controles, self.ediciones())
-        self.assertTrue(controles.admitido)
+            fundae.controlar(controles, preparado, conservada=salida.con_evidencia)
+        return controles
+
+    def test_las_ediciones_con_evidencia_pasan(self) -> None:
+        """Con plazos en orden, evidencia completa y sin contactos, todo se admite."""
+        self.assertTrue(self.controlar(self.preparado()).admitido)
 
     def test_un_correo_o_un_telefono_paran_la_validacion(self) -> None:
         """Si un contacto se cuela en cualquier campo, la validación no se admite."""
         for contacto in ("persona@ejemplo.es", "Llama al 910000000"):
-            ediciones = self.ediciones()
-            ediciones[0]["entidad"] = contacto
-            controles = Controles()
-            with redirect_stdout(io.StringIO()):
-                fundae._controles(controles, ediciones)
+            preparado = self.preparado()
+            preparado["conjunto"]["ediciones"][0]["entidad"] = contacto  # type: ignore[index]
             with self.subTest(contacto):
-                self.assertFalse(controles.admitido)
+                self.assertFalse(self.controlar(preparado).admitido)
 
-    def test_falta_una_especialidad_o_el_plazo_va_al_reves(self) -> None:
-        """Una especialidad de menos o un plazo que acaba antes de empezar no se admiten."""
-        de_menos = self.ediciones()[1:]
-        al_reves = self.ediciones()
-        al_reves[0]["preinscripcion"] = {"inicio": "2026-11-01", "fin": "2026-10-31"}
-        for caso, ediciones in {"de menos": de_menos, "al revés": al_reves}.items():
-            controles = Controles()
-            with redirect_stdout(io.StringIO()):
-                fundae._controles(controles, ediciones)
+    def test_plazo_al_reves_vencido_o_sin_evidencia_no_se_admiten(self) -> None:
+        """Un plazo que acaba antes de empezar, uno vencido el día de la consulta o una edición sin evidencia."""
+        al_reves, vencido, sin_evidencia, vacio = (self.preparado() for _ in range(4))
+        al_reves["conjunto"]["ediciones"][0]["preinscripcion"] = {"inicio": "2026-11-01", "fin": "2026-10-31"}  # type: ignore[index]
+        vencido["conjunto"]["ediciones"][0]["preinscripcion"] = {"inicio": "2026-09-01", "fin": "2026-10-22"}  # type: ignore[index]
+        del sin_evidencia["evidencias"][str(EDICION)]["colectivos"]  # type: ignore[index]
+        vacio["conjunto"]["ediciones"] = []  # type: ignore[index]
+        casos = {"al revés": al_reves, "vencido": vencido, "sin evidencia": sin_evidencia, "vacío": vacio}
+        for caso, preparado in casos.items():
             with self.subTest(caso):
-                self.assertFalse(controles.admitido)
+                self.assertFalse(self.controlar(preparado).admitido)
 
 
 if __name__ == "__main__":

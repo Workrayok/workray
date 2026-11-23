@@ -126,6 +126,76 @@ class PruebaFichaAcademy(unittest.TestCase):
         self.assertFalse(hasattr(ficha, "dependencia_marca"))
         self.assertFalse(hasattr(ficha, "licencia"))
 
+    def test_destinatarios_de_la_presentacion_del_curso(self) -> None:
+        """Un público que realiza la actividad formativa queda ligado al párrafo íntegro."""
+        textos = (
+            "This course helps builders develop new skills. Further details follow.",
+            "This course empowers faculty, instructional designers, and educational leaders to apply these methods.",
+            "This course helps nonprofit staff—whether in operations or management—build practical skills.",
+            "This Train the Trainer course prepares pK–12 educators to facilitate workshops for other teachers.",
+        )
+        for texto in textos:
+            with self.subTest(texto=texto):
+                cuerpo = pagina(f"<article><p>{texto}</p></article>")
+                ficha = extraer_ficha(cuerpo, metadatos(cuerpo), url_esperada=URL)
+                self.assertIsNotNone(ficha.destinatarios)
+                self.assertEqual([e.texto for e in ficha.destinatarios], [texto])
+                self.assertIn("/article[1]/p[1]", ficha.destinatarios[0].localizador)
+                self.assertEqual(ficha.destinatarios[0].sha256_texto, hashlib.sha256(texto.encode()).hexdigest())
+                self.assertIsNone(ficha.requisitos)
+
+    def test_resumen_junto_al_titulo_puede_declarar_su_publico(self) -> None:
+        """El sujeto elíptico se admite en la entradilla de la propia ficha."""
+        cuerpo = pagina("").replace(
+            b"<h1>Curso de ejemplo</h1>",
+            b"<header><div><h1>Curso de ejemplo</h1>"
+            b"<p>Helps <strong>students</strong> build skills. More details.</p></div></header>",
+        )
+        ficha = extraer_ficha(cuerpo, metadatos(cuerpo), url_esperada=URL)
+        self.assertIsNotNone(ficha.destinatarios)
+        self.assertEqual(ficha.destinatarios[0].texto, "Helps students build skills. More details.")
+        self.assertIn("/header[1]/div[1]/p[1]", ficha.destinatarios[0].localizador)
+
+    def test_el_ambito_explicito_del_mismo_curso_conserva_los_destinatarios(self) -> None:
+        """Una ficha de curso puede identificarse con una URL relativa y un fragmento."""
+        cuerpo = pagina(
+            '<article itemscope itemtype="https://schema.org/Course" itemid="/courses/curso-ejemplo#course">'
+            "<h2>Course overview</h2><p>This course helps students build practical skills.</p></article>"
+        )
+        ficha = extraer_ficha(cuerpo, metadatos(cuerpo), url_esperada=URL)
+        self.assertIsNotNone(ficha.destinatarios)
+        self.assertIn("/article[1]/p[1]", ficha.destinatarios[0].localizador)
+
+    def test_menciones_ajenas_objetivos_y_negaciones_conservan_publico_desconocido(self) -> None:
+        """Un título comercial, colaborador, ejemplo de lección o beneficiario de otra acción es insuficiente."""
+        for html in (
+            "<article><p>Created with teachers and students.</p></article>",
+            "<article><p>This lesson helps builders develop practical skills.</p></article>",
+            "<article><p>Helps students build practical skills.</p></article>",
+            "<article><p>This course helps build practical skills for teachers.</p></article>",
+            "<article><p>This course helps assess how students learn.</p></article>",
+            "<article><p>This course helps software tools for educators build lessons.</p></article>",
+            "<article><p>This course does not prepare students to facilitate workshops.</p></article>",
+            "<article><p>This course helps teachers' pupils learn by example.</p></article>",
+            "<article><h2>About the partners</h2><p>This course helps students build projects.</p></article>",
+            "<article><blockquote><p>This course helps students build projects.</p></blockquote></article>",
+            "<article><aside><p>This course helps students build projects.</p></aside></article>",
+            "<nav><article><p>This course helps students build projects.</p></article></nav>",
+            '<div itemscope itemtype="https://schema.org/Course" itemid="/courses/otro">'
+            "<article><p>This course helps students build projects.</p></article></div>",
+            '<article itemscope itemtype="Course" itemid="https://[">'
+            "<p>This course helps students build.</p></article>",
+            '<article><p><span itemscope itemtype="https://schema.org/Product" itemid="#tool">'
+            "This course helps students build projects.</span></p></article>",
+            "<header><p>Helps students build projects.</p></header>",
+            "<article><p>Course for teachers</p></article><article><p>This course helps students build.</p></article>",
+        ):
+            with self.subTest(html=html):
+                cuerpo = pagina(html)
+                ficha = extraer_ficha(cuerpo, metadatos(cuerpo), url_esperada=URL)
+                self.assertIsNone(ficha.destinatarios)
+                self.assertIsNone(ficha.requisitos)
+
     def test_faq_details_con_anidados_y_panel_oculto(self) -> None:
         """Una respuesta de acordeón cerrada sigue siendo evidencia de la captura."""
         cuerpo = pagina(

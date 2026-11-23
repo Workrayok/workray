@@ -16,6 +16,7 @@ from typing import Any
 
 from plataforma_datos.comun.nucleo import RAIZ
 from plataforma_datos.orquestacion.almacen_generaciones import AlmacenGeneraciones
+from plataforma_datos.orquestacion.bloques_almacen import guardar_archivos, recuperar_archivos
 from plataforma_datos.orquestacion.codigo_candidato import promover_directorio
 from plataforma_datos.orquestacion.generacion_operativa import REVISION, SHA256
 from plataforma_datos.orquestacion.procesos import ejecutar_con_plazo
@@ -113,13 +114,9 @@ def guardar_artefacto(
         ruta = origen / "artefacto.json"
         descriptor = _comprobar("descriptor", ruta, sha256)
         _expectativas(descriptor, revision, huella_paquete)
-        enviados = set()
-        for archivo in descriptor["archivos"]:
-            huella = archivo["sha256"]
-            if huella not in enviados:
-                almacen.guardar(f"blobs/{huella}", origen / archivo["ruta"], huella, archivo["bytes"])
-                enviados.add(huella)
-        almacen.guardar(f"artefactos/{sha256}.json", ruta, sha256, ruta.stat().st_size)
+        marcador = f"artefactos/{sha256}.json"
+        guardar_archivos(origen, descriptor["archivos"], marcador, almacen)
+        almacen.guardar(marcador, ruta, sha256, ruta.stat().st_size)
         return resumen
     except (OSError, ValueError, RecursionError, subprocess.SubprocessError):
         raise AlmacenArtefactosInvalido(ERROR_GENERICO) from None
@@ -145,13 +142,11 @@ def recuperar_artefacto(
         with tempfile.TemporaryDirectory(prefix=".recuperando-artefacto-", dir=destino_nuevo.parent) as nombre:
             temporal = Path(nombre)
             ruta = temporal / "artefacto.json"
-            almacen.recuperar(f"artefactos/{sha256}.json", ruta, sha256, MAX_DESCRIPTOR_BYTES)
+            marcador = f"artefactos/{sha256}.json"
+            almacen.recuperar(marcador, ruta, sha256, MAX_DESCRIPTOR_BYTES)
             descriptor = _comprobar("descriptor", ruta, sha256)
             _expectativas(descriptor, revision, huella_paquete)
-            for archivo in descriptor["archivos"]:
-                destino = temporal / archivo["ruta"]
-                destino.parent.mkdir(parents=True, exist_ok=True)
-                almacen.recuperar(f"blobs/{archivo['sha256']}", destino, archivo["sha256"], archivo["bytes"])
+            recuperar_archivos(temporal, descriptor["archivos"], marcador, almacen)
             resumen = _comprobar("comprobar", temporal, sha256)
             _expectativas(resumen, revision, huella_paquete)
             _exigir(resumen["sha256Artefacto"] == sha256)

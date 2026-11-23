@@ -1,24 +1,25 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { crearApi } from '../../src/api/api.ts';
 import { CABECERA_CONTRATO, CONTRATO_API } from '../../src/api/metadatos-http.ts';
 import { MAX_TAREA, MAX_TAREAS_INFORME } from '../../src/comun/protocolo-web.ts';
 import type { Entrada } from '../../src/dominio/tipos-entrada.ts';
+import { motorDeCursos } from '../../src/plataforma/motor-de-cursos.ts';
+import { crearApiLocal } from '../../src/plataforma/navegador/api-local.ts';
 import { cargarDatos } from '../../src/plataforma/node/datos.ts';
+import { FECHA_DEL_INFORME } from '../ayudas/fecha-del-informe.ts';
 import { construirInformeConFormacion } from '../ayudas/informe-con-formacion.ts';
 
 const DATOS = cargarDatos(fileURLToPath(new URL('../../datos/', import.meta.url)));
 const CORRECTO = 200;
 const HOJAS = 2;
 const REPETICIONES = 4;
-const FECHA = '2026-10-23';
 const ORIGEN = 'https://api-html.test';
 
 function entrada(extrema: boolean): Entrada {
   return {
     isco08: '7512',
-    fecha: FECHA,
+    fecha: FECHA_DEL_INFORME,
     sinIa: true,
     tareas: extrema
       ? Array.from({ length: MAX_TAREAS_INFORME }, (_, i) => ({
@@ -45,7 +46,7 @@ for (const idioma of ['es', 'ca'] as const) {
   for (const extrema of [false, true]) {
     test(`HTML laboral ${idioma}, ${extrema ? '30 tareas largas' : 'oficial'}: dos hojas y JSON completo intacto`, async (t) => {
       t.mock.method(globalThis, 'fetch', () => assert.fail('La prueba de ruta no admite red'));
-      const api = await crearApi({ datos: DATOS, origenesPermitidos: [] });
+      const api = await crearApiLocal({ datos: DATOS, motorDeCursos });
       const peticion = entrada(extrema);
       const respuesta = await api(
         new Request(`${ORIGEN}/api/informe?formato=html`, {

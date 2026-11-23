@@ -18,7 +18,7 @@ export const TEXTOS_CONECTIVIDAD = {
   'conectividad.estado.confirmado': 'Status confirmed by Lightkeeper.',
   'conectividad.estado.sin-conexion': 'The status cannot be checked while you are offline.',
   'conectividad.estado.no-disponible': 'We could not check the status. Please try again.',
-  'conectividad.comprobado': 'Checked at {hora}',
+  'conectividad.comprobado': 'Checked {hora}',
   'conectividad.repetir': 'Check again',
   'conectividad.sin-script':
     'Turn on JavaScript to check the current status. This page does not assume that a service is off.',

@@ -28,6 +28,24 @@ class ErrorMatriculaActual(ValueError):
     """El método no conserva identidad de edición, estado o evidencia propia."""
 
 
+def estado_inscripcion(edicion: ObjetoJson) -> str | None:
+    """Interpreta el código publicado y exige señales concordantes para acreditar el cierre.
+
+    Returns:
+        El estado identificado de esta edición o None cuando falta soporte.
+    """
+    codigo = edicion.get("registrationCode")
+    if (
+        codigo == "DISP2"
+        and edicion.get("registrationDesc") == "Inscripció tancada."
+        and edicion.get("openingsAvailable") is False
+        and edicion.get("tancada") is True
+        and edicion.get("isFinished") is True
+    ):
+        return "cerrada"
+    return {"DISP0": "disponible-publicamente", "DISP3": "sin-plazas", "DISP52": "apertura-futura"}.get(codigo)
+
+
 def _exigir(condicion: object, mensaje: str) -> None:
     if not condicion:
         raise ErrorMatriculaActual(mensaje)

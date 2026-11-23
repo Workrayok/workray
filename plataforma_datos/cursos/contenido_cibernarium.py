@@ -205,14 +205,13 @@ def _hechos(observacion: dict, corte: str, sesiones: list[dict]) -> dict:
     return {k: v for k, v in salida.items() if v is not None}
 
 
-def actuales(
+def selecciones_verificadas(
     solicitud: admision.SolicitudAdmision, ids_ediciones: set[str], referencias: dict, evaluaciones: dict, corte: str
 ) -> dict:
-    """Reextrae únicamente la selección exacta ligada a la evaluación actual.
+    """Reextrae la actividad y edición de la selección ligada a la evaluación admitida.
 
     Returns:
-        Hechos por edición con fecha de comprobación propia; calendarios/matrícula son
-        apoyos internos, sin fecha de inscripción, plaza o idioma inventados.
+        Selecciones por edición; no acredita una clasificación de materia.
     """
     ref = solicitud.procedencia.get("control-cibernarium")
     if ref is None:
@@ -220,7 +219,7 @@ def actuales(
     control = almacen.leer_documento_indexado(ref, referencias)
     control_actual.validar(control)
     area = solicitud.snapshot.ruta.parent.absolute()
-    salida, normas = {}, {}
+    salida = {}
     with closing(sqlite3.connect(solicitud.snapshot.ruta.resolve().as_uri() + "?mode=ro&immutable=1", uri=True)) as db:
         db.row_factory = sqlite3.Row
         for fila in control["recepciones"]:
@@ -241,23 +240,65 @@ def actuales(
                 or negocio_actual.proyectar(nativa, actividad, edicion, identidad) != nativa
             ):
                 continue
-            extra = {"edicion_id": id, **_hechos(obs, corte, nativa["datos"]["sesiones"])}
-            prueba = next(e for e in obs["evidencias"] if e["alcance"] == "identidad")
-            extra["identidad_actual"] = _temporal(
-                {
-                    **identidad,
-                    "alcance": "edicion",
-                    "evidencia": {k: v for k, v in prueba.items() if k != "alcance"},
-                },
-                corte,
-            )
-            clave = sha256_json([contexto["normas"], contexto["normas_intento"]])
-            if clave not in normas:
-                normas[clave] = _normas(area, contexto["normas"], referencias, contexto["normas_intento"])
-            for campo, dato in normas[clave].items():
-                hecho = _temporal(dato, corte)
-                if hecho is not None:
-                    extra[campo] = hecho
-                    extra["referencias"].append(_referencia(dato["evidencia"]))
-            salida[id] = extra
+            salida[id] = {
+                "observacion": obs,
+                "actividad": actividad,
+                "edicion": edicion,
+                "identidad": identidad,
+                "nativa": nativa,
+                "contexto": contexto,
+            }
+    return salida
+
+
+def actuales(
+    solicitud: admision.SolicitudAdmision, ids_ediciones: set[str], referencias: dict, evaluaciones: dict, corte: str
+) -> dict:
+    """Proyecta hechos actuales desde la selección verificada de cada edición.
+
+    Returns:
+        Hechos por edición con sus fechas de comprobación propias.
+    """
+    area = solicitud.snapshot.ruta.parent.absolute()
+    salida, normas = {}, {}
+    for id, seleccion in selecciones_verificadas(solicitud, ids_ediciones, referencias, evaluaciones, corte).items():
+        obs = seleccion["observacion"]
+        identidad = seleccion["identidad"]
+        contexto = seleccion["contexto"]
+        nativa = seleccion["nativa"]
+        extra = {"edicion_id": id, **_hechos(obs, corte, nativa["datos"]["sesiones"])}
+        prueba = next(e for e in obs["evidencias"] if e["alcance"] == "identidad")
+        extra["identidad_actual"] = _temporal(
+            {
+                **identidad,
+                "alcance": "edicion",
+                "evidencia": {k: v for k, v in prueba.items() if k != "alcance"},
+            },
+            corte,
+        )
+        if contexto.get("ficha") is not None:
+            cap = _captura(contexto["ficha"], referencias, area)
+            actividad_id = identidad["programa_id"].removeprefix("cibernarium:")
+            cap["id"] = "cibernarium:" + actividad_id
+            cuerpo, meta = adquisicion.pagina(area, cap)
+            lectura = adquisicion._lectura_html(area, cap, actividad_id)
+            if (
+                cuerpo is not None
+                and lectura["identificada"]
+                and robot.fecha_utc(meta["fin_utc"]) <= robot.fecha_utc(corte)
+            ):
+                extra["referencias"].append(
+                    _referencia(
+                        {"url": meta["url"], "sha256": cap["cuerpo"]["sha256"], "capturado_utc": meta["fin_utc"]}
+                    )
+                )
+        clave = sha256_json([contexto["normas"], contexto["normas_intento"]])
+        if clave not in normas:
+            normas[clave] = _normas(area, contexto["normas"], referencias, contexto["normas_intento"])
+        for campo, dato in normas[clave].items():
+            hecho = _temporal(dato, corte)
+            if hecho is not None:
+                extra[campo] = hecho
+                extra["referencias"].append(_referencia(dato["evidencia"]))
+        salida[id] = extra
     return salida

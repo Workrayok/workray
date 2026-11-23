@@ -274,6 +274,12 @@
   filter: brightness(1.06);
 }
 
+/* La acción que sigue a la entradilla (las páginas «no existe» y «sin conexión») se separa del texto como las acciones
+   de Comprobaciones. */
+.pagina .entradilla + .boton {
+  margin-top: 24px;
+}
+
 .boton-secundario {
   color: var(--color-tinta);
   background: transparent;

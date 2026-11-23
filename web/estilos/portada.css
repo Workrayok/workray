@@ -7,29 +7,6 @@
 @import url("./portada-adaptaciones.css");
 
 /* El contenido es visible por defecto: el efecto solo se activa con JavaScript y movimiento permitido. */
-.inicio-idiomas {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-}
-.inicio-idiomas button {
-  min-height: 44px;
-  padding: 0 8px;
-  border: 0;
-  background: transparent;
-  color: var(--color-tinta);
-  font: inherit;
-  cursor: pointer;
-}
-.inicio-idiomas button[aria-pressed="true"] {
-  text-decoration: underline;
-  text-underline-offset: 4px;
-  font-weight: 700;
-}
-.inicio-idiomas button:focus-visible {
-  outline: 2px solid currentColor;
-  outline-offset: -3px;
-}
 @media (prefers-reduced-motion: no-preference) {
   .inicio-esperar .apertura-marca,
   .inicio-esperar .apertura-entradilla {

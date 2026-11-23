@@ -17,12 +17,19 @@ export type Direccion = 'sube' | 'baja' | 'estable' | 'sin-dato';
 /** Confianza de una conclusión, en tres niveles. */
 export type Confianza = 'alta' | 'media' | 'baja';
 
-/** Una tarea de la persona, con su nota de la OIT de 0 a 100 (null: sin nota). */
+/** De quién es la nota de una tarea: de la OIT o una estimación de Faro con la rúbrica de la OIT. */
+export type OrigenDeLaNota = 'oit' | 'faro';
+
+/** Una tarea de la persona, con su nota de 0 a 100 (null: sin nota) y de quién es esa nota. */
 export interface TareaBreve {
   nombre: string;
   tiempo: Tiempo;
   valor: number | null;
   franja: Franja | null;
+  /** null: la tarea no tiene nota. */
+  origen: OrigenDeLaNota | null;
+  /** Estimación de Faro cuyas repeticiones difirieron mucho. */
+  incierta: boolean;
 }
 
 /** Conclusión 01: la exposición media de las tareas, ponderada por el tiempo que la persona dedica a cada una. */
@@ -42,6 +49,8 @@ export interface ExposicionBreve {
   metodos: { coinciden: number; total: number; tercio: Tercio } | null;
   conNota: number;
   sinNota: number;
+  /** Cuántas de las tareas con nota tienen una estimación de Faro y no la nota de la OIT. */
+  estimadasPorFaro: number;
 }
 
 /** Conclusión 02: cuántas personas de su grupo dicen usar la IA generativa para trabajar (encuesta TIC-H del INE). */
@@ -50,6 +59,8 @@ export interface UsoBreve {
   deCada100: number;
   intervalo: [number, number];
   anio: string;
+  /** Los años de la encuesta que trae el paquete, del más antiguo al más reciente: los que el informe puede afirmar. */
+  aniosMedidos: string[];
   ambito: 'cataluna' | 'espana';
   /** Gran grupo ISCO-08 (1 cifra) si la cifra es de un gran grupo; si no, null. */
   granGrupo: string | null;
@@ -64,6 +75,8 @@ export interface CapacidadBreve {
   /** Horas que tarda una persona en esas tareas (mediana). */
   horasPersona: number;
   anio: number;
+  /** La que admite el tipo de afirmación del registro de hechos. */
+  confianza: Confianza;
 }
 
 /** Contratación de la ocupación en los últimos 12 meses (Observatori del Treball). */
@@ -114,6 +127,8 @@ export interface EmpleoBreve {
   personas: number;
   variacion: number | null;
   direccion: Direccion;
+  /** EPA: las personas de la misma media un año antes; null en el censo o si falta algún trimestre. */
+  anterior: number | null;
   fuente: 'epa' | 'censo';
   /** Gran grupo CNO-11 (EPA) o código del grupo del censo. */
   codigo: string;
@@ -160,10 +175,32 @@ export interface FilaPerfil {
 /** Quién trabaja en la ocupación (censo). */
 export interface PerfilBreve {
   filas: FilaPerfil[];
+  grupo?: { cno: string; nombre: string };
   /** Los años de los datos («2021», «2023»), de menos a más reciente. */
   cuando: string[];
   /** Por cada 10 menores de 30, cuántas personas de 55 o más: en el grupo y en todas las ocupaciones. */
   relevo: { grupo: number; conjunto: number } | null;
+}
+
+export interface GrupoOdeeBreve {
+  cno: string;
+  nombre: string | null;
+  nivel: number;
+  niveles: number;
+  gruposEnElNivel: number;
+  gruposEstudiados: number;
+  desde: number | null;
+}
+
+export interface ContratosMensualesBreve {
+  meses: string[];
+  valores: number[];
+}
+
+export interface TiposDeContratoBreve {
+  indefinidos: number;
+  diasTemporales: number | null;
+  periodo: string;
 }
 
 /** Una señal de «Qué vigilar». */
@@ -171,6 +208,17 @@ export interface SenalBreve {
   clave: 'empresas' | 'personas' | 'ofertas-ia' | 'normas';
   /** Fecha AAAA-MM-DD del próximo dato o de la aplicación de la norma; null si no tiene fecha fija. */
   proxima: string | null;
+  /**
+   * Solo en la de las personas: la edición nueva que el INE ya ha publicado y el dato aún no incorpora, con la fecha
+   * AAAA-MM-DD (día de Barcelona) en que Faro la observó. Pesa más que la fecha prevista si no es posterior a la
+   * fecha del informe.
+   */
+  publicada?: { anio: string; observada: string; conMicrodatos: boolean };
+  /**
+   * Solo en la de las personas: el año de la edición cuyo evento ya pasado del calendario del INE trae los valores
+   * publicados, si es posterior a la que trae el dato.
+   */
+  publicadaSegunCalendario?: string;
 }
 
 /** El informe breve entero. */
@@ -188,6 +236,7 @@ export interface InformeBreve {
     granGrupo: string | null;
   };
   exposicion: ExposicionBreve | null;
+  grupoOdee?: GrupoOdeeBreve;
   uso: UsoBreve | null;
   capacidad: CapacidadBreve;
   tareas: TareaBreve[];
@@ -200,6 +249,8 @@ export interface InformeBreve {
     empleo: EmpleoBreve | null;
     salario: SalarioBreve | null;
     anual: AnualBreve | null;
+    mensual?: ContratosMensualesBreve;
+    tiposDeContrato?: TiposDeContratoBreve;
     comarcas: ComarcasBreve | null;
     perfil: PerfilBreve | null;
   };

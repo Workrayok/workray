@@ -320,4 +320,8 @@ export const TEXTOS_CREDITOS = {
     'Dades de les convocatòries, entitats i col·lectius, amb enllaços a les seves fitxes. La sol·licitud d’inscripció no garanteix una plaça.',
   'creditos.fuente.fundae.licencia': 'Condicions d’ús de FUNDAE. No s’atribueix una llicència oberta a aquest catàleg.',
   'creditos.fuente.fundae.condiciones': 'Informació i condicions de FUNDAE',
+  'informacion-y-creditos.datos.encuesta':
+    'Si participes en la prova pilot de Lightkeeper, potser et donaran un enllaç d’invitació per respondre una enquesta breu en acabar el recorregut. L’enquesta és anònima: el codi de l’enllaç no porta el teu nom, no es desa amb les teves respostes i deixa de servir quan l’utilitzes. Lightkeeper només desa quantes persones han triat cada resposta.',
+  'informacion-y-creditos.datos.invitacion':
+    'Si arribes amb una invitació de la prova pilot, el seu codi es desa només en aquesta pestanya fins que respons l’enquesta o tanques la pestanya, i «Esborrar-ho tot» també l’esborra. L’enllaç continua al teu correu i a l’historial del navegador, i si el navegador recupera la pestanya tancada, el codi hi torna.',
 };

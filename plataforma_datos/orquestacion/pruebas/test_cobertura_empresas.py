@@ -11,6 +11,8 @@ from unittest import mock
 
 import plataforma_datos.mercado.fuentes.empresas.lector as empresas
 from plataforma_datos.comun.observacion_remota import identidad_recurso
+from plataforma_datos.mercado.fuentes.empresas.piezas import calendario_ine
+from plataforma_datos.mercado.pruebas import ayuda_calendario
 from plataforma_datos.orquestacion import cobertura_empresas as cobertura
 from plataforma_datos.orquestacion import cobertura_originales
 
@@ -30,7 +32,7 @@ class PruebaCoberturaEmpresas(unittest.TestCase):
     """Ni la edición declarada ni seis tablas sustituyen el descubrimiento HTTP vinculado."""
 
     def setUp(self) -> None:
-        """Construye once originales independientes del paquete y de las capturas operativas."""
+        """Construye doce originales independientes del paquete y de las capturas operativas."""
         temporal = tempfile.TemporaryDirectory()
         self.addCleanup(temporal.cleanup)
         self.raiz = Path(temporal.name)
@@ -75,6 +77,7 @@ class PruebaCoberturaEmpresas(unittest.TestCase):
         ]
         for archivo in archivos:
             self.registrar(archivo["archivo"], archivo["url"], b'{"captura":"completa"}', "archivos")
+        self.registrar(calendario_ine.ARCHIVO, calendario_ine.URL, ayuda_calendario.CUERPO, "archivos")
         self.guardar()
 
     def registrar(self, nombre: str, url: str, cuerpo: bytes, grupo: str) -> None:
@@ -120,8 +123,8 @@ class PruebaCoberturaEmpresas(unittest.TestCase):
         )
         self.guardar()
 
-    def test_once_recursos_exactos_con_js_cache_sin_renovar_fechas(self) -> None:
-        """Las once respuestas y sus originales acreditan la consulta aunque sus bytes ya estuvieran conservados."""
+    def test_doce_recursos_exactos_con_js_cache_sin_renovar_fechas(self) -> None:
+        """Las doce respuestas y sus originales acreditan la consulta aunque sus bytes ya estuvieran conservados."""
         self.evidencia["peticiones"].reverse()
         previo = (self.carpeta / "procedencia.json").read_bytes()
         self.assertTrue(cobertura.comprobada(self.raiz, self.evidencia))

@@ -1,0 +1,30 @@
+/** Diagnosis of the editorial review of the built publication. */
+export const TEXTOS_CLASIFICACION = {
+  'panel.clasificacion.titulo': 'Editorial review of Courses',
+  'panel.clasificacion.intro':
+    'See the subject and level review of the built publication. These issues are not holds on the sources.',
+  'panel.clasificacion.consultar': 'See the editorial review',
+  'panel.clasificacion.anterior': 'Previous page',
+  'panel.clasificacion.siguiente': 'Next page',
+  'panel.clasificacion.no-disponible': 'The editorial review of this publication is not available.',
+  'panel.clasificacion.total':
+    'Offers in the publication: {total}. Accredited subject: {aplicadas}. Subject pending: {pendientes}.',
+  'panel.clasificacion.catalogo': 'Catalog SHA-256',
+  'panel.clasificacion.revision': 'Catalog review',
+  'panel.clasificacion.editorial': 'Editorial review SHA-256',
+  'panel.clasificacion.materias': 'Subject review SHA-256',
+  'panel.clasificacion.nivel': 'Level',
+  'panel.clasificacion.niveles-pendientes': 'Offers with a pending level: {cantidad}.',
+  'panel.clasificacion.pagina': 'Page {actual} of {total}',
+  'panel.clasificacion.motivo.aplicada': 'Review applied',
+  'panel.clasificacion.motivo.programa-sin-revision': 'Program without a review',
+  'panel.clasificacion.motivo.titulo-distinto': 'Different title',
+  'panel.clasificacion.motivo.proveedor-distinto': 'Different provider',
+  'panel.clasificacion.motivo.unidad-sin-revision': 'Unit without a review',
+  'panel.clasificacion.motivo.firma-distinta': 'Different editorial signature',
+  'panel.clasificacion.motivo.evidencia-nivel-ausente': 'The level evidence is missing',
+  'panel.clasificacion.motivo.nivel-por-confirmar': 'Level to be confirmed',
+  'panel.clasificacion.motivo.contenido-distinto': 'The reviewed content has changed',
+  'panel.clasificacion.motivo.materia-sin-evidencia': 'Subject without evidence',
+  'panel.clasificacion.motivo.identidad-materia-distinta': 'The evidence belongs to a different identity',
+};

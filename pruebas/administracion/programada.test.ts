@@ -35,6 +35,8 @@ const POLITICA: PoliticaControles = {
   a2a: false,
 };
 const senal = () => new AbortController().signal;
+/** Estas pruebas parten de un almacén sin reservas vencidas; la recuperación tiene su propia prueba. */
+const SIN_RESERVA_VENCIDA = async () => 'sin-reserva-vencida' as const;
 function fixture(t: TestContext) {
   const db = new DatabaseSync(':memory:');
   t.after(() => db.close());
@@ -141,6 +143,57 @@ test('captura de configuración y evento rechaza otro cron, instante desalineado
   assert.throws(() => comprobarEventoProgramado(EVENTO, { ...CONFIGURACION, habilitada: false }));
 });
 
+test('recuperación autoriza solo el día completo, cron exacto y ventana, conservando la clave diaria', () => {
+  const configuracion = { version: 1 as const, habilitada: true, cron: '15 4 * * *', recuperarEl: '2026-11-19' };
+  const leer = (recuperarEl: string, habilitada = true) =>
+    configuracionProgramadaDelEntorno({
+      FARO_ACTUALIZACION_PROGRAMADA: JSON.stringify({ ...configuracion, habilitada, recuperarEl }),
+    });
+  assert.deepEqual(leer('2026-11-19'), configuracion);
+  for (const dia of ['2026-02-30', '2026-11-19x', '26-11-19']) {
+    assert.throws(() => leer(dia));
+  }
+  assert.throws(() => leer('2026-11-19', false));
+  const entrada = { eventoEn: Date.parse('2026-11-19T05:10:00Z'), cron: '10 5 19 11 *' };
+  const diario = { eventoEn: Date.parse('2026-11-19T04:15:00Z'), cron: configuracion.cron };
+  const recuperacion = { ...diario, recuperacion: true as const };
+  assert.deepEqual(comprobarEventoProgramado(entrada, configuracion), recuperacion);
+  assert.deepEqual(comprobarEventoProgramado(recuperacion, configuracion), recuperacion);
+  assert.deepEqual(comprobarEventoProgramado(diario, configuracion), diario);
+  assert.throws(() => comprobarEventoProgramado(recuperacion, { ...configuracion, recuperarEl: '2026-11-18' }));
+  for (const invalido of [
+    { ...entrada, eventoEn: Date.parse('2027-11-19T05:10:00Z') },
+    { ...entrada, cron: '10 5 19 10 *' },
+    { ...entrada, eventoEn: Date.parse('2026-11-19T10:16:00Z'), cron: '16 10 19 11 *' },
+    { ...entrada, eventoEn: Date.parse('2026-11-19T04:14:00Z'), cron: '14 4 19 11 *' },
+    { ...entrada, extra: true },
+  ]) {
+    assert.throws(() => comprobarEventoProgramado(invalido, configuracion));
+  }
+});
+
+test('repetir recuperación o recibir el diario solo permite un despacho', async (t) => {
+  const f = fixture(t);
+  await preparar(f.almacen);
+  let despachos = 0;
+  const comprobar = crearComprobadorProgramado({
+    almacen: f.almacen,
+    confianza: CONFIANZA,
+    reconciliar: SIN_RESERVA_VENCIDA,
+    despachar: async () => {
+      despachos++;
+      return { estado: 'despachada', runId: '789' };
+    },
+  });
+  const config = { version: 1 as const, habilitada: true, cron: '15 11 * * *', recuperarEl: '2026-10-17' };
+  const recuperacion = comprobarEventoProgramado({ eventoEn: AHORA, cron: '0 12 17 10 *' }, config);
+  const diario = comprobarEventoProgramado({ eventoEn: Date.parse('2026-10-17T11:15:00Z'), cron: config.cron }, config);
+  assert.equal(await comprobar(recuperacion, senal()), 'nueva');
+  assert.equal(await comprobar(recuperacion, senal()), 'repetida');
+  assert.equal(await comprobar(diario, senal()), 'repetida');
+  assert.equal(despachos, 1);
+});
+
 test('reserva nueva despacha una sola vez y fija acción/referencia de autoridad sin crear sesión humana', async (t) => {
   const f = fixture(t);
   await preparar(f.almacen);
@@ -148,6 +201,7 @@ test('reserva nueva despacha una sola vez y fija acción/referencia de autoridad
   const comprobar = crearComprobadorProgramado({
     almacen: f.almacen,
     confianza: CONFIANZA,
+    reconciliar: SIN_RESERVA_VENCIDA,
     despachar: async (solicitud) => {
       enviadas.push(solicitud);
       assert.equal((await f.almacen.leerTrabajoPrivado()).ultimoTrabajo?.estado, 'despacho-incierto');
@@ -173,6 +227,7 @@ test('error de despacho y cancelación durante reserva nunca recuperan permiso p
   const comprobar = crearComprobadorProgramado({
     almacen: f.almacen,
     confianza: CONFIANZA,
+    reconciliar: SIN_RESERVA_VENCIDA,
     despachar: async () => {
       llamadas++;
       throw new Error('transporte interrumpido');
@@ -193,6 +248,7 @@ test('error de despacho y cancelación durante reserva nunca recuperan permiso p
       anotarDespacho: async () => assert.fail('No anotar'),
     },
     confianza: CONFIANZA,
+    reconciliar: SIN_RESERVA_VENCIDA,
     despachar: async () => assert.fail('No despachar tras cancelar'),
   });
   const pendiente = cancelable(EVENTO, control.signal);
@@ -235,7 +291,7 @@ test('montaje prepara activación incluso sin habilitarla y mantiene programaci�
 
 test('programación OFF o defectuosa no se valida al montar ni afecta a controles y catálogo', async (t) => {
   const f = fixture(t);
-  for (const texto of ['{', JSON.stringify({ ...CONFIGURACION, habilitada: false })]) {
+  for (const texto of [JSON.stringify({ ...CONFIGURACION, habilitada: false }), '{']) {
     const obtener = configuracionProgramadaDiferida({ FARO_ACTUALIZACION_PROGRAMADA: texto });
     assert.ok(obtener);
     const panel = await montarAdministracion({
@@ -249,11 +305,22 @@ test('programación OFF o defectuosa no se valida al montar ni afecta a controle
       ESTADO_HTTP.correcto,
     );
     if (texto === '{') {
-      await assert.rejects(panel.ejecutarProgramada?.(EVENTO, senal()) ?? Promise.resolve());
+      // La configuración defectuosa queda como fallo de su fase, sin reservar ni despachar.
+      await assert.rejects(panel.ejecutarProgramada?.(EVENTO, senal()) ?? Promise.resolve(), {
+        fase: 'configuracion',
+        registrado: true,
+      });
+      assert.deepEqual(
+        f.db
+          .prepare('SELECT resultado, fase FROM administracion_programacion_eventos')
+          .all()
+          .map((e) => ({ ...e })),
+        [{ resultado: 'fallida', fase: 'configuracion' }],
+      );
     } else {
       await panel.ejecutarProgramada?.(EVENTO, senal());
+      assert.equal(f.db.prepare("SELECT name FROM sqlite_master WHERE name='administracion_trabajo'").get(), undefined);
     }
-    assert.equal(f.db.prepare("SELECT name FROM sqlite_master WHERE name='administracion_trabajo'").get(), undefined);
   }
 });
 

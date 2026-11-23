@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { comprobarArtefactoCloudflare, leerDescriptorArtefactoCloudflare } from './artefacto.ts';
 import { esOrigenWorkersDev, leerAccesoEnsayo, validarOrigenEnsayo } from './parametros-ensayo.ts';
+import { cursosDelPrincipal } from './pareja-de-workers.ts';
 
 export type Entorno = 'produccion' | 'ensayo';
 export type Servicio = 'principal' | 'cursos';
@@ -244,10 +245,8 @@ export function leerEntorno(raiz: string, entorno: Entorno): PerfilEntorno {
     return comprobarServicio(valor, entorno, servicio);
   };
   const perfil = { principal: leer('principal'), cursos: leer('cursos') };
-  const [servicio] = perfil.principal.services as Record<string, unknown>[];
-  assert.equal(
-    servicio?.service,
-    perfil.cursos.name,
+  assert.ok(
+    cursosDelPrincipal(perfil.principal, perfil.cursos),
     `${ARCHIVOS[entorno].principal}: CURSOS debe ser su Worker de Cursos`,
   );
   return perfil;

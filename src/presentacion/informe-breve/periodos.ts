@@ -1,12 +1,12 @@
 // Presentación de los periodos que declara la fuente, sin cambiar su corte ni inferir otro. Solo se reconoce
 // su gramática mensual; cualquier denominación desconocida conserva el texto original y se marca en castellano.
+import { alMesCatalan, nombresDeLosMeses } from '../../comun/fechas.js';
+import { mesEnIdioma } from '../../comun/formato.ts';
 import type { Idioma } from '../../comun/idioma.ts';
-import { MESES } from '../../comun/meses.ts';
-import { mesEn } from '../../dominio/formato-en-idioma.ts';
 import { escapar } from '../html.ts';
 import { conIdioma } from '../lengua-html.ts';
 
-const MESES_DE_LA_FUENTE = new Set(MESES);
+const MESES_DE_LA_FUENTE = new Set(nombresDeLosMeses('es'));
 const PREFIJO_ANUAL = '12 meses a ';
 const CIFRAS_DEL_ANIO = 4;
 
@@ -25,13 +25,12 @@ function mesDeLaFuente(valor: string, idioma: Idioma): { mes: string; anio: stri
   ) {
     return null;
   }
-  return { mes: mesEn(idioma, mes), anio, anual };
+  return { mes: mesEnIdioma(mes, idioma), anio, anual };
 }
 
 /** «a l’abril de 2026», «al juny de 2026»: el complemento catalán de «fins». */
 function hastaMes({ mes, anio }: { mes: string; anio: string }): string {
-  const hasta = ['abril', 'agost', 'octubre'].includes(mes) ? `a l’${mes}` : `al ${mes}`;
-  return `${hasta} de ${anio}`;
+  return `${alMesCatalan(mes)} del ${anio}`;
 }
 
 /** Texto HTML de un periodo, con su idioma si la fuente usa una denominación ajena al contrato mensual. */
@@ -46,7 +45,7 @@ export function periodo(valor: string, idioma: Idioma): string {
   if (idioma === 'en') {
     return escapar(fecha.anual ? `12 months to ${fecha.mes} ${fecha.anio}` : `${fecha.mes} ${fecha.anio}`);
   }
-  return escapar(fecha.anual ? `12 mesos fins ${hastaMes(fecha)}` : `${fecha.mes} de ${fecha.anio}`);
+  return escapar(fecha.anual ? `12 mesos fins ${hastaMes(fecha)}` : `${fecha.mes} del ${fecha.anio}`);
 }
 
 /**

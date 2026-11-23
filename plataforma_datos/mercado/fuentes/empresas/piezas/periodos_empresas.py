@@ -6,9 +6,10 @@ continuidad guarda una prueba local separada, la URL y las fechas históricas; n
 """
 
 import json
-from datetime import date, datetime
+from datetime import date
 from typing import Any
 
+from plataforma_datos.comun.dia_de_consulta import dia_de_consulta
 from plataforma_datos.comun.estadisticas import etiquetas_jsonstat
 from plataforma_datos.comun.nucleo import CORRECTO, Descarga, FormatoInesperado, exigir
 from plataforma_datos.mercado.fuentes.empresas.piezas.cifras_empresas import (
@@ -100,8 +101,8 @@ def fechas_del_original(tabla: dict[str, Any], registro: dict[str, Any]) -> dict
     exigir(isinstance(actualizado, str), "empresas: Eurostat no da su fecha de actualización")
     try:
         fecha = date.fromisoformat(actualizado[:10]).isoformat()
-        consulta = datetime.fromisoformat(registro["descargado_utc"]).strftime("%d/%m/%Y")
-    except (TypeError, ValueError) as error:
+        consulta = dia_de_consulta(registro["descargado_utc"])
+    except (TypeError, ValueError, FormatoInesperado) as error:
         raise FormatoInesperado("empresas: Eurostat tiene fechas de actualización o consulta inválidas") from error
     return {"actualizado": fecha, "consulta": consulta}
 

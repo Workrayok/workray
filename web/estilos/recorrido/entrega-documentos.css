@@ -249,6 +249,31 @@
 .rc-entrega-acciones button {
   white-space: normal;
 }
+/* La invitación a la encuesta del piloto, solo con una invitación guardada (recorrido/entrega-final.js). */
+.rc-entrega-encuesta {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+  margin-top: 20px;
+  padding: 20px 22px;
+  background: var(--rc-superficie);
+  border: 1px solid var(--rc-linea);
+  border-radius: 16px;
+}
+.rc-entrega-encuesta > h3 {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+.rc-entrega-encuesta > .rc-entrega-encuesta-texto {
+  margin: 0;
+}
+.rc-entrega-encuesta .rc-boton-principal {
+  display: inline-flex;
+  align-items: center;
+  white-space: normal;
+  text-decoration: none;
+}
 #volver-documentos,
 #paso-4[data-vista="hoja"] > #volver-documentos {
   display: block;
@@ -258,6 +283,9 @@
   display: none;
 }
 @media print {
+  .rc-entrega-encuesta {
+    display: none;
+  }
   #paso-4 #volver-documentos,
   #paso-4[data-vista] > #volver-documentos {
     display: none;

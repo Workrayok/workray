@@ -139,7 +139,7 @@ test('huellas IPv6 agrupan /64 y no contienen dirección', async () => {
   assert.match(a.clave, /^[a-f0-9]{64}$/);
 });
 
-test('tabla llena falla cerrada para una huella nueva', async () => {
+test('con la tabla llena, una red nueva cuenta en su prefijo y la conocida se sigue contando en su fila', async () => {
   const { db, pedir } = fixture();
   try {
     assert.equal((await pedir(basic)).status, OK);
@@ -150,7 +150,8 @@ test('tabla llena falla cerrada para una huella nueva', async () => {
       "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i+1 FROM n WHERE i<9999) INSERT INTO portal_limite_continuo SELECT lower(hex(randomblob(32))), '[1]', 9999999999999 FROM n",
     );
     assert.equal((await pedir('Basic !!!')).status, NO_AUTENTICADO);
-    assert.equal((await pedir('Basic !!!', '2001:db8:12:35::1')).status, NO_DISPONIBLE);
+    assert.equal((await pedir('Basic !!!', '2001:db8:12:35::1')).status, NO_AUTENTICADO);
+    assert.equal(db.prepare('SELECT count(*) AS n FROM portal_limite_prefijos').get()?.n, 1);
     // La credencial correcta no escribe: no depende de que quede sitio, pero sí del bloqueo de su red.
     assert.equal((await pedir(basic)).status, OK);
     assert.equal((await pedir(basic, '2001:db8:12:35::1')).status, OK);
@@ -321,7 +322,7 @@ test('huella activa mantiene capacidad cuando vence el primer TTL', () => {
     }
     assert.equal(almacen.consumir(id, INICIO + DESPUES_VENCER), true);
     const nueva = { clave: 'b'.repeat(TAM_HUELLA), recientes: [], anteriores: [] };
-    assert.throws(() => almacen.consumir(nueva, INICIO + DESPUES_VENCER), /lleno/);
+    assert.equal(almacen.consumir(nueva, INICIO + DESPUES_VENCER), 'saturado');
     assert.equal(almacen.admite(nueva, INICIO + DESPUES_VENCER), true);
   } finally {
     db.close();
@@ -361,7 +362,8 @@ test('vector conocido de la versión 3 en la privada: periodo actual, vecinos y 
     PERIODO * MIL,
   );
   // Calculado aparte: HMAC(secretoLimite, «faro/acceso-pruebas/v1:» + HMAC(secretoLimite, «faro/limite-recorrido/v3:
-  // <periodo>:192.0.2.17»)) para los periodos 1000, 999, 1001 y 998.
+  // <periodo>:192.0.2.17»)) para los periodos 1000, 999, 1001 y 998; el prefijo, igual con «v3-prefijo» y 192.0.2.0/24.
+  // La estable de la versión 2 no se recalcula aquí.
   assert.deepEqual(ids, {
     clave: '885fe271b242cfce275843efda11f0fbad4d63237d13ff3eafd1e9a0ffb7e03d',
     recientes: [
@@ -371,5 +373,13 @@ test('vector conocido de la versión 3 en la privada: periodo actual, vecinos y 
       '87caf7532fc189cd00a7c331ee792f070cd824600d49b8d8b14b48e69ed7573f',
     ],
     anteriores: [],
+    prefijo: {
+      clave: '8314322aba0d6cdb0e5f62fa90f20c60c063e1126e4cf1f7a1bcb603444fca94',
+      recientes: [
+        '65c50ec13b96b281f1eda3077c0040128d6f21cba1e76a9cf364bba1c7f36266',
+        'd699b9ed99e19f7c047c2c889223af00b17ee2f3af8976a53342c6722416bce4',
+        'a6716454e477757f00396b0d75478db2b8e846258c0fb5ed64ef3293ab27186f',
+      ],
+    },
   });
 });

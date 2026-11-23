@@ -4,6 +4,8 @@ import { test } from 'node:test';
 import { ESTADO_HTTP } from '../../src/comun/estados-http.ts';
 import type { IdentificadoresLimite } from '../../src/plataforma/acceso-publico/limite-continuo-sqlite.ts';
 import { responderAccesoPortal } from '../../src/plataforma/cloudflare/acceso-portal.ts';
+import { PAGINA_ACCESO_WEB } from '../../src/plataforma/cloudflare/acceso-web-pagina.ts';
+import { CABECERA_LIMITE, LIMITE_SATURADO, TEXTOS_ACCESO } from '../../src/plataforma/cloudflare/textos-acceso.ts';
 
 const VIDA_MS = 3_600_000;
 const MS_POR_SEGUNDO = 1000;
@@ -284,6 +286,31 @@ test('la cookie nueva no es aceptable por una versión anterior sin revocación'
     BASE,
   );
   assert.equal(respuesta.status, ESTADO_HTTP.prohibido);
+});
+
+test('con el límite saturado, el 429 lo marca y la pantalla dice que llegan demasiadas peticiones, no demasiados intentos', async () => {
+  const saturado = await responderAccesoPortal(entrar('Faro', CLAVE), {
+    ...BASE,
+    consumirIntento: async () => 'saturado',
+  });
+  assert.equal(saturado.status, ESTADO_HTTP.demasiadasPeticiones);
+  assert.equal(saturado.headers.get(CABECERA_LIMITE), LIMITE_SATURADO);
+  assert.ok(saturado.headers.get('retry-after'));
+  const propio = await responderAccesoPortal(entrar('Faro', CLAVE), { ...BASE, consumirIntento: async () => false });
+  assert.equal(propio.headers.get(CABECERA_LIMITE), null);
+  assert.ok(
+    PAGINA_ACCESO_WEB.includes(
+      `respuesta.status===429?(respuesta.headers.get('${CABECERA_LIMITE}')==='${LIMITE_SATURADO}'?'error-saturacion':'error-intentos')`,
+    ),
+  );
+  assert.equal(
+    TEXTOS_ACCESO.es['error-saturacion'],
+    'Ahora mismo llegan demasiadas peticiones a la vez. Espera unos minutos y vuelve a intentarlo.',
+  );
+  assert.equal(
+    TEXTOS_ACCESO.ca['error-saturacion'],
+    'Ara mateix arriben massa peticions alhora. Espera uns minuts i torna-ho a provar.',
+  );
 });
 
 test('el 429 dice en Retry-After la ventana del limitador, sin cuerpo ni pista sobre la cuenta', async () => {

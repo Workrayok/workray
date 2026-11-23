@@ -20,7 +20,8 @@ from plataforma_datos.cursos.fuentes.claude_academy import condiciones_publicada
 from plataforma_datos.cursos.fuentes.hp_life.recepciones import fecha_utc
 from plataforma_datos.cursos.tipos_json import ObjetoJson
 
-METODO = "academy-oferta-publicada-continua:4"
+METODO = "academy-oferta-publicada-continua:6"
+METODO_FALLO = "academy-oferta-publicada-continua:4"
 MUESTRA = re.compile(
     r"^(?:This is|You are viewing) (?:a )?(?:free )?(?:preview|sample) of (?:a |the )?(?:paid )?course\b", re.I
 )
@@ -140,9 +141,9 @@ def construir_fallo(original: Path, fila: ObjetoJson, url: str) -> ObjetoJson:
     """
     meta = comun.leer_recibo(original, fila)
     comun.exigir(meta["url"] == url, "Fallo Academy de otra URL")
-    identidad = "\n".join((METODO, "fallo", fila["id"], fila["recibo"]["sha256"]))
+    identidad = "\n".join((METODO_FALLO, "fallo", fila["id"], fila["recibo"]["sha256"]))
     return observacion_de_fallo(
-        id=METODO + ":fallo:" + hashlib.sha256(identidad.encode()).hexdigest(),
+        id=METODO_FALLO + ":fallo:" + hashlib.sha256(identidad.encode()).hexdigest(),
         intentado_el=meta["inicio_utc"],
         terminado_el=meta["fin_utc"],
         url=url,

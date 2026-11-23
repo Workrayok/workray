@@ -1,12 +1,13 @@
 """Una autoridad de versión completa para verificador, bootstrap y carpetas entregadas."""
 
 import shutil
+import sqlite3
 import subprocess
 import sys
 import tempfile
 import unittest
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 from plataforma_datos.comun import entorno_python as entorno
 from plataforma_datos.comun.pruebas.hijo_aislado import orden_de_guion_sin_red
@@ -89,9 +90,70 @@ class PruebaVersionPython(unittest.TestCase):
                     check=False,
                 )
                 self.assertEqual(resultado.returncode, codigo, resultado.stderr)
-                if not existe:
+                if existe:
+                    self.assertIn("con FTS5 operativo", resultado.stdout)
+                else:
                     self.assertIn("contrato de versión", resultado.stderr)
             self.assertEqual(list(ajena.iterdir()), [])
+
+
+class PruebaSQLite(unittest.TestCase):
+    """El mínimo y la búsqueda se verifican en el mismo motor que usará el catálogo."""
+
+    def test_version_informada_por_sql_y_busqueda_real(self) -> None:
+        """El resultado depende de la versión consultada y admite nuevos parches o ramas."""
+        for version, admitida in (
+            ("3.9.9", False),
+            ("3.53.99", False),
+            ("3.54.0", False),
+            ("3.54.1", True),
+            ("3.54.1.1", True),
+            ("3.54.10", True),
+            ("3.55.0", True),
+        ):
+            conexion = sqlite3.connect(":memory:")
+            conexion.create_function("sqlite_version", 0, lambda v=version: v)
+            with self.subTest(version=version), patch.object(sqlite3, "connect", return_value=conexion):
+                if admitida:
+                    self.assertEqual(entorno.comprobar_sqlite(), version)
+                else:
+                    with self.assertRaisesRegex(entorno.ErrorSQLite, "Se requiere SQLite 3.54.1 o posterior"):
+                        entorno.comprobar_sqlite()
+
+    def test_el_minimo_sin_el_modulo_fts5_falla(self) -> None:
+        """Reproduce la respuesta de un SQLite compatible compilado sin FTS5."""
+        conexion = sqlite3.connect(":memory:")
+        conexion.create_function("sqlite_version", 0, lambda: "3.54.1")
+        sin_fts5 = Mock(wraps=conexion)
+
+        def ejecutar(sql: str) -> sqlite3.Cursor:
+            if sql.startswith("CREATE VIRTUAL TABLE"):
+                self.assertIn("USING fts5(", sql)
+                raise sqlite3.OperationalError("no such module: fts5")
+            return conexion.execute(sql)
+
+        sin_fts5.execute.side_effect = ejecutar
+        with (
+            patch.object(sqlite3, "connect", return_value=sin_fts5),
+            self.assertRaisesRegex(entorno.ErrorSQLite, "FTS5 operativa") as fallo,
+        ):
+            entorno.comprobar_sqlite()
+        self.assertEqual(str(fallo.exception.__cause__), "no such module: fts5")
+
+    def test_crear_el_indice_sin_poder_buscar_tampoco_basta(self) -> None:
+        """El índice se crea e indexa de verdad, pero SQLite deniega el uso de MATCH."""
+        conexion = sqlite3.connect(":memory:")
+        conexion.create_function("sqlite_version", 0, lambda: "3.54.1")
+        conexion.set_authorizer(
+            lambda accion, _objeto, funcion, _bd, _origen: (
+                sqlite3.SQLITE_DENY if accion == sqlite3.SQLITE_FUNCTION and funcion == "match" else sqlite3.SQLITE_OK
+            )
+        )
+        with (
+            patch.object(sqlite3, "connect", return_value=conexion),
+            self.assertRaisesRegex(entorno.ErrorSQLite, "FTS5 operativa"),
+        ):
+            entorno.comprobar_sqlite()
 
 
 if __name__ == "__main__":

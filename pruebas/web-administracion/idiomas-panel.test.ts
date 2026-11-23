@@ -40,7 +40,7 @@ test('el panel cambia los rótulos y la expulsión ES/CA sin enviar operaciones 
   p.campo('mcp').checked = true;
   p.campo('mcp').dispatchEvent(new Event('change'));
   p.cambiarIdioma('ca');
-  assert.equal(p.campo('revision').textContent, 'Revisió 0');
+  assert.equal(p.campo('revision').textContent, 'Configuració confirmada pel servidor.');
   assert.equal(p.campo('mcp').checked, true);
   assert.deepEqual(p.llamadas, []);
   p.publicar({ estado: 'sustituida', aviso: 'sesion_sustituida' });
@@ -60,8 +60,9 @@ test('la vista de salud CA conserva los datos y las fechas, y los presenta sin c
   const destino = nodo('div');
   mostrarEstadoDatos(html(destino), entrada);
   assert.match(destino.textContent, /Comprovació de les fonts/);
-  assert.match(destino.textContent, /Consulta comprovada/);
-  assert.match(destino.textContent, /no confirma el lliurament actiu/);
+  assert.match(destino.textContent, /● Comprovada/);
+  assert.match(destino.textContent, /la versió publicada es comproven a part/);
+  // El detalle técnico conserva cada registro tal como llega, en UTC.
   assert.ok(destino.textContent.includes(CONSULTA_SALUD));
   assert.ok(destino.textContent.includes(CORTE_SALUD));
   assert.ok(

@@ -146,14 +146,15 @@ class SeguimientoRemotoPruebas(unittest.TestCase):
 
     def test_fixture_v3_pasa_receptor_y_rechaza_incidencia_resuelta(self) -> None:
         """Python y el receptor real consumen el mismo fixture que el validador Node."""
-        from plataforma_datos.orquestacion.almacen_trabajos import AlmacenTrabajoInvalido, _snapshot
+        from plataforma_datos.orquestacion.almacen_trabajos import AlmacenTrabajoInvalido
+        from plataforma_datos.orquestacion.instantanea_del_recibo import validar_instantanea
 
         ruta = Path(__file__).resolve().parents[3] / "pruebas/fixtures/estado-datos-v3.json"
         documento = json.loads(ruta.read_bytes())
-        _snapshot(documento)
+        validar_instantanea(documento)
         documento["comprobaciones"]["conjuntos"][0]["ultimaComprobacion"]["fecha"] = "2026-10-16T12:00:12Z"
         with self.assertRaises(AlmacenTrabajoInvalido):
-            _snapshot(documento)
+            validar_instantanea(documento)
 
     def test_interrupcion_no_borra_el_fallo_no_resuelto(self) -> None:
         """Un nuevo intento cortado se muestra separado sin borrar el fallo pendiente anterior."""

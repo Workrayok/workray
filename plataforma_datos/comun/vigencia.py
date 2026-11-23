@@ -17,10 +17,10 @@ import datetime
 import re
 from typing import Any, TypedDict
 
+from plataforma_datos.comun.dia_de_consulta import dia_iso_en_cataluna
 from plataforma_datos.comun.nucleo import Controles, FormatoInesperado, exigir
 
 CALENDARIO_INE = "calendario de publicaciones del INE (https://www.ine.es/dynt3/Calendario/calendario.ics)"
-CONSULTA_DE_LOS_CALENDARIOS = "06/10/2026"
 CAMPOS = ("periodo", "publicado", "siguiente_prevista", "calendario", "fuente")
 # Una fecha ISO 8601 de año, año y mes o día completo, solo con cifras ASCII y meses y días posibles.
 FECHA = re.compile(r"[0-9]{4}(-(0[1-9]|1[0-2])(-(0[1-9]|[12][0-9]|3[01]))?)?")
@@ -121,7 +121,7 @@ def comprobar(controles: Controles, partes: dict[str, dict[str, Any]]) -> None:
 def de_eurostat(
     filas: list[dict[str, Any]], tablas: dict[str, Any], procedencia: dict[str, Any]
 ) -> tuple[dict[str, str], dict[str, Vigencia]]:
-    """La consulta de cada original y la vigencia de cada tabla Eurostat, conservando su día civil.
+    """La consulta de cada original y la vigencia de cada tabla Eurostat, con el día de consulta en la hora de Cataluña.
 
     La comparten los conjuntos de Eurostat de «Datos globales». La fuente no publica una fecha para su siguiente
     versión; la cita lleva la consulta del original correspondiente a cada tabla.
@@ -138,8 +138,8 @@ def de_eurostat(
         nombre, instante = archivo["archivo"], archivo.get("descargado_utc")
         exigir(isinstance(instante, str), f"{nombre}: fecha de descarga inválida: {instante!r}")
         try:
-            consultado[nombre] = datetime.datetime.fromisoformat(instante).date().isoformat()
-        except ValueError as error:
+            consultado[nombre] = dia_iso_en_cataluna(instante)
+        except FormatoInesperado as error:
             raise FormatoInesperado(f"{nombre}: fecha de descarga inválida: {instante!r}") from error
     vigencias: dict[str, Vigencia] = {}
     for tabla, datos in tablas.items():

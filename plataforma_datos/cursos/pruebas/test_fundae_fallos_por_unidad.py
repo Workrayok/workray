@@ -197,6 +197,21 @@ class PendientesFundaePruebas(unittest.TestCase):
         ruta = almacen.solicitud(self.raiz / almacen.RUTA).snapshot.ruta
         return registro.observaciones_hasta(ruta, tipo="recurso", id=id, corte="2026-10-24T00:00:00Z")
 
+    def test_conjunto_instalado_sin_censo_no_relee_identidades_para_comparar_una_huella_ausente(self) -> None:
+        """Un conjunto anterior al censo, ya instalado, conserva sus bytes sin reconstruir el inventario FUNDAE."""
+        self.ciclo("10:00")
+        conjunto = operacion_fuente.leer_validado("fundae", self.raiz)
+        self.assertIsNotNone(conjunto)
+        self.assertNotIn("censo", conjunto)
+        self.componer(self.raiz, "2026-10-23T10:05:00Z")
+        base = self.raiz / almacen.RUTA
+        with patch.object(componer_catalogo.conocidos_fundae, "leer", side_effect=AssertionError("huella ausente")):
+            repetida = componer_catalogo._aplicar_fundae(
+                self.raiz, base, self.raiz / "nueva", "2026-10-23T10:15:00Z", conjunto
+            )
+        self.assertEqual(repetida, base)
+        self.assertFalse((self.raiz / "nueva").exists())
+
     def test_paquete_fallido_el_ciclo_siguiente_evalua_lo_pendiente(self) -> None:
         """El ciclo admitido sin instalar entra con su fecha y sus índices, sin duplicarse."""
         self.ciclo("10:00")

@@ -11,6 +11,7 @@ from unittest.mock import patch
 from plataforma_datos.comun.entrada_salida import guardar_json, sha256
 from plataforma_datos.comun.nucleo import RAIZ, ErrorFuente
 from plataforma_datos.orquestacion import generacion_operativa as generacion
+from plataforma_datos.orquestacion import indices_operativos
 from plataforma_datos.orquestacion.pruebas.test_generacion_operativa import REVISION, preparar
 
 
@@ -79,7 +80,7 @@ class DatosOperativosGeneracionPruebas(unittest.TestCase):
         with self.assertRaises(ValueError):
             generacion._datos(self.raiz)
         ruta.write_bytes(original)
-        with patch.object(generacion, "MAX_ENTRADA_CAPTURA", 1), self.assertRaises(ValueError):
+        with patch.object(indices_operativos, "MAX_ENTRADA_CAPTURA", 1), self.assertRaises(ValueError):
             generacion._datos(self.raiz)
         (self.raiz / "datos/vectores-movil/ocup_es.i8").write_bytes(b"otro vector")
         with self.assertRaises(ErrorFuente):
@@ -89,9 +90,9 @@ class DatosOperativosGeneracionPruebas(unittest.TestCase):
         """Una nueva huella del contenedor no acredita contenidos distintos ni entradas extra."""
         ruta = self.raiz / "datos/fuentes/recursos-fijados/captura.zip"
         with zipfile.ZipFile(ruta, "w") as archivo:
-            for nombre in generacion.CAPTURAS_FIJADAS:
+            for nombre in indices_operativos.CAPTURAS_FIJADAS:
                 archivo.writestr(nombre, b"otro contenido")
-        for nombre in generacion.CAPTURAS_FIJADAS:
+        for nombre in indices_operativos.RECURSOS_FIJADOS_DEL_PAQUETE:
             self.manifiesto[nombre]["origenes"]["datos/fuentes/recursos-fijados/captura.zip"] = sha256(ruta)
         guardar_json(self.ruta_manifiesto, self.manifiesto)
         with self.assertRaises(ValueError):

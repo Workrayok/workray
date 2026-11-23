@@ -113,6 +113,42 @@ async function decidirReconciliacion(
   return consultarYRegistrar(opciones, acceso, trabajo, senal);
 }
 
+export type DecisionReconciliacionProgramada = 'sin-reserva-vencida' | 'completada' | 'en-curso' | 'indeterminada';
+interface OpcionesReconciliacionProgramada {
+  readonly almacen: Pick<AlmacenTrabajosActualizacion, 'leerTrabajoPrivado' | 'finalizarEjecucionSinRecibo'>;
+  readonly consultar: OpcionesReconciliacion['consultar'];
+}
+/**
+ * La misma consulta que usa el panel, sin sesión, para el reloj diario: la autoridad la pide solo para una ejecución
+ * conocida cuyo plazo ha vencido, y la cierra solo si GitHub la da por completada con la identidad fijada en la reserva.
+ * Nunca retira, reenvía ni repite un despacho; lo que no se puede comprobar queda tal cual.
+ */
+export function crearReconciliadorProgramado({ almacen, consultar }: OpcionesReconciliacionProgramada) {
+  return async (senal: AbortSignal): Promise<DecisionReconciliacionProgramada> => {
+    senal.throwIfAborted();
+    const trabajo = leerEstadoTrabajosPrivado(await almacen.leerTrabajoPrivado()).ultimoTrabajo;
+    senal.throwIfAborted();
+    if (!trabajo || trabajo.estado === 'terminado' || trabajo.runId === null) {
+      return 'sin-reserva-vencida';
+    }
+    const consulta = await consultar(trabajo, senal);
+    senal.throwIfAborted();
+    if (consulta.estado === 'en-curso') {
+      return 'en-curso';
+    }
+    if (consulta.estado === 'no-disponible') {
+      return 'indeterminada';
+    }
+    // SQL vuelve a cotejar la tupla y no sobrescribe un recibo llegado durante el GET.
+    const referencia = { solicitudId: trabajo.solicitudId, revisionReserva: trabajo.revisionReserva };
+    const transicion = leerResultadoTransicionTrabajo(
+      await almacen.finalizarEjecucionSinRecibo(referencia, consulta.evidencia),
+    );
+    senal.throwIfAborted();
+    return transicion.estado === 'conflicto' ? 'indeterminada' : 'completada';
+  };
+}
+
 export function crearReconciliadorActualizacion(opciones: OpcionesReconciliacion) {
   const { almacen } = opciones;
   return async (

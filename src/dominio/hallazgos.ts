@@ -5,7 +5,10 @@
 import type { Idioma } from '../comun/idioma.ts';
 import { listaEn } from './formato-en-idioma.ts';
 import type { TextosInforme } from './textos-informe.ts';
-import type { Evidencia, Hallazgo, Informe, TareaInforme } from './tipos-informe.ts';
+import type { Evidencia, Franja, Hallazgo, Informe, TareaInforme } from './tipos-informe.ts';
+
+/** Las franjas de menor a mayor cambio, el orden en que se nombran las posibles. */
+const ORDEN_DE_MENOR_A_MAYOR: readonly Franja[] = Object.freeze(['baja', 'media', 'alta']);
 
 // Posición en el índice de la OIT, según la parte de las ocupaciones que tienen una nota media más alta: hasta el 15 %,
 // entre las más expuestas; desde el 60 %, entre las menos expuestas; en medio, zona intermedia.
@@ -37,14 +40,22 @@ function evidenciaDe(tareas: readonly TareaInforme[]): Evidencia {
   return todasDeLaOit(tareas) ? 'estimacion-oit' : 'estimacion-faro';
 }
 
-/** La nota al pie del hallazgo según el origen de las notas de sus tareas. */
-function detalleDe(tareas: readonly TareaInforme[], textos: TextosHallazgos): string {
-  return todasDeLaOit(tareas) ? textos.detalleOit : textos.detalleOitYFaro;
+/** De quién son las notas de unas tareas con datos: todas de la OIT, de las dos fuentes o todas de Faro. */
+function procedenciaDe(tareas: readonly TareaInforme[]): 'oit' | 'mixta' | 'faro' {
+  if (todasDeLaOit(tareas)) {
+    return 'oit';
+  }
+  return tareas.some((tarea) => tarea.evidencia === 'estimacion-oit') ? 'mixta' : 'faro';
 }
 
-// «Según la OIT» solo si todas las notas son de la OIT; si alguna es una estimación de Faro, se dice.
+/** La nota al pie del hallazgo según el origen de las notas de sus tareas. */
+function detalleDe(tareas: readonly TareaInforme[], textos: TextosHallazgos): string {
+  return { oit: textos.detalleOit, mixta: textos.detalleOitYFaro, faro: textos.detalleFaro }[procedenciaDe(tareas)];
+}
+
+// «Según la OIT» solo si todas las notas son de la OIT; si alguna es de Faro, se dice, y si lo son todas, solo Faro.
 function segunQuien(tareas: readonly TareaInforme[], textos: TextosHallazgos): string {
-  return todasDeLaOit(tareas) ? textos.segunOit : textos.segunOitYFaro;
+  return { oit: textos.segunOit, mixta: textos.segunOitYFaro, faro: textos.segunFaro }[procedenciaDe(tareas)];
 }
 
 /** Los nombres de las tareas en minúsculas, unidos con la lista del idioma. */
@@ -55,7 +66,18 @@ function nombresEnMinusculas(tareas: readonly TareaInforme[], idioma: Idioma): s
   );
 }
 
-/** Lo que más puede cambiar; si ninguna tarea está en la franja alta, se dice. `deLas` acota a las que tienen datos. */
+/** Las franjas que abarcan los márgenes y las notas de unas tareas, de menor a mayor cambio. */
+function franjasPosiblesDe(tareas: readonly TareaInforme[]): Franja[] {
+  const abarcadas = new Set(
+    tareas.flatMap((tarea) => [...(tarea.franjasPosibles ?? []), ...(tarea.franja ? [tarea.franja] : [])]),
+  );
+  return ORDEN_DE_MENOR_A_MAYOR.filter((franja) => abarcadas.has(franja));
+}
+
+/**
+ * Lo que más puede cambiar; si ninguna tarea está en la franja alta, se dice. `deLas` acota a las que tienen datos. Si
+ * el margen de alguna cruza de franja, el título nombra las franjas posibles en vez de dar la alta por hecha.
+ */
 function hallazgoLoQueMasCambia(
   conDatos: readonly TareaInforme[],
   deLas: string,
@@ -70,8 +92,14 @@ function hallazgoLoQueMasCambia(
       detalle: detalleDe(conDatos, textos),
     };
   }
+  const [desde, ...resto] = franjasPosiblesDe(altas);
+  const hasta = resto.at(-1);
+  const nombres = nombresEnMinusculas(altas, idioma);
   return {
-    titulo: textos.loQueMasCambia(nombresEnMinusculas(altas, idioma)),
+    titulo:
+      desde && hasta
+        ? textos.loQueMasCambiaEntreFranjas(nombres, textos.franjas[desde], textos.franjas[hasta], altas.length > 1)
+        : textos.loQueMasCambia(nombres),
     texto: textos.loQueMasCambiaTexto(segunQuien(altas, textos)),
     evidencia: evidenciaDe(altas),
     detalle: detalleDe(altas, textos),

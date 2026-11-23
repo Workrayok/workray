@@ -3,6 +3,7 @@ import { TEXTOS_CATALOGO_CURSOS } from './ca/catalogo-cursos.js';
 import { TEXTOS_CONECTIVIDAD } from './ca/conectividad.js';
 import { TEXTOS_FORMACION } from './ca/formacion.js';
 import { TEXTOS_PANEL } from './ca/panel.js';
+import { TEXTOS_PANEL_ACTIVACION } from './ca/panel-activacion.js';
 import { TEXTOS_VIGILANTE } from './ca/panel-vigilante.js';
 // Los textos de Faro en catalán, traducidos con IA. Términos que conviene mirar, en web/idiomas/README.md.
 // Tiene exactamente las mismas claves que es.js y los mismos marcadores: {nombre} es un valor que pone el script y
@@ -14,6 +15,7 @@ import { TEXTOS_VIGILANTE } from './ca/panel-vigilante.js';
 import { TEXTOS_CREDITOS } from './ca/creditos.js';
 import { TEXTOS_CREDITOS_DATOS_GLOBALES } from './ca/creditos-datos-globales.js';
 import { TEXTOS_DATOS_GLOBALES } from './ca/datos-globales.js';
+import { TEXTOS_ENCUESTA } from './ca/encuesta.js';
 import { TEXTOS_FARO } from './ca/faro.js';
 import { TEXTOS_GUIA_IA } from './ca/guia-ia.js';
 import { TEXTOS_INSTALACION } from './ca/instalacion.js';
@@ -33,6 +35,7 @@ export default {
   ...TEXTOS_CONECTIVIDAD,
   ...TEXTOS_ACTIVACION,
   ...TEXTOS_PANEL,
+  ...TEXTOS_PANEL_ACTIVACION,
   ...TEXTOS_VIGILANTE,
   ...TEXTOS_CATALOGO_CURSOS,
   ...TEXTOS_PAGINAS,
@@ -46,4 +49,5 @@ export default {
   ...TEXTOS_RECORRIDO,
   ...TEXTOS_LECTURAS,
   ...TEXTOS_KEEPER,
+  ...TEXTOS_ENCUESTA,
 };

@@ -79,7 +79,12 @@ const calendario = cerrada({
   tipo: literal('prevision-de-publicacion'),
   fecha,
   edicion: texto,
-  estado: literal('prevista-no-confirmada'),
+  // «prevista-no-confirmada»: el calendario solo anuncia la fecha. «publicada-segun-calendario»: el evento capturado,
+  // ya pasado, trae los valores publicados; no dice nada de los datos detallados ni de la edición siguiente. Es un
+  // estado editorial: el validador comprueba su cronología (captura posterior al día de la fecha), no el contenido
+  // del evento, que acredita quien revisa la captura.
+  estado: (v): v is 'prevista-no-confirmada' | 'publicada-segun-calendario' =>
+    v === 'prevista-no-confirmada' || v === 'publicada-segun-calendario',
   poblacion: texto,
   territorio: texto,
   periodo: texto,
@@ -102,6 +107,22 @@ const forma = cerrada({
 });
 export type RegistroHechosDelInforme = ReturnType<typeof leerHechosDelInforme>;
 
+/** El periodo de la TIC-H del calendario y la cronología de su estado editorial. */
+function comprobarCalendarioTich(calendarioTich: FormaDeGuarda<typeof calendario>): void {
+  if (!/^Año \d{4}$/u.test(calendarioTich.periodo)) {
+    throw new Error('Registro de hechos del informe: el periodo de la TIC-H es «Año AAAA»');
+  }
+  // El evento se publica a una hora del día de su fecha: una captura de ese mismo día puede ser anterior.
+  if (
+    calendarioTich.estado === 'publicada-segun-calendario' &&
+    (calendarioTich.fuente.capturado === null || calendarioTich.fuente.capturado <= calendarioTich.fecha)
+  ) {
+    throw new Error(
+      'Registro de hechos del informe: una publicación según el calendario exige una captura de un día posterior',
+    );
+  }
+}
+
 /** Lee sin sustituir valores, fechas o procedencias. No acredita una nueva revisión editorial ni consulta remota. */
 export function leerHechosDelInforme(valor: unknown) {
   if (!forma(valor)) {
@@ -119,6 +140,7 @@ export function leerHechosDelInforme(valor: unknown) {
       throw new Error('Registro de hechos del informe: cronología de procedencia no válida');
     }
   }
+  comprobarCalendarioTich(valor.afirmaciones.proxima_tich);
   if (valor.afirmaciones.normas.fecha <= valor.afirmaciones.normas.fecha_anterior) {
     throw new Error('Registro de hechos del informe: aplazamiento no válido');
   }

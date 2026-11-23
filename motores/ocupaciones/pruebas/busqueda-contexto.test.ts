@@ -6,9 +6,10 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { crearApi } from '../../../src/api/api.ts';
 import { crearPeticionLocal } from '../../../src/api/cuerpo-local.ts';
 import { CABECERA_CONTRATO, CONTRATO_API } from '../../../src/comun/protocolo-web.ts';
+import { motorDeCursos } from '../../../src/plataforma/motor-de-cursos.ts';
+import { crearApiLocal } from '../../../src/plataforma/navegador/api-local.ts';
 import { cargarDatos } from '../../../src/plataforma/node/datos.ts';
 import { buscarConContexto } from '../src/busqueda/analisis.ts';
 import { partirOficioYLugar, pistasDeSector } from '../src/busqueda/contexto.ts';
@@ -229,12 +230,7 @@ describe('Contrato de la salida', () => {
 describe('POST /api/clasificar en IA OFF', () => {
   /** La respuesta de /api/clasificar con el motor del dispositivo (las mismas opciones que crearMotorLocal). */
   async function clasificar(texto: string, idioma: 'es' | 'ca' = 'es'): Promise<Record<string, unknown>> {
-    const api = await crearApi({
-      datos,
-      origenesPermitidos: [],
-      seguridad: {},
-      agentes: { mcp: true },
-    });
+    const api = await crearApiLocal({ datos, motorDeCursos });
     const respuesta = await api(
       crearPeticionLocal({
         url: 'http://localhost/api/clasificar',

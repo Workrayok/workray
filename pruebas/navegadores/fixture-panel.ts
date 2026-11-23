@@ -18,6 +18,7 @@ import { crearAlmacen } from './almacen.ts';
 import { crearIdentidad } from './identidad.ts';
 
 const POLITICA: PoliticaControles = { version: 2, api: 'deshabilitada', mcp: false, a2a: false };
+export const RUTA_SONDEO_CONTROLES = '/administracion/api/controles/leer';
 
 async function detener(servidor: Server): Promise<void> {
   if (servidor.listening) {
@@ -32,7 +33,7 @@ async function servidorNode(
   almacen: ReturnType<typeof crearAlmacen>,
   guardiaAdministrativa: Awaited<ReturnType<typeof crearIdentidad>>['guardia'],
   carpetaAutoridad: string,
-): Promise<Server> {
+): Promise<{ servidor: Server; conflictosDelSondeo: string[] }> {
   const administracion = await montarAdministracion({
     configuracion: { origen, permitirHttpLocal: true },
     guardiaAdministrativa,
@@ -43,7 +44,8 @@ async function servidorNode(
     accesos: almacen.sesion,
     inicial: POLITICA,
   });
-  return crearServidor({
+  const conflictosDelSondeo: string[] = [];
+  const servidor = crearServidor({
     // La web construida desde estas fuentes; si falta o es de otras, webConstruida pide npm run web:preparar.
     web: webConstruida(),
     // La CSP admite los mapas de la web que se sirve.
@@ -51,9 +53,20 @@ async function servidorNode(
     archivoAutoridadSecciones: join(carpetaAutoridad, 'autoridad-secciones.sqlite'),
     puerto: 0,
     anfitrion: '127.0.0.1',
-    administracion,
+    administracion: {
+      ...administracion,
+      responder: async (peticion) => {
+        const respuesta = await administracion.responder(peticion);
+        if (new URL(peticion.url).pathname === RUTA_SONDEO_CONTROLES && respuesta.status === ESTADO_HTTP.conflicto) {
+          // La primera pestaña puede perder el cuerpo en su depurador al cambiar de documento.
+          conflictosDelSondeo.push(await respuesta.clone().text());
+        }
+        return respuesta;
+      },
+    },
     api: async () => new Response(null, { status: ESTADO_HTTP.noEncontrado }),
   });
+  return { servidor, conflictosDelSondeo };
 }
 
 /** El servidor del panel en 127.0.0.1, con el JWT sintético que admite su guardia de Access. */
@@ -89,8 +102,9 @@ export async function crearFixtureDelPanel() {
     const direccion = servidor.address();
     assert(direccion && typeof direccion !== 'string');
     const origen = `http://127.0.0.1:${direccion.port}`;
-    atender = await servidorNode(origen, almacen, identidad.guardia, carpetaAutoridad);
-    return { origen, jwt: identidad.jwt, errores, cerrar };
+    const panel = await servidorNode(origen, almacen, identidad.guardia, carpetaAutoridad);
+    atender = panel.servidor;
+    return { origen, jwt: identidad.jwt, errores, conflictosDelSondeo: panel.conflictosDelSondeo, cerrar };
   } catch (error) {
     await cerrar();
     throw error;

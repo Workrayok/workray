@@ -8,11 +8,11 @@ from html.parser import HTMLParser
 
 from plataforma_datos.cursos import admision_catalogo as admision
 from plataforma_datos.cursos import almacen_catalogo as almacen
+from plataforma_datos.cursos import oferta_continua, recibos_compartidos, registro_vigencia
 from plataforma_datos.cursos import operacion_fuente as fuente
-from plataforma_datos.cursos import recibos_compartidos, registro_vigencia
 from plataforma_datos.cursos.contrato_entrega_catalogo import exigir
+from plataforma_datos.cursos.fuentes.claude_academy import acceso_publico, control_actual, idioma_curso, lector
 from plataforma_datos.cursos.fuentes.claude_academy import condiciones_formacion as condiciones
-from plataforma_datos.cursos.fuentes.claude_academy import control_actual, lector
 from plataforma_datos.cursos.fuentes.hp_life import actualizacion as hp
 from plataforma_datos.cursos.fuentes.hp_life.recepciones import fecha_utc
 
@@ -27,6 +27,8 @@ class TemarioAcademy:
     comprobado_el: str | None = None
     inscripcion: dict | None = None
     modalidad: dict | None = None
+    formacion: dict | None = None
+    idioma_curso: dict | None = None
 
 
 class _Idioma(HTMLParser):
@@ -89,6 +91,22 @@ def _acreditada(prueba: dict, actual: TemarioAcademy, corte: str) -> bool:
     return actual.comprobado_el is not None and fecha_utc(prueba["capturado_utc"]) <= fecha_utc(corte)
 
 
+def _gratuidad(observacion: dict, identidad: str) -> dict | None:
+    detalle = observacion["detalle"]
+    if not oferta_continua.acreditada(detalle):
+        return None
+    declaracion = detalle[oferta_continua.CAMPO]
+    if declaracion["curso_id"] != identidad:
+        return None
+    indices = declaracion["criterios"]["formacion_gratuita"]["apoyos"]
+    if len(indices) != 1:
+        return None
+    evidencia = observacion["evidencias"][indices[0]]
+    if evidencia["url"] != acceso_publico.PORTADA or evidencia["localizador"]["tipo"] != "selector":
+        return None
+    return {"valor": "gratis_formacion", "alcance": "declaracion_general", "evidencia": evidencia}
+
+
 def _referencia(prueba: dict) -> dict:
     return {
         "url": prueba["url"],
@@ -115,14 +133,14 @@ def datos_para_entrega(actual: TemarioAcademy, corte: str) -> dict:
     salida = {"referencias": []}
     if _acreditada(propia, actual, corte):
         salida["referencias"].append(_referencia(propia))
-    for campo in ("modalidad", "inscripcion"):
+    for campo in ("modalidad", "inscripcion", "formacion", "idioma_curso"):
         dato = getattr(actual, campo)
         if dato is None or not _acreditada(dato["evidencia"], actual, corte):
             continue
         e = dato["evidencia"]
-        if campo == "inscripcion":
+        if campo in ("inscripcion", "formacion", "idioma_curso"):
             dato = {**dato, "vigencia": {"comprobado_el": e["capturado_utc"]}}
-        salida[campo] = dato
+        salida["idioma" if campo == "idioma_curso" else campo] = dato
         salida["referencias"].append(_referencia(e))
     return salida
 
@@ -165,12 +183,13 @@ def actuales(solicitud: admision.SolicitudAdmision, ids: set[str], referencias: 
             ]
             observaciones = evaluacion["entradas"]["observaciones"] if evaluacion is not None else []
             prueba = (ficha.url, ficha.capturado_utc, ficha.sha256_captura)
-            respaldada = any(
-                o["id"] == fila["observacion_id"]
-                and prueba in {(e["url"], e["capturado_utc"], e["sha256"]) for e in o["evidencias"]}
-                for o in observaciones
+            seleccionada = next(
+                (o for o in observaciones if o["id"] == fila["observacion_id"]),
+                None,
             )
-            if not respaldada:
+            if seleccionada is None or prueba not in {
+                (e["url"], e["capturado_utc"], e["sha256"]) for e in seleccionada["evidencias"]
+            }:
                 continue
             html = cuerpo.decode("utf-8")
             idioma = _Idioma()
@@ -179,6 +198,13 @@ def actuales(solicitud: admision.SolicitudAdmision, ids: set[str], referencias: 
             declarado = idioma.valores[0] if len(idioma.valores) == 1 else None
             # Es idioma declarado de la ficha, no un idioma docente inferido.
             lengua = declarado.lower().split("-")[0] if declarado else None
+            lengua_curso = idioma_curso.extraer(cuerpo, ficha)
+            if lengua_curso is not None:
+                lengua_curso = {
+                    **lengua_curso,
+                    "alcance": "unidad",
+                    "evidencia": _prueba(meta, lengua_curso["localizador"]),
+                }
             modo = condiciones.modalidad(cuerpo, ficha)
             if modo is not None:
                 modo["evidencia"] = _prueba(meta, modo["localizador"])
@@ -189,5 +215,7 @@ def actuales(solicitud: admision.SolicitudAdmision, ids: set[str], referencias: 
                 comprobado_el=evaluacion["resultado"]["comprobado_el"],
                 inscripcion=_inscripcion(faq, ficha),
                 modalidad=modo,
+                formacion=_gratuidad(seleccionada, identidad),
+                idioma_curso=lengua_curso,
             )
     return salida

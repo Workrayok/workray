@@ -9,6 +9,8 @@
 - Recuperación (`recuperar`, al empezar cada actualización): si un corte dejó un diario sin «hecho», se devuelve cada
   carpeta a su estado anterior; si lo dejó en «hecho», solo se limpian los restos. Si falla la recuperación, quedan
   el diario y los respaldos pendientes para intervenir.
+- Una ruta que lo vigente aún no tiene (primera publicación) se crea igual y el diario la anota como ausente: si el
+  corte llega antes de «hecho», la recuperación la retira entera y lo vigente queda como estaba.
 - Cada módulo de actualización (modulos.py) sustituye sus carpetas con su propio diario (`diario`), así que un corte
   en uno no toca lo publicado por otro.
 Python estándar.

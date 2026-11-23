@@ -69,7 +69,7 @@
       "clase": "cambiante",
       "alcance": "edicion-conocida",
       "operacion": "descargar",
-      "intervalo_dias": 7
+      "intervalo_dias": 30
     }
   ],
   "dependencias": [],

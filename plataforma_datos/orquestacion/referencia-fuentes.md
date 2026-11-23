@@ -472,7 +472,7 @@ esa limitación y no presenta la agregación como una clasificación municipal e
 | Fuente | Entradas operativas, además de `procedencia.json` |
 | --- | --- |
 | `sectores` | Dos respuestas del Censo 2021 por provincia del lugar de trabajo, ocupación a dos y tres cifras y actividad a dos cifras. |
-| `empresas` | Índice y cuatro capítulos del INE para descubrir la edición; cuatro tablas ETICCE y las respuestas Eurostat de España y Cataluña. |
+| `empresas` | Índice y cuatro capítulos del INE para descubrir la edición; cuatro tablas ETICCE, las respuestas Eurostat de España y Cataluña y el calendario de publicaciones del INE (`ine-calendario.ics`), del que salen la fecha de la edición y, si ya la trae, la de la siguiente. |
 | `observatori` | Cinco tablas de indicadores/series y los textos metodológicos del visor, junto con las capturas compartidas de Cataluña. |
 
 Los originales se guardan en `var/actualizacion/originales/<fuente>/`. Observatori requiere además
@@ -530,7 +530,7 @@ enlace oficial, y su validación se para si aparece un correo o un teléfono.
 | `sepe-necesidades/` | Fichas HTML por código CNO-11, registradas con su URL, consulta y huella. |
 | `actic/` | Tres disposiciones DOGC en PDF y dos páginas del portal oficial. |
 | `fundae/` | Por edición, tres respuestas JSON de su API pública (difusiones, entidad y colectivos), del 21/10/2026. |
-| `barcelonactiva/` | Catálogo de ocupaciones en HTML y cuatro respuestas JSON de actividades. |
+| `barcelonactiva/` | Catálogo de ocupaciones en HTML; censo diario del ámbito de IA del Cibernàrium en `cibernarium-ia/` y canal operativo en `cibernarium/`. |
 
 ```sh
 .venv/bin/python -m plataforma_datos.mercado.fuentes.necesidades.lector preparar
@@ -588,13 +588,110 @@ Los resultados quedan en `var/actualizacion/`. Alimentan la composición de
 sustituyen el archivo global. `plataforma_datos/derivados/fuentes/datos_globales/piezas/constantes_datos_globales.py` reúne su catálogo y las reglas compartidas
 de notas, con las fuentes y condiciones de reutilización de cada indicador.
 
+## EPA, EAES y ofertas de empleo
+
+`plataforma_datos/mercado/fuentes/epa/lector.py` toma de la tabla 65314 del INE (últimos 17 trimestres) las series de
+Cataluña, ambos sexos, por gran grupo de la CNO-11. `plataforma_datos/mercado/fuentes/eaes/lector.py` toma de la tabla
+28186 la ganancia media anual por grupo A a Q y sexo, con los subgrupos de dos cifras de cada grupo según la jerarquía
+de la variable 456. `plataforma_datos/mercado/fuentes/ofertas/lector.py` descubre el libro mensual vigente del
+Observatori del Treball consultando la dirección de cada mes, del en curso al último conocido incluido (así ve también
+una revisión de ese libro), y lo compara con el del mismo mes del año anterior, elegido por su fecha. Las tres descargas pasan por `plataforma_datos/comun/descarga_acotada.py`:
+identidad genérica, pausa por dominio, plazo, tope de bytes, tipo de contenido declarado y mismo origen tras una
+redirección; una respuesta que no cumple su contrato no sustituye el original.
+
+| Carpeta en `var/actualizacion/originales/` | Entradas, además de `procedencia.json` |
+| --- | --- |
+| `epa/` | `ine-epa-65314.json` y `ine-epa-65314-ocupaciones.json` (API Tempus del INE). |
+| `eaes/` | `ine-eaes-28186.json`, `ine-eaes-28186-grupos.json` e `ine-eaes-cno11-<letra>.json` por grupo. |
+| `ofertas/` | `Ofertes_AAAAMM.xlsx`: los libros registrados; se leen el vigente y el del mismo mes del año anterior. |
+
+El último periodo se lee de los datos: el trimestre de la EPA, el año de la EAES y el mes de las ofertas. La
+validación lo admite si la serie está completa y no retrocede respecto al conjunto validado; si no, se conserva lo
+validado. La cita de cada conjunto se genera con ese periodo. Si no se encuentra el libro de ofertas del año anterior, la
+descarga se detiene con su motivo, retira el libro nuevo de `originales/` y la procedencia queda como estaba.
+
+```sh
+.venv/bin/python -m plataforma_datos.mercado.fuentes.epa.lector todo --aceptar-cambio
+.venv/bin/python -m plataforma_datos.mercado.fuentes.eaes.lector todo --aceptar-cambio
+.venv/bin/python -m plataforma_datos.mercado.fuentes.ofertas.lector todo --aceptar-cambio
+```
+
+`--aceptar-cambio` admite una versión nueva de un original, como hace la política mensual en el ciclo. Los conjuntos
+quedan en `var/actualizacion/validados/{epa,eaes,ofertas}/` y alimentan `datos/mercado.json`.
+
+## Comprobación de enlaces de la formación
+
+`plataforma_datos/cursos/fuentes/enlaces/lector.py` comprueba en cada ciclo los enlaces que Faro enseña en la formación: las
+webs de las ediciones y las entidades del Consorci, la ficha del SOC de cada curso y el PDF del programa de cada
+especialidad del SEPE. Guarda por enlace el código HTTP, la fecha, el destino final (con aviso si es otro origen) y, en un
+programa, la huella del PDF. Cada ciclo consulta una porción declarada en `porcion_diaria.json` (`porcion.py`): como
+mucho 600 enlaces en 10 minutos y, el domingo, una pasada larga de como mucho 1.200 enlaces en 40 minutos. El día sale
+de la fecha del ciclo, no del reloj, y solo cambia cuánto trabajo se hace, no qué se oculta ni qué se enseña. La pausa
+de 2 s por dominio de la descarga común fija el ritmo. La porción va ordenada por lo que ve la persona:
+
+1. lo expuesto nunca consultado y lo que el paquete anterior daba por oculto sin consulta propia;
+2. lo que falló por primera vez en su última consulta (un enlace que vuelve a fallar espera su turno);
+3. lo expuesto que lleva más de 2 días sin comprobarse: el programa de cada especialidad que cita un curso publicado
+   del SOC o una edición del Consorci, la web de cada edición y la de cada entidad que imparte alguna (`expuestos` en
+   `candidatos.py`);
+4. los programas que se enlazan sin un curso al lado (en las especialidades de una ocupación) y llevan más de 14 días
+   sin comprobarse;
+5. el resto, del más antiguo al más reciente: primero lo nunca consultado, que no se enseña hasta que responda.
+
+Con el paquete del 22/11 hay 160 enlaces expuestos con curso (111 programas y 49 webs), 1.840 programas enseñados sin
+curso, 493 fichas y 5.683 enlaces en el resto (5.423 programas nunca consultados). A unos 2,2 s por consulta al SEPE y
+3,5 s por web, renovar lo expuesto cada 2 días cuesta unos 3,5 minutos al día, lo enseñado cada 14 días unos 4,8 y la
+muestra de fichas medio minuto: un día normal deja 1,2 minutos (unas 34 consultas) para el resto y el domingo, unos 31
+(unas 850). Así el resto avanza unas 1.050 consultas por semana: una vuelta de unos 38 días, y todo lo nunca consultado
+recibe su primera consulta en unos 36 días, después de la primera semana, que pone al día lo expuesto y lo enseñado
+vencidos. Si un nivel con plazo no cabe entero, la cobertura de la validación lo cuenta en `expuestos_vencidos` o
+`ensenados_vencidos` y se reparte por antigüedad.
+
+Las fichas de los cursos del SOC se piden en una muestra rotatoria de 10 por ciclo: la página de
+serveiocupacio.gencat.cat responde 200 con la misma página para cualquier código (se pinta en el navegador), así que su
+código solo dice si el sitio sigue en pie o ha cambiado de dirección. Si un curso sigue en la oferta lo decide el censo
+del SOC. Si en una porción se consultan al menos 20 enlaces que se enseñaban de un mismo dominio y el 50 % o más dan 404
+o 410, es una señal del dominio y no de los enlaces: esos 404 se anotan sin concluir (`anomalia-de-dominio`), no cambian
+lo que se enseña y el ciclo anota el dominio en `dominios_con_anomalia`.
+
+Los candidatos salen de dos sitios: las webs, del conjunto validado del Consorci (`validados/consorci/consorci.json`, con
+su validación admitida), y las fichas y los programas, de la composición del paquete de formación
+(`paquete_formacion()` de `plataforma_datos/cursos/fuentes/formacion/exportacion.py`), que exige la validación admitida de
+`formacion` y lee sus preparados (`soc-cursos.jsonl`, `sepe-especialidades.jsonl` y `esco-cosispe.jsonl`). Si falta una
+validación o un preparado, la descarga falla y dice qué falta. Por eso el módulo declara `consorci` y `formacion` como
+entradas: se recompone cuando cambia cualquiera de los dos.
+
+Una web o un curso se oculta solo con un 404 o un 410 observados (la regla de `plataforma_datos/cursos/vigencia.py`) y
+vuelve con una observación posterior que responda; el PDF de un programa se enlaza mientras su última observación
+concluyente sea un PDF que responde. Un corte de red, un plazo o un 5xx se anotan y no cambian nada, y un 404 o un 410
+que llega tras una redirección a otro origen tampoco oculta. Un dominio que responde tres veces seguidas 403 o 429 se salta
+el resto del ciclo (`dominio-con-limite` en el panel). Es un módulo de apoyo: si falla, el estado lo marca en rojo, pero el
+paquete se publica con el conjunto admitido más reciente de `enlaces` si lo hay y, solo si no, con el
+`enlaces-comprobados.json` ya publicado. Las observaciones
+quedan en `var/actualizacion/originales/enlaces/observaciones.json` y el conjunto validado, en
+`var/actualizacion/validados/enlaces/`, alimenta `datos/enlaces-comprobados.json`.
+
+Un ciclo acredita su turno, no todos los enlaces (`plataforma_datos/cursos/fuentes/enlaces/cobertura.py`). Queda
+comprobado, y el panel lo da por sano, si su conjunto se validó en ese mismo ciclo (la validación lleva la huella de
+las observaciones), si consultó los enlaces que le tocaban (todos, o hasta el tope, el plazo o el freno de un dominio),
+si cada consulta dejó una observación fechada en el ciclo y si alguna fue concluyente (un 404, un 410 o una página que
+responde). Que queden enlaces para otro ciclo es el diseño y no lo impide. Sin conjunto validado de ese ciclo, con
+observaciones que no son del ciclo o con todo cortes de red, errores 5xx o dominios que piden que se les deje en paz, no
+se acredita: el resultado queda en `parcial` y el panel lo marca como incidencia.
+
+```sh
+.venv/bin/python -m plataforma_datos.cursos.fuentes.enlaces.lector todo
+```
+
 ## TIC a les llars, indicadores de la UE y Década Digital
 
 `plataforma_datos/ia_y_trabajo/fuentes/tic_llars/lector.py` interpreta las tablas de uso de IA generativa del Idescat, incluidas las razones
 para no utilizarla. Su contraste con TIC-H necesita el conjunto `tich` admitido: compara solo las clases
 con cifras publicables e identifica las omitidas en el informe de validación. Si ninguna clase permite
 el contraste, el control falla. No reconstruye ni sustituye intervalos excluidos por criterios estadísticos.
-El contraste y la exportación exigen el mismo año en TIC-H y en los motivos de no uso del Idescat.
+El contraste exige el mismo año en TIC-H y en las tablas del Idescat; con la TIC-H de un año posterior, la validación
+sigue sin contraste y la exportación lleva cada cifra con su año (unos motivos posteriores al uso la detienen). En lugar
+de cifras copiadas a mano, la validación comprueba la coherencia de las tablas capturadas.
 La descarga consulta primero los años disponibles de la operación y conserva `idescat-ticll-catalogo.html`
 en `descubrimiento`. Una edición distinta de la admitida requiere revisar su comparabilidad; no se mezclan
 años ni se deduce la existencia de una edición por la fecha del calendario.

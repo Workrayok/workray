@@ -337,13 +337,17 @@ def guardar_json_fechado(ruta: Path, contenido: dict[str, Any], campos_fecha: It
 # ---------------------------------------------------------------------------------------------------------------------
 
 
-def procedencia(fuente: str) -> dict[str, Any]:
-    """Lee `var/actualizacion/originales/<fuente>/procedencia.json`.
+def procedencia(fuente: str, carpeta: Path | None = None) -> dict[str, Any]:
+    """Lee `var/actualizacion/originales/<fuente>/procedencia.json`, o la de otra carpeta de originales de la fuente.
+
+    Args:
+        fuente: El id de la fuente.
+        carpeta: Una carpeta de originales propia (la de un año, por ejemplo); por omisión, la de la fuente.
 
     Returns:
-        El contenido de la procedencia de la fuente.
+        El contenido de la procedencia.
     """
-    return leer_json(carpetas(fuente).original / ARCHIVO_DE_PROCEDENCIA)
+    return leer_json((carpetas(fuente).original if carpeta is None else carpeta) / ARCHIVO_DE_PROCEDENCIA)
 
 
 def entradas_procedencia(contenido: dict[str, Any]) -> list[dict[str, Any]]:
@@ -385,8 +389,13 @@ def controles_de_huella(controles: Controles, carpeta: Path, contenido: dict[str
         controles.comprobar(conserva_su_huella(carpeta, entrada), f"huella de {entrada['archivo']}")
 
 
-def original(fuente: str, nombre: str) -> Path:
+def original(fuente: str, nombre: str, carpeta: Path | None = None) -> Path:
     """Ruta de un original, comprobando que coincide con la huella registrada en su procedencia.
+
+    Args:
+        fuente: El id de la fuente.
+        nombre: El nombre del original.
+        carpeta: Una carpeta de originales propia, con su procedencia; por omisión, la de la fuente.
 
     Returns:
         La ruta del original comprobado.
@@ -394,9 +403,10 @@ def original(fuente: str, nombre: str) -> Path:
     Raises:
         ArchivoFaltante: Si el original no está registrado en su procedencia.
     """
-    for entrada in entradas_procedencia(procedencia(fuente)):
+    donde = carpetas(fuente).original if carpeta is None else carpeta
+    for entrada in entradas_procedencia(procedencia(fuente, donde)):
         if entrada["archivo"] == nombre:
-            return comprobar_huella(carpetas(fuente).original / nombre, entrada["sha256"])
+            return comprobar_huella(donde / nombre, entrada["sha256"])
     raise ArchivoFaltante(f"{nombre} no está registrado en la procedencia de {fuente}")
 
 
@@ -416,17 +426,21 @@ def ultimo_original(fuente: str, patron: str) -> Path:
     return original(fuente, max(nombres))
 
 
-def comprobar_originales(fuente: str) -> list[Path]:
+def comprobar_originales(fuente: str, carpeta: Path | None = None) -> list[Path]:
     """Comprueba la huella de todos los originales registrados de una fuente y devuelve sus rutas.
+
+    Args:
+        fuente: El id de la fuente.
+        carpeta: Una carpeta de originales propia, con su procedencia; por omisión, la de la fuente.
 
     Returns:
         Las rutas de los originales registrados, en el orden de la procedencia.
     """
-    carpeta = carpetas(fuente).original
+    donde = carpetas(fuente).original if carpeta is None else carpeta
     # La procedencia se lee una vez: con `original` por cada entrada se leería n + 1 veces.
     return [
-        comprobar_huella(carpeta / entrada["archivo"], entrada["sha256"])
-        for entrada in entradas_procedencia(procedencia(fuente))
+        comprobar_huella(donde / entrada["archivo"], entrada["sha256"])
+        for entrada in entradas_procedencia(procedencia(fuente, donde))
     ]
 
 

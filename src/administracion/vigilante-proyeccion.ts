@@ -29,11 +29,33 @@ function proyectarFila(fila: {
     origen: fila.origen,
   };
 }
-export function proyectarComprobacion(resultado: ComprobacionVigilanteSesion) {
+/**
+ * Estado de cada canal de avisos que acompaña la comprobación, sin la dirección. Solo viajan los canales que dicen
+ * algo: configurados o con algún intento. Una instalación sin evento programado no avisa.
+ */
+export type CanalAvisoVigilante = import('./vigilante-panel.js').CanalAvisoPanel;
+export interface AvisosVigilante {
+  readonly canales: readonly CanalAvisoVigilante[];
+}
+export const AVISOS_NO_CONFIGURADOS: AvisosVigilante = Object.freeze({ canales: Object.freeze([]) });
+const CANAL_SIN_NADA = { correo: 'no-configurado', url: 'no-configurados' } as const;
+function canalesQueDicenAlgo(avisos: AvisosVigilante) {
+  return avisos.canales.filter((c) => c.estado !== CANAL_SIN_NADA[c.canal] || c.ultimoIntento !== null);
+}
+/** Hasta qué día dura la pausa declarada de la programación, si el programador la ha dado por vigente. */
+function pausaVigente(decisiones: readonly { clave: string; motivo: string; referencia: string }[]): string | null {
+  const pausa = decisiones.find((d) => d.clave === 'programador' && d.motivo === 'programacion_en_pausa');
+  return pausa ? pausa.referencia.replace(/^apagada:/, '') : null;
+}
+export function proyectarComprobacion(
+  resultado: ComprobacionVigilanteSesion,
+  avisos: AvisosVigilante = AVISOS_NO_CONFIGURADOS,
+) {
   if (resultado.estado !== 'activa') {
     return resultado;
   }
   const { evaluacion, incidencias, origenDatos, revision } = resultado.vigilante;
+  const pausaProgramadaHasta = pausaVigente(evaluacion.decisiones);
   const trabajo = evaluacion.trabajoObservado?.ultimoTrabajo;
   const ultimoTrabajo = trabajo
     ? {
@@ -64,6 +86,15 @@ export function proyectarComprobacion(resultado: ComprobacionVigilanteSesion) {
         })),
         fechaDatos: evaluacion.fechaDatos,
         ultimoTrabajo,
+        // Los campos nuevos solo viajan con valor, para que un panel anterior siga leyendo la respuesta.
+        eventosProgramados: evaluacion.eventosProgramados.map(({ eventoEn, resultado, motivo, fase, motivoFallo }) => ({
+          eventoEn,
+          resultado,
+          motivo,
+          ...(fase === null ? {} : { fase, motivoFallo }),
+        })),
+        ...(canalesQueDicenAlgo(avisos).length === 0 ? {} : { avisos: { canales: canalesQueDicenAlgo(avisos) } }),
+        ...(pausaProgramadaHasta ? { pausaProgramadaHasta } : {}),
       }),
     ),
   };

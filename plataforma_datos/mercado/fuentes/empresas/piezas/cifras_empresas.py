@@ -9,7 +9,6 @@ prepara y valida) y `controles_empresas.py`. Python estándar.
 
 import math
 import re
-from datetime import date
 from typing import Any, NamedTuple
 
 import plataforma_datos.mercado.fuentes.empresas.piezas.contrato_eticce as contrato_eticce
@@ -24,6 +23,7 @@ from plataforma_datos.comun.estadisticas import (
 )
 from plataforma_datos.comun.nucleo import exigir
 from plataforma_datos.comun.textos_y_cifras import pct
+from plataforma_datos.mercado.fuentes.empresas.piezas import calendario_ine
 from plataforma_datos.mercado.fuentes.empresas.piezas.constantes_empresas import (
     AGRUPACION_ACTIVIDAD,
     CATALUNA,
@@ -45,9 +45,7 @@ from plataforma_datos.mercado.fuentes.empresas.piezas.constantes_empresas import
     PORCENTAJE_MAXIMO,
     PREGUNTA_IA,
     PREGUNTA_TEMPUS,
-    PUBLICACIONES,
     SECCIONES,
-    SIGUIENTE_INE,
     TAMANO_EMPRESA,
     TERRITORIO_REGIONAL,
     TERRITORIOS_TEMPUS,
@@ -114,22 +112,6 @@ def _agrupaciones(filas: list[dict[str, Any]], existentes: set[int]) -> dict[str
     return agrupaciones
 
 
-def _nota_de_la_siguiente(anio: str, siguiente: str | None) -> str:
-    """Lo que dice el calendario del INE de la edición que sigue a la del año `anio`.
-
-    Args:
-        anio: El año de la edición (AAAA), el del primer trimestre que mide.
-        siguiente: La fecha de publicación de la edición siguiente (AAAA-MM-DD), o None si el calendario no la da.
-
-    Returns:
-        «la edición siguiente (2025–2026) sale el 22/10/2026», o que aún no tiene fecha.
-    """
-    nombre = f"{anio}–{int(anio) + 1}"
-    if siguiente is None:
-        return f"la edición siguiente ({nombre}) aún no tiene fecha"
-    return f"la edición siguiente ({nombre}) sale el {date.fromisoformat(siguiente).strftime('%d/%m/%Y')}"
-
-
 def _vigencias(edicion: dict[str, Any]) -> dict[str, dict[str, Any]]:
     """La vigencia de la parte del INE y, si la hay, la de Eurostat.
 
@@ -141,13 +123,12 @@ def _vigencias(edicion: dict[str, Any]) -> dict[str, dict[str, Any]]:
     """
     eurostat = edicion.get("eurostat")
     anio = str(edicion["anio"])
-    siguiente = SIGUIENTE_INE.get(anio)
+    fechas = calendario_ine.capturadas(int(anio))
     ine = vigencia.bloque(
         f"{anio}-T1",
-        PUBLICACIONES.get(anio, {}).get("ine"),
-        siguiente,
-        f"{vigencia.CALENDARIO_INE}, consultado el {vigencia.CONSULTA_DE_LOS_CALENDARIOS}: "
-        + _nota_de_la_siguiente(anio, siguiente),
+        fechas.publicado,
+        fechas.siguiente,
+        fechas.calendario,
         f"{CITA_INE} (Encuesta sobre el uso de TIC y del comercio electrónico en las empresas, edición "
         f"{edicion['nombre']})",
     )
@@ -157,8 +138,8 @@ def _vigencias(edicion: dict[str, Any]) -> dict[str, dict[str, Any]]:
             str(eurostat.get("anio", edicion["anio"])),
             eurostat["actualizado"],
             None,
-            "Eurostat no publica una fecha: el mismo año de la encuesta suele llegar en diciembre (deducción por las "
-            "ediciones anteriores).",
+            "Eurostat no publica una fecha para la versión siguiente: se actualiza cuando llega la encuesta de cada "
+            "país.",
             f"Eurostat, isoc_eb_ain2 ({EUROSTAT_DOI}), versión filtrada a España, consultada el {eurostat['consulta']}",
         )
     return partes
@@ -183,8 +164,8 @@ def cataluna_por_seccion(filas: list[dict[str, Any]], actualizacion: dict[str, A
             str(anios[-1]),
             actualizacion["actualizado"],
             None,
-            "Eurostat no publica una fecha: el año siguiente de la encuesta por región suele llegar a mediados de año "
-            "(deducción por la actualización de 2025, el 15/06/2026).",
+            "Eurostat no publica una fecha para la versión siguiente: se actualiza cuando llega la encuesta de cada "
+            "país.",
             f"Eurostat, isoc_r_eb_ain2 ({EUROSTAT_CATALUNA_DOI}), versión filtrada a Cataluña (ES51), consultada el "
             f"{actualizacion['consulta']}",
         ),

@@ -61,10 +61,13 @@ export const CLAVES_COMUNES_DEL_SERVICIO = Object.freeze(['sin-conexion.titulo-p
 /** El marcador del enlace al inicio, que el service worker sustituye por la dirección de su ámbito. */
 export const MARCADOR_DEL_INICIO = '{{inicio}}';
 
-/** El estilo mínimo de las páginas de estado: los colores del papel y la tinta de Faro, sin recursos externos. */
+/**
+ * El estilo mínimo de las páginas de estado: los colores del modo noche de Faro, sin recursos externos. Son siempre
+ * oscuras, como el resto del sitio al abrir: su política no admite guiones, así que no pueden leer la elección
+ * guardada de la persona.
+ */
 const ESTILO_DE_LAS_PAGINAS = [
-  ':root{color-scheme:light dark;background:#f4f3f0;color:#0d1b2a;font:1.125rem/1.5 system-ui,sans-serif}',
-  '@media (prefers-color-scheme:dark){:root{background:#111317;color:#ecebe7}}',
+  ':root{color-scheme:dark;background:#111317;color:#ecebe7;font:1.125rem/1.5 system-ui,sans-serif}',
   'main{max-width:36rem;margin:0 auto;padding:3rem 1.25rem}',
   'section+section{margin-top:2.5rem;padding-top:2rem;border-top:1px solid currentColor}',
   'h1{font-size:1.5rem;line-height:1.25;margin:0 0 1rem}a{color:inherit}',

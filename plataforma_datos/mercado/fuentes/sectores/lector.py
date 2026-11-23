@@ -28,12 +28,12 @@ import sys
 import time
 from collections import Counter
 from collections.abc import Iterable
-from datetime import date
 from http import HTTPStatus
 from typing import Any
 from urllib.error import HTTPError
 
 from plataforma_datos.comun import vigencia
+from plataforma_datos.comun.dia_de_consulta import dia_en_cataluna
 from plataforma_datos.comun.entrada_salida import (
     ahora_utc,
     carpetas,
@@ -123,9 +123,8 @@ CITA = (
 
 
 CALENDARIO = (
-    "El Censo 2021 es decenal: el siguiente es el de 2031, sin fecha en el calendario del INE. Los censos anuales que "
-    "publica el INE (el 24/11/2026, la ocupación a 1/1/2024–2026) no cruzan la ocupación con la actividad a este "
-    "detalle."
+    "El Censo 2021 es decenal y el INE aún no ha publicado la fecha del siguiente. Los censos anuales del INE no "
+    "cruzan la ocupación con la actividad a este detalle."
 )
 
 
@@ -601,10 +600,9 @@ def validar() -> None:
     _controles_contraste(controles, grupos, leer_validado("cataluna")["ocupados_cno3"])
     _controles_ancla(controles, grupos)
     try:
-        fechas = [date.fromisoformat(entrada["descargado_utc"][:10]) for entrada in procedencia["archivos"]]
-    except ValueError as error:
+        fecha = min(dia_en_cataluna(e["descargado_utc"]) for e in procedencia["archivos"]).strftime("%d/%m/%Y")
+    except FormatoInesperado as error:
         raise FormatoInesperado(f"{PROCEDENCIA.name}: fecha de consulta inválida: {error}") from error
-    fecha = min(fechas).strftime("%d/%m/%Y")
     conjunto = _conjunto_validado(grupos, resumen["actividades"], fecha)
     _controles_del_conjunto(controles, conjunto)
     informe = {

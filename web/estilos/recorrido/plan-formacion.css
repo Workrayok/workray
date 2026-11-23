@@ -679,20 +679,73 @@
   }
 }
 
-/* En papel, fecha y capacidad comparten línea cuando caben; las reservas y cifras siguen completas. */
+/* En papel, la fecha y su tiempo van en una sola línea y las filas se aprietan: así caben los siete primeros días en
+   la hoja; las reservas y las cifras siguen completas. */
 @media print {
   .pe-capacidad-dia {
     display: inline;
     margin-top: 0;
     margin-inline-start: 0.5cqi;
   }
+  .pe-tabla-agenda th:first-child {
+    width: 36%;
+  }
   .pe-tabla-agenda tbody th {
     padding-block: 0.25cqi;
+    line-height: 1.3;
+    white-space: nowrap;
   }
   .pe-tabla-agenda td {
-    padding-block: 0.15cqi;
+    padding-block: 0;
+    line-height: 1.3;
   }
   .pe-bloque-agenda {
     padding-block: 0.2cqi;
+  }
+}
+
+/* Lo que la persona respondió: una línea discreta bajo el objetivo, sin recuadro alto. */
+.hd[data-plan-elegido] .pe-dijiste {
+  max-width: 75ch;
+  margin-top: 0.8cqi;
+  color: var(--hd-tenue);
+  font-size: var(--hd-pequeno);
+  line-height: 1.35;
+}
+.pe-dijiste strong {
+  color: var(--hd-tinta);
+  font-weight: 600;
+}
+/* El idioma de un curso que no es el de la hoja se lee junto al título, en la misma línea de fechas. */
+.pe-idioma-curso {
+  font-weight: 600;
+}
+/* Hoja sin cursos: recursos abiertos en lugar del calendario. */
+.pe-mientras-tanto {
+  display: grid;
+  gap: 0.8cqi;
+  max-width: 75ch;
+}
+.pe-mientras-tanto h3,
+.pe-mientras-tanto p {
+  margin: 0;
+}
+.pe-mientras-tanto ul {
+  display: grid;
+  gap: 0.6cqi;
+  margin: 0;
+  padding-left: 1.5em;
+  line-height: 1.45;
+}
+/* El calendario se descarga en pantalla; en papel no hay nada que pulsar. */
+.pe-calendario-exportar {
+  display: grid;
+  justify-items: start;
+  gap: 0.8cqi;
+  margin-block: 1.4cqi;
+}
+@media print {
+  .pe-calendario-exportar {
+    display: none;
   }
 }

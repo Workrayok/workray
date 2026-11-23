@@ -356,23 +356,23 @@ export const TEXTOS_PAGINAS = {
   'datos-globales.ue.opinion.ficha.cifras':
     'Sum of the answers that agree, are positive or say it is important. The Eurobarometer publishes whole percentages, so they are shown without decimals.',
   'datos-globales.ue.opinion.ficha.encuesta':
-    'European Commission, Special Eurobarometer 554, “Artificial Intelligence and the future of work” (wave 101.4): 26,415 interviews with people aged 15 or over in the 27 countries, from April 25 to May 22, 2024. Published in 2025.',
+    'European Commission, Special Eurobarometer 554, “Artificial Intelligence and the future of work” (wave 101.4): 26,415 interviews with people aged 15 or over in the 27 countries (fieldwork: 04/25–05/22/2024). Published in 2025.',
   'datos-globales.ficha.sectores': 'Sectors',
   'datos-globales.genero.mujeres': 'Women',
   'datos-globales.genero.hombres': 'Men',
   'datos-globales.genero.cabecera': 'Difference',
   'datos-globales.fuentes.titulo': 'Sources',
-  'datos-globales.fuentes.eurostat': 'Eurostat. {0} ({1}). Updated on {2}.',
-  'datos-globales.fuentes.eurostat.dos': 'Eurostat. {0} ({1}) and {2} ({3}). Updated on {4}.',
+  'datos-globales.fuentes.eurostat': 'Eurostat. {0} ({1}). Updated: {2}.',
+  'datos-globales.fuentes.eurostat.dos': 'Eurostat. {0} ({1}) and {2} ({3}). Updated: {4}.',
   'datos-globales.fuentes.eurobarometro':
     'European Commission. {0} (wave 101.4, April and May 2024), volume A. Opinion survey.',
   'datos-globales.fuentes.ceo': 'Centre d’Estudis d’Opinió. {0} (REO 1151), question P26. Opinion survey.',
   'datos-globales.fuentes.decada-digital':
     'Decision (EU) 2022/2481 of the European Parliament and of the Council of 14 December 2022 establishing the Digital Decade Policy Programme 2030 (OJ L 323, 19.12.2022), Article 4, “Digital targets”.',
   'datos-globales.fuentes.tic-h':
-    'Idescat, based on the INE TIC-H survey. {0}, tables 3.4.1 and 3.4.2 (“Generative AI”). Published on {1}.',
+    'Idescat, based on the INE TIC-H survey. {0}, tables 3.4.1 and 3.4.2 (“Generative AI”). Published: {1}.',
   'datos-globales.fuentes.clima': 'Idescat. {0}, module “Intel·ligència artificial”, second quarter of 2024.',
-  'datos-globales.fuentes.consultadas': 'Accessed on {fecha}.',
+  'datos-globales.fuentes.consultadas': 'Accessed: {fecha}.',
   'datos-globales.fuentes.licencias':
     'Eurostat and the European Commission (Decision 2011/833/EU) allow their data to be reused with attribution; Idescat, citing “Font: Idescat”; the CEO, under the Llicència oberta d’ús d’informació – Catalunya, with attribution and a link to the license.',
   'globo.descripcion': 'Globe with NASA satellite imagery. Selected area: {territorio}.',
@@ -500,7 +500,7 @@ export const TEXTOS_PAGINAS = {
     'The report can be read with a screen reader on the page itself and downloaded as a PDF. That PDF, and the roadmap PDF, are created by the browser when printing: Lightkeeper cannot guarantee that they are tagged for screen readers (EN 301 549, chapter 10). Alternative: the report on the page itself and the roadmap in HTML, with the same content.',
   'accesibilidad.preparacion.titulo': 'Preparation of this statement',
   'accesibilidad.preparacion.texto':
-    'This statement was prepared on October 10, 2026, based on a self-assessment by the Lightkeeper team, without an external audit: a criterion-by-criterion review of the website code and automated tests with axe-core (WCAG 2.0, 2.1 and 2.2, levels A and AA) at every step of the journey and on every page, in Spanish and in Catalan. A manual review with screen readers, magnifiers and voice control is still to be done. Last reviewed: October 10, 2026.',
+    'This statement was prepared on October 10, 2026, based on a self-assessment by the Lightkeeper team, without an external audit: a criterion-by-criterion review of the website code and automated checks of the structure of each page (language, title, main heading, skip-to-content link, field labels, image text alternatives and internal references). A manual review with screen readers, magnifiers and voice control is still to be done. Last reviewed: October 10, 2026.',
   'accesibilidad.contacto.titulo': 'Feedback and contact details',
   'accesibilidad.contacto.texto':
     'To report an accessibility problem, request information in an accessible format or file a complaint, write to {0}.',
@@ -533,4 +533,8 @@ export const TEXTOS_PAGINAS = {
   'informacion-y-creditos.derechos.texto':
     'The “Erase everything” button deletes the data Lightkeeper stores in this browser, including the cloud permission; it does not delete any PDFs you have saved, the hosting logs or the text the Keeper has already sent to Google, which Google handles under its own terms. You can contact the responsible party to exercise your rights of access, rectification, erasure, objection, restriction and portability where applicable, and file a complaint with the competent data protection authority. See the {0}.',
   'informacion-y-creditos.derechos.enlace': 'AEPD (Spanish Data Protection Agency) information on these rights',
+  'inicio.portada.ejemplo': 'See a sample report',
+  'inicio.portada.hecho.dispositivo': 'What you write stays on your device',
+  'inicio.portada.hecho.gratis': 'Free',
+  'inicio.portada.hecho.registro': 'No sign-up',
 };

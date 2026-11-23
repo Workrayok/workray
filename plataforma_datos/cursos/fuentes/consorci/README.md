@@ -33,8 +33,8 @@ La licencia del código está en `LICENSE`; no concede derechos sobre recursos e
 
 ## Operación actual
 
-Política: `mensual`. Consulta red: sí.
-Frecuencia declarada: diaria (Dades Obertes). Aviso de renovación: no definido días.
+Política: `diaria`. Consulta red: sí.
+Frecuencia declarada: Consulta diaria de Dades Obertes de Catalunya; el panel avisa de revisar la copia con el mismo plazo que la aplicación. Aviso de renovación: 30 días.
 Originales: `consorci`.
 
 | Conjunto | Clase | Alcance | Operación | Intervalo de consulta (días UTC) |

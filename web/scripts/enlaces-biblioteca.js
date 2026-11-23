@@ -1,6 +1,7 @@
 // Acciones públicas de Biblioteca desde hechos admitidos por su generador; no consulta fuentes remotas.
 // La fecha de la última confirmación se enseña siempre: su edad solo avisa a quien mantiene los datos.
 // Un enlace que falló en la última revisión sigue abierto, con un aviso: el fallo es del enlace, no del documento.
+import { fechaNumerica, partesUtc } from './fechas.js';
 import { alCambiarIdioma, escribir } from './idioma.js';
 import { IDIOMA_DE_PARTIDA, idiomaActual, traducible } from './textos.js';
 
@@ -24,10 +25,23 @@ function decision(enlace, idioma) {
   return { url, abrir, captura, comprobado, incidencia };
 }
 
-/** @param {HTMLElement} enlace @param {HTMLElement} aviso @param {Idioma} idioma
+/** La fecha de la última confirmación: las tablas de fechas.js escriben la numérica de castellano y catalán; el inglés
+ * usa el orden de Estados Unidos. @param {number} captura @param {Idioma} idioma */
+function fechaDeLaCaptura(captura, idioma) {
+  if (idioma === 'en') {
+    return new Intl.DateTimeFormat(REGION_DEL_IDIOMA.en, {
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric',
+      timeZone: 'UTC',
+    }).format(captura);
+  }
+  return fechaNumerica(partesUtc(captura));
+}
+/** @param {HTMLElement} enlace @param {HTMLElement} aviso
  * @param {ReturnType<typeof decision>} dato
  */
-function mostrarDecision(enlace, aviso, idioma, dato) {
+function mostrarDecision(enlace, aviso, dato) {
   if (dato.abrir && dato.url) {
     enlace.setAttribute('href', dato.url);
     enlace.removeAttribute('aria-disabled');
@@ -40,14 +54,7 @@ function mostrarDecision(enlace, aviso, idioma, dato) {
     escribir(aviso, traducible('biblioteca.enlace-no-disponible'));
     return;
   }
-  const fecha = dato.comprobado
-    ? new Intl.DateTimeFormat(REGION_DEL_IDIOMA[idioma], {
-        day: '2-digit',
-        month: '2-digit',
-        year: 'numeric',
-        timeZone: 'UTC',
-      }).format(dato.captura)
-    : null;
+  const fecha = dato.comprobado ? fechaDeLaCaptura(dato.captura, idiomaActual()) : null;
   if (dato.incidencia) {
     escribir(
       aviso,
@@ -70,7 +77,7 @@ function actualizarEnlacesBiblioteca(raiz, idioma) {
     if (!(enlace instanceof HTMLElement) || !(aviso instanceof HTMLElement)) {
       continue;
     }
-    mostrarDecision(enlace, aviso, idioma, decision(enlace, idioma));
+    mostrarDecision(enlace, aviso, decision(enlace, idioma));
   }
 }
 

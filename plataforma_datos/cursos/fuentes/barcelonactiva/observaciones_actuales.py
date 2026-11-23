@@ -17,6 +17,15 @@ from plataforma_datos.cursos.fuentes.barcelonactiva import robot_cibernarium as 
 from plataforma_datos.cursos.tipos_json import ObjetoJson
 
 
+def id_lectura_cierre(id_anterior: str) -> str:
+    """Identifica el método que reconoce el cierre publicado por la edición.
+
+    Returns:
+        Identidad de la lectura de cierre para la misma recepción y edición.
+    """
+    return "cibernarium-observacion-api-1:" + sha256_json([id_anterior, "inscripcion-cerrada-disp2-1"])
+
+
 def construir(original: Path, cap: ObjetoJson, *, actividad_id: str, edicion_id: str) -> tuple[ObjetoJson, ObjetoJson]:
     """Contrasta la identidad en bytes/recibo antes de preparar su observación.
 
@@ -89,6 +98,8 @@ def construir(original: Path, cap: ObjetoJson, *, actividad_id: str, edicion_id:
     if motivo is not None:
         return sin_contraste()
     estado = nativa["datos"]["estado_inscripcion"]
+    if estado == "cerrada":
+        obs["id"] = id_lectura_cierre(obs["id"])
     asincrona = nativa["datos"]["ventana_acceso"] is not None
     apoyo_calendario = evidencia("calendario", base + ("/sessionsOnline" if asincrona else "/listSessions"))
     datos = _datos_con_calendario(nativa, oferta, apoyo_calendario)

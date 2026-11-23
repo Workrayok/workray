@@ -8,7 +8,7 @@ test('el ejemplo público corresponde al caso ficticio construido con los datos 
   const pagina = readFileSync(new URL('../../web/informe-ejemplo.html', import.meta.url), 'utf8');
   const versiones = { es: informeDelEjemplo('es'), ca: informeDelEjemplo('ca'), en: informeDelEjemplo('en') };
   const ficticios = { es: 'Ejemplo ficticio', ca: 'Exemple fictici', en: 'Fictional example' };
-  const mercados = { es: 'El mercado laboral', ca: 'El mercat laboral', en: 'The job market' };
+  const mercados = { es: 'Tu mercado laboral', ca: 'El teu mercat laboral', en: 'Your job market' };
   for (const idioma of ['es', 'ca', 'en'] as const) {
     const informe = versiones[idioma];
     const ficticio = ficticios[idioma];

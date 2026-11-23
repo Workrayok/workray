@@ -103,20 +103,15 @@ export function cierre(ultimo: string, hoja: number, total: number, texto: strin
 }
 
 /**
- * El título y el contenido de un apartado de consulta, para dentro de su `<details>`. El título va en el `<summary>` y,
- * para el papel, otra vez al principio del contenido, junto con su primer bloque. Con el apartado abierto, en papel no se
- * imprime el `<summary>` y el título impreso no se separa de su primer bloque (informe-breve.css): Firefox no respeta
- * break-after: avoid en el `<summary>` y lo dejaría solo al final de una página. Cerrado, se imprime solo el `<summary>`.
- * En pantalla el título impreso no se pinta y, por tanto, tampoco se lee: los lectores de pantalla oyen el título una
- * sola vez, en el `<summary>`, y en el PDF etiquetado de un apartado abierto, en el título impreso.
+ * El título y el contenido de un apartado de consulta, para dentro de su `<details>`. Los apartados de consulta son
+ * solo de pantalla: en papel no salen (informe-breve.css).
  *
  * @param titulo - El título, ya escapado.
- * @param primero - El HTML del primer bloque del contenido.
- * @param resto - El HTML del resto del contenido.
+ * @param contenido - El HTML del contenido.
  * @returns El HTML.
  */
-export function desplegableDeConsulta(titulo: string, primero: string, resto: string): string {
-  return `<summary>${titulo}</summary><div class="contenido"><div class="ib-contexto-cabeza"><p class="ib-contexto-titulo">${titulo}</p>${primero}</div>${resto}</div>`;
+export function desplegableDeConsulta(titulo: string, contenido: string): string {
+  return `<summary>${titulo}</summary><div class="contenido">${contenido}</div>`;
 }
 
 /** La marca del producto: «LIGHTKEEPER», con la luz del faro sobre la L. */

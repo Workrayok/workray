@@ -67,7 +67,7 @@ async function fixture() {
     descargas++;
     assert.equal(String(url), JWKS);
     assert.equal(new Headers(opciones?.headers).get('user-agent'), IDENTIDAD_WEB['User-Agent']);
-    assert.equal(opciones?.redirect, 'error');
+    assert.equal(opciones?.redirect, 'manual');
     assert.ok(opciones?.signal instanceof AbortSignal);
     return Response.json({ keys: [{ ...jwk, kid: 'sintetica' }] });
   };
@@ -172,7 +172,24 @@ test('anclas de confianza y campos de ejecución no se infieren de nombres visib
     assert.equal(await verificar(await doble.firmar({ ...claims(), ...cambio })), null, JSON.stringify(cambio));
   }
 });
-test('normal propio rechaza claims reutilizables presentes incluso vacías o nulas', async () => {
+test('GitHub identifica el job directo con ambas referencias fijadas o con las dos ausentes', async () => {
+  const doble = await DOBLE;
+  const verificar = crearVerificadorOidcGitHub(CONFIANZA, doble.pedir, () => AHORA);
+  const propio = { job_workflow_ref: CONFIANZA.workflowRef, job_workflow_sha: WORKFLOW_SHA };
+  const normal = await verificar(await doble.firmar());
+  assert.ok(normal);
+  assert.deepEqual(await verificar(await doble.firmar({ ...claims(), ...propio })), normal);
+  for (const cambio of [
+    { job_workflow_ref: CONFIANZA.workflowRef },
+    { job_workflow_sha: WORKFLOW_SHA },
+    { ...propio, job_workflow_sha: SHA },
+    { ...propio, job_workflow_ref: CONFIANZA.workflowRef.replace('actualizar.yml', 'otro.yml') },
+    { ...propio, workflow_sha: SHA },
+  ]) {
+    assert.equal(await verificar(await doble.firmar({ ...claims(), ...cambio })), null);
+  }
+});
+test('el job propio rechaza referencias de otro workflow, vacías o nulas', async () => {
   const doble = await DOBLE;
   const verificar = crearVerificadorOidcGitHub(CONFIANZA, doble.pedir, () => AHORA);
   for (const campo of ['job_workflow_ref', 'job_workflow_sha']) {

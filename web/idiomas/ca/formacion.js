@@ -1,20 +1,20 @@
 // Objetivos propios y condiciones del camino; las afirmaciones de los cursos conservan su idioma.
 export const TEXTOS_FORMACION = {
   'formacion.agenda.fecha-pasada': 'La data d’inici ja ha passat. Tria avui o un dia posterior.',
-  'formacion.dos.sin-aula': 'Sense calendari d’accés a l’aula acreditat.',
+  'formacion.dos.sin-aula': 'El proveïdor no publica un calendari d’accés a l’aula.',
   'formacion.dos.gratis': 'Formació gratuïta segons les dades publicades.',
   'formacion.dos.registro-si': 'El proveïdor indica que cal registrar-se.',
   'formacion.dos.registro-no': 'El proveïdor indica que no cal registrar-se.',
 
-  'formacion.dos.limite': 'Límit publicat aplicable',
   'formacion.dos.aula': 'Accés a l’aula',
   'formacion.dos.matricula': 'Matrícula',
-  'formacion.dos.sin-matricula': 'Sense data de matrícula acreditada.',
+  'formacion.dos.sin-matricula': 'El proveïdor no publica dates de matrícula.',
   'formacion.dos.incidencia': 'La darrera comprovació de l’enllaç va registrar una incidència.',
   'formacion.dos.sin-ficha':
-    'Sense fitxa d’aprenentatge acreditada. Consulta els requisits i continguts del proveïdor.',
+    'Lightkeeper no ha pogut revisar el programa d’aquest curs. Consulta els requisits i els continguts a la pàgina del proveïdor.',
   'formacion.dos.requisitos': 'Requisits publicats a la fitxa',
-  'formacion.dos.sin-requisitos': 'La fitxa no acredita requisits concrets; consulta les condicions del proveïdor.',
+  'formacion.dos.sin-requisitos': 'La fitxa no publica requisits concrets; consulta les condicions del proveïdor.',
+  'formacion.dos.informacion': 'La fitxa també publica aquesta informació, que no és una condició per seguir el curs.',
 
   'formacion.agenda.nivel-digital': 'Què vols practicar en competències digitals',
   'formacion.agenda.elige-nivel': 'Selecciona una opció',
@@ -33,19 +33,47 @@ export const TEXTOS_FORMACION = {
   'formacion.agenda.dia.6': 'Dissabte',
   'formacion.agenda.dia.7': 'Diumenge',
 
-  'formacion.dos.titulo': 'Tria dos cursos',
+  'formacion.dos.titulo': 'Tria els teus cursos',
   'formacion.dos.ayuda':
-    'Tria un curs d’intel·ligència artificial i un altre de competències digitals. Els teus nivells es desen al pla; aquesta llista no es filtra per nivell.',
+    'Pots triar un curs d’intel·ligència artificial i un altre de competències digitals, només un o cap. Els teus nivells es desen al pla; aquesta llista no es filtra per nivell.',
   'formacion.dos.ia': 'Intel·ligència artificial',
   'formacion.dos.digital': 'Competències digitals',
   'formacion.dos.sin-oferta':
-    'No hi ha ofertes amb aquestes condicions. Revisa l’idioma, la modalitat, el registre i els requisits, o continua amb l’informe laboral.',
+    'No hi ha cursos d’aquest grup amb les teves condicions. Pots desar el full sense cap curs d’aquest grup o canviar les teves preferències.',
   'formacion.dos.condiciones':
     'Consulta el programa, els requisits i la disponibilitat a la pàgina del proveïdor abans d’inscriure-t’hi.',
-  'formacion.dos.falta': 'Tria un curs de cada grup.',
+  'formacion.dos.ninguno': 'Cap curs d’aquest grup',
+  'formacion.dos.detalles': 'Veure detalls',
+  'formacion.dos.objetivos': 'Objectius publicats a la fitxa',
+  'formacion.dos.guardara.0':
+    'Si deses ara, el teu full no tindrà cursos: inclourà recursos de Lightkeeper per continuar aprenent mentrestant.',
+  'formacion.dos.guardara.1': 'Si deses ara, el teu full tindrà un curs.',
+  'formacion.dos.guardara.2': 'Si deses ara, el teu full tindrà dos cursos.',
+  'formacion.mientras.titulo': 'Mentrestant',
+  'formacion.mientras.intro':
+    'Aquest full no inclou cursos. Mentrestant, pots continuar aprenent amb aquests recursos oberts de Lightkeeper.',
+  'formacion.mientras.guia':
+    'Guia «Entendre la IA»: què és la IA generativa, per a què serveix i com fer-la servir amb cura.',
+  'formacion.mientras.desafio': 'Desafiament de 12 preguntes per comprovar pel teu compte el que ja saps de la IA.',
+  'formacion.mientras.biblioteca':
+    'Biblioteca: lectures seleccionades sobre la IA i la feina, cadascuna amb la seva font.',
+  'formacion.mientras.acreditacion':
+    'Si tens experiència a la teva feina, l’apartat «Acreditar la teva experiència» explica com demanar que es reconegui.',
+  'formacion.mientras.volver':
+    'Pots tornar a preparar el full més endavant o canviar les teves preferències per veure altres ofertes.',
+  'formacion.calendario.boton': 'Afegir al meu calendari',
+  'formacion.calendario.ayuda':
+    'Descarrega els teus dies d’estudi i les sessions publicades per obrir-los al calendari del mòbil o de l’ordinador.',
+  'formacion.calendario.estudio': 'Estudi',
+  'formacion.calendario.sesion': 'Sessió publicada',
+  'formacion.calendario.ficha': 'Fitxa oficial del curs',
+  'formacion.calendario.nota':
+    'Dia d’estudi proposat per Lightkeeper segons la teva disponibilitat. Confirma dates i horaris amb el proveïdor.',
+  'formacion.calendario.nota-sesion': 'Sessió publicada pel proveïdor. Confirma la data i l’horari amb el proveïdor.',
+  'formacion.dijiste.titulo': 'El que ens vas dir',
+  // Tarjeta de la hoja en «Tu carpeta» cuando se guarda sin cursos.
+  'formacion.carpeta.sin-cursos': 'Recursos per continuar aprenent',
 
-  'formacion.titulo': 'El teu camí d’aprenentatge',
-  'formacion.subtitulo': 'Una proposta de Lightkeeper basada en contingut i oferta acreditats',
   'formacion.introduccion':
     'Tria què vols practicar. Les etapes descriuen un objectiu; no són un diagnòstic del teu nivell ni una acreditació oficial. Les teves respostes es queden en aquest dispositiu.',
   'formacion.etapa': 'Què vols practicar',
@@ -78,80 +106,15 @@ export const TEXTOS_FORMACION = {
   'formacion.fallo':
     'No s’ha pogut comprovar la formació acreditada. Conserva les teves preferències i torna-ho a provar.',
   'formacion.idioma.falta': 'Selecciona almenys un idioma que puguis seguir.',
-  'formacion.parcial': 'Hi ha aportacions útils, però aquesta selecció no cobreix tota l’etapa.',
-  'formacion.completa':
-    'El camí reuneix continguts per a tots els criteris d’aquesta etapa. Completar cursos no demostra per si sol que dominis la tasca.',
-  'formacion.sin_oferta':
-    'No hi ha una proposta acreditada que compleixi aquestes condicions. Els objectius continuen sent útils; Lightkeeper no inventa un curs per cobrir-los.',
-  'formacion.huecos': 'El que queda per cobrir',
-  'formacion.aportes': 'Què aporta aquesta formació',
-  'formacion.por_que': 'Per què apareix aquí',
-  'formacion.complementarios': 'Opcions complementàries',
   'formacion.confirmada':
     'El teu full de ruta està preparat. Inclou el que es pot justificar i el que continua pendent.',
-  'formacion.criterio.tarea_sencilla': 'Una tasca senzilla completa',
-  'formacion.criterio.privacidad': 'Privacitat en fer servir IA',
-  'formacion.criterio.contraste': 'Contrast del resultat',
-  'formacion.criterio.tarea_real': 'Una tasca real de la teva feina',
-  'formacion.criterio.mejorar_instrucciones': 'Millora de les instruccions',
-  'formacion.criterio.criterios_explicitos': 'Criteris explícits d’avaluació',
-  'formacion.criterio.procedimiento_verificable': 'Un procediment que una altra persona pugui verificar',
-  'formacion.criterio.fuentes_y_limites': 'Fonts i límits documentats',
-  'formacion.criterio.caso_complejo': 'Un cas complex verificat o amb automatització supervisada',
-  'formacion.comprobacion.inicial':
-    'Abans de donar la tasca per bona, explica quines dades has protegit i contrasta el resultat amb una font fiable o amb un exemple que puguis comprovar.',
-  'formacion.comprobacion.intermedio':
-    'Conserva una primera versió i una millora de les instruccions. Compara els resultats amb criteris escrits prèviament i justifica què conservaries.',
-  'formacion.comprobacion.avanzado':
-    'Lliura el procediment, les fonts i els límits. Una altra persona ha de poder reproduir la verificació del cas complex o revisar l’automatització i aturar-la.',
-  'formacion.paso.inicial':
-    'Tria una tasca petita i de baix risc. Evita dades personals o confidencials i decideix com comprovaràs la resposta.',
-  'formacion.paso.intermedio':
-    'Tria una tasca real, escriu què seria un resultat acceptable i compara almenys dues versions de les instruccions.',
-  'formacion.paso.avanzado':
-    'Defineix un cas complex, els punts de control i les condicions per aturar-te o demanar revisió humana. Pots treballar sense programar.',
-  'formacion.doc.objetivo': '1 · El teu objectiu',
-  'formacion.doc.camino': '2 · Un camí amb fonament',
-  'formacion.doc.comprobar': '3 · El resultat que comprovaràs',
-  'formacion.doc.siguiente': '4 · El teu pas següent',
-  'formacion.doc.condiciones': 'Accés i condicions',
-  'formacion.doc.fuentes': 'Fonts i abast',
-  'formacion.doc.inferencia':
-    'La relació entre el temari i el teu objectiu és una revisió de Lightkeeper; no és una declaració del centre ni una equivalència de nivells.',
-  'formacion.doc.sin_programa':
-    'No hi ha cap recurs que es pugui proposar amb les comprovacions actuals. No vol dir que no existeixi formació fora d’aquesta entrega.',
-  'formacion.doc.sin_fechas':
-    'No consten calendaris acreditats de matrícula o formació. Consulta les dates i els requisits a la pàgina oficial abans d’inscriure-t’hi.',
-  'formacion.doc.requisitos':
-    'No es publiquen requisits en el cos del curs revisat; això no confirma la teva admissió personal.',
-  'formacion.doc.registro':
-    'La inscripció requereix un compte segons la declaració publicada. El compte i la matrícula els decideixes al lloc del proveïdor.',
-  'formacion.doc.gratis':
-    'Formació gratuïta segons l’evidència publicada. Els costos de certificat i pràctiques es comproven per separat.',
-  'formacion.doc.fecha': 'Selecció preparada el',
-  'formacion.doc.vigencia': 'L’oferta pot canviar: torna-la a comprovar abans d’inscriure-t’hi.',
-  'formacion.doc.pie': 'Lightkeeper · Formació · Objectius i comprovacions',
   'formacion.doc.expirada':
     'Una oferta d’aquest full ha arribat a la data límit que va publicar el seu proveïdor. Torna a preparar el full per comprovar quina oferta continua vigent.',
   'formacion.requisitos': 'Requisits que has de confirmar',
   'formacion.requisitos.ayuda':
     'Marca només el que puguis afirmar. El que es desconeix manté el descart; no equival a admissió personal.',
   'formacion.quitar-programa': 'No incloure aquest programa ni les seves altres edicions',
-  'formacion.quitar': 'No incloure aquest recurs',
   'formacion.actualizada': 'L’oferta ha canviat. Revisa la proposta actual abans de desar-la.',
-  'formacion.doc.etapa': 'Etapa de pràctica',
-  'formacion.doc.cobertura': 'Cobertura d’aquesta etapa',
-  'formacion.doc.cubierto': 'Amb suport en el temari revisat',
-  'formacion.doc.pendiente': 'Sense cobertura acreditada',
-  'formacion.doc.ficha': 'Fitxa pública rebuda el',
-  'formacion.doc.oferta': 'Oferta comprovada el',
   'formacion.doc.aviso-enlace':
     'A la meva darrera revisió, aquest enllaç no va respondre com esperava. Si no s’obre, cerca el curs al web del proveïdor.',
-  'formacion.doc.worksheet': 'Anota la teva prova i quin resultat consideraries acceptable.',
-  'formacion.doc.alcance':
-    'La revisió parteix de la fitxa pública; no acredita haver cursat les lliçons, dominar una competència ni obtenir un nivell o certificat. L’admissió personal la decideix el proveïdor.',
-  'formacion.doc.folio': 'Full {numero} de 2',
-  'formacion.doc.entrada': 'Requisits publicats que has declarat complir',
-  'formacion.doc.opciones': 'Altres aportacions que pots valorar',
-  'formacion.doc.practica': 'Del contingut a la teva pràctica',
 };

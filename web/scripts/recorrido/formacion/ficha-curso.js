@@ -1,10 +1,11 @@
 // Detalle opcional de lo que la ficha oficial declara; no completa ausencias.
 import { crear } from '../../dom.js';
 import { escribir } from '../../idioma.js';
-import { conVersiones } from '../../textos.js';
+import { traducible } from '../../textos.js';
 
 /** @import { OpcionPlan } from '../../../../src/seleccion-formacion/contrato.ts' */
-/** @param {OpcionPlan['aprendizaje']} ficha @returns {HTMLElement|null} */
+/** Va dentro de «Ver detalles» de la fila del curso: un rótulo y la lista en la lengua de la ficha.
+ * @param {OpcionPlan['aprendizaje']} ficha @returns {HTMLElement|null} */
 export function detalleDeFicha(ficha) {
   if (!ficha) {
     return null;
@@ -15,17 +16,8 @@ export function detalleDeFicha(ficha) {
   if (!objetivos.length) {
     return null;
   }
-  const detalle = crear('details', { className: 'rc-ficha-curso' });
-  detalle.append(
-    escribir(
-      crear('summary'),
-      conVersiones({
-        es: 'Ver objetivos de la ficha',
-        ca: 'Veure objectius de la fitxa',
-        en: 'See the course objectives',
-      }),
-    ),
-  );
+  const detalle = crear('div', { className: 'rc-ficha-objetivos' });
+  detalle.append(escribir(crear('p'), traducible('formacion.dos.objetivos')));
   const lista = crear('ul', {}, ...objetivos.map((a) => crear('li', { textContent: a.descripcion ?? '' })));
   if (ficha.idioma_ficha) {
     lista.lang = ficha.idioma_ficha;

@@ -66,7 +66,8 @@ class RecibosCatalogoCompactos(unittest.TestCase):
         catalogo = copy.deepcopy(modelo or self.modelo)
         catalogo["corteProyeccion"] = utc()
         catalogo["revision"] = sha256_json({k: v for k, v in catalogo.items() if k != "revision"})
-        o = json.loads(fixtures.recibo())
+        # Recibos v3 ya conservados: la forma compacta sigue leyéndolos sin «conservados».
+        o = json.loads(fixtures.recibo(version=trabajos.VERSION_RECIBO_CATALOGO))
         o.update(
             version=trabajos.VERSION_RECIBO_CATALOGO,
             solicitudId=f"{numero:08d}-1234-4234-8234-123456789abc",

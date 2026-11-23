@@ -85,7 +85,7 @@ class HechosDelInformePruebas(unittest.TestCase):
         revision = informe["revision_editorial"]
         self.assertEqual(
             {k: revision[k] for k in ("fecha_declarada", "vence")},
-            {"fecha_declarada": "2026-10-23", "vence": "2026-10-30"},
+            {"fecha_declarada": "2026-11-15", "vence": "2026-11-22"},
         )
         # El aviso depende del día de la comprobación, en UTC como en Node: validar no lo renueva ni lo calla.
         self.assertIn(revision["pendiente"], {dia > revision["vence"] for dia in (antes, despues)})
@@ -119,11 +119,11 @@ class HechosDelInformePruebas(unittest.TestCase):
     def test_fecha_y_plazo_del_estado_salen_de_la_revision_declarada(self) -> None:
         """La observación posterior no rejuvenece la revisión ni la deduce de una fecha prevista."""
         antes = self.registro.read_bytes()
-        self.assertEqual(fecha_de_la_fuente(self.raiz, lector.FUENTE), date(2026, 10, 23))
+        self.assertEqual(fecha_de_la_fuente(self.raiz, lector.FUENTE), date(2026, 11, 15))
         self.assertEqual(plazo(lector.FUENTE), 7)
-        filas = estado_de_las_manuales(self.raiz, date(2026, 10, 31))
+        filas = estado_de_las_manuales(self.raiz, date(2026, 11, 23))
         fila = next(f for f in filas if f["fuente"] == lector.FUENTE)
-        self.assertEqual(fila["fecha"], "2026-10-23")
+        self.assertEqual(fila["fecha"], "2026-11-15")
         self.assertTrue(fila["renovar"])
         self.assertEqual(self.registro.read_bytes(), antes)
 

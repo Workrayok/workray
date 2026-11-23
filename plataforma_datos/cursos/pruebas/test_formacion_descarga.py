@@ -14,6 +14,8 @@ from urllib.request import Request
 import plataforma_datos.cursos.fuentes.formacion.lector as formacion
 from plataforma_datos.comun import entrada_salida, red
 from plataforma_datos.comun.nucleo import Controles, FormatoInesperado, HuellaIncorrecta, OriginalCambiado
+from plataforma_datos.cursos.fuentes.formacion import censo_soc, confirmar_censo
+from plataforma_datos.cursos.fuentes.formacion.marco_digcomp import digcomp
 from plataforma_datos.cursos.pruebas.test_formacion import CURSO_DEL_SOC
 from plataforma_datos.cursos.pruebas.test_registro_digcomp import grafo_sintetico
 
@@ -195,6 +197,26 @@ class PruebaDescargaFormacion(unittest.TestCase):
                     formacion.descargar(aceptar_cambio=True)
                 self.assertEqual(self._archivos(), originales)
 
+    def test_una_fecha_invertida_conserva_la_ficha_y_su_correccion_restablece_las_fechas(self) -> None:
+        """El mismo censo retiene las dos identidades en cada lectura y conserva los bytes publicados."""
+        otra = {**CURSO_DEL_SOC, "curs": "2", "identificador_curs": "otro", "data_fi": "09/29/2026"}
+        self.contenido = json.dumps([CURSO_DEL_SOC, otra]).encode()
+        formacion.descargar(aceptar_cambio=True)
+        recibida = self.origen / "soc-cursos-2026-10-17.json"
+        self.assertEqual(recibida.read_bytes(), self.contenido)
+        cursos = formacion._soc_cursos({})
+        self.assertEqual(cursos[CURSO_DEL_SOC["curs"]], formacion._curso(CURSO_DEL_SOC, {}))
+        self.assertEqual((cursos["2"]["inicio"], cursos["2"]["fin"]), (None, None))
+        self.assertEqual(cursos["2"]["incidencia_calendario"], "fin-anterior-al-inicio")
+        self.assertEqual(cursos, formacion._soc_cursos({}))
+        otra["data_fi"] = "10/04/2026"
+        self.contenido = json.dumps([CURSO_DEL_SOC, otra]).encode()
+        formacion.descargar(aceptar_cambio=True)
+        actual = formacion._soc_cursos({})
+        self.assertEqual(set(actual), set(cursos))
+        self.assertEqual((actual["2"]["inicio"], actual["2"]["fin"]), ("2026-09-30", "2026-10-04"))
+        self.assertNotIn("incidencia_calendario", actual["2"])
+
     def test_tipo_destino_y_limite_se_comprueban_antes_de_conservar(self) -> None:
         """Una respuesta ajena al JSON oficial o desmedida no renueva la procedencia."""
         originales = self._archivos()
@@ -275,7 +297,7 @@ class PruebaDescargaFormacion(unittest.TestCase):
         rutas = {k: self.raiz / "preparados" / p.name for k, p in formacion.PREPARADOS.items()}
         controles = Controles()
         referencia = next(e for e in self.documento["archivos"] if e["archivo"] == "digcomp-3.0.jsonld")
-        registro = formacion.registro_desde_marco(formacion.digcomp(grafo_sintetico()), referencia)
+        registro = formacion.registro_desde_marco(digcomp(grafo_sintetico()), referencia)
 
         def comprobar_curso_local(_esco: dict[str, str], preparados: formacion.Preparados) -> Controles:
             """Ejecuta las guardas reales sobre el curso del caso; los catálogos ajenos siguen siendo dobles.
@@ -307,6 +329,138 @@ class PruebaDescargaFormacion(unittest.TestCase):
         self.pedir.assert_not_called()
         for nombre, datos in originales.items():
             self.assertEqual((self.raiz / nombre).read_bytes(), datos)
+
+    @staticmethod
+    def _oferta(cursos: int) -> bytes:
+        """Una oferta sintética con tantos cursos distintos como se pide.
+
+        Returns:
+            El JSON en latin-1, como lo publica el SOC.
+        """
+        filas = [
+            {**CURSO_DEL_SOC, "curs": str(467957 + numero), "identificador_curs": f"25/FOAP/781/0195455/{numero:03d}"}
+            for numero in range(cursos)
+        ]
+        return json.dumps(filas, ensure_ascii=False).encode("latin-1")
+
+    def _copia_de_cinco_cursos(self) -> None:
+        """Admite antes una copia de cinco cursos, la que la caída siguiente compara."""
+        self.contenido = self._oferta(5)
+        formacion.descargar(aceptar_cambio=True)
+
+    def test_caida_grande_queda_pendiente_y_conserva_la_copia_anterior(self) -> None:
+        """Una lista válida pero truncada no sustituye la copia, ni siquiera con la aceptación automática."""
+        self._copia_de_cinco_cursos()
+        anteriores = self._archivos()
+        self.contenido = self._oferta(1)
+        siguiente = "2026-10-18T08:00:00+00:00"
+        with (
+            mock.patch.object(formacion, "ahora_utc", return_value=siguiente),
+            self.assertRaises(censo_soc.CensoPendienteDeConfirmacion) as error,
+        ):
+            formacion.descargar(aceptar_cambio=True)
+        self.assertIn("1 cursos", str(error.exception))
+        self.assertIn("tenía 5", str(error.exception))
+        pendientes = {censo_soc.OFERTA_PENDIENTE, censo_soc.CIFRAS_PENDIENTE}
+        for nombre, datos in anteriores.items():
+            self.assertEqual((self.raiz / nombre).read_bytes(), datos)
+        self.assertEqual(set(self._archivos()) - set(anteriores), {"formacion/" + n for n in pendientes})
+        cifras = entrada_salida.leer_json(self.origen / censo_soc.CIFRAS_PENDIENTE)
+        self.assertEqual(cifras["cursos"], 1)
+        self.assertEqual(cifras["cursos_copia_anterior"], 5)
+        self.assertEqual(cifras["copia_anterior"], "soc-cursos-2026-10-17.json")
+        self.assertEqual(cifras["comprobado_remoto_utc"], siguiente)
+        self.assertEqual(cifras["sha256"], hashlib.sha256(self.contenido).hexdigest())
+        self.assertFalse((self.origen / "soc-cursos-2026-10-18.json").exists())
+
+    def test_caida_dentro_del_criterio_se_admite(self) -> None:
+        """Perder hasta PERDIDA_MAXIMA de los cursos es una oferta normal: se admite como copia."""
+        self._copia_de_cinco_cursos()
+        self.contenido = self._oferta(4)
+        with mock.patch.object(formacion, "ahora_utc", return_value="2026-10-18T08:00:00+00:00"):
+            formacion.descargar(aceptar_cambio=True)
+        self.assertEqual((self.origen / "soc-cursos-2026-10-18.json").read_bytes(), self.contenido)
+        self.assertFalse((self.origen / censo_soc.CIFRAS_PENDIENTE).exists())
+
+    def test_confirmar_admite_la_pendiente_con_la_fecha_de_su_consulta(self) -> None:
+        """La confirmación de una persona admite los mismos bytes y no rejuvenece la comprobación remota."""
+        self._copia_de_cinco_cursos()
+        self.contenido = self._oferta(1)
+        siguiente = "2026-10-18T08:00:00+00:00"
+        with (
+            mock.patch.object(formacion, "ahora_utc", return_value=siguiente),
+            self.assertRaises(censo_soc.CensoPendienteDeConfirmacion),
+        ):
+            formacion.descargar(aceptar_cambio=True)
+        self.pedir.reset_mock()
+        with mock.patch.object(formacion, "ahora_utc", return_value="2026-10-19T09:00:00+00:00"):
+            confirmar_censo.confirmar_censo_pendiente(hashlib.sha256(self.contenido).hexdigest())
+        self.pedir.assert_not_called()
+        self.assertEqual((self.origen / "soc-cursos-2026-10-18.json").read_bytes(), self.contenido)
+        nueva = entrada_salida.procedencia("formacion")["archivos"][-1]
+        self.assertEqual(nueva["archivo"], "soc-cursos-2026-10-18.json")
+        self.assertEqual(nueva["comprobado_remoto_utc"], siguiente)
+        self.assertFalse((self.origen / censo_soc.OFERTA_PENDIENTE).exists())
+        self.assertFalse((self.origen / censo_soc.CIFRAS_PENDIENTE).exists())
+        entrada_salida.comprobar_originales("formacion")
+
+    def test_confirmar_sin_pendiente_o_con_bytes_cambiados_no_admite(self) -> None:
+        """Sin oferta pendiente, o con otros bytes que los registrados, no se admite nada."""
+        anteriores = self._archivos()
+        with self.assertRaises(FormatoInesperado):
+            confirmar_censo.confirmar_censo_pendiente("0" * 64)
+        self.assertEqual(self._archivos(), anteriores)
+        self._copia_de_cinco_cursos()
+        self.contenido = self._oferta(1)
+        with (
+            mock.patch.object(formacion, "ahora_utc", return_value="2026-10-18T08:00:00+00:00"),
+            self.assertRaises(censo_soc.CensoPendienteDeConfirmacion),
+        ):
+            formacion.descargar(aceptar_cambio=True)
+        revisada = hashlib.sha256(self.contenido).hexdigest()
+        (self.origen / censo_soc.OFERTA_PENDIENTE).write_bytes(self._oferta(2))
+        procedencia = (self.origen / "procedencia.json").read_bytes()
+        with self.assertRaises(FormatoInesperado):
+            confirmar_censo.confirmar_censo_pendiente(revisada)
+        self.assertEqual((self.origen / "procedencia.json").read_bytes(), procedencia)
+
+    def test_confirmar_no_admite_una_pendiente_distinta_de_la_revisada(self) -> None:
+        """Si la actualización sustituye la pendiente mientras se revisa, la huella revisada ya no la confirma."""
+        self._copia_de_cinco_cursos()
+        self.contenido = self._oferta(1)
+        with (
+            mock.patch.object(formacion, "ahora_utc", return_value="2026-10-18T08:00:00+00:00"),
+            self.assertRaises(censo_soc.CensoPendienteDeConfirmacion),
+        ):
+            formacion.descargar(aceptar_cambio=True)
+        revisada = hashlib.sha256(self.contenido).hexdigest()
+        self.contenido = self._oferta(2)
+        with (
+            mock.patch.object(formacion, "ahora_utc", return_value="2026-10-18T09:00:00+00:00"),
+            self.assertRaises(censo_soc.CensoPendienteDeConfirmacion),
+        ):
+            formacion.descargar(aceptar_cambio=True)
+        anteriores = self._archivos()
+        with self.assertRaisesRegex(FormatoInesperado, "no es la revisada"):
+            confirmar_censo.confirmar_censo_pendiente(revisada)
+        self.assertEqual(self._archivos(), anteriores)
+        self.assertEqual(confirmar_censo.main([revisada]), 1)
+        self.assertEqual(self._archivos(), anteriores)
+
+    def test_descarga_completa_posterior_retira_la_pendiente(self) -> None:
+        """Una oferta admitida después sustituye a la pendiente, que ya no describe la fuente."""
+        self._copia_de_cinco_cursos()
+        self.contenido = self._oferta(1)
+        with (
+            mock.patch.object(formacion, "ahora_utc", return_value="2026-10-18T08:00:00+00:00"),
+            self.assertRaises(censo_soc.CensoPendienteDeConfirmacion),
+        ):
+            formacion.descargar(aceptar_cambio=True)
+        self.contenido = self._oferta(5)
+        with mock.patch.object(formacion, "ahora_utc", return_value="2026-10-18T09:00:00+00:00"):
+            formacion.descargar(aceptar_cambio=True)
+        self.assertFalse((self.origen / censo_soc.OFERTA_PENDIENTE).exists())
+        self.assertFalse((self.origen / censo_soc.CIFRAS_PENDIENTE).exists())
 
 
 if __name__ == "__main__":

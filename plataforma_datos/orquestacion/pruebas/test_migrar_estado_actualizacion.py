@@ -2,21 +2,23 @@
 
 import copy
 import hashlib
+import io
 import json
 import subprocess
 import sys
 import tempfile
 import textwrap
 import unittest
+from contextlib import redirect_stdout
 from datetime import datetime
 from pathlib import Path
 from unittest import mock
 
 from plataforma_datos.comun.nucleo import FormatoInesperado
+from plataforma_datos.orquestacion import actualizar, sustitucion
 from plataforma_datos.orquestacion import estado_de_la_actualizacion as estado
 from plataforma_datos.orquestacion import estado_panel as panel
 from plataforma_datos.orquestacion import migrar_estado_actualizacion as migracion
-from plataforma_datos.orquestacion import sustitucion
 from plataforma_datos.orquestacion.piezas_de_la_actualizacion import CARPETA_DE_INFORMES
 from plataforma_datos.orquestacion.pruebas.test_estado_panel import AHORA, documento
 
@@ -185,7 +187,8 @@ class MigracionEstado(unittest.TestCase):
     def test_alta_editorial_desde_v5_con_cursos_preserva_52_registros_y_repite(self) -> None:
         """La revisión editorial empieza sin intento; conserva también hechos previos de Cursos."""
         original = documento()
-        del original["modulos"]["hechos_informe"]
+        for nombre in ("hechos_informe", *migracion.IDS_PRODUCTORES_MERCADO, *migracion.IDS_ENLACES):
+            del original["modulos"][nombre]
         original["modulos"]["hp_life"] = copy.deepcopy(original["modulos"]["consorci"])
         self.assertEqual(set(original["modulos"]), migracion.IDS_V5_CON_CURSOS)
         contenido, huella = self.guardar(original)
@@ -202,6 +205,124 @@ class MigracionEstado(unittest.TestCase):
         migracion.migrar(self.raiz, sha256_estado=huella)
         self.assertEqual({p.name: (p.read_bytes(), p.stat().st_mtime_ns) for p in self.carpeta.iterdir()}, antes)
         panel.modulos_de_registro_panel(nuevo, AHORA)
+
+    def test_alta_de_los_productores_de_mercado_desde_v5_con_editoriales(self) -> None:
+        """EPA, EAES, ofertas y enlaces empiezan sin intento; los 53 registros anteriores se conservan tal cual."""
+        original = documento()
+        for nombre in migracion.IDS_PRODUCTORES_MERCADO | migracion.IDS_ENLACES:
+            del original["modulos"][nombre]
+        self.assertEqual(set(original["modulos"]), migracion.IDS_V5_CON_EDITORIALES)
+        _contenido, huella = self.guardar(original)
+        migracion.migrar(self.raiz, sha256_estado=huella)
+        nuevo = json.loads(self.ruta.read_bytes())
+        self.assertEqual({k: nuevo["modulos"][k] for k in original["modulos"]}, original["modulos"])
+        for nombre in migracion.IDS_PRODUCTORES_MERCADO | migracion.IDS_ENLACES:
+            self.assertEqual(nuevo["modulos"][nombre], estado.SIN_INTENTO)
+        panel.modulos_de_registro_panel(nuevo, AHORA)
+
+    def test_el_ciclo_amplia_solo_un_inventario_al_que_solo_le_faltan_altas(self) -> None:
+        """Al arrancar, un v5 de 53 módulos pasa a 57 con respaldo; repetirlo no cambia nada."""
+        original = documento()
+        for nombre in migracion.IDS_PRODUCTORES_MERCADO | migracion.IDS_ENLACES:
+            del original["modulos"][nombre]
+        contenido, huella = self.guardar(original)
+        with sustitucion.cerrojo(self.raiz):
+            self.assertTrue(migracion.ampliar_al_arrancar(self.raiz))
+        nuevo = json.loads(self.ruta.read_bytes())
+        self.assertEqual({k: nuevo["modulos"][k] for k in original["modulos"]}, original["modulos"])
+        for nombre in migracion.IDS_PRODUCTORES_MERCADO | migracion.IDS_ENLACES:
+            self.assertEqual(nuevo["modulos"][nombre], estado.SIN_INTENTO)
+        self.assertEqual(migracion._respaldo(self.raiz, huella).read_bytes(), contenido)
+        self.assertEqual(estado.leer_estado(self.raiz), nuevo["modulos"])
+        antes = self.ruta.read_bytes()
+        self.assertFalse(migracion.ampliar_al_arrancar(self.raiz))
+        self.assertEqual(self.ruta.read_bytes(), antes)
+
+    def test_el_ciclo_amplia_el_estado_de_56_modulos_con_la_comprobacion_de_enlaces(self) -> None:
+        """Un v5 con los productores de mercado y sin enlaces pasa a 57 módulos, con respaldo, sin inventar intentos."""
+        original = documento()
+        del original["modulos"]["enlaces"]
+        self.assertEqual(set(original["modulos"]), migracion.IDS_V5_CON_MERCADO)
+        contenido, huella = self.guardar(original)
+        with sustitucion.cerrojo(self.raiz):
+            self.assertTrue(migracion.ampliar_al_arrancar(self.raiz))
+        nuevo = json.loads(self.ruta.read_bytes())
+        self.assertEqual({k: nuevo["modulos"][k] for k in original["modulos"]}, original["modulos"])
+        self.assertEqual(nuevo["modulos"]["enlaces"], estado.SIN_INTENTO)
+        self.assertEqual(migracion._respaldo(self.raiz, huella).read_bytes(), contenido)
+        panel.modulos_de_registro_panel(nuevo, AHORA)
+
+    def estado_de_53_modulos(self) -> tuple[bytes, str]:
+        """Un estado v5 al que solo le faltan los productores de mercado y los enlaces.
+
+        Returns:
+            Sus bytes y su SHA.
+        """
+        original = documento()
+        for nombre in migracion.IDS_PRODUCTORES_MERCADO | migracion.IDS_ENLACES:
+            del original["modulos"][nombre]
+        return self.guardar(original)
+
+    def test_la_actualizacion_real_amplia_el_estado_y_sigue(self) -> None:
+        """Al arrancar, bajo su cerrojo, la actualización lo pasa a 57 módulos, lee el estado y llega a actualizar."""
+        contenido, huella = self.estado_de_53_modulos()
+        # Lo que hace la actualización con los módulos pendientes no es de esta prueba: basta con que llegue a ello.
+        llegada = actualizar.ResultadoActualizacion(0, None, None, {"llega": None})
+        with (
+            redirect_stdout(io.StringIO()) as salida,
+            mock.patch.object(actualizar, "_actualizar", return_value=llegada),
+        ):
+            resultado = actualizar.actualizar_con_resultado(self.raiz, actualizar.Opciones(reintentar_pendientes=True))
+        self.assertIs(resultado, llegada)
+        self.assertIn("Estado ampliado", salida.getvalue())
+        self.assertEqual(set(json.loads(self.ruta.read_bytes())["modulos"]), set(estado.IDS))
+        self.assertEqual(migracion._respaldo(self.raiz, huella).read_bytes(), contenido)
+
+    def test_el_ensayo_no_escribe_el_estado_y_dice_que_la_real_lo_ampliara(self) -> None:
+        """Un ensayo con el estado de 53 módulos se detiene sin escribir nada y avisa de la ampliación automática."""
+        contenido, huella = self.estado_de_53_modulos()
+        with redirect_stdout(io.StringIO()) as salida:
+            resultado = actualizar.actualizar_con_resultado(
+                self.raiz, actualizar.Opciones(ensayo=True, reintentar_pendientes=True)
+            )
+        self.assertEqual(resultado.codigo, actualizar.CODIGO_ROJO)
+        self.assertIn("la actualización real lo ampliará sola al arrancar", salida.getvalue())
+        self.assertEqual(self.ruta.read_bytes(), contenido)
+        self.assertFalse(migracion._respaldo(self.raiz, huella).exists())
+
+    def test_el_ensayo_con_otro_inventario_termina_en_rojo_y_nombra_la_orden(self) -> None:
+        """Un inventario que no es ninguno de los revisados no deja una excepción sin tratar en el ensayo."""
+        original = documento()
+        del original["modulos"]["esco"]
+        contenido, _huella = self.guardar(original)
+        with redirect_stdout(io.StringIO()) as salida:
+            resultado = actualizar.actualizar_con_resultado(
+                self.raiz, actualizar.Opciones(ensayo=True, reintentar_pendientes=True)
+            )
+        self.assertEqual(resultado.codigo, actualizar.CODIGO_ROJO)
+        self.assertRegex(salida.getvalue(), r"No se ensaya: .*inventario.*migrar_estado_actualizacion --raiz")
+        self.assertEqual(self.ruta.read_bytes(), contenido)
+
+    def test_la_actualizacion_real_con_otro_inventario_termina_en_rojo_y_nombra_la_orden(self) -> None:
+        """Tampoco la actualización real deja una excepción sin tratar con un inventario desconocido."""
+        original = documento()
+        del original["modulos"]["esco"]
+        contenido, _huella = self.guardar(original)
+        with redirect_stdout(io.StringIO()) as salida:
+            resultado = actualizar.actualizar_con_resultado(self.raiz, actualizar.Opciones(reintentar_pendientes=True))
+        self.assertEqual(resultado.codigo, actualizar.CODIGO_ROJO)
+        self.assertRegex(salida.getvalue(), r"No se actualiza: .*inventario.*migrar_estado_actualizacion --raiz")
+        self.assertEqual(self.ruta.read_bytes(), contenido)
+
+    def test_otro_inventario_no_se_amplia_y_el_error_nombra_la_orden(self) -> None:
+        """Un inventario que no es uno de los revisados se deja como está y la lectura dice qué ejecutar."""
+        original = documento()
+        del original["modulos"]["esco"]
+        contenido, _huella = self.guardar(original)
+        self.assertFalse(migracion.ampliar_al_arrancar(self.raiz))
+        self.assertEqual(self.ruta.read_bytes(), contenido)
+        with self.assertRaisesRegex(FormatoInesperado, "migrar_estado_actualizacion --raiz"):
+            estado.leer_estado(self.raiz)
 
     def test_runtime_y_panel_rechazan_anteriores_sin_migrar(self) -> None:
         """El formato histórico solo se lee en la herramienta explícita."""

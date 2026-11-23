@@ -15,6 +15,7 @@ import {
   ofrecerHerramientas,
   type Transporte,
 } from '../../web/scripts/webmcp.js';
+import { FECHA_DEL_INFORME } from '../ayudas/fecha-del-informe.ts';
 
 const DATOS = cargarDatos(fileURLToPath(new URL('../../datos/', import.meta.url)));
 const ORIGEN = 'https://ensayo.invalid';
@@ -26,13 +27,19 @@ const CASOS: readonly [string, string, unknown?][] = [
   ['GET', '/api/grupos/7512'],
   ['GET', '/api/ocupaciones?texto=maestro'],
   ['GET', '/api/cursos?isco=7512'],
-  ['POST', '/api/clasificar', { texto: 'recepcionista' }],
+  ['GET', '/api/conectividad/estado'],
+];
+
+/** Las rutas que reciben lo que escribe la persona: solo el motor del dispositivo las atiende, con su estado. */
+const CASOS_DEL_RELATO: readonly [string, string, number, unknown?][] = [
+  ['POST', '/api/clasificar', ESTADO_HTTP.correcto, { texto: 'recepcionista' }],
   [
     'POST',
     '/api/informe?formato=html',
+    ESTADO_HTTP.correcto,
     {
       isco08: '7512',
-      fecha: '2026-10-14',
+      fecha: FECHA_DEL_INFORME,
       sinIa: true,
       tareas: [
         {
@@ -44,12 +51,13 @@ const CASOS: readonly [string, string, unknown?][] = [
       ],
     },
   ],
-  ...(['es', 'ca'] as const).map((idioma): [string, string, unknown] => [
+  ...(['es', 'ca'] as const).map((idioma): [string, string, number, unknown] => [
     'POST',
     '/api/informe?formato=html',
+    ESTADO_HTTP.correcto,
     {
       isco08: '7512',
-      fecha: '2026-10-14',
+      fecha: FECHA_DEL_INFORME,
       sinIa: true,
       idioma,
       tareas: Array.from({ length: MAX_TAREAS_INFORME }, (_, i) => ({
@@ -59,24 +67,38 @@ const CASOS: readonly [string, string, unknown?][] = [
       })),
     },
   ]),
-  ['POST', '/api/informe', {}],
-  ['GET', '/api/informe'],
-  ['GET', '/api/conectividad/estado'],
+  ['POST', '/api/informe', ESTADO_HTTP.solicitudIncorrecta, {}],
+  ['GET', '/api/informe', ESTADO_HTTP.metodoNoAdmitido],
 ];
+
+/** La petición de un caso, con el contrato vigente y, si lo lleva, su cuerpo JSON. */
+function peticionDelCaso(method: string, ruta: string, cuerpo: unknown): Request {
+  return new Request(ORIGEN + ruta, {
+    method,
+    headers: { 'content-type': 'application/json', [CABECERA_CONTRATO]: String(CONTRATO_API) },
+    ...(cuerpo === undefined ? {} : { body: JSON.stringify(cuerpo) }),
+  });
+}
 
 test('el adaptador conserva las respuestas de las operaciones factuales del dispositivo', async () => {
   const anterior = await crearApi({ datos: DATOS, origenesPermitidos: [], agentes: { mcp: true }, motorDeCursos });
   const nueva = await crearApiLocal({ datos: DATOS, motorDeCursos });
   for (const [method, ruta, cuerpo] of CASOS) {
-    const init = {
-      method,
-      headers: { 'content-type': 'application/json', [CABECERA_CONTRATO]: String(CONTRATO_API) },
-      ...(cuerpo === undefined ? {} : { body: JSON.stringify(cuerpo) }),
-    };
-    const vieja = await anterior(new Request(ORIGEN + ruta, init));
-    const actual = await nueva(new Request(ORIGEN + ruta, init));
+    const vieja = await anterior(peticionDelCaso(method, ruta, cuerpo));
+    const actual = await nueva(peticionDelCaso(method, ruta, cuerpo));
     assert.equal(actual.status, vieja.status, ruta);
     assert.equal(await actual.text(), await vieja.text(), ruta);
+  }
+});
+
+test('la clasificación y el informe se atienden en el dispositivo; el servidor no tiene esas rutas', async () => {
+  const servidor = await crearApi({ datos: DATOS, origenesPermitidos: [], agentes: { mcp: true }, motorDeCursos });
+  const dispositivo = await crearApiLocal({ datos: DATOS, motorDeCursos });
+  for (const [method, ruta, estado, cuerpo] of CASOS_DEL_RELATO) {
+    assert.equal((await dispositivo(peticionDelCaso(method, ruta, cuerpo))).status, estado, `${method} ${ruta}`);
+    const respuesta = await servidor(peticionDelCaso(method, ruta, cuerpo));
+    assert.equal(respuesta.status, ESTADO_HTTP.noEncontrado, `${method} ${ruta}`);
+    assert.equal(respuesta.headers.get('allow'), null, `${method} ${ruta}`);
   }
 });
 

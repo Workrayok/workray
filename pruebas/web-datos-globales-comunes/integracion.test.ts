@@ -6,6 +6,7 @@ import { listaDelServicio } from '../../herramientas/web/copia-sin-conexion.ts';
 import { archivosPublicados } from '../../herramientas/web/publicados.ts';
 import ca from '../../web/idiomas/ca.js';
 import es from '../../web/idiomas/es.js';
+import { conRutasRelativas } from '../ayudas/paginas-con-rutas-absolutas.ts';
 import { modulosDelMapa, webConstruida } from '../ayudas/web-construida.ts';
 
 const WEB = new URL('../../web/', import.meta.url);
@@ -35,7 +36,7 @@ const RECURSOS = [
   'estilos/datos-globales-paginas.css',
 ];
 const MUESTRA = 'datos-globales-muestra.json';
-const leer = (archivo: string) => readFileSync(new URL(archivo, WEB), 'utf8');
+const leer = (archivo: string) => conRutasRelativas(archivo, readFileSync(new URL(archivo, WEB), 'utf8'));
 
 function contenido(diccionario: Readonly<Record<string, string>>, clave: string): string {
   const texto = diccionario[clave];

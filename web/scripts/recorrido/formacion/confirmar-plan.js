@@ -7,7 +7,7 @@ import { eleccionesVigentes } from './crear-plan.js';
 
 /** @import { SeleccionFormacion, PreferenciasSeleccion } from '../../../../src/seleccion-formacion/contrato.ts' */
 /** @import { AcreditacionPlan, IdiomaPlan } from '../plan-formacion/contrato.js' */
-/** @typedef {{inicial:SeleccionFormacion,preferencias:PreferenciasSeleccion,disponibilidad:{inicio:string},ia:string,digital:string,idioma:IdiomaPlan,signal:AbortSignal,vigente:()=>boolean,obtener:(signal:AbortSignal)=>Promise<AcreditacionPlan[]>,cerrar:()=>void,fechaPasada:()=>void,actualizada:(s:SeleccionFormacion)=>void}} Contexto */
+/** @typedef {{inicial:SeleccionFormacion,preferencias:PreferenciasSeleccion,disponibilidad:{inicio:string},ia:string|null,digital:string|null,idioma:IdiomaPlan,signal:AbortSignal,vigente:()=>boolean,obtener:(signal:AbortSignal)=>Promise<AcreditacionPlan[]>,cerrar:()=>void,fechaPasada:()=>void,actualizada:(s:SeleccionFormacion)=>void}} Contexto */
 /** @param {SeleccionFormacion} anterior @param {SeleccionFormacion} actual @param {Contexto} c */
 function validar(anterior, actual, c) {
   if (!c.vigente()) {

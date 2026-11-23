@@ -11,7 +11,7 @@ Lector estático: `plataforma_datos.ia_y_trabajo.fuentes.hechos_informe.lector`.
 
 - Registro editorial versionado en registro.json; el adaptador TypeScript consume directamente las cuatro afirmaciones y comprueba su contrato y procedencia.
 - Revisión editorial explícita cada siete días como decisión local, no frecuencia de las fuentes. La fecha declarada no se renueva al validar; comprobar estructura no acredita revisión humana ni acceso remoto nuevos.
-- Conserva 20,6 %, 1,6 horas, 13 %, 11/11/2026 como previsión y 02/12/2027 como aplicación de la parte de alto riesgo declarada. No infiere una capacidad personal ni cobertura de todo el Reglamento.
+- Conserva 20,6 %, 1,6 horas, 13 %, 11/11/2026 como fecha de la TIC-H del año 2026, publicada según el calendario del INE capturado el 15/11/2026 (su evento ya trae los valores publicados; el calendario llega al 30/12/2026 y no trae fecha para la del año 2027; los datos detallados los acredita la observación del catálogo de la fuente `tich`) y 02/12/2027 como aplicación de la parte de alto riesgo declarada. No infiere una capacidad personal ni cobertura de todo el Reglamento.
 - La revisión vencida abre un aviso, no invalida estadísticas de su periodo ni bloquea su construcción. La revisión de una captura y su fecha de obtención remota son hechos distintos; una fecha de captura desconocida permanece nula.
 
 ## Recursos y condiciones de uso

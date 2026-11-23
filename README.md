@@ -132,7 +132,8 @@ is exactly the Faro 1.0.0 source. Faro brought:
 
 ## Run it locally
 
-Requirements: Node.js 24.22.1 or a later 24.x release (`engines` in `package.json` admits `>=24.22.1 <25`), and
+Requirements: Node.js 24.22.3 or a later 24.x release (`engines` in `package.json` admits `>=24.22.3 <25`; the official
+24.22.3 build bundles SQLite 3.54.1), and
 Chrome for the Keeper.
 
 ```sh
@@ -241,6 +242,12 @@ engine.
 | [`pruebas/`](pruebas/) | Integration, web, browser and service tests. |
 | [`config/`](config/) | Declarative configuration and templates without secrets. |
 | [`docs/`](docs/README.md) | Manuals, with an index in English. |
+
+To read the inherited code for the first time, follow this order: [architecture](docs/arquitectura.md) (principles,
+parts, the path of a query and of a data point, and a glossary), the [engines](motores/README.md) and the
+[application code](src/README.md), the [web journey](web/scripts/recorrido/README.md), the
+[data platform](plataforma_datos/README.md), and the [verification harness](scripts/README.md) and
+[tests](pruebas/README.md). These guides are in Spanish, like the code they describe.
 
 ## Data sources and licenses
 

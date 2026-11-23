@@ -1,6 +1,7 @@
 // El binding privado conserva consultas factuales, aislamiento de datos, plazos y errores entre dos isolates.
 // La construcción separa el código de los Workers y comprueba sus datos publicados.
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import test from 'node:test';
@@ -11,14 +12,17 @@ import {
   comprobarPlantillaCloudflare,
   comprobarPlantillaDeCursos,
   conConstruccionCloudflare,
+  protocoloConHuella,
 } from '../../herramientas/cloudflare/comprobar-construccion.ts';
 import { crearApi, type ResponderApi } from '../../src/api/api.ts';
 import { CABECERA_CONTRATO, CONTRATO_API } from '../../src/api/metadatos-http.ts';
-import { DIRECCION_DE_CURSOS } from '../../src/plataforma/cloudflare/protocolo-cursos.ts';
+import { DIRECCION_DE_CURSOS, HUELLA_DEL_PAQUETE } from '../../src/plataforma/cloudflare/protocolo-cursos.ts';
 import { crearPuertaDeCursosCloudflare, type EnlaceDeCursos } from '../../src/plataforma/cloudflare/puerta-cursos.ts';
 import workerDeCursos from '../../src/plataforma/cloudflare/worker-cursos.ts';
 import { motorDeCursos } from '../../src/plataforma/motor-de-cursos.ts';
 import { cargarDatos } from '../../src/plataforma/node/datos.ts';
+import { RUTAS } from '../../src/plataforma/node/rutas.ts';
+import { versionDelPaquete } from '../../src/plataforma/paquete-publicado.ts';
 import { contextoConstruido } from '../ayudas/web-construida.ts';
 
 const LIMITE_MS = 60;
@@ -26,6 +30,7 @@ const LIMITE_MS = 60;
 const HOLGURA_MS = 200;
 const NO_ENCONTRADO = 404;
 const SOLICITUD_INCORRECTA = 400;
+const CONFLICTO = 409;
 const CORRECTO = 200;
 const ERROR_DEL_SERVIDOR = 500;
 const LARGO_SHA256 = 64;
@@ -34,6 +39,9 @@ const MAX_WORKER_BYTES = 67_108_864;
 /** Los tiempos máximos de cada prueba: las pequeñas, las que construyen y las que cargan el motor y el paquete. */
 const PLAZO_CORTO_MS = 10_000;
 const PLAZO_LARGO_MS = 180_000;
+/** La huella del paquete del principal en las pruebas de la puerta, y la de otra publicación. */
+const HUELLA = '0123456789abcdef';
+const OTRA_HUELLA = 'fedcba9876543210';
 const ARGUMENTOS_DEL_CATALOGO = [
   { hoy: '2026-10-07', oferta: OFERTA_POR_DEFECTO, filtros: { texto: '' }, pagina: 1 },
 ] as never;
@@ -58,6 +66,9 @@ function enlaceDoble(atender: (cuerpo: Record<string, unknown>) => Promise<Respo
 }
 
 const json = (valor: unknown, status = 200) => Response.json(valor, { status });
+/** Una respuesta del Worker de Cursos que lleva el paquete `huella` (por defecto, el del principal de la prueba). */
+const deCursos = (valor: Record<string, unknown>, status = 200, huella = HUELLA) =>
+  json({ ...valor, huellaPaquete: huella }, status);
 
 test('plantillas: el principal declara el binding CURSOS al Worker de Cursos, que no tiene URLs ni almacenes', {
   timeout: PLAZO_CORTO_MS,
@@ -122,26 +133,62 @@ test('construcción: dos Workers; el principal sin el motor de cursos y el de Cu
     }
     assert.match(principal, /el motor de cursos va en el Worker de Cursos/u);
     assert.ok(!cursos.includes('class AccesoPublicoDurable'));
+    // Los dos Workers llevan la huella del paquete que se construyó, nunca la plantilla neutra del protocolo.
+    const manifiesto = readFileSync(join(RUTAS.paquete, 'manifiesto.json'));
+    const huella = versionDelPaquete(createHash('sha256').update(manifiesto).digest('hex'));
+    for (const [nombre, worker] of [
+      ['principal', principal],
+      ['Cursos', cursos],
+    ] as const) {
+      assert.ok(worker.includes(JSON.stringify(huella)), `El Worker ${nombre} no lleva la huella ${huella}`);
+      assert.doesNotMatch(worker, /HUELLA_DEL_PAQUETE\d*\s*=\s*(?:""|'')/u, `El Worker ${nombre} lleva la plantilla`);
+    }
   }, contextoConstruido());
 });
 
 test('puerta del binding: con el Worker de Cursos sano, cada operación sin los datos y sin pedir las listas', {
   timeout: PLAZO_CORTO_MS,
 }, async () => {
-  const { enlace, pedidos } = enlaceDoble(() => json({ ok: true, valor: { pagina: 1, cursos: [] } }));
-  const puerta = crearPuertaDeCursosCloudflare(enlace, { limiteOperacionMs: LIMITE_MS });
+  const { enlace, pedidos } = enlaceDoble(() => deCursos({ ok: true, valor: { pagina: 1, cursos: [] } }));
+  const puerta = crearPuertaDeCursosCloudflare(enlace, { limiteOperacionMs: LIMITE_MS, huellaPaquete: HUELLA });
   assert.equal(puerta.enSuTrabajador, true);
   assert.ok(!('cargar' in puerta) && !('ejecutar' in puerta));
   const resultado = await puerta.operar('catalogoDeCursos', ARGUMENTOS_DEL_CATALOGO, { datos: { enorme: true } });
   assert.deepEqual(resultado, { disponible: true, valor: { pagina: 1, cursos: [] } });
-  assert.deepEqual(pedidos, [{ tipo: 'operacion', nombre: 'catalogoDeCursos', argumentos: ARGUMENTOS_DEL_CATALOGO }]);
+  assert.deepEqual(pedidos, [
+    { tipo: 'operacion', nombre: 'catalogoDeCursos', argumentos: ARGUMENTOS_DEL_CATALOGO, huellaPaquete: HUELLA },
+  ]);
+});
+
+test('puerta del binding: un Worker de Cursos con otro paquete, o que no dice cuál lleva, no mezcla sus datos', {
+  timeout: PLAZO_CORTO_MS,
+}, async () => {
+  const operar = async (respuesta: () => Response) => {
+    const { enlace } = enlaceDoble(respuesta);
+    const puerta = crearPuertaDeCursosCloudflare(enlace, { limiteOperacionMs: LIMITE_MS, huellaPaquete: HUELLA });
+    return puerta.operar('catalogoDeCursos', ARGUMENTOS_DEL_CATALOGO);
+  };
+  // Durante una publicación, o si falla la segunda mitad, Cursos puede llevar el paquete de otra versión.
+  const deOtraVersion = await operar(() =>
+    deCursos({ ok: true, valor: { pagina: 1, cursos: [1] } }, CORRECTO, OTRA_HUELLA),
+  );
+  assert.equal(deOtraVersion.disponible, false);
+  assert.equal(deOtraVersion.disponible || deOtraVersion.motivo, 'averiado');
+  assert.match(deOtraVersion.disponible ? '' : deOtraVersion.detalle, /lleva el paquete fedcba9876543210/u);
+  // Un Worker de Cursos que no dice qué paquete lleva tampoco se usa.
+  const sinHuella = await operar(() => json({ ok: true, valor: { pagina: 1, cursos: [1] } }));
+  assert.equal(sinHuella.disponible || sinHuella.motivo, 'averiado');
+  const rechazada = await operar(() =>
+    deCursos({ ok: false, motivo: 'averiado', detalle: 'otro paquete' }, CONFLICTO, OTRA_HUELLA),
+  );
+  assert.equal(rechazada.disponible || rechazada.motivo, 'averiado');
 });
 
 test('puerta del binding: ausente sin binding; averiado si falla o responde 5xx; bloqueado si no responde a tiempo', {
   timeout: PLAZO_CORTO_MS,
 }, async () => {
   const motivo = async (enlace: EnlaceDeCursos | undefined) => {
-    const puerta = crearPuertaDeCursosCloudflare(enlace, { limiteOperacionMs: LIMITE_MS });
+    const puerta = crearPuertaDeCursosCloudflare(enlace, { limiteOperacionMs: LIMITE_MS, huellaPaquete: HUELLA });
     const operado = await puerta.operar('catalogoDeCursos', ARGUMENTOS_DEL_CATALOGO);
     return operado.disponible || operado.motivo;
   };
@@ -152,11 +199,11 @@ test('puerta del binding: ausente sin binding; averiado si falla o responde 5xx;
   assert.equal(await motivo(lanza.enlace), 'averiado');
   const roto = enlaceDoble(() => new Response('Error 1102', { status: 503 }));
   assert.equal(await motivo(roto.enlace), 'averiado');
-  const conForma = enlaceDoble(() => json({ ok: true, valor: 1 }, ERROR_DEL_SERVIDOR));
+  const conForma = enlaceDoble(() => deCursos({ ok: true, valor: 1 }, ERROR_DEL_SERVIDOR));
   assert.equal(await motivo(conForma.enlace), 'averiado');
-  const mal = enlaceDoble(() => json({ valor: 3 }));
+  const mal = enlaceDoble(() => deCursos({ valor: 3 }));
   assert.equal(await motivo(mal.enlace), 'averiado');
-  const sinMotor = enlaceDoble(() => json({ ok: false, motivo: 'ausente', detalle: 'sin motor' }));
+  const sinMotor = enlaceDoble(() => deCursos({ ok: false, motivo: 'ausente', detalle: 'sin motor' }));
   assert.equal(await motivo(sinMotor.enlace), 'ausente');
   // Un Worker de Cursos colgado que atiende la señal de corte, otro que no la atiende nunca (como un binding que pierde
   // la señal) y otro que manda la cabecera y se queda sin terminar el cuerpo: el principal deja de esperar en su tiempo
@@ -210,16 +257,56 @@ test('Worker de Cursos: atiende las operaciones del motor real y rechaza lo que 
       tipo: 'operacion',
       nombre: 'catalogoDeCursos',
       argumentos: ARGUMENTOS_DEL_CATALOGO,
+      huellaPaquete: HUELLA_DEL_PAQUETE,
     })
-  ).json()) as { ok: boolean; valor: { fichas: unknown[]; enLaBolsa: number } };
+  ).json()) as { ok: boolean; valor: { fichas: unknown[]; enLaBolsa: number }; huellaPaquete: string };
   assert.equal(catalogo.ok, true);
+  assert.equal(catalogo.huellaPaquete, HUELLA_DEL_PAQUETE);
   assert.ok(Array.isArray(catalogo.valor.fichas) && catalogo.valor.enLaBolsa > 0);
   assert.equal((await pedirAlWorker(workerDeCursos, null, 'GET')).status, NO_ENCONTRADO);
-  for (const cuerpo of [{ tipo: 'listas' }, { tipo: 'operacion', nombre: 'eval', argumentos: [] }]) {
+  const deCatalogo = { tipo: 'operacion', nombre: 'catalogoDeCursos', argumentos: ARGUMENTOS_DEL_CATALOGO };
+  for (const cuerpo of [
+    { tipo: 'listas', huellaPaquete: HUELLA_DEL_PAQUETE },
+    { tipo: 'operacion', nombre: 'eval', argumentos: [], huellaPaquete: HUELLA_DEL_PAQUETE },
+    // Un principal que no dice qué paquete espera no recibe datos de este.
+    deCatalogo,
+  ]) {
     const mal = await pedirAlWorker(workerDeCursos, cuerpo);
     assert.equal(mal.status, SOLICITUD_INCORRECTA);
     assert.deepEqual(((await mal.json()) as { motivo: string }).motivo, 'averiado');
   }
+});
+
+test('Worker de Cursos: a un principal que espera otro paquete le responde sin calcular, con el paquete que lleva', {
+  timeout: PLAZO_CORTO_MS,
+}, async () => {
+  const respuesta = await pedirAlWorker(workerDeCursos, {
+    tipo: 'operacion',
+    nombre: 'catalogoDeCursos',
+    argumentos: ARGUMENTOS_DEL_CATALOGO,
+    huellaPaquete: OTRA_HUELLA,
+  });
+  assert.equal(respuesta.status, CONFLICTO);
+  const cuerpo = (await respuesta.json()) as Record<string, unknown>;
+  assert.deepEqual(Object.keys(cuerpo).sort(), ['detalle', 'huellaPaquete', 'motivo', 'ok']);
+  assert.equal(cuerpo.ok, false);
+  assert.equal(cuerpo.motivo, 'averiado');
+  assert.equal(cuerpo.huellaPaquete, HUELLA_DEL_PAQUETE);
+  assert.match(String(cuerpo.detalle), /espera el paquete fedcba9876543210/u);
+});
+
+test('construcción: cada Worker lleva la huella de su paquete en lugar de la plantilla neutra del protocolo', {
+  timeout: PLAZO_CORTO_MS,
+}, () => {
+  const fuente = readFileSync(new URL('../../src/plataforma/cloudflare/protocolo-cursos.ts', import.meta.url), 'utf8');
+  assert.equal(HUELLA_DEL_PAQUETE, '', 'en las fuentes, la huella es la plantilla neutra');
+  const construido = protocoloConHuella(fuente, HUELLA);
+  assert.ok(construido.includes(`export const HUELLA_DEL_PAQUETE = "${HUELLA}";`));
+  assert.ok(!construido.includes("export const HUELLA_DEL_PAQUETE = '';"));
+  assert.equal(construido.length - fuente.length, `"${HUELLA}"`.length - "''".length);
+  assert.throws(() => protocoloConHuella(fuente, 'no-es-una-huella'), /16 cifras hexadecimales/u);
+  assert.throws(() => protocoloConHuella(construido, HUELLA), /una sola vez la plantilla neutra/u);
+  assert.throws(() => protocoloConHuella(`${fuente}\n${fuente}`, HUELLA), /una sola vez la plantilla neutra/u);
 });
 
 const CARPETA = fileURLToPath(new URL('../../datos/', import.meta.url));

@@ -37,6 +37,9 @@ CON_GUARDIA = {
 }
 # Archivos con -I cuyo hijo no necesita la guardia, con el motivo.
 SIN_GUARDIA = {
+    "herramientas/mantenimiento/comprobar-sqlite-linux.py": (
+        "Producto: el hijo ejecuta entorno_python.py con su biblioteca local y consulta SQLite en memoria."
+    ),
     "plataforma_datos/comun/pruebas/test_guardia_red_pruebas.py": (
         "La sonda corre con -I a propósito y ejecuta el lanzador real, que le pone la guardia antes de las pruebas."
     ),
@@ -47,15 +50,31 @@ SIN_GUARDIA = {
         "Solo comprueba que la orden lleva -I: `ejecutar_con_plazo` está sustituido y no se lanza ningún hijo."
     ),
     "plataforma_datos/orquestacion/preparar_dependencias.py": (
-        "Producto: venv y pip sin índice desde ruedas locales; en las pruebas sus órdenes se capturan, no se ejecutan."
+        "Producto: venv, pip con ruedas locales y sondas de entorno y TLS. Las pruebas capturan sus órdenes."
     ),
     "plataforma_datos/biblioteca/fuentes/enlaces_lecturas/pdf.py": (
         "Producto: el extractor lee el PDF por la entrada estándar y escribe JSON; sus importaciones, abajo."
+    ),
+    "pruebas/herramientas/fixture-sqlite-runner.ts": (
+        "Un hijo imprime la URL fijada con fuente-sqlite.py y el otro escribe un ZIP local con zipfile y sys."
+    ),
+    "pruebas/herramientas/workflow-mantenimiento.test.ts": (
+        "Solo compara el argumento del intérprete con el registro del runner simulado."
     ),
     "scripts/verificar.ts": "Producto: comprueba la versión con entorno_python.py; sus importaciones, abajo.",
 }
 # Hijos del producto que las pruebas ejercen sin guardia: solo pueden importar esto, nada capaz de abrir red.
 IMPORTACIONES_PERMITIDAS = {
+    "herramientas/mantenimiento/fuente-sqlite.py": {
+        "argparse",
+        "hashlib",
+        "io",
+        "pathlib",
+        "shutil",
+        "sys",
+        "tempfile",
+        "zipfile",
+    },
     "plataforma_datos/biblioteca/fuentes/enlaces_lecturas/pdf.py": {
         "hashlib",
         "io",
@@ -69,7 +88,7 @@ IMPORTACIONES_PERMITIDAS = {
         "time",
         "typing",
     },
-    "plataforma_datos/comun/entorno_python.py": {"pathlib", "re", "sys"},
+    "plataforma_datos/comun/entorno_python.py": {"contextlib", "pathlib", "re", "sqlite3", "sys"},
 }
 ARGUMENTO_AISLADO = re.compile(r"""["']-I["']""")
 CARPETAS = ("plataforma_datos", "pruebas", "scripts", "herramientas", "src", "compartido", "motores")
@@ -135,7 +154,7 @@ class HijosAisladosSinRed(unittest.TestCase):
                 self.assertIn(marca, (RAIZ / relativa).read_text(encoding="utf-8"))
 
     def test_los_hijos_del_producto_sin_guardia_no_importan_nada_capaz_de_abrir_red(self) -> None:
-        """El extractor de PDF y la comprobación de versión solo usan biblioteca estándar local y pypdf."""
+        """Las sondas de versiones y los lectores aislados solo importan librerías locales acreditadas."""
         for relativa, permitidas in IMPORTACIONES_PERMITIDAS.items():
             arbol = ast.parse((RAIZ / relativa).read_text(encoding="utf-8"))
             importadas = set()

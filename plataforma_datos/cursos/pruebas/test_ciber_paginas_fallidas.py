@@ -9,6 +9,7 @@ import json
 import sqlite3
 import tempfile
 import unittest
+from collections.abc import Callable
 from pathlib import Path
 from unittest.mock import patch
 from urllib.parse import quote
@@ -40,7 +41,7 @@ PRIMERA, SEGUNDA = ("cibervoluntarios:material:" + str(m) for _a, m, _s in PAGIN
 FAMILIAR = "<li>Si eres padre o madre</li>"
 
 
-def _material(pagina: int, para_ti: str = "<li>Quieres aprender</li>") -> dict:
+def _material(pagina: int, para_ti: str = "<li>Quieres aprender</li>", *, borrado: bool = False) -> dict:
     _actividad, id, slug = PAGINAS[pagina]
     return {
         "id": id,
@@ -48,7 +49,7 @@ def _material(pagina: int, para_ti: str = "<li>Quieres aprender</li>") -> dict:
         "slug": slug,
         "type": "Autoformación",
         "status": "Disponible",
-        "erased": False,
+        "erased": borrado,
         "lang": "Español",
         "aprenderContent": "<li>Una capacidad</li>",
         "paraTiContent": para_ti,
@@ -56,11 +57,34 @@ def _material(pagina: int, para_ti: str = "<li>Quieres aprender</li>") -> dict:
     }
 
 
-def _cuerpo_pagina(pagina: int, para_ti: str | None = None) -> bytes:
+def _cuerpo_pagina(pagina: int, para_ti: str | None = None, *, total: int = len(PAGINAS), borrado: str = "") -> bytes:
+    """Cuerpo Hydra de una página.
+
+    `borrado` es «material» o «actividad» si el proveedor la declara borrada, o el estado que declara en lugar de
+    Disponible: «descatalogado», «pendiente» o «actividad-descatalogada».
+
+    Returns:
+        Bytes JSON de la página.
+    """
     material = _material(pagina) if para_ti is None else _material(pagina, para_ti)
-    actividad = {"id": PAGINAS[pagina][0], "title": "Actividad", "type": "Taller"}
+    estado = {
+        "descatalogado": "Descatalogado",
+        "pendiente": "Pendiente",
+        "minuscula": "disponible",
+        "archivado": "Archivado",
+    }.get(borrado, "Disponible")
+    material = {**material, "erased": borrado == "material", "status": estado}
+    if borrado == "titulo-corregido":
+        material["title"] = "Título corregido"
+    actividad = {
+        "id": PAGINAS[pagina][0],
+        "title": "Actividad",
+        "type": "Taller",
+        "erased": borrado == "actividad",
+        "status": "Descatalogado" if borrado == "actividad-descatalogada" else "Disponible",
+    }
     return json.dumps(
-        {"hydra:totalItems": len(PAGINAS), "hydra:member": [{**actividad, "activityCatalogMaterials": [material]}]}
+        {"hydra:totalItems": total, "hydra:member": [{**actividad, "activityCatalogMaterials": [material]}]}
     ).encode()
 
 
@@ -95,8 +119,8 @@ def _ref(ruta: Path) -> admision.ReferenciaArchivo:
     return admision.ReferenciaArchivo(ruta=ruta, sha256=hashlib.sha256(ruta.read_bytes()).hexdigest())
 
 
-class PaginasFallidasCiberPruebas(InstalacionConPanel, unittest.TestCase):
-    """Cada prueba tiene su instalación sintética; ninguna consulta sale a la red."""
+class InstalacionCiber(InstalacionConPanel, unittest.TestCase):
+    """Instalación sintética con dos materiales admitidos y un transporte falso; ninguna consulta sale a la red."""
 
     TIPO_OBSERVADO = "recurso"
 
@@ -175,15 +199,25 @@ class PaginasFallidasCiberPruebas(InstalacionConPanel, unittest.TestCase):
 
     # -- Ciclo real -------------------------------------------------------------------------------------------------
 
-    def consultar_fuente(self, hora: str, paginas: dict[int, str | int | None]) -> bool:
+    def consultar_fuente(
+        self,
+        hora: str,
+        paginas: dict[int, str | int | None],
+        *,
+        total: int = len(PAGINAS),
+        destinos: Callable[[str, str, str], transporte.RespuestaCatalogo] | None = None,
+    ) -> bool:
         """Recibe, prepara y admite Ciber con un transporte falso.
 
-        Cada página responde «normal», «familiar» (destinatario contrario), None (sin
-        respuesta) o un código HTTP de fallo con cuerpo.
+        Cada página responde «normal», «familiar» (destinatario contrario), «borrado» o «actividad-borrada»
+        (el proveedor la declara borrada), None (sin respuesta) o un código HTTP de fallo con cuerpo. `total` es el
+        total de actividades que declara el censo. `destinos` responde (dirección, inicio, fin) a las consultas del
+        destino de un material que falta.
 
         Returns:
             Si la recepción terminó sin fallo total.
         """
+        self.destinos_pedidos = []
         fijos = {
             declaraciones.PORTADA: (PORTADA, "text/html"),
             adquisicion.ALIAS_FUNDAE: (PORTADA, "text/html"),
@@ -197,6 +231,9 @@ class PaginasFallidasCiberPruebas(InstalacionConPanel, unittest.TestCase):
 
         def responder(url: str, **_opciones: object) -> transporte.RespuestaCatalogo:
             inicio, fin = f"2026-10-23T{hora}:00+00:00", f"2026-10-23T{hora}:01+00:00"
+            if url.startswith("https://e-learning.cibervoluntarios.org/"):
+                self.destinos_pedidos.append((url, _opciones))
+                return destinos(url, inicio, fin)
             if url in fijos:
                 cuerpo, tipo = fijos[url]
             else:
@@ -217,7 +254,12 @@ class PaginasFallidasCiberPruebas(InstalacionConPanel, unittest.TestCase):
                         completo=True,
                         content_type="text/plain",
                     )
-                cuerpo = _cuerpo_pagina(numero, FAMILIAR if estado == "familiar" else None)
+                cuerpo = _cuerpo_pagina(
+                    numero,
+                    FAMILIAR if estado == "familiar" else None,
+                    total=total,
+                    borrado={"borrado": "material", "actividad-borrada": "actividad"}.get(estado, estado),
+                )
                 tipo = "application/ld+json"
             return transporte.RespuestaCatalogo(
                 url=url,
@@ -259,7 +301,50 @@ class PaginasFallidasCiberPruebas(InstalacionConPanel, unittest.TestCase):
         """
         return next(RUTA + quote(s, safe="") for _a, m, s in PAGINAS.values() if id.endswith(":" + str(m)))
 
-    # -- Pruebas ----------------------------------------------------------------------------------------------------
+
+class PaginasFallidasCiberPruebas(InstalacionCiber):
+    """Una página caída del censo no anula lo visto ni retira lo no visto."""
+
+    def test_visor_desconocido_con_un_cambio_de_titulo_conserva_ficha_y_precio(self) -> None:
+        """El título nuevo se incorpora cuando el acceso vuelve a poder comprobarse."""
+        self.consultar_fuente("19:00", {1: "normal", 2: "normal"})
+        url = self.url(PRIMERA)
+        anterior = self.componer("2026-10-23T19:30:00Z")[url]
+        with (
+            patch(__name__ + ".codigo_publicado", return_value=codigo_publicado() + b"/*visor nuevo*/"),
+            patch.object(metodo_interfaz, "confirmado", side_effect=lambda _c, _i, _u, js: b"visor nuevo" not in js),
+        ):
+            self.consultar_fuente("20:00", {1: "titulo-corregido", 2: "normal"})
+            actual = self.componer("2026-10-23T20:30:00Z")[url]
+        self.assertEqual(actual["hechos"], anterior["hechos"])
+        self.assertEqual(actual["titulo_programa"], anterior["titulo_programa"])
+        self.assertEqual(actual["comprobado_el"], anterior["comprobado_el"])
+        intento = self.panel("2026-10-23T20:30:00Z")[PRIMERA]["ultimoIntentoFallidoEl"]
+        self.assertEqual(intento, "2026-10-23T20:00:01Z")
+        self.consultar_fuente("21:00", {1: "titulo-corregido", 2: "normal"})
+        verificada = self.componer("2026-10-23T21:30:00Z")[url]
+        self.assertEqual(verificada["titulo_programa"], "Título corregido")
+        self.assertEqual(verificada["comprobado_el"], "2026-10-23T21:00:01Z")
+
+    def test_interfaz_desconocida_conserva_la_oferta_y_respeta_una_contraindicacion(self) -> None:
+        """Una actualización del visor permite seguir leyendo bajas, pero no renueva el acceso."""
+        self.consultar_fuente("19:00", {1: "normal", 2: "normal"})
+        antes = self.componer("2026-10-23T19:30:00Z")
+        with (
+            patch(__name__ + ".codigo_publicado", return_value=codigo_publicado() + b"/*visor nuevo*/"),
+            patch.object(metodo_interfaz, "confirmado", side_effect=lambda _c, _i, _u, js: b"visor nuevo" not in js),
+        ):
+            self.consultar_fuente("20:00", {1: "normal", 2: "familiar"})
+            actual = self.componer("2026-10-23T20:30:00Z")
+        self.assertEqual(set(actual), {self.url(PRIMERA)})
+        self.assertEqual(actual[self.url(PRIMERA)]["comprobado_el"], antes[self.url(PRIMERA)]["comprobado_el"])
+        self.assertEqual(actual[self.url(PRIMERA)]["hechos"], antes[self.url(PRIMERA)]["hechos"])
+        panel = self.panel("2026-10-23T20:30:00Z")
+        self.assertEqual(panel[PRIMERA]["ultimoIntentoFallidoEl"], "2026-10-23T20:00:01Z")
+        self.consultar_fuente("21:00", {1: "normal", 2: "normal"})
+        recuperada = self.componer("2026-10-23T21:30:00Z")
+        self.assertEqual(set(recuperada), set(antes))
+        self.assertEqual(recuperada[self.url(PRIMERA)]["comprobado_el"], "2026-10-23T21:00:01Z")
 
     def test_pagina_caida_confirma_lo_visto_y_conserva_lo_no_visto(self) -> None:
         """Lo visto se confirma con su fecha; lo no visto conserva su confirmación y avisa del intento."""

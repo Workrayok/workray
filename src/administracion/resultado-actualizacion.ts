@@ -22,6 +22,8 @@ import {
 export const RUTA_RESULTADO_ACTUALIZACION = '/mantenimiento/resultado';
 export const MAX_RESULTADO_ACTUALIZACION_BYTES = MAX_OBSERVACION_DATOS_BYTES;
 const VERSION_CON_CATALOGO = 3;
+/** Desde la v4 el recibo lista los módulos que conservan su versión anterior y admite validar en ámbar. */
+const VERSION_CON_CONSERVADOS = 4;
 const PLAZO_MS = 5000;
 const MAX_TOKEN = 16_384;
 interface OpcionesReceptorResultado {
@@ -31,10 +33,16 @@ interface OpcionesReceptorResultado {
   readonly pedir?: typeof fetch;
   readonly ahora?: () => number;
 }
+/** Un módulo que conserva su última versión publicada y la fecha de esa versión (null si nunca publicó). */
+export interface ModuloConservado {
+  readonly id: string;
+  readonly fecha: string | null;
+}
 interface ResultadoValidado {
   readonly recibo: ReciboTrabajo;
   readonly estado: EstadoDatosPanel | null;
   readonly catalogo?: CatalogoPrivado | null;
+  readonly conservados?: readonly ModuloConservado[];
 }
 class RechazoResultado extends Error {
   readonly estado: number;
@@ -50,19 +58,42 @@ function exigir(condicion: unknown): asserts condicion {
     throw new Error('Resultado de candidato no válido');
   }
 }
-/** Contrato compartido por el receptor y la comprobación local del ejecutor. No autoriza ni activa datos. */
-export function leerResultado(entrada: unknown): ResultadoValidado {
+/** Los módulos en ámbar del estado, en su orden: es lo único que puede decir «conservados». */
+export function conservadosDelEstado(estado: EstadoDatosPanel | null): readonly ModuloConservado[] {
+  return (estado?.modulos ?? [])
+    .filter((modulo) => modulo.veredicto === 'ámbar')
+    .map((modulo) => ({ id: modulo.id, fecha: modulo.ultimaVersionBuena?.fecha ?? null }));
+}
+function leerConservados(entrada: unknown, estado: EstadoDatosPanel | null): readonly ModuloConservado[] {
+  const esperados = conservadosDelEstado(estado);
+  exigir(Array.isArray(entrada) && entrada.length === esperados.length);
+  return esperados.map((esperado, indice) => {
+    const fila = objetoTrabajo(entrada[indice], 'fecha,id');
+    exigir(fila.id === esperado.id && fila.fecha === esperado.fecha);
+    return Object.freeze(esperado);
+  });
+}
+const CAMPOS_COMUNES = 'error,estado,huellaPaquete,resultado,revisionReserva,solicitudId,terminadoEn,veredicto,version';
+/** Campos de cada versión del recibo; las anteriores siguen siendo válidas con su forma. */
+const CAMPOS_POR_VERSION: ReadonlyMap<unknown, string> = new Map([
+  [1, `accion,${CAMPOS_COMUNES}`],
+  [2, `accion,${CAMPOS_COMUNES}`],
+  [VERSION_CON_CATALOGO, `accion,catalogo,${CAMPOS_COMUNES}`],
+  [VERSION_CON_CONSERVADOS, `accion,catalogo,conservados,${CAMPOS_COMUNES}`],
+]);
+function versionDeclarada(entrada: unknown): unknown {
   const descriptor =
     typeof entrada === 'object' && entrada !== null ? Object.getOwnPropertyDescriptor(entrada, 'version') : null;
-  const version = descriptor && 'value' in descriptor ? descriptor.value : null;
-  const o = objetoTrabajo(
-    entrada,
-    version === VERSION_CON_CATALOGO
-      ? 'accion,catalogo,error,estado,huellaPaquete,resultado,revisionReserva,solicitudId,terminadoEn,veredicto,version'
-      : 'accion,error,estado,huellaPaquete,resultado,revisionReserva,solicitudId,terminadoEn,veredicto,version',
-  );
-  exigir(o.version === 1 || o.version === 2 || o.version === VERSION_CON_CATALOGO);
+  return descriptor && 'value' in descriptor ? descriptor.value : null;
+}
+/** Contrato compartido por el receptor y la comprobación local del ejecutor. No autoriza ni activa datos. */
+export function leerResultado(entrada: unknown): ResultadoValidado {
+  const campos = CAMPOS_POR_VERSION.get(versionDeclarada(entrada));
+  exigir(campos !== undefined);
+  const o = objetoTrabajo(entrada, campos);
   exigir(o.version !== 1 || o.accion === 'actualizar-datos' || o.accion === 'reintentar-pendientes');
+  // Validar en ámbar solo lo admite el contrato que dice qué quedó en su versión anterior.
+  exigir(o.resultado !== 'validado' || o.veredicto === 'verde' || o.version === VERSION_CON_CONSERVADOS);
   const recibo = leerReciboTrabajo({
     solicitudId: o.solicitudId,
     revisionReserva: o.revisionReserva,
@@ -74,9 +105,14 @@ export function leerResultado(entrada: unknown): ResultadoValidado {
     error: o.error,
   });
   const estado = leerDatosDeRecibo(recibo, o.estado);
-  const catalogo = o.version === VERSION_CON_CATALOGO ? leerCatalogoDeRecibo(recibo, o.catalogo) : undefined;
+  const catalogo = 'catalogo' in o ? leerCatalogoDeRecibo(recibo, o.catalogo) : undefined;
   exigir(catalogo == null || estado !== null);
-  return { recibo, estado, ...(catalogo === undefined ? {} : { catalogo }) };
+  if (!('conservados' in o)) {
+    return { recibo, estado, ...(catalogo === undefined ? {} : { catalogo }) };
+  }
+  const conservados = Object.freeze(leerConservados(o.conservados, estado));
+  exigir(recibo.resultado !== 'validado' || recibo.veredicto === 'verde' || conservados.length > 0);
+  return { recibo, estado, ...(catalogo === undefined ? {} : { catalogo }), conservados };
 }
 function respuesta(estado: number, codigo: string): Response {
   return Response.json(estado === ESTADO_HTTP.correcto ? { estado: codigo } : { error: codigo }, {

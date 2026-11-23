@@ -8,7 +8,7 @@ import { comprobarContrato } from '../http.ts';
 import { AccesoPublicoNoDisponible, operacionPublica } from './acceso-publico.ts';
 import { RUTA_ACTIVAR_INVITACION, RUTA_TOKEN } from './metadatos.ts';
 import { huellaDelSecreto, secretoNuevo } from './registro.ts';
-import { respuestaJson, type ServidorDeSocios, transporteSeguro } from './servidor-socios.ts';
+import { consumirCredencialGlobal, respuestaJson, type ServidorDeSocios, transporteSeguro } from './servidor-socios.ts';
 
 const MAX_CUERPO_INVITACION = 4096;
 const INVITACION_NO_DISPONIBLE_HTTP = 410;
@@ -62,10 +62,21 @@ async function recibida(peticion: Request) {
   peticion.signal.throwIfAborted();
   return { id: leida.id, huella: huellaDelSecreto(leida.secreto) };
 }
-type AlmacenInvitaciones = NonNullable<ServidorDeSocios['instituciones']>;
 type InvitacionRecibida = Awaited<ReturnType<typeof recibida>>;
-async function consultar(almacen: AlmacenInvitaciones, invitacion: InvitacionRecibida): Promise<Response> {
-  const consulta = await operacionPublica(() => almacen.consultarInvitacion(invitacion));
+/**
+ * Si la invitación es vigente y el tope global aún la admite. Solo una invitación vigente, que es una credencial,
+ * gasta el tope: quien no tiene ninguna no puede agotarlo. Una que no lo es sigue su camino y recibe su respuesta.
+ */
+async function topeAgotadoPorLaInvitacion(servidor: ServidorDeSocios, invitacion: InvitacionRecibida) {
+  const consulta = await operacionPublica(() => servidor.instituciones.consultarInvitacion(invitacion));
+  const vigente = consulta !== null && consulta !== 'apagada';
+  return { consulta, agotado: vigente && !(await consumirCredencialGlobal(servidor)) };
+}
+async function consultar(servidor: ServidorDeSocios, invitacion: InvitacionRecibida): Promise<Response> {
+  const { consulta, agotado } = await topeAgotadoPorLaInvitacion(servidor, invitacion);
+  if (agotado) {
+    return error(ESTADO_HTTP.demasiadasPeticiones, 'demasiadas_peticiones');
+  }
   if (consulta === 'apagada') {
     return error(ESTADO_HTTP.noEncontrado, 'ruta_desconocida');
   }
@@ -73,7 +84,11 @@ async function consultar(almacen: AlmacenInvitaciones, invitacion: InvitacionRec
     ? error(INVITACION_NO_DISPONIBLE_HTTP, 'invitacion_no_disponible')
     : respuestaJson(ESTADO_HTTP.correcto, consulta);
 }
-async function activar(almacen: AlmacenInvitaciones, invitacion: InvitacionRecibida): Promise<Response> {
+async function activar(servidor: ServidorDeSocios, invitacion: InvitacionRecibida): Promise<Response> {
+  if ((await topeAgotadoPorLaInvitacion(servidor, invitacion)).agotado) {
+    return error(ESTADO_HTTP.demasiadasPeticiones, 'demasiadas_peticiones');
+  }
+  const almacen = servidor.instituciones;
   const secreto = secretoNuevo();
   const activada = await operacionPublica(() =>
     almacen.activarInvitacion(invitacion, { id: crypto.randomUUID(), huella: huellaDelSecreto(secreto) }),
@@ -121,7 +136,7 @@ export async function atenderInvitacion(
       return error(ESTADO_HTTP.demasiadasPeticiones, 'demasiadas_peticiones');
     }
     const invitacion = await recibida(peticion);
-    return await (camino === RUTA_ACTIVAR_INVITACION ? activar(almacen, invitacion) : consultar(almacen, invitacion));
+    return await (camino === RUTA_ACTIVAR_INVITACION ? activar(servidor, invitacion) : consultar(servidor, invitacion));
   } catch (fallo) {
     const conocida = falloConocido(fallo);
     if (conocida) {

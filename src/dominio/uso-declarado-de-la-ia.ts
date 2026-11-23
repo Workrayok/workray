@@ -34,7 +34,10 @@ function noSabianComo(tich: DatosTich, isco2: string): UsoDeclaradoDeLaIa['noSab
   return clase && pct !== undefined ? { clase, pct, anio } : null;
 }
 
-/** La cifra que corresponde a un grupo ISCO-08 de 2 cifras: la de su bloque, su gran grupo entero o la suya. */
+/**
+ * La cifra que corresponde a un grupo ISCO-08 de 2 cifras: la de su bloque, su gran grupo entero o la suya; si la
+ * elegida no llega a las respuestas mínimas, la de su gran grupo.
+ */
 function cifraDelGrupo(tich: DatosTich, isco2: string): CifraDeLaEncuesta | null {
   const granGrupo = isco2.slice(0, 1);
   const bloque = tich.bloque_por_isco2[isco2];
@@ -44,11 +47,14 @@ function cifraDelGrupo(tich: DatosTich, isco2: string): CifraDeLaEncuesta | null
       tich,
       bloque ? tich.espana_bloques[bloque] : tich.espana_isco1[granGrupo],
     );
-    return encuesta ? { codigo: enConjunto, alcance: 'conjunto', encuesta } : null;
-  }
-  const delGrupo = conRespuestasSuficientes(tich, tich.espana_isco2[isco2]);
-  if (delGrupo) {
-    return { codigo: isco2, alcance: 'grupo', encuesta: delGrupo };
+    if (encuesta) {
+      return { codigo: enConjunto, alcance: 'conjunto', encuesta };
+    }
+  } else {
+    const delGrupo = conRespuestasSuficientes(tich, tich.espana_isco2[isco2]);
+    if (delGrupo) {
+      return { codigo: isco2, alcance: 'grupo', encuesta: delGrupo };
+    }
   }
   const delGranGrupo = conRespuestasSuficientes(tich, tich.espana_isco1[granGrupo]);
   return delGranGrupo ? { codigo: granGrupo, alcance: 'gran-grupo', encuesta: delGranGrupo } : null;

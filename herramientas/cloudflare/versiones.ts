@@ -1,13 +1,24 @@
 /** Adaptador del CLI oficial. La autorización y la exclusión de efectos pertenecen al consumidor privado. */
 import { type SpawnSyncOptionsWithBufferEncoding, type SpawnSyncReturns, spawnSync } from 'node:child_process';
-import { chmodSync, lstatSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  chmodSync,
+  lstatSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { leerCronDiario } from '../../src/administracion/configuracion-programada.ts';
 import { RUTAS } from '../../src/plataforma/node/rutas.ts';
 import { comprobarArtefactoCloudflare } from './artefacto.ts';
-import { usaFetchPublico } from './compatibilidad.ts';
+import { cerrado, ErrorVersionesCloudflare, exigir, objeto, texto } from './contrato-versiones.ts';
+import { comprobarPareja, configuracionDe, SERVICIOS_CLOUDFLARE, type ServicioCloudflare } from './perfil-versiones.ts';
+
+export { ErrorVersionesCloudflare } from './contrato-versiones.ts';
 
 const MAX_SOLICITUD = 16_384;
 const MAX_CONFIGURACION = 1_048_576;
@@ -28,52 +39,6 @@ const SHA64 = /^[0-9a-f]{64}$/;
 const HEX16 = /^[0-9a-f]{16}$/;
 const PERFIL_WRANGLER = fileURLToPath(new URL('../red/identidad-wrangler.cjs', import.meta.url));
 const WRANGLER = fileURLToPath(new URL('../../node_modules/wrangler/bin/wrangler.js', import.meta.url));
-const CAMPOS_CONFIGURACION = new Set([
-  '$schema',
-  'name',
-  'account_id',
-  'main',
-  'base_dir',
-  'compatibility_date',
-  'compatibility_flags',
-  'workers_dev',
-  'preview_urls',
-  'version_metadata',
-  'assets',
-  'rules',
-  'durable_objects',
-  'migrations',
-  'vars',
-  'secrets',
-  'kv_namespaces',
-  'd1_databases',
-  'r2_buckets',
-  'services',
-  'queues',
-  'send_email',
-  'analytics_engine_datasets',
-  'ai',
-  'browser',
-  'images',
-  'vectorize',
-  'hyperdrive',
-  'limits',
-  'placement',
-  'observability',
-  'logpush',
-  'tail_consumers',
-  'streaming_tail_consumers',
-  'routes',
-  'route',
-  'triggers',
-]);
-type CodigoError =
-  | 'entrada-invalida'
-  | 'configuracion-incompatible'
-  | 'artefacto-invalido'
-  | 'wrangler-incierto'
-  | 'resultado-invalido'
-  | 'deployment-distinto';
 type Operacion = 'subir' | 'estado' | 'desplegar' | 'versiones';
 interface IdentidadArtefacto {
   readonly revisionCodigo: string;
@@ -83,8 +48,11 @@ interface IdentidadArtefacto {
 interface Solicitud {
   readonly version: 1;
   readonly operacion: Operacion;
+  readonly servicio: ServicioCloudflare;
   readonly intencionId: string;
+  /** Configuración del principal y del Worker de Cursos: las dos se comprueban como pareja en cada operación. */
   readonly configuracion: string;
+  readonly configuracionCursos: string;
   readonly artefacto: IdentidadArtefacto & { readonly ruta: string };
   readonly versionId?: string;
   readonly anteriorDeploymentId?: string;
@@ -103,8 +71,9 @@ interface Versiones {
 export interface RespuestaVersionesCloudflare {
   readonly version: 1;
   readonly operacion: Operacion;
+  readonly servicio: ServicioCloudflare;
   readonly intencionId: string;
-  readonly artefacto: IdentidadArtefacto;
+  readonly artefacto: IdentidadArtefacto | null;
   readonly resultado: Deployment | Versiones | { readonly versionId: string };
 }
 export interface OrdenWrangler {
@@ -121,27 +90,6 @@ type LanzadorWrangler = (
   argumentos: readonly string[],
   opciones: SpawnSyncOptionsWithBufferEncoding,
 ) => SpawnSyncReturns<Buffer>;
-export class ErrorVersionesCloudflare extends Error {
-  readonly codigo: CodigoError;
-  constructor(codigo: CodigoError) {
-    super(codigo);
-    this.codigo = codigo;
-  }
-}
-function exigir(condicion: unknown, codigo: CodigoError): asserts condicion {
-  if (!condicion) {
-    throw new ErrorVersionesCloudflare(codigo);
-  }
-}
-function objeto(valor: unknown): valor is Record<string, unknown> {
-  return typeof valor === 'object' && valor !== null && !Array.isArray(valor);
-}
-function cerrado(valor: unknown, campos: string): valor is Record<string, unknown> {
-  return objeto(valor) && Object.keys(valor).sort().join(',') === campos.split(',').sort().join(',');
-}
-function texto(valor: unknown, patron: RegExp): valor is string {
-  return typeof valor === 'string' && patron.test(valor);
-}
 function ruta(valor: unknown): valor is string {
   return typeof valor === 'string' && isAbsolute(valor) && !valor.includes('\0');
 }
@@ -150,15 +98,25 @@ function identidad(valor: unknown): asserts valor is Solicitud['artefacto'] {
   exigir(ruta(valor.ruta) && texto(valor.revisionCodigo, SHA40), 'entrada-invalida');
   exigir(texto(valor.huellaPaquete, HEX16) && texto(valor.sha256Artefacto, SHA64), 'entrada-invalida');
 }
-function solicitudDe(valor: unknown): Solicitud {
+/** La lectura del estado de un Worker no necesita el artefacto: así se observa aunque su retención haya vencido. */
+type SolicitudSinArtefacto = Omit<Solicitud, 'artefacto' | 'operacion'> & {
+  readonly operacion: 'estado';
+  readonly artefacto: null;
+};
+function solicitudDe(valor: unknown): Solicitud | SolicitudSinArtefacto {
   exigir(objeto(valor), 'entrada-invalida');
-  const campos = 'version,operacion,intencionId,configuracion,artefacto';
+  const campos = 'version,operacion,servicio,intencionId,configuracion,configuracionCursos,artefacto';
   exigir(
     cerrado(valor, valor.operacion === 'desplegar' ? `${campos},versionId,anteriorDeploymentId` : campos),
     'entrada-invalida',
   );
   exigir(valor.version === 1 && texto(valor.intencionId, UUID) && ruta(valor.configuracion), 'entrada-invalida');
+  exigir(ruta(valor.configuracionCursos) && valor.configuracionCursos !== valor.configuracion, 'entrada-invalida');
   exigir(['subir', 'estado', 'desplegar', 'versiones'].includes(String(valor.operacion)), 'entrada-invalida');
+  exigir(SERVICIOS_CLOUDFLARE.includes(valor.servicio as ServicioCloudflare), 'entrada-invalida');
+  if (valor.operacion === 'estado' && valor.artefacto === null) {
+    return valor as unknown as SolicitudSinArtefacto;
+  }
   identidad(valor.artefacto);
   if (valor.operacion === 'desplegar') {
     exigir(texto(valor.versionId, UUID) && texto(valor.anteriorDeploymentId, UUID), 'entrada-invalida');
@@ -176,73 +134,6 @@ function leerPrivado(archivo: string, maximo: number): Buffer {
 }
 function json(bytes: Uint8Array): unknown {
   return JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes));
-}
-function comprobarAssets(valor: unknown): void {
-  exigir(
-    cerrado(valor, 'directory,binding,run_worker_first,html_handling,not_found_handling'),
-    'configuracion-incompatible',
-  );
-  exigir(typeof valor.directory === 'string' && valor.binding === 'ASSETS', 'configuracion-incompatible');
-  exigir(
-    valor.run_worker_first === true && valor.html_handling === 'none' && valor.not_found_handling === 'none',
-    'configuracion-incompatible',
-  );
-}
-function comprobarDurables(valor: unknown): void {
-  exigir(cerrado(valor, 'bindings') && Array.isArray(valor.bindings), 'configuracion-incompatible');
-  const esperados = new Map([['REGISTRO_SOCIOS', 'AccesoPublicoDurable']]);
-  exigir(valor.bindings.length === esperados.size, 'configuracion-incompatible');
-  for (const binding of valor.bindings) {
-    exigir(cerrado(binding, 'name,class_name') && typeof binding.name === 'string', 'configuracion-incompatible');
-    exigir(
-      esperados.get(binding.name) === binding.class_name && esperados.delete(binding.name),
-      'configuracion-incompatible',
-    );
-  }
-}
-function comprobarReglas(valor: unknown): void {
-  exigir(Array.isArray(valor) && valor.length === 1, 'configuracion-incompatible');
-  const regla: unknown = valor[0];
-  exigir(cerrado(regla, 'type,globs,fallthrough'), 'configuracion-incompatible');
-  exigir(regla.type === 'Data' && regla.fallthrough === true, 'configuracion-incompatible');
-  exigir(
-    Array.isArray(regla.globs) && regla.globs.length === 1 && regla.globs[0] === '**/datos/*.json',
-    'configuracion-incompatible',
-  );
-}
-function configuracionDe(valor: unknown): Record<string, unknown> {
-  exigir(objeto(valor) && Object.keys(valor).every((k) => CAMPOS_CONFIGURACION.has(k)), 'configuracion-incompatible');
-  exigir(
-    texto(valor.name, /^[a-z0-9][a-z0-9_-]{0,62}$/) && texto(valor.account_id, /^[0-9a-f]{32}$/),
-    'configuracion-incompatible',
-  );
-  exigir(
-    typeof valor.main === 'string' && texto(valor.compatibility_date, /^\d{4}-\d{2}-\d{2}$/),
-    'configuracion-incompatible',
-  );
-  exigir(valor.workers_dev === false && valor.preview_urls === false, 'configuracion-incompatible');
-  exigir(
-    cerrado(valor.version_metadata, 'binding') && valor.version_metadata.binding === 'CF_VERSION_METADATA',
-    'configuracion-incompatible',
-  );
-  comprobarReglas(valor.rules);
-  exigir(usaFetchPublico(valor.compatibility_flags), 'configuracion-incompatible');
-  comprobarAssets(valor.assets);
-  comprobarDurables(valor.durable_objects);
-  if (valor.triggers !== undefined) {
-    exigir(
-      cerrado(valor.triggers, 'crons') && Array.isArray(valor.triggers.crons) && valor.triggers.crons.length <= 1,
-      'configuracion-incompatible',
-    );
-    try {
-      if (valor.triggers.crons.length === 1) {
-        leerCronDiario(valor.triggers.crons[0]);
-      }
-    } catch {
-      throw new ErrorVersionesCloudflare('configuracion-incompatible');
-    }
-  }
-  return valor;
 }
 function comprobarArtefacto(solicitud: Solicitud): void {
   try {
@@ -377,6 +268,8 @@ interface Contexto {
   readonly temporal: string;
   readonly ejecutar: EjecutorWrangler;
   contador: number;
+  /** Se marca antes de lanzar `versions upload` o `versions deploy`: desde ahí, un fallo deja el efecto incierto. */
+  mutacionLanzada: boolean;
 }
 function invocar(contexto: Contexto, argumentos: string[]): OrdenWrangler {
   const prefijo = join(contexto.temporal, `salida-${contexto.contador++}`);
@@ -397,13 +290,17 @@ function invocar(contexto: Contexto, argumentos: string[]): OrdenWrangler {
     ndjson,
   };
   let status: number | null = null;
+  contexto.mutacionLanzada ||= argumentos[0] === 'versions' && ['upload', 'deploy'].includes(argumentos[1] ?? '');
   try {
     status = contexto.ejecutar(orden).status;
   } catch {
     throw new ErrorVersionesCloudflare('wrangler-incierto');
   }
   if (status !== 0) {
-    exigir(!migracionPendiente(orden, status), 'configuracion-incompatible');
+    // La migración pendiente es el único rechazo de Cloudflare que se reconoce completo: no sube nada.
+    if (migracionPendiente(orden, status)) {
+      throw new ErrorVersionesCloudflare('configuracion-incompatible', 'rechazado');
+    }
     throw new ErrorVersionesCloudflare('wrangler-incierto');
   }
   return orden;
@@ -455,13 +352,27 @@ function operar(contexto: Contexto): RespuestaVersionesCloudflare['resultado'] {
       return versionesDe(json(leerSalida(invocar(contexto, ['versions', 'list', '--json']).stdout)));
   }
 }
-function prepararConfiguracion(temporal: string, configuracion: Record<string, unknown>, artefacto: string): void {
-  const copia = {
+/** Cada servicio sube solo su carpeta del artefacto; la web va únicamente con el principal. */
+function copiaDeLaConfiguracion(solicitud: Solicitud, configuracion: Record<string, unknown>) {
+  const artefacto = solicitud.artefacto.ruta;
+  if (solicitud.servicio === 'cursos') {
+    const codigo = lstatSync(join(artefacto, 'worker-cursos/worker.mjs'), { throwIfNoEntry: false });
+    exigir(codigo?.isFile() && !codigo.isSymbolicLink(), 'artefacto-invalido');
+    return {
+      ...configuracion,
+      main: join(artefacto, 'worker-cursos/worker.mjs'),
+      base_dir: join(artefacto, 'worker-cursos'),
+    };
+  }
+  return {
     ...configuracion,
     main: join(artefacto, 'worker/worker.mjs'),
     base_dir: join(artefacto, 'worker'),
     assets: { ...(configuracion.assets as Record<string, unknown>), directory: join(artefacto, 'web') },
   };
+}
+function prepararConfiguracion(temporal: string, configuracion: Record<string, unknown>, solicitud: Solicitud): void {
+  const copia = copiaDeLaConfiguracion(solicitud, configuracion);
   writeFileSync(join(temporal, 'wrangler.json'), JSON.stringify(copia), { flag: 'wx', mode: PRIVADO });
   writeFileSync(join(temporal, 'vacio.env'), '', { flag: 'wx', mode: PRIVADO });
 }
@@ -477,29 +388,107 @@ function operarComprobado(contexto: Contexto): RespuestaVersionesCloudflare['res
     throw new ErrorVersionesCloudflare('resultado-invalido');
   }
 }
+/** Una respuesta que no cabe tras lanzar la orden no prueba que no hubiera efecto: se declara incierta. */
+export function respuestaAcotada(
+  respuesta: RespuestaVersionesCloudflare,
+  mutacionLanzada: boolean,
+): RespuestaVersionesCloudflare {
+  if (Buffer.byteLength(JSON.stringify(respuesta)) > MAX_SOLICITUD) {
+    throw new ErrorVersionesCloudflare('resultado-invalido', mutacionLanzada ? 'incierto' : 'ninguno');
+  }
+  return respuesta;
+}
+/** Tras lanzar la orden que cambia Cloudflare, cualquier fallo que no sea su rechazo explícito queda incierto. */
+function operarConEfecto(contexto: Contexto): RespuestaVersionesCloudflare['resultado'] {
+  try {
+    return operarComprobado(contexto);
+  } catch (error) {
+    if (error instanceof ErrorVersionesCloudflare && contexto.mutacionLanzada && error.efecto === 'ninguno') {
+      error.efecto = 'incierto';
+    }
+    throw error;
+  }
+}
+/** Lee las dos configuraciones con su perfil y su pareja; devuelve la del servicio que se opera. */
+function configuracionDelServicio(
+  solicitud: Pick<Solicitud, 'configuracion' | 'configuracionCursos' | 'servicio'>,
+): Record<string, unknown> {
+  const principal = configuracionDe(json(leerPrivado(solicitud.configuracion, MAX_CONFIGURACION)), 'principal');
+  const cursos = configuracionDe(json(leerPrivado(solicitud.configuracionCursos, MAX_CONFIGURACION)), 'cursos');
+  comprobarPareja(principal, cursos);
+  return solicitud.servicio === 'cursos' ? cursos : principal;
+}
+/**
+ * Lee lo que sirve un Worker sin el artefacto. La configuración apunta a una entrega vacía en la carpeta temporal:
+ * la lectura no sube nada, pero Wrangler necesita rutas que existan.
+ */
+function estadoSinArtefacto(
+  solicitud: SolicitudSinArtefacto,
+  configuracion: Record<string, unknown>,
+  ejecutar: EjecutorWrangler,
+): RespuestaVersionesCloudflare {
+  const padre = realpathSync(tmpdir());
+  exigir(!dentro(RUTAS.raiz, padre), 'entrada-invalida');
+  const temporal = mkdtempSync(join(padre, 'cloudflare-versiones-'));
+  chmodSync(temporal, DIRECTORIO_PRIVADO);
+  try {
+    const vacia = join(temporal, 'sin-artefacto');
+    for (const carpeta of ['worker', 'worker-cursos', 'web']) {
+      mkdirSync(join(vacia, carpeta), { recursive: true, mode: DIRECTORIO_PRIVADO });
+    }
+    for (const codigo of ['worker/worker.mjs', 'worker-cursos/worker.mjs']) {
+      writeFileSync(join(vacia, codigo), '', { flag: 'wx', mode: PRIVADO });
+    }
+    const artefacto = { ruta: vacia, revisionCodigo: '', huellaPaquete: '', sha256Artefacto: '' };
+    const conRuta = { ...solicitud, artefacto } as Solicitud;
+    prepararConfiguracion(temporal, configuracion, conRuta);
+    const contexto: Contexto = {
+      solicitud: conRuta,
+      configuracion,
+      temporal,
+      ejecutar,
+      contador: 0,
+      mutacionLanzada: false,
+    };
+    let resultado: Deployment;
+    try {
+      resultado = estado(contexto);
+    } catch (error) {
+      throw error instanceof ErrorVersionesCloudflare ? error : new ErrorVersionesCloudflare('resultado-invalido');
+    }
+    const { version, operacion, servicio, intencionId } = { ...solicitud, version: 1 as const };
+    return respuestaAcotada({ version, operacion, servicio, intencionId, artefacto: null, resultado }, false);
+  } finally {
+    rmSync(temporal, { recursive: true, force: true });
+  }
+}
 /** Verifica los bytes antes y después. No reconstruye ni modifica configuración, artefacto o secretos remotos. */
 export function ejecutarVersionesCloudflare(
   valor: unknown,
   ejecutar: EjecutorWrangler = crearEjecutorWrangler(),
 ): RespuestaVersionesCloudflare {
   const solicitud = solicitudDe(valor);
-  const configuracion = configuracionDe(json(leerPrivado(solicitud.configuracion, MAX_CONFIGURACION)));
+  const configuracion = configuracionDelServicio(solicitud);
+  if (solicitud.artefacto === null) {
+    return estadoSinArtefacto(solicitud as SolicitudSinArtefacto, configuracion, ejecutar);
+  }
   comprobarArtefacto(solicitud);
   const temporal = temporalExterno(solicitud);
   chmodSync(temporal, DIRECTORIO_PRIVADO);
   try {
-    prepararConfiguracion(temporal, configuracion, solicitud.artefacto.ruta);
-    const resultado = operarComprobado({ solicitud, configuracion, temporal, ejecutar, contador: 0 });
+    prepararConfiguracion(temporal, configuracion, solicitud);
+    const contexto: Contexto = { solicitud, configuracion, temporal, ejecutar, contador: 0, mutacionLanzada: false };
+    const resultado = operarConEfecto(contexto);
     const { revisionCodigo, huellaPaquete, sha256Artefacto } = solicitud.artefacto;
     const respuesta: RespuestaVersionesCloudflare = {
       version: 1,
       operacion: solicitud.operacion,
+      servicio: solicitud.servicio,
       intencionId: solicitud.intencionId,
       artefacto: { revisionCodigo, huellaPaquete, sha256Artefacto },
       resultado,
     };
-    exigir(Buffer.byteLength(JSON.stringify(respuesta)) <= MAX_SOLICITUD, 'resultado-invalido');
-    return respuesta;
+    return respuestaAcotada(respuesta, contexto.mutacionLanzada);
   } finally {
     rmSync(temporal, { recursive: true, force: true });
   }
@@ -513,6 +502,7 @@ if (import.meta.main) {
       JSON.stringify({
         version: 1,
         error: error instanceof ErrorVersionesCloudflare ? error.codigo : 'entrada-invalida',
+        efecto: error instanceof ErrorVersionesCloudflare ? error.efecto : 'incierto',
       }),
     );
     process.exitCode = 1;

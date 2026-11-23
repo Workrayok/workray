@@ -28,7 +28,16 @@ export async function identificadoresLimitePrivado(
   ahora = Date.now(),
 ): Promise<IdentificadoresLimite> {
   const { actual, vecinas } = await huellasPorPeriodo(peticion, secretoLimite, ahora);
+  const prefijo = await huellasPorPeriodo(peticion, secretoLimite, ahora, 'prefijo');
   const estable = await deProposito(claveCompartida, await huellaEstableV2(peticion, claveCompartida));
   const cercanas = await Promise.all(vecinas.map((huella) => deProposito(secretoLimite, huella)));
-  return { clave: await deProposito(secretoLimite, actual), recientes: [...cercanas, estable], anteriores: [] };
+  return {
+    clave: await deProposito(secretoLimite, actual),
+    recientes: [...cercanas, estable],
+    anteriores: [],
+    prefijo: {
+      clave: await deProposito(secretoLimite, prefijo.actual),
+      recientes: await Promise.all(prefijo.vecinas.map((huella) => deProposito(secretoLimite, huella))),
+    },
+  };
 }

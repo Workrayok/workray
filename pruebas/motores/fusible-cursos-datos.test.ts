@@ -12,13 +12,21 @@ import { join } from 'node:path';
 import { afterEach, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import * as motorReal from '../../motores/cursos/src/index.ts';
-import { crearApi, type ResponderApi } from '../../src/api/api.ts';
+import type { ResponderApi } from '../../src/api/api.ts';
 import { CABECERA_CONTRATO, CONTRATO_API } from '../../src/api/metadatos-http.ts';
 import type { Datos } from '../../src/dominio/tipos-paquete.ts';
 import { esDeCursos, MANIFIESTO, PARTES } from '../../src/plataforma/archivos-del-paquete.ts';
-import { crearPuertaDelMotor, type MotorDeCursos, puertaConSusDatos } from '../../src/plataforma/motor-de-cursos.ts';
+import {
+  crearPuertaDelMotor,
+  type MotorDeCursos,
+  motorDeCursos,
+  type PuertaDelMotor,
+  puertaConSusDatos,
+} from '../../src/plataforma/motor-de-cursos.ts';
+import { crearApiLocal } from '../../src/plataforma/navegador/api-local.ts';
 import { cargarPaquete } from '../../src/plataforma/navegador/paquete.ts';
 import { cargarDatos } from '../../src/plataforma/node/datos.ts';
+import { FECHA_DEL_INFORME } from '../ayudas/fecha-del-informe.ts';
 
 const CARPETA = fileURLToPath(new URL('../../datos/', import.meta.url));
 /** Los archivos de cursos que se rompen, con su parte de los datos. */
@@ -38,10 +46,9 @@ const NO_DISPONIBLE = 503;
 const HOJAS_DEL_BREVE = 2;
 /** El límite de la carga colgada del motor, para que la prueba no espere los 10 s de la app. */
 const LIMITE_CORTO_MS = 50;
-const HOY = '2026-10-07';
 const ENTRADA = {
   isco08: '7512',
-  fecha: HOY,
+  fecha: FECHA_DEL_INFORME,
   sinIa: true,
   tareas: [
     {
@@ -145,8 +152,9 @@ async function leida(respuesta: Response): Promise<{ estado: number; cuerpo: unk
   return { estado: respuesta.status, cuerpo: await respuesta.json() };
 }
 
-function crearLaApi(datos: Datos, opciones: Partial<Parameters<typeof crearApi>[0]> = {}): Promise<ResponderApi> {
-  return crearApi({ datos, origenesPermitidos: [], ...opciones });
+/** La API del motor del dispositivo, la que atiende el recorrido y el informe, con la puerta de cursos dada o la de la app. */
+function crearLaApi(datos: Datos, opciones: { motorDeCursos?: PuertaDelMotor } = {}): Promise<ResponderApi> {
+  return crearApiLocal({ datos, motorDeCursos: opciones.motorDeCursos ?? motorDeCursos });
 }
 
 /** El informe breve que responde la API, con sus hojas. */

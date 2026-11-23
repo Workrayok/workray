@@ -12,7 +12,7 @@ DICIEMBRE = 12
 
 
 class MercadoPorPeriodo(unittest.TestCase):
-    """Compone el paquete real con originales sintéticos; no descarga ni escribe datos."""
+    """Compone el paquete real con conjuntos y originales sintéticos; no descarga ni escribe datos."""
 
     def componer(self, mes: int, *, incompleto: bool = False, corte_distinto: bool = False) -> mercado.Paquete:
         """Las variaciones del mes correcto son 25 %; las de otros meses, 50 %.
@@ -69,18 +69,14 @@ class MercadoPorPeriodo(unittest.TestCase):
             return Path(casa) / patron
 
         with (
-            mock.patch.object(mercado, "leer_validado", return_value=observatori),
-            mock.patch.object(mercado, "original", side_effect=lambda casa, nombre: Path(casa) / nombre),
-            mock.patch.object(mercado, "ultimo_original", side_effect=ultimo),
-            mock.patch.object(mercado, "ruta_del_conjunto", return_value=Path("observatori.json")),
             mock.patch.object(
                 mercado,
-                "procedencia",
-                return_value={"archivos": [{"archivo": "Ofertes_202501.xlsx"}, {"archivo": "Ofertes_202601.xlsx"}]},
+                "leer_validado",
+                side_effect=lambda fuente: observatori if fuente == "observatori" else {"cita": "cita sintética"},
             ),
-            mock.patch.object(mercado, "leer_json", return_value=[]),
+            mock.patch.object(mercado, "ultimo_original", side_effect=ultimo),
+            mock.patch.object(mercado, "ruta_del_conjunto", side_effect=lambda fuente: Path(f"{fuente}.json")),
             mock.patch.object(mercado, "_items", side_effect=items),
-            mock.patch.object(mercado, "_cita", return_value="cita sintética"),
             mock.patch.object(mercado, "_empleo", return_value={}),
             mock.patch.object(mercado, "_salarios", return_value={}),
             mock.patch.object(mercado, "_ofertas", return_value={}),

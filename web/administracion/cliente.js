@@ -4,6 +4,8 @@ import { limiteRespuesta } from './limites-respuesta.js';
 
 export { MAX_RESPUESTA_PANEL_BYTES } from './limites-respuesta.js';
 
+import { ACEPTADA, crearOperacionCierre } from './cliente-cierre.js';
+import { crearOperacionesEncuesta } from './cliente-encuesta.js';
 import { CONFLICTO, crearOperacionRecorrido, EXITO, NO_DISPONIBLE } from './cliente-recorrido.js';
 import { crearOperacionesVigilante } from './cliente-vigilante.js';
 import { objetoAdministrativo, RespuestaAdministrativaInvalida } from './contrato-comun.js';
@@ -53,7 +55,7 @@ import { leerLecturaOcultas } from './ocultas-contrato.js';
  * ocultas?:LecturaOcultas|null,avisoOcultas?:AvisoPanel|null,accesos?:PaginaAccesos|null,avisoAccesos?:AvisoPanel|null,
  * registroInstituciones?:RegistroInstituciones|null,invitacion?:EnlaceInvitacion|null,institucionesPendientes?:boolean,avisoInstituciones?:AvisoPanel|null,
  * secciones?:DocumentoSecciones|null, seccionesPendientes?:boolean, controlesPendientes?:boolean, avisoSecciones?:AvisoPanel|null}>} EstadoClientePanel */
-/** @typedef {'recorrido'|'ocultas'|'accesos'|'instituciones'|'invitar'|'renovar'|'retirar-institucion'|'retirar-clave'|'secciones'|'cambiar-secciones'|'leer-controles'|'abrir'|'comprobar'|'mantener'|'cambiar'|'cerrar'|'datos'|'trabajos'|'actualizar'|'retirar'|'reconciliar'|'activacion'|'vigilante'} Operacion */
+/** @typedef {'recorrido'|'ocultas'|'accesos'|'instituciones'|'invitar'|'renovar'|'retirar-institucion'|'retirar-clave'|'secciones'|'cambiar-secciones'|'leer-controles'|'abrir'|'comprobar'|'mantener'|'cambiar'|'cerrar'|'datos'|'trabajos'|'actualizar'|'retirar'|'reconciliar'|'activacion'|'cerrar-publicacion'|'vigilante'|'avisos'|'encuesta'} Operacion */
 /** @typedef {{control:AbortController, generacion:number, anterior:EstadoClientePanel, operacion:Operacion,
  * mutacion:boolean, promesa:Promise<EstadoClientePanel>}} Trabajo */
 /** @typedef {{ocultas:LecturaOcultas|null,avisoOcultas:AvisoPanel|null,accesos:PaginaAccesos|null,avisoAccesos:AvisoPanel|null,registroInstituciones:RegistroInstituciones|null,invitacion:EnlaceInvitacion|null,revisionInstituciones:number|null,institucionesPendientes:boolean,avisoInstituciones:AvisoPanel|null,token:string, sesion:SesionPanelActiva|null, revision:number|null, activacion:EstadoActivacion|null, ultimaActivacion:EstadoActivacion|null, avisoActivacion:AvisoPanel|null, datos:EstadoDatosPanel|null, trabajos:EstadoTrabajos|null, ultimoEstadoTrabajos:EstadoTrabajos|null, avisoTrabajos:AvisoPanel|null, requiereLecturaTrabajo:boolean, estado:EstadoClientePanel,
@@ -70,9 +72,9 @@ const OPERACIONES_INSTITUCION = new Set([
   'retirar-institucion',
   'retirar-clave',
 ]);
-const ACEPTADA = 202;
 const PROHIBIDO = 403;
 const INCORRECTO = 400;
+const AVISO_PROPIO = new Set(['vigilante', 'avisos', 'encuesta']); // Su vista explica el fallo; no retira los demás controles.
 const AGOTADO = 504;
 const ABRIBLES = new Set(['inicial', 'cerrada', 'sustituida', 'caducada', 'error']);
 
@@ -416,7 +418,7 @@ function presentarFalloSecciones(privado, trabajo, aviso) {
 }
 /** @param {Privado} privado @param {Trabajo} trabajo @param {AvisoPanel} aviso */
 function presentarFallo(privado, trabajo, aviso) {
-  if (trabajo.operacion === 'vigilante' && trabajo.anterior.estado === 'activa' && aviso !== 'acceso_denegado') {
+  if (AVISO_PROPIO.has(trabajo.operacion) && trabajo.anterior.estado === 'activa' && aviso !== 'acceso_denegado') {
     publicar(privado, { ...trabajo.anterior, ocupado: false, aviso });
     return;
   }
@@ -1187,7 +1189,9 @@ export function crearClientePanel({ pedir = fetch, alCambiar }) {
         ? ejecutar(privado, 'leer-controles', (trabajo) => leer(privado, trabajo, true))
         : Promise.resolve(privado.estado),
     operarRecorrido: crearOperacionRecorrido(privado, { ejecutar, enviar, vigente, rechazar, activar }),
+    cerrarPublicacion: crearOperacionCierre(privado, { ejecutar, enviar, vigente, rechazar, activar }),
     ...crearOperacionesVigilante(privado, { ejecutar, enviar, vigente, rechazar, activar }),
+    ...crearOperacionesEncuesta(privado, { ejecutar, enviar, vigente, rechazar, activar }),
     consultarSecciones: () => consultarSecciones(privado),
     cambiarSecciones: (/** @type {PoliticaSecciones} */ secciones) => cambiarSecciones(privado, secciones),
     consultarAccesos: (/** @type {number} */ pagina = 1) => consultarAccesos(privado, pagina),

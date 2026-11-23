@@ -40,7 +40,7 @@ Originales: `cataluna`.
 
 | Conjunto | Clase | Alcance | Operación | Intervalo de consulta (días UTC) |
 | --- | --- | --- | --- | --- |
-| cataluna | cambiante | catalogo-actual | descargar | 7 |
+| cataluna | cambiante | catalogo-actual | descargar | 30 |
 
 El intervalo de consulta no es la frecuencia de publicación ni acredita una tarea instalada.
 Dependencias: clasificaciones, cambra.

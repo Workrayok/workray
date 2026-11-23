@@ -73,7 +73,7 @@ class PruebaVigenciaEurostat(unittest.TestCase):
     """La consulta y la vigencia de cada tabla, con errores diagnosticados antes de publicar."""
 
     def entrada(self) -> tuple[list[dict], dict, dict]:
-        """Una tabla con dos periodos y una descarga junto a medianoche.
+        """Una tabla con dos periodos y una descarga a las 23:30 UTC, ya de madrugada en Cataluña.
 
         Returns:
             Filas, tablas y procedencia.
@@ -81,13 +81,13 @@ class PruebaVigenciaEurostat(unittest.TestCase):
         return (
             [{"tabla": "demo", "anio": 2024}, {"tabla": "demo", "anio": 2025}],
             {"demo": {"actualizado": "2026-10-10"}},
-            {"archivos": [{"archivo": "eurostat-demo.json", "descargado_utc": "2026-10-11T23:30:00-05:00"}]},
+            {"archivos": [{"archivo": "eurostat-demo.json", "descargado_utc": "2026-10-11T23:30:00+00:00"}]},
         )
 
     def test_vigencia_y_consulta_completas(self) -> None:
-        """El máximo año, la publicación y la fecha civil de consulta conservan su semántica original."""
+        """El máximo año, la publicación y el día de consulta en Cataluña: las 23:30 UTC del 11 son ya el día 12."""
         consulta, bloques = vigencia.de_eurostat(*self.entrada())
-        self.assertEqual(consulta, {"eurostat-demo.json": "2026-10-11"})
+        self.assertEqual(consulta, {"eurostat-demo.json": "2026-10-12"})
         self.assertEqual(
             bloques,
             {
@@ -97,7 +97,7 @@ class PruebaVigenciaEurostat(unittest.TestCase):
                     None,
                     "Eurostat no publica una fecha para la versión siguiente: se actualiza cuando llega la encuesta "
                     "de cada país.",
-                    "Eurostat, demo (https://doi.org/10.2908/DEMO), versión filtrada, consultada el 11/10/2026",
+                    "Eurostat, demo (https://doi.org/10.2908/DEMO), versión filtrada, consultada el 12/10/2026",
                 )
             },
         )

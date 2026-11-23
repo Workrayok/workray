@@ -24,6 +24,9 @@ PAQUETE = "plataforma_datos.orquestacion.fuentes"
 # Funciones con que un módulo lee lo que otra fuente valida, por el nombre de esa fuente («mundo-eurostat» es
 # mundo_eurostat en ORDEN).
 LECTORAS = frozenset({"leer_validado", "ruta_del_conjunto", "procedencia", "exigir_admitido"})
+# Originales que una persona renueva y que ningún módulo produce: se leen por su nombre (la exportación de la
+# formación cita la fecha del catálogo del SEPE) y no tienen puesto en el orden.
+ORIGINALES_SIN_MODULO = frozenset({"sepe"})
 
 
 def importados(arbol: ast.Module) -> set[str]:
@@ -129,7 +132,7 @@ class PruebaReconstruir(unittest.TestCase):
         """Cada fuente va después de todas las fuentes cuya validación, conjunto o módulo lee."""
         orden = list(reconstruir.ORDEN)
         for fuente, modulo in reconstruir.FUENTES_EN_ORDEN:
-            for previa in sorted(dependencias(modulo) - {fuente}):
+            for previa in sorted(dependencias(modulo) - {fuente} - ORIGINALES_SIN_MODULO):
                 with self.subTest(fuente=fuente, previa=previa):
                     self.assertIn(previa, orden, f"{fuente} lee {previa}, que no está en ORDEN")
                     self.assertLess(orden.index(previa), orden.index(fuente), f"{previa} antes que {fuente}")

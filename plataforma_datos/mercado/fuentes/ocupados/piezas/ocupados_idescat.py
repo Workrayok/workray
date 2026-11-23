@@ -7,7 +7,7 @@ respuestas oficiales de metadatos, conserva la geografía del producto y nunca r
 import datetime
 import math
 import re
-from collections.abc import Mapping
+from collections.abc import Callable, Iterator, Mapping
 from typing import Any
 
 from plataforma_datos.comun.lugares import COMARCAS_DE_LA_ZONA
@@ -21,8 +21,10 @@ from plataforma_datos.mercado.fuentes.ocupados.piezas.constantes_ocupados import
     DIMENSION_OCUPACION,
     METADATOS_IDESCAT,
     MUNICIPIOS,
+    PLANTILLA_DEL_TITULO,
     SEXO_IDESCAT,
 )
+from plataforma_datos.mercado.fuentes.ocupados.piezas.rotulos_ocupados import componer
 
 # Límite documentado de Taules por petición de datos; los metadatos llevan value:[] y no materializan el producto.
 MAX_CELDAS_IDESCAT = 20_000
@@ -191,7 +193,7 @@ def _partes(archivo: ArchivoDescargable, tabla: dict[str, Any]) -> list[ArchivoD
             {
                 **archivo,
                 "archivo": f"{archivo['archivo'][:-5]}-{bloque[0]}-{bloque[-1]}.json",
-                "titulo": archivo["titulo"].replace("2021–2023", f"{bloque[0]}–{bloque[-1]}"),
+                "titulo": componer(PLANTILLA_DEL_TITULO[archivo["archivo"]], periodo=f"{bloque[0]}–{bloque[-1]}"),
                 "url": f"{archivo['url']}&YEAR={','.join(bloque)}",
             }
         )
@@ -251,3 +253,32 @@ def comprobar_parte(tabla: dict[str, Any], metadato: dict[str, Any], anios: tupl
         and len(tabla["value"]) == math.prod(tabla["size"]),
         "ocupados Idescat: parte incompleta o superior a 20.000 celdas",
     )
+
+
+def tablas_del_plan(
+    metadatos: Mapping[str, dict[str, Any]], partes: list[dict[str, Any]], lector: Callable[[str], dict[str, Any]]
+) -> Iterator[tuple[str, dict[str, Any]]]:
+    """Lee solo los originales enumerados por el plan y comprueba el alcance exacto de cada uno.
+
+    Yields:
+        Nombre histórico de tabla y cada respuesta íntegra que la compone.
+    """
+    for archivo, meta in zip(ARCHIVOS[:4], METADATOS_IDESCAT, strict=True):
+        for parte in partes:
+            if parte["url"].startswith(archivo["url"] + "&YEAR="):
+                anios = tuple(parte["url"].partition("&YEAR=")[2].split(","))
+                tabla = lector(parte["archivo"])
+                comprobar_parte(tabla, metadatos[meta["archivo"]], anios)
+                yield archivo["archivo"], tabla
+
+
+def comprobar_plan(
+    metadatos: Mapping[str, dict[str, Any]], partes: list[dict[str, Any]], lector: Callable[[str], dict[str, Any]]
+) -> None:
+    """Comprueba, antes de registrar la descarga, que cada parte del plan es de una de sus tablas y cubre su alcance.
+
+    Raises:
+        FormatoInesperado: Si una parte no cubre su alcance o no pertenece a ninguna tabla del plan.
+    """
+    comprobadas = [nombre for nombre, _tabla in tablas_del_plan(metadatos, partes, lector)]
+    exigir(len(comprobadas) == len(partes), "ocupados: el plan trae partes que no son de ninguna de sus tablas")

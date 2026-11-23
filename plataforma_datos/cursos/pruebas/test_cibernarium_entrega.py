@@ -2,6 +2,7 @@
 
 import json
 import unittest
+from copy import deepcopy
 from pathlib import Path
 from unittest.mock import patch
 
@@ -61,6 +62,65 @@ class EntregaCibernarium(unittest.TestCase):
         self.assertEqual(oferta["hechos"]["modalidad"]["valor"], "presencial")
         self.assertEqual(oferta["hechos"]["sincronia"]["valor"], "sincrona")
         self.assertNotIn("vigencia", privado["unidades"][0]["hechos"]["coste_formacion_tipo"])
+
+    def test_categoria_infantil_retiene_sus_ediciones_y_conserva_el_mismo_titulo_en_otra_categoria(self) -> None:
+        """La categoría nativa alcanza nuevas ediciones y la proyección repetida conserva los originales."""
+        actividad = deepcopy(self.caso.ciclo.actividad)
+        actividad["title"] = "EstàsON. Les científiques canviem el món! (9 a 12 anys)"
+        actividad["categoryId"] = "42"
+        otra = deepcopy(actividad["listEditions"][0])
+        otra["activityId"] = "789"
+        actividad["listEditions"].append(otra)
+        ids = {self.caso.id, "cibernarium-edicion:789"}
+        general = self.caso.ciclo.aplicar(actividad, "otra-categoria")
+        visible, _ = self.proyectar(general)
+        self.assertEqual({o["unidad"]["id"] for o in visible["ofertas"]}, ids)
+
+        actividad.update(category="STEAM per infants", categoryId="1907")
+        infantil = self.caso.ciclo.aplicar(actividad, "categoria-infantil")
+        publico, privado = self.proyectar(infantil)
+        self.assertEqual(publico["ofertas"], [])
+        self.assertEqual({e["id"] for e in privado["ediciones"]}, ids)
+        self.assertEqual(
+            {(r["unidad"]["id"], r["motivo"]) for r in privado["retenciones_publicacion"]},
+            {(id_edicion, "cibernarium_solo_infancia") for id_edicion in ids},
+        )
+        self.assertEqual(self.proyectar(infantil), (publico, privado))
+
+    def test_evidencia_admitida_llega_a_exportacion_y_repeticion(self) -> None:
+        """La evidencia de esa edición viaja sin prosa y la exportación repetida conserva los bytes."""
+        evidencia = {
+            "version": 1,
+            "actividad_id": str(self.caso.ciclo.actividad["activityId"]),
+            "programa_id": self.caso.ciclo.programa["id"],
+            "edicion_id": self.caso.id,
+            "vinculo": {
+                "url": "https://example.org/captura",
+                "sha256": "a" * 64,
+                "capturado_utc": "2026-10-23T21:00:00Z",
+                "localizador": "/activities/0/listEditions/0/activityId",
+            },
+            "contenido": None,
+            "censo_ia": None,
+            "estado_censo": "sin-evidencia",
+        }
+        admision = almacen.solicitud(self.caso.primera)
+        solicitud = entrega.SolicitudEntrega(
+            admision=admision,
+            sha256_admision=sha256(admision.validacion_destino),
+            area=self.caso.ciclo.raiz / "evidencia-entrega",
+            corte_utc="2026-10-23T22:00:00Z",
+        )
+        destino = self.caso.ciclo.raiz / "publica" / entrega.PUBLICO
+        with patch.object(entrega.materia_cibernarium, "actuales", return_value={self.caso.id: evidencia}) as lector:
+            entrega.preparar(solicitud)
+            entrega.validar(solicitud)
+            entrega.exportar(solicitud, destino=destino)
+            original = destino.read_bytes()
+            entrega.exportar(solicitud, destino=destino)
+        self.assertEqual(destino.read_bytes(), original)
+        self.assertEqual(json.loads(original)["ofertas"][0]["evidencia_materia"], evidencia)
+        lector.assert_any_call(admision, {self.caso.id}, solicitud.corte_utc)
 
     def test_fallo_de_normas_no_rejuvenece_la_condicion_publica(self) -> None:
         """Actualizar la matrícula tras un 403 conserva la fecha válida de las normas."""

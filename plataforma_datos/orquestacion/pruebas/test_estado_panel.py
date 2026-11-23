@@ -10,11 +10,15 @@ from datetime import UTC, datetime
 from pathlib import Path
 from unittest import mock
 
-from plataforma_datos.comun.nucleo import RAIZ
+from plataforma_datos.comun.entrada_salida import sha256_bytes
+from plataforma_datos.cursos.pruebas.test_abierta import documento as fichas_abiertas
+from plataforma_datos.ia_y_trabajo.fuentes.tich.ediciones import edicion_del_catalogo
+from plataforma_datos.ia_y_trabajo.pruebas.test_ediciones_tich import catalogo as catalogo_tich
 from plataforma_datos.orquestacion import almacen_trabajos
 from plataforma_datos.orquestacion import estado_panel as panel
 from plataforma_datos.orquestacion.estado_de_la_actualizacion import SIN_INTENTO
 from plataforma_datos.orquestacion.estado_de_los_datos import plazo, revision_pendiente_de_la_formacion_abierta
+from plataforma_datos.orquestacion.instantanea_del_recibo import validar_instantanea
 from plataforma_datos.orquestacion.modulos import IDS
 from plataforma_datos.orquestacion.piezas_de_la_actualizacion import CARPETA_DE_INFORMES, FUENTES, fecha_de_la_fuente
 
@@ -94,6 +98,94 @@ class PruebaEstadoPanel(unittest.TestCase):
         self.assertFalse(self.ruta.exists())
         self.assertIsNone(estado["formacionAbiertaRevisionPendiente"])
 
+    def test_la_edicion_nueva_de_la_tich_llega_a_su_fila_solo_cuando_se_observa(self) -> None:
+        """Con la observación en la procedencia, la fila de la TIC-H la lleva; sin ella, la fila no cambia de forma.
+
+        Una observación mal formada, que no casa con su catálogo o posterior a la instantánea no se pinta: esa fila
+        queda sin la edición nueva y con su aviso, y el resto de la instantánea sigue.
+        """
+        cuerpo = catalogo_tich(2026, 2025).encode()
+        procedencia = self.raiz / "var" / "actualizacion" / "originales" / "tich" / "procedencia.json"
+        procedencia.parent.mkdir(parents=True)
+        observada = {
+            "estado": "publicada-sin-microdatos",
+            "anio": "2026",
+            "observado_utc": "2026-10-17T22:30:00.123456+00:00",
+            "sha256_catalogo": sha256_bytes(cuerpo),
+        }
+        base = {
+            "archivos": [],
+            "edicion": edicion_del_catalogo(cuerpo.decode()),
+            "descubrimiento": [{"archivo": "ine-tich-resultados.html", "sha256": sha256_bytes(cuerpo)}],
+        }
+
+        def fila(contenido: dict) -> dict:
+            procedencia.write_text(json.dumps(contenido), encoding="utf-8")
+            estado = panel.estado_panel(self.raiz, AHORA)
+            validar_instantanea(estado)
+            return next(f for f in estado["fuentes"] if f["id"] == "tich")
+
+        self.assertEqual(
+            fila({**base, "edicion_nueva": observada})["edicionNueva"],
+            {
+                "estado": "publicada-sin-microdatos",
+                "anio": "2026",
+                "observadoEn": "2026-10-17T22:30:00Z",
+                "huellaCatalogo": sha256_bytes(cuerpo),
+            },
+        )
+        actual = catalogo_tich().encode()
+        sin_observacion = {
+            **base,
+            "edicion": edicion_del_catalogo(actual.decode()),
+            "descubrimiento": [{"archivo": "ine-tich-resultados.html", "sha256": sha256_bytes(actual)}],
+        }
+        descartada = fila({**base, "edicion_nueva": observada, "edicion_nueva_descartada": "TIC-H: mal formada"})
+        self.assertEqual(descartada["avisoEdicion"], "observacion-anterior-descartada")
+        self.assertIn("edicionNueva", descartada)
+        limpia = fila(sin_observacion)
+        self.assertNotIn("edicionNueva", limpia)
+        self.assertNotIn("avisoEdicion", limpia)
+        for mala in (
+            {**base, "edicion_nueva": {**observada, "anio": "2026x"}},
+            {**base, "edicion_nueva": {**observada, "observado_utc": "2026-10-19T00:00:00+00:00"}},
+            base,
+        ):
+            with self.subTest(mala=mala):
+                con_aviso = fila(mala)
+                self.assertNotIn("edicionNueva", con_aviso)
+                self.assertEqual(con_aviso["avisoEdicion"], "edicion-no-verificable")
+
+    def test_los_grupos_que_la_tich_da_en_su_gran_grupo_se_avisan_en_su_fila(self) -> None:
+        """Si la EPA no confirma algún grupo, la fila de la TIC-H dice cuántos se dan en su gran grupo; si no, nada."""
+        validado = self.raiz / "var" / "actualizacion" / "validados" / "tich" / "tich.json"
+        validado.parent.mkdir(parents=True)
+        for bajados, esperado in (({"26": "reparto-distinto-de-la-epa"}, 1), ({}, None)):
+            with self.subTest(bajados=bajados):
+                validado.write_text(json.dumps({"grupos_en_su_gran_grupo": bajados}), encoding="utf-8")
+                estado = panel.estado_panel(self.raiz, AHORA)
+                validar_instantanea(estado)
+                fila = next(f for f in estado["fuentes"] if f["id"] == "tich")
+                self.assertEqual(fila.get("gruposEnSuGranGrupo"), esperado)
+
+    def test_tic_llars_validada_sin_contraste_lleva_su_aviso_en_el_panel(self) -> None:
+        """Con la TIC-H de otra edición, la fila de TIC a les llars lo dice; con la misma, no lleva aviso."""
+        validado = self.raiz / "var" / "actualizacion" / "validados" / "tic_llars" / "tic_llars.json"
+        validado.parent.mkdir(parents=True)
+        for contenido, esperado in (
+            (json.dumps({"contraste_con_la_tich": "edicion-distinta"}), "sin-contraste-con-la-tich"),
+            (json.dumps({"contraste_con_la_tich": "misma-edicion"}), None),
+            (json.dumps({"contraste_con_la_tich": "motivo-sin-calculo"}), "sin-contraste-del-motivo"),
+            ('{"contraste_con_la_tich": "edicion-dis', None),
+            ("", None),
+        ):
+            with self.subTest(contenido=contenido):
+                validado.write_text(contenido, encoding="utf-8")
+                estado = panel.estado_panel(self.raiz, AHORA)
+                validar_instantanea(estado)
+                fila = next(f for f in estado["fuentes"] if f["id"] == "tic_llars")
+                self.assertEqual(fila.get("avisoEdicion"), esperado)
+
     def test_v5_publica_la_revision_pendiente_con_su_nombre_y_acepta_recibos_v4(self) -> None:
         """La v5 solo renombra la clave: un recibo v4 con el nombre antiguo sigue valiendo; mezclarlos, no."""
         self.guardar(documento())
@@ -101,14 +193,14 @@ class PruebaEstadoPanel(unittest.TestCase):
         self.assertEqual(estado["version"], 5)
         self.assertIn("formacionAbiertaRevisionPendiente", estado)
         self.assertNotIn("formacionAbiertaCaduca", estado)
-        almacen_trabajos._snapshot(estado)
+        validar_instantanea(estado)
         anterior = {
             ("formacionAbiertaCaduca" if k == "formacionAbiertaRevisionPendiente" else k): v for k, v in estado.items()
         }
-        almacen_trabajos._snapshot({**anterior, "version": 4})
+        validar_instantanea({**anterior, "version": 4})
         for mezcla in ({**anterior, "version": 5}, {**estado, "version": 4}):
             with self.subTest(version=mezcla["version"]), self.assertRaises(almacen_trabajos.AlmacenTrabajoInvalido):
-                almacen_trabajos._snapshot(mezcla)
+                validar_instantanea(mezcla)
 
     def test_proyecta_sin_motivo_informe_o_campos_libres(self) -> None:
         """El archivo se lee una vez y no salen los textos privados que contiene."""
@@ -305,9 +397,37 @@ class PruebaEstadoPanel(unittest.TestCase):
                 self.assertEqual(fila["fecha"], fecha.isoformat() if fecha else None)
                 self.assertEqual(fila["plazoDias"], plazo(fila["id"]))
 
-    def test_datos_reales_conservados_y_mismas_fechas_reglas(self) -> None:
-        """Las entradas reales conservan bytes y fechas; una ausencia no se convierte en datos."""
-        self.comprobar_conservacion(RAIZ, datetime.now(UTC))
+    def test_datos_conservados_y_mismas_fechas_reglas(self) -> None:
+        """Una instalación aislada conserva las entradas y proyecta sus fechas y revisión pendiente."""
+        fichas = self.raiz / "var" / "actualizacion" / "preparados" / "abierta" / "fichas.json"
+        fichas.write_text(json.dumps(fichas_abiertas()), encoding="utf-8")
+        for fuente, fecha in (("cambra", "2026-10-12"), ("epa", "2026-10-15")):
+            procedencia = self.raiz / "var" / "actualizacion" / "originales" / fuente / "procedencia.json"
+            procedencia.parent.mkdir(parents=True)
+            procedencia.write_text(json.dumps({"fecha": fecha}), encoding="utf-8")
+        self.guardar(documento())
+        self.comprobar_conservacion(self.raiz, AHORA)
+        estado = panel.estado_panel(self.raiz, AHORA)
+        fechas = {fila["id"]: fila["fecha"] for fila in estado["fuentes"]}
+        self.assertEqual(fechas["cambra"], "2026-10-12")
+        self.assertEqual(fechas["epa"], "2026-10-15")
+        self.assertIsNone(fechas["eaes"])
+        self.assertEqual(estado["formacionAbiertaRevisionPendiente"], "2027-01-05")
+        self.assertEqual(next(m for m in estado["modulos"] if m["id"] == "consorci")["veredicto"], "ámbar")
+
+    def test_raiz_con_var_enlazado_se_rechaza_sin_leer_destino(self) -> None:
+        """Un enlace en cualquier componente de la ruta del registro falla cerrado."""
+        self.guardar(documento())
+        antes = self.ruta.read_bytes()
+        with tempfile.TemporaryDirectory(prefix="Panel enlace ") as nombre:
+            raiz = Path(nombre)
+            (raiz / "var").symlink_to(self.raiz / "var", target_is_directory=True)
+            with mock.patch.object(panel.os, "open", wraps=panel.os.open) as abrir:
+                with self.assertRaises(panel.EstadoPanelInvalido):
+                    panel.estado_panel(raiz, AHORA)
+                abrir.assert_not_called()
+            self.assertEqual(list(raiz.iterdir()), [raiz / "var"])
+        self.assertEqual(self.ruta.read_bytes(), antes)
 
     def test_raiz_vacia_conserva_ausencias_y_rechaza_snapshot_sin_fichas(self) -> None:
         """Un clon sin entradas operativas falla cerrado sin crear fichas, estado ni directorios."""

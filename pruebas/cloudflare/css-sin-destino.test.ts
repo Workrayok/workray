@@ -25,6 +25,9 @@ interface Elemento {
 /** Bloques que no declaran estilo de elementos: tipografías y fotogramas de animación. */
 const SIN_SELECTORES = /^@(?:font-face|keyframes)\b/;
 
+/** El guion crea los dígitos al pintar y marca el cambio de segundo y la apertura. portada-cuenta los observa. */
+const SELECTORES_DEL_RELOJ = ['.digito', '.digito.cambia', '.cuenta .digito', '.cuenta-estado.abierta'] as const;
+
 /** Posición del cierre del bloque que abre la llave en «inicio», contando las llaves anidadas. */
 function cierreDeBloque(css: string, inicio: number): number {
   let nivel = 0;
@@ -122,7 +125,10 @@ function cumpleCadena(elemento: Elemento, partes: readonly string[], indice: num
 }
 
 /** Si algún elemento del documento cumple el selector, sin pseudoclases ni pseudoelementos. */
-function tieneDestino(selector: string, elementos: readonly Elemento[]): boolean {
+function tieneDestino(selector: string, elementos: readonly Elemento[], dinamicos: readonly string[]): boolean {
+  if (dinamicos.includes(selector)) {
+    return true;
+  }
   const partes = selector
     .replace(/::?[\w-]+(?:\([^)]*\))?/g, '')
     .replace(/\s*>\s*/g, ' > ')
@@ -133,7 +139,7 @@ function tieneDestino(selector: string, elementos: readonly Elemento[]): boolean
 }
 
 /** Reglas sin destino y reglas anuladas enteras por otras posteriores, descritas para el mensaje de error. */
-function problemasDelEstilo(html: string): string[] {
+function problemasDelEstilo(html: string, selectoresDinamicos: readonly string[] = []): string[] {
   const css = /<style>([\s\S]*?)<\/style>/.exec(html)?.[1];
   assert.ok(css, 'la página no tiene estilo');
   const elementos = elementosDe(html);
@@ -142,7 +148,7 @@ function problemasDelEstilo(html: string): string[] {
   for (const [posicion, { contexto, selectores, propiedades }] of reglas.entries()) {
     for (const selector of selectores) {
       const donde = `${contexto ? `${contexto} ` : ''}${selector}`;
-      if (!tieneDestino(selector, elementos)) {
+      if (!tieneDestino(selector, elementos, selectoresDinamicos)) {
         problemas.push(`sin destino: ${donde}`);
         continue;
       }
@@ -160,8 +166,8 @@ function problemasDelEstilo(html: string): string[] {
   return problemas;
 }
 
-test('cada regla del CSS de la portada tiene destino en su HTML y ninguna queda anulada entera', () => {
-  assert.deepEqual(problemasDelEstilo(PORTADA_PUBLICA), []);
+test('cada regla de la portada tiene destino en el HTML o en un estado del reloj y ninguna queda anulada entera', () => {
+  assert.deepEqual(problemasDelEstilo(PORTADA_PUBLICA, SELECTORES_DEL_RELOJ), []);
 });
 
 test('cada regla del CSS de la pantalla de acceso tiene destino en su HTML y ninguna queda anulada entera', () => {
@@ -180,4 +186,13 @@ test('la guardia señala selectores sin destino y reglas anuladas, y acepta esta
     'sin destino: .caja>p',
     'anulada por otra posterior: @media(max-width:700px) .caja{color}',
   ]);
+});
+
+test('los estados del reloj no amparan otra clase ni otro antecesor', () => {
+  const html = '<style>.digito{color:red}.reloj .digito{color:red}.digito.otro{color:red}</style>';
+  assert.deepEqual(problemasDelEstilo(html, SELECTORES_DEL_RELOJ), [
+    'sin destino: .reloj .digito',
+    'sin destino: .digito.otro',
+  ]);
+  assert.ok(problemasDelEstilo(html).includes('sin destino: .digito'));
 });

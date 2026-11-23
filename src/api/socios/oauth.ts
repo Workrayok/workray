@@ -18,6 +18,7 @@ import { autenticarSocio, type SocioAutenticado } from './registro.ts';
 import { RevocacionesLlenas } from './revocaciones.ts';
 import {
   buscarSocio,
+  consumirCredencialGlobal,
   consumirToken,
   destinoDe,
   HORA_S,
@@ -94,8 +95,11 @@ function respuestaDeErrorDeOAuth(error: ErrorDeOAuth): Response {
 function deFormulario(texto: string): string | null {
   try {
     return decodeURIComponent(texto.replaceAll('+', ' '));
-  } catch {
-    // Un «%» sin dos cifras hexadecimales detrás: no son unas credenciales que se puedan comparar.
+  } catch (error) {
+    // Un «%» sin dos cifras hexadecimales detrás (URIError): no son unas credenciales que se puedan comparar.
+    if (!(error instanceof URIError)) {
+      throw error;
+    }
     return null;
   }
 }
@@ -109,8 +113,12 @@ function credencialesBasic(cabecera: string | null): { id: string; secreto: stri
   let texto: string;
   try {
     texto = descodificador.decode(Uint8Array.from(atob(codificadas), (letra) => letra.charCodeAt(0)));
-  } catch {
-    // Base64 de longitud imposible o bytes que no son UTF-8: no hay credenciales que leer.
+  } catch (error) {
+    // Base64 de longitud imposible (DOMException de atob) o bytes que no son UTF-8 (TypeError del descodificador
+    // estricto): no hay credenciales que leer.
+    if (!(error instanceof DOMException || error instanceof TypeError)) {
+      throw error;
+    }
     return null;
   }
   const separador = texto.indexOf(':');
@@ -181,9 +189,21 @@ async function autenticar(
   return autenticado;
 }
 
+/** El 429 de las peticiones con credenciales, por la red o por el tope global. */
+function demasiadasPeticionesConCredenciales(): Response {
+  return respuestaDeUnProblema(
+    problema(
+      ESTADO_HTTP.demasiadasPeticiones,
+      'demasiadas_peticiones',
+      'Demasiadas peticiones con credenciales. Vuelve a intentarlo más tarde.',
+    ),
+  );
+}
+
 /**
- * Lo común de los tres puntos: transporte cifrado, límite de la red, formulario y socio; después, lo de cada uno. Un
- * error de OAuth se responde aquí; cualquier otro sigue hacia la API, que lo traduce (errores.ts).
+ * Lo común de los tres puntos: transporte cifrado, límite de la red, formulario y socio, y el tope global solo con el
+ * socio ya autenticado; después, lo de cada uno. Un error de OAuth se responde aquí; cualquier otro sigue hacia la API,
+ * que lo traduce (errores.ts).
  */
 async function conOAuth(
   contexto: ContextoApi,
@@ -196,16 +216,13 @@ async function conOAuth(
       throw peticionMalHecha('La API institucional solo atiende por HTTPS.');
     }
     if (!(await servidor.limites.credencialesPorRed(redDe(contexto, peticion)))) {
-      return respuestaDeUnProblema(
-        problema(
-          ESTADO_HTTP.demasiadasPeticiones,
-          'demasiadas_peticiones',
-          'Demasiadas peticiones con credenciales. Vuelve a intentarlo más tarde.',
-        ),
-      );
+      return demasiadasPeticionesConCredenciales();
     }
     const formulario = await leerFormulario(peticion);
     const autenticado = await autenticar(servidor, peticion, formulario);
+    if (!(await consumirCredencialGlobal(servidor))) {
+      return demasiadasPeticionesConCredenciales();
+    }
     return await atencion(formulario, autenticado);
   } catch (error) {
     if (error instanceof AccesoPublicoNoDisponible) {

@@ -193,6 +193,9 @@ function comprobarPagina(html: string, csp: string | null, estado: EstadoDelServ
   assert.doesNotMatch(sinIcono, /<link|<script|<img|<iframe|\ssrc=|@import|url\(/i, 'sin recursos externos');
   const estilo = html.match(/<style>(.*?)<\/style>/)?.[1];
   assert.ok(estilo, 'el estilo mínimo va en línea');
+  // Abren en oscuro como el resto del sitio, sea cual sea el tema del dispositivo.
+  assert.match(estilo, /^:root\{color-scheme:dark;background:#111317;/, 'la página de estado abre en modo noche');
+  assert.doesNotMatch(estilo, /prefers-color-scheme/, 'no sigue al tema del sistema');
   assert.equal(csp, CSP_DE_LAS_PAGINAS);
   assert.ok(
     csp.includes(`'sha256-${createHash('sha256').update(estilo).digest('base64')}'`),

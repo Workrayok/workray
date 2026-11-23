@@ -36,7 +36,7 @@ Originales: `clasificaciones`.
 
 | Conjunto | Clase | Alcance | Operación | Intervalo de consulta (días UTC) |
 | --- | --- | --- | --- | --- |
-| clasificaciones | referencia-versionada | edicion-conocida | descargar | 7 |
+| clasificaciones | referencia-versionada | edicion-conocida | descargar | 30 |
 
 El intervalo de consulta no es la frecuencia de publicación ni acredita una tarea instalada.
 Dependencias: oit.

@@ -50,7 +50,7 @@ class PruebaPoliticaInterna(unittest.TestCase):
 
     def test_politica_no_se_aplica_a_otra_fuente_ni_version(self) -> None:
         """No hay alternativa desde un proveedor desconocido a la política de Barcelona."""
-        for fuente, version in (("otra", "1"), ("barcelonactiva", "4"), ("hp_life", "3")):
+        for fuente, version in (("otra", "1"), ("barcelonactiva", "4"), ("hp_life", "4")):
             with self.subTest(fuente=fuente), self.assertRaises(ErrorVigencia):
                 politicas_vigencia.leer_politica(fuente, version)
 
@@ -68,6 +68,36 @@ class PruebaPoliticaInterna(unittest.TestCase):
                 self.assertRaisesRegex(ErrorVigencia, "huella"),
             ):
                 politicas_vigencia.leer_politica("barcelonactiva", "1")
+
+    def test_estado_de_revision_se_valida_contra_la_lista_cerrada(self) -> None:
+        """Toda política registrada carga; un estado inventado, ausente, con fecha, campos de más o sin alcance, no."""
+        for fuente, version in politicas_vigencia.POLITICAS:
+            with self.subTest(fuente=fuente, version=version):
+                politicas_vigencia.leer_politica(fuente, version)
+        relativa, _sha = politicas_vigencia.POLITICAS[("hp_life", "2")]
+        original = json.loads((politicas_vigencia.RAIZ_POLITICAS / relativa).read_bytes())
+        for nombre, revision in (
+            ("inventado", {**original["revision_equipo_faro"], "estado": "criterio-activado"}),
+            ("con fecha", {**original["revision_equipo_faro"], "fecha": "2026-11-14"}),
+            ("ausente", None),
+            ("campo de más", {**original["revision_equipo_faro"], "activada_el": None}),
+            ("alcance vacío", {**original["revision_equipo_faro"], "alcance": "  "}),
+        ):
+            with self.subTest(caso=nombre), tempfile.TemporaryDirectory() as carpeta:
+                documento = {k: v for k, v in original.items() if k != "revision_equipo_faro"}
+                if revision is not None:
+                    documento["revision_equipo_faro"] = revision
+                contenido = json.dumps(documento, ensure_ascii=False).encode()
+                destino = Path(carpeta) / relativa
+                destino.parent.mkdir(parents=True)
+                destino.write_bytes(contenido)
+                registro = {("hp_life", "2"): (relativa, hashlib.sha256(contenido).hexdigest())}
+                with (
+                    mock.patch.object(politicas_vigencia, "RAIZ_POLITICAS", Path(carpeta)),
+                    mock.patch.dict(politicas_vigencia.POLITICAS, registro),
+                    self.assertRaisesRegex(ErrorVigencia, "estado de revisión"),
+                ):
+                    politicas_vigencia.leer_politica("hp_life", "2")
 
     def test_referencia_interna_no_puede_acreditar_identidad_remota(self) -> None:
         """La variante interna solo pertenece a la política, sin abrir el contrato de observaciones."""

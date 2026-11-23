@@ -94,9 +94,9 @@ const ESTIMACION_FIRMADA = {
 };
 
 /**
- * POST /api/informe: la ocupación (el grupo, la ocupación ESCO o los dos), la fecha y las tareas confirmadas por la
- * persona; opcionalmente, un segundo grupo, la palabra con que nombró su trabajo (también con ocupación ESCO), si el
- * grupo lo propuso la IA y el idioma del informe.
+ * POST /api/informe, en el motor del dispositivo: la ocupación (el grupo, la ocupación ESCO o los dos), la fecha y
+ * las tareas confirmadas por la persona; opcionalmente, un segundo grupo, la palabra con que nombró su trabajo
+ * (también con ocupación ESCO), si el grupo lo propuso la IA y el idioma del informe.
  */
 export const ESQUEMA_INFORME: EsquemaDe<Entrada & { idioma?: Idioma }> = {
   type: 'object',
@@ -140,8 +140,8 @@ export const ESQUEMA_INFORME: EsquemaDe<Entrada & { idioma?: Idioma }> = {
 };
 
 /**
- * POST /api/clasificar: lo que la persona dice de su trabajo, con el máximo de un relato sin recortar (MAX_RELATO), y
- * el idioma en que se quiere la pregunta.
+ * POST /api/clasificar, en el motor del dispositivo: lo que la persona dice de su trabajo, con el máximo de un relato
+ * sin recortar (MAX_RELATO), y el idioma en que se quiere la pregunta.
  */
 export const ESQUEMA_CLASIFICAR: EsquemaDe<{ texto: string; idioma?: Idioma }> = {
   type: 'object',

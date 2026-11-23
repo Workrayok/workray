@@ -1,13 +1,13 @@
 {
   "fuente": "Fuente: Citilab (citilab.eu)",
-  "copia": "2026-10-06",
+  "copia": "2026-11-15",
   "listado": "https://www.citilab.eu/formacio-tecnologia-informacio-comunicacio/",
   "cursos": [
     {
       "id": 41667,
       "titulo": "Electrònica creativa i robòtica",
       "enlace": "https://www.citilab.eu/formacio-tecnologia-informacio-comunicacio/robotica-i-electronica-creativa-amb-microblocks/",
-      "modificado": "2026-10-01",
+      "modificado": "2026-11-03",
       "publico": [
         "12-anys"
       ],
@@ -191,7 +191,7 @@
       "id": 71224,
       "titulo": "Inicia’t al món digital",
       "enlace": "https://www.citilab.eu/formacio-tecnologia-informacio-comunicacio/iniciat/",
-      "modificado": "2026-09-29",
+      "modificado": "2026-11-03",
       "publico": [
         "adults"
       ],
@@ -287,7 +287,7 @@
       "id": 71508,
       "titulo": "Aula Mentor",
       "enlace": "https://www.citilab.eu/formacio-tecnologia-informacio-comunicacio/aula-mentor/",
-      "modificado": "2026-06-16",
+      "modificado": "2026-11-03",
       "publico": [
         "adults"
       ],
@@ -379,31 +379,33 @@
       }
     },
     {
-      "id": 81174,
-      "titulo": "Fabricació 2D",
-      "enlace": "https://www.citilab.eu/formacio-tecnologia-informacio-comunicacio/fabricacio-2d/",
-      "modificado": "2026-09-29",
+      "id": 82402,
+      "titulo": "Hacking ètic",
+      "enlace": "https://www.citilab.eu/formacio-tecnologia-informacio-comunicacio/hacking-etic/",
+      "modificado": "2026-11-05",
       "publico": [
-        "16-anys"
+        "16-anys",
+        "adults"
       ],
       "temas": [
-        "fabricacio-digital",
+        "ciberseguretat",
+        "hacking-etic",
         "treball-per-projectes"
       ],
       "trata_ia": false,
       "modalidad": "presencial",
       "requisitos": "otros",
-      "horas": 6.0,
-      "sesiones": 4.0,
-      "inicio": null,
-      "fin": null,
+      "horas": 4.0,
+      "sesiones": 2.0,
+      "inicio": "2026-11-18",
+      "fin": "2026-11-25",
       "horario": null,
       "periodico": false,
       "coste": {
-        "gratuito": false,
-        "precio_eur": 20.0,
+        "gratuito": true,
+        "precio_eur": null,
         "carnet_citilaber": false,
-        "descuento_paro_pct": 50.0
+        "descuento_paro_pct": null
       },
       "lugar": {
         "nombre": "Citilab",

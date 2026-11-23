@@ -11,10 +11,13 @@ ocupación a 2 cifras de la ISCO-08 (`OCUPACION`), con la que aquí se calcula p
   de precisión de los pesos, no la de los conglomerados: el contraste con los errores que publica el INE la mide.
 
 Solo se da un grupo con 100 personas encuestadas o más (`MIN_MUESTRA`) y que pase la regla de publicación de
-proporciones del NCHS (proporcion_de_encuesta.regla_nchs); si no, su gran grupo, si pasa. Cataluña
-se da aparte en lo que su muestra permite (manuales, no manuales y grandes grupos de 100 o más). Cada grupo lleva su
-clase, manual o no manual (`clase_por_isco2`): con ella el informe da, de quienes no la usan, cuántos no saben cómo,
-con la cifra de Cataluña del Idescat (`tic_llars`), que exportar_paquete añade al paquete.
+proporciones del NCHS (proporcion_de_encuesta.regla_nchs); si no, su gran grupo, si pasa. Cataluña se da aparte en lo
+que su muestra permite (manuales, no manuales y grandes grupos de 100 o más). Cada grupo lleva su clase, manual o no
+manual (`clase_por_isco2`): con ella el informe da, de quienes no la usan, cuántos no saben cómo, con la cifra de
+Cataluña del Idescat (`tic_llars`), que exportar_paquete añade al paquete. La clase es un hecho de cada edición
+(clases_de_ocupacion.py): un grupo tiene la clase que reúne al menos el 95 % de sus entrevistas en esa edición; si
+ninguna llega, no tiene clase: el dato lo declara (`grupos_sin_clase`), el panel cuenta cuántos hay y el informe no da
+para él esa línea. El informe de validación guarda el reparto en entrevistas de cada grupo con las dos clases.
 
 El paso desde la CNO-11 sale de la correspondencia oficial del INE que Faro ya tiene (clasificaciones), pero la TIC-H
 no llega a la ISCO-08 por ese camino: el entrevistador anota la ocupación directamente a 2 cifras con la lista del
@@ -22,10 +25,103 @@ anexo II de la metodología (pregunta 73a). Donde los dos caminos llevan a las m
 paso no usa el grupo de 2 cifras: los grandes grupos 1 y 4 se dan enteros, y el 25 y el 35 forman un bloque
 (`GRANDES_GRUPOS_ENTEROS`, `BLOQUES`).
 
-Controles con alarma: los microdatos reproducen las cifras publicadas de la tabla 76444 (población de cada grupo y
-7,7 %, 33,7 % y 73,0 % de uso por trabajo); y la regla de los bloques se comprueba
-sola con la EPA en la ISCO-08 a 2 cifras (Eurostat `lfsa_egai2d`): con otro año de la TIC-H, un grupo que la entrevista
-reparta de otra forma que la correspondencia detiene la validación. Python estándar.
+Controles con alarma: los microdatos reproducen las cifras publicadas de la tabla de uso (población y uso por trabajo de
+cada grupo); y la regla de los bloques se comprueba sola con la EPA en la ISCO-08 a 2 cifras (Eurostat `lfsa_egai2d`):
+con otro año de la TIC-H, un grupo que la entrevista reparta de otra forma que la correspondencia se da en su gran grupo
+(ver «Reparto con la EPA»). Solo la edición nueva, antes de incorporarse, lee sus PDF de metodología y cuestionario,
+con la biblioteca `pypdf` (documentos_de_la_edicion.py).
+
+Ediciones: el catálogo de INEbase dice qué edición hay. Si anuncia resultados de un año posterior al calculado, la
+consulta termina bien, conserva y publica la edición calculada y registra lo observado en la procedencia y en el dato
+(`edicion_nueva`): «pendiente-de-incorporar» si el último ZIP de microdatos es del mismo año que esos resultados, y
+«publicada-sin-microdatos» si no. Lleva la huella del catálogo consultado y la primera fecha en que se vio ese año en
+ese estado, que no cambia aunque cambien los bytes del catálogo; si el catálogo vuelve a la edición calculada, la
+observación se retira. No es un fallo de consulta: no suma para los reintentos ni pone el módulo en rojo; el panel la
+recibe en la fila de la fuente (`edicionNueva`) y el informe la dice con el día de Barcelona en que se observó, si no es
+posterior a la fecha del informe. La validación exige su forma (año de cuatro cifras, instante ISO, huella de 64
+hexadecimales) y que case con la edición y la huella del catálogo de la procedencia. Un catálogo con un año anterior al
+calculado, o con microdatos de un año sin sus resultados, detiene la consulta. El dato declara los años que mide
+(`anios_medidos`, en orden, sin repetir y terminando en el calculado), de los que el informe deriva cómo ha ido la
+cifra. Con la edición nueva pendiente de incorporar, la consulta localiza por su título, desde el catálogo, la tabla de
+uso y la de errores de ese año y la dirección de su metodología y de su cuestionario, con una sola coincidencia en cada
+paso (navegacion.py), y las deja en la procedencia con la dirección y la huella de cada página recorrida
+(`tablas_edicion_nueva`); si un paso no se puede dar (sin coincidencia o con varias, de otro año, fuera de INEbase,
+redirigido, sin UTF-8 o por la red), queda su motivo cerrado y su detalle (`tablas_edicion_nueva_detenida`) y la fuente
+conserva la edición calculada. La edición admitida, con sus tablas, el año de la EPA con que se contrasta, sus secciones
+censales en muestra y la huella de su metodología y de su cuestionario, sale del estado de la edición
+(`validados/tich/edicion.json`, edicion.py), que solo escribe la validación al admitir el conjunto, entero o nada; sin
+estado, es la primera (2025). Los originales de cada edición viven en `originales/tich/<año>/` con su procedencia, y la
+de la operación los registra con esa ruta; un original suelto en `originales/tich/` pasa a la carpeta de su año con su
+huella comprobada, en una consulta; los sueltos solo se retiran en una consulta posterior, en la que no se ha migrado
+nada, y si la última validación admitida leyó la procedencia que apunta a las copias (`originales_validados` de su
+informe). Un suelto se retira solo si tanto él como su copia conservan la huella registrada, y lo retirado queda en
+`sueltos-retirados.json`. El dato publicado guarda la huella del catálogo de la primera observación de ese año y
+estado, para no cambiar con cada consulta; la de cada consulta queda en la procedencia y en el panel.
+
+Observaciones defectuosas: una observación anterior mal formada no bloquea la consulta; se descarta con su motivo
+(`edicion_nueva_descartada` en la procedencia y un control de la validación) y la edición nueva se observa de nuevo con
+la fecha de esa consulta. Si el panel no puede verificar la procedencia, la fila de la fuente queda sin `edicionNueva` y
+con su aviso (`avisoEdicion`), y el resto del panel sigue.
+
+Tablas publicadas y motivo de no uso: la tabla de errores se lee en sus dos formas conocidas, la de 2025 (cuatro
+columnas, comunidades con código) y la de 2026 (tres columnas, «Total nacional» como una fila más y comunidades sin
+código), reconocidas por su cabecera; otra forma detiene la lectura (tablas_publicadas.py). Para Cataluña se calcula
+además, por clase manual o no manual, el porcentaje de quienes no usaron la IA generativa que no sabían cómo usarla
+(motivos_no_uso.py), la base de la tabla 3.4.2 del Idescat. Es un cálculo de contraste para `tic_llars`, no una cifra
+publicada: se estima con dos entrevistas o más (lo que necesita el intervalo) y va al preparado y al informe de
+validación (`contraste_no_sabe_como`, con la descripción de `IAG_NO3` en el diseño de registro), nunca al paquete.
+`IAG_NO3` no es obligatoria: si la edición no la trae, el cálculo queda sin clases y `tic_llars` se valida sin contraste
+del motivo; `tich` no falla. Enunciado y muestra: la preparación de la edición admitida comprueba en su diseño de
+registro, que llega con los microdatos, que `IAG` e `IAG_TRAB` conservan cada parte de la pregunta (pregunta, periodo,
+opción de uso por trabajo y códigos); una parte distinta detiene la preparación y dice cuál. Sus PDF no se vuelven a
+leer: las secciones censales en muestra (2.500 en España y 216 en Cataluña en 2025) y la huella de su metodología y de
+su cuestionario están en el estado de la edición, y dan los grados de libertad. La edición nueva sí los lee, y compara
+su cuestionario por partes, antes de incorporarse (candidata.py).
+
+Universo: todas las estimaciones por grupo se calculan con las personas ocupadas de 16 a 74 años, el universo de la
+encuesta y de sus tablas; con él, la población de cada grupo que publica el INE coincide con la de la tabla, con una
+persona de margen por el redondeo; una fila sin edad detiene la lectura. La tabla de uso trae celdas que
+el INE no publica («..»): no tienen cifra, y solo detiene la lectura que falte la de un grupo que se contrasta.
+
+Reparto con la EPA: un grupo que se daría a 2 cifras y cuya cuota dentro de su gran grupo no está entre la mitad y el
+doble de la de la EPA del año de la edición o, mientras Eurostat no la publique, de la del año que declara el estado de
+la edición (`epa_anio`, también en el dato; epa_por_anio.py: cada consulta pide el año de la edición y, cuando llega, se
+usa y la validación lo registra en el estado), o que no tiene cuota en ella, se da en su gran grupo, y el dato lo dice
+con su motivo (`grupos_en_su_gran_grupo`; el panel cuenta cuántos). El gran grupo que los recibe tiene que tener cifra y
+cumplir la misma regla en el total de ocupados; si no, la validación se detiene, para que un error sistemático no quede
+oculto bajo muchas bajadas (reparto_con_la_epa.py).
+
+Incorporación de la edición nueva: con la edición nueva pendiente de incorporar y navegada entera, la consulta baja a
+`originales/tich/<año>/`, con su procedencia, sus microdatos, sus dos tablas, su EPA (la de su año si Eurostat la
+publica; si no, la del año declarado, copiada de la admitida, sin pedirla dos veces) y su metodología y su cuestionario;
+es la candidata (`candidata` en la procedencia de la operación; candidata.py). Un fallo al bajarla no tumba la consulta:
+la deja detenida con motivo «tablas» (`candidata_detenida`), con las peticiones hechas hasta el fallo. Cada consulta
+vuelve a pedir todos sus originales y acepta los bytes nuevos con su huella nueva, porque la candidata no es lo
+publicado: si el INE corrige un original en la misma dirección, el intento siguiente lo ve. La cobertura de la consulta
+cuenta sus peticiones. La preparación la calcula con los mismos pasos que la admitida, en `preparados/tich/candidata/` y
+con las huellas de los originales de que sale, y además lee sus documentos: las secciones en muestra de su metodología y
+el enunciado de su cuestionario, por partes. La validación la contrasta con los mismos controles. Si los pasa todos, se
+publica la suya, con la serie de años que mide; el estado de la edición pasa a ella, con sus secciones y la huella de
+sus dos documentos, y la procedencia de la operación registra sus originales y retira la observación de la edición
+nueva. Esa consulta pidió también los originales de la edición anterior, los índices navegados y los dos PDF: la
+procedencia los conserva tal como estaban registrados en `consulta_de_la_incorporacion` (`anterior`, `indices` y
+`documentos`) y la cobertura de ese día cuenta exactamente esas peticiones, más el catálogo y el sondeo de la EPA; la
+consulta del día siguiente escribe la procedencia normal, sin ese bloque. Si no, se publica la admitida, y el informe de
+validación (`candidata_detenida`) y el panel dicen que la nueva está «detenida-por-controles», con un motivo de lista
+cerrada: «enunciado-distinto» (con las partes que cambian), «tablas» (tablas, documentos u originales no localizados o
+no descargados) o «controles» (otro control que no pasa, nombrado en el detalle). Nada se decide por fecha ni por plazo:
+solo por lo observado y validado. El panel exige además que el año del estado de la edición sea el del conjunto
+validado, y la exportación, que sea el del paquete; si no, el panel lo avisa («edicion-no-coincide») y la exportación se
+detiene.
+
+Enunciado retocado: un cambio del enunciado nunca se da por bueno solo; deja la candidata en «enunciado-distinto» y el
+panel dice qué parte cambió. Para admitir un retoque que no cambia lo que se pregunta (una coma, un ejemplo más en la
+lista), se añade a `VARIANTES_ACEPTADAS` (documentos_de_la_edicion.py), para ese año y esa parte, el fragmento del
+cuestionario que sustituye al de la serie, con su evidencia en el comentario de la entrada: la dirección y la huella del
+cuestionario del INE, y la página y el texto donde se lee; se añade una prueba con ese cuestionario y la preparación
+siguiente lo compara con él. Un retoque de la descripción de `IAG` o `IAG_TRAB` en el diseño de registro se admite
+igual, en `VARIANTES_DEL_DISENO`, por año, variable y parte, con su evidencia (el diseño de registro del INE, con la
+huella de sus microdatos); los códigos no admiten variantes.
 
 Uso: python3 -m plataforma_datos.ia_y_trabajo.fuentes.tich.lector {descargar,preparar,validar,todo} [--aceptar-cambio]
 """
@@ -33,11 +129,11 @@ Uso: python3 -m plataforma_datos.ia_y_trabajo.fuentes.tich.lector {descargar,pre
 import csv
 import io
 import json
-import math
 import sys
 import time
 import zipfile
-from collections.abc import Callable, Container, Iterable
+from collections.abc import Callable, Container, Iterable, Mapping
+from pathlib import Path
 from typing import Any
 
 from plataforma_datos.comun.entrada_salida import (
@@ -50,110 +146,144 @@ from plataforma_datos.comun.entrada_salida import (
 )
 from plataforma_datos.comun.estadisticas import LICENCIA_INE, LICENCIA_TEXTO_INE
 from plataforma_datos.comun.lugares import CODIGO_INE_DE_CATALUNA as CATALUNA
-from plataforma_datos.comun.nucleo import ArchivoDescargable, Controles, FormatoInesperado, exigir, leer_del_zip
+from plataforma_datos.comun.nucleo import (
+    ARCHIVO_DE_PROCEDENCIA,
+    ARCHIVO_DE_VALIDACION,
+    ArchivoDescargable,
+    Controles,
+    FormatoInesperado,
+    exigir,
+    leer_del_zip,
+)
 from plataforma_datos.comun.red import (
     PAUSA_ENTRE_PETICIONES_S,
-    descargar_originales,
+    descubrimiento_previo_unico,
     descubrir_edicion,
 )
-from plataforma_datos.comun.textos_y_cifras import numero_con_coma
+from plataforma_datos.ia_y_trabajo.fuentes.tich import candidata, epa_por_anio
+from plataforma_datos.ia_y_trabajo.fuentes.tich import edicion as estado
+from plataforma_datos.ia_y_trabajo.fuentes.tich import edicion_nueva as ediciones
+from plataforma_datos.ia_y_trabajo.fuentes.tich.clases_de_ocupacion import (
+    clase_de_cada_grupo,
+    con_las_dos_clases,
+    control_de_las_clases,
+    frase_de_los_sin_clase,
+    sin_clase,
+)
 from plataforma_datos.ia_y_trabajo.fuentes.tich.constantes import (
-    ANIO,
-    ARCHIVOS,
     BLOQUES,
     CATALOGO,
-    CITA,
     CODIFICACION_MICRODATOS,
-    COLUMNAS_TABLA_INE,
     CONDICIONES_MICRODATOS,
-    DATOS_CUESTIONARIO,
-    DISENO_CUESTIONARIO,
-    EDAD_CONTRASTE,
     EPA_DATASET,
-    EPA_POR_OCUPACION,
     ESTIMACIONES,
-    ESTRATO,
     FICHERO_CUESTIONARIO,
     FILA_CONTRASTE,
     FUENTE,
     FUERZAS_ARMADAS,
     GRANDES_GRUPOS_ENTEROS,
     GRUPOS_PUBLICADOS,
-    MARGEN_POBLACION,
+    MARGEN_POBLACION_PERSONAS,
     MARGEN_PORCENTAJE,
     MAX_MIEMBRO_BYTES,
-    MICRODATOS,
     MIN_MUESTRA,
     NO_SABE,
-    NOMBRE_FUENTE,
     ORIGINAL,
     POBLACION_PUBLICADA,
     PROCEDENCIA,
     PUBLICADAS,
-    RAZON_MAXIMA_DE_CUOTA,
     RESULTADOS,
-    SECCIONES_EN_MUESTRA,
-    SI,
-    SI_CONTRASTE,
-    TABLA_ERRORES,
-    TABLA_USO,
     TOTAL_DEL_GRUPO,
-    TOTAL_NACIONAL,
     USO_POR_TRABAJO,
-    VARIABLE_CONTRASTE,
-    VARIABLE_USO,
+    VALIDADO,
     VARIABLES,
+    VARIABLES_OPCIONALES,
+    cita,
+    nombre_fuente,
+)
+from plataforma_datos.ia_y_trabajo.fuentes.tich.documentos_de_la_edicion import (
+    EnunciadoDistinto,
+    de_la_admitida,
+    diferencias_del_diseno,
 )
 from plataforma_datos.ia_y_trabajo.fuentes.tich.ediciones import edicion_del_catalogo
-from plataforma_datos.ia_y_trabajo.fuentes.tich.proporcion_de_encuesta import intervalo_korn_graubard, regla_nchs
+from plataforma_datos.ia_y_trabajo.fuentes.tich.errores_del_ine import contraste_errores_ine
+from plataforma_datos.ia_y_trabajo.fuentes.tich.estimacion import (
+    calcular,
+    clases_por_isco2,
+    contraste_por_comunidad,
+    del_universo,
+    estimar,
+    grados_del_diseno,
+    poblacion_por_isco2,
+)
+from plataforma_datos.ia_y_trabajo.fuentes.tich.motivos_no_uso import no_sabian_como
+from plataforma_datos.ia_y_trabajo.fuentes.tich.navegacion import tablas_de_la_edicion_nueva
+from plataforma_datos.ia_y_trabajo.fuentes.tich.reparto_con_la_epa import (
+    control_de_sus_grandes_grupos,
+    en_la_regla,
+    grupos_a_su_gran_grupo,
+    razon_del_bloque,
+    razones_de_cuota,
+)
+from plataforma_datos.ia_y_trabajo.fuentes.tich.tablas_publicadas import errores_publicados, uso_publicado
 from plataforma_datos.orquestacion.admision import cerrar_validacion, leer_validado
 from plataforma_datos.orquestacion.ordenes import principal_fuente_con_descarga
+
+# El estado de la edición admitida (edicion.py): lo escribe solo validar, tras admitir el conjunto.
+ESTADO_EDICION = estado.ESTADO
+# Lo preparado de la candidata, aparte de lo de la admitida (candidata.py).
+PREPARADA = candidata.PREPARADA
 
 # ---------------------------------------------------------------------------------------------------------------------
 # Lectura
 # ---------------------------------------------------------------------------------------------------------------------
 
 
-def _cuestionario() -> tuple[list[dict[str, str]], dict[str, Any]]:
-    """Filas del fichero del cuestionario (solo las variables que se usan) y su diseño de registro.
+def _original(edicion: Mapping[str, Any], nombre: str) -> Path:
+    """Un original de la edición, en la carpeta de su año y comprobado con la procedencia de ese año.
+
+    Returns:
+        Su ruta.
+    """
+    return original(FUENTE, nombre, estado.carpeta(edicion, ORIGINAL))
+
+
+def _cuestionario(edicion: Mapping[str, Any]) -> tuple[list[dict[str, str]], dict[str, Any]]:
+    """Filas del fichero del cuestionario de la edición (solo las variables que se usan) y su diseño de registro.
 
     Returns:
         Las filas y el diseño de registro.
+
+    Raises:
+        EnunciadoDistinto: Si el diseño de registro no trae la pregunta de la serie (documentos_de_la_edicion.py).
     """
-    with zipfile.ZipFile(original(FUENTE, MICRODATOS)) as externo:
+    nombres = estado.nombres(edicion)
+    with zipfile.ZipFile(_original(edicion, nombres.microdatos)) as externo:
         interno = zipfile.ZipFile(io.BytesIO(leer_del_zip(externo, FICHERO_CUESTIONARIO, MAX_MIEMBRO_BYTES)))
     with interno:
-        diseno = json.loads(leer_del_zip(interno, DISENO_CUESTIONARIO, MAX_MIEMBRO_BYTES))
-        texto = leer_del_zip(interno, DATOS_CUESTIONARIO, MAX_MIEMBRO_BYTES).decode(CODIFICACION_MICRODATOS)
+        diseno = json.loads(leer_del_zip(interno, nombres.diseno, MAX_MIEMBRO_BYTES))
+        if diferencias := diferencias_del_diseno(diseno, edicion["anio"]):
+            raise EnunciadoDistinto(diferencias)
+        texto = leer_del_zip(interno, nombres.datos, MAX_MIEMBRO_BYTES).decode(CODIFICACION_MICRODATOS)
     lector = csv.DictReader(io.StringIO(texto), delimiter="\t")
-    exigir(set(VARIABLES) <= set(lector.fieldnames or ()), f"{DATOS_CUESTIONARIO}: faltan variables de {VARIABLES}")
-    return [{variable: fila[variable] for variable in VARIABLES} for fila in lector], diseno
+    exigir(set(VARIABLES) <= set(lector.fieldnames or ()), f"{nombres.datos}: faltan variables de {VARIABLES}")
+    leidas = (*VARIABLES, *(variable for variable in VARIABLES_OPCIONALES if variable in (lector.fieldnames or ())))
+    return [{variable: fila[variable] for variable in leidas} for fila in lector], diseno
 
 
-def _tabla_publicada(nombre: str) -> list[list[str]]:
-    """Filas de un CSV del INE (UTF-8 con BOM, separado por punto y coma), sin la cabecera.
-
-    Returns:
-        Las filas, sin la cabecera.
-    """
-    texto = original(FUENTE, nombre).read_text(encoding="utf-8-sig")
-    filas = list(csv.reader(io.StringIO(texto), delimiter=";"))[1:]
-    for numero, fila in enumerate(filas, start=2):
-        exigir(len(fila) >= COLUMNAS_TABLA_INE, f"{nombre}: fila {numero} sin las cuatro columnas esperadas")
-    return filas
-
-
-def _epa_por_isco2() -> dict[str, float]:
+def _epa_por_isco2(edicion: Mapping[str, Any]) -> dict[str, float]:
     """Personas ocupadas de la EPA (miles) por grupo ISCO-08 de 2 cifras, del JSON-stat de Eurostat lfsa_egai2d.
 
     Returns:
         {grupo ISCO-08 de 2 cifras: miles de personas ocupadas}.
     """
-    datos = json.loads(original(FUENTE, EPA_POR_OCUPACION).read_text(encoding="utf-8"))
-    exigir(datos.get("extension", {}).get("id") == EPA_DATASET, f"{EPA_POR_OCUPACION}: no es la tabla {EPA_DATASET}")
+    nombre = estado.nombres(edicion).epa
+    datos = json.loads(_original(edicion, nombre).read_text(encoding="utf-8"))
+    exigir(datos.get("extension", {}).get("id") == EPA_DATASET, f"{nombre}: no es la tabla {EPA_DATASET}")
     posiciones = datos["dimension"]["isco08"]["category"]["index"]
     valores = datos["value"]
-    exigir(isinstance(valores, (dict, list)), f"{EPA_POR_OCUPACION}: value no es un objeto ni una lista JSON-stat")
+    exigir(isinstance(valores, (dict, list)), f"{nombre}: value no es un objeto ni una lista JSON-stat")
     if isinstance(valores, list):
         valores = {str(posicion): valor for posicion, valor in enumerate(valores)}
     valores = {
@@ -165,227 +295,40 @@ def _epa_por_isco2() -> dict[str, float]:
 
 
 # ---------------------------------------------------------------------------------------------------------------------
-# Estimación
-# ---------------------------------------------------------------------------------------------------------------------
-
-
-def proporcion_ponderada(filas: list[dict[str, str]], variable: str, si: Iterable[str] = (SI,)) -> tuple[float, float]:
-    """Proporción ponderada (`FACTOR_P`) de filas con `variable` en `si` y su tamaño efectivo de Kish, (Σw)² / Σw².
-
-    Returns:
-        (proporción ponderada, tamaño efectivo de Kish).
-
-    Raises:
-        FormatoInesperado: Si no hay personas o un peso no es numérico, finito y positivo.
-    """
-    exigir(bool(filas), "TIC-H: no hay personas para estimar la proporción")
-    try:
-        pesos = [float(fila["FACTOR_P"]) for fila in filas]
-    except ValueError as error:
-        raise FormatoInesperado("TIC-H: FACTOR_P no es numérico") from error
-    exigir(all(math.isfinite(peso) and peso > 0 for peso in pesos), "TIC-H: FACTOR_P debe ser finito y positivo")
-    respuestas_afirmativas = tuple(si)
-    suma = sum(pesos)
-    proporcion = (
-        sum(peso for peso, fila in zip(pesos, filas, strict=True) if fila[variable] in respuestas_afirmativas) / suma
-    )
-    return proporcion, suma * suma / sum(peso * peso for peso in pesos)
-
-
-def estimar(filas: list[dict[str, str]], variable: str, grados: float) -> dict[str, Any]:
-    """% ponderado de `variable` = sí, con su intervalo de Korn–Graubard, su muestra, su n de Kish y la regla NCHS.
-
-    Returns:
-        El porcentaje, su intervalo, su muestra, su n de Kish y la regla del NCHS.
-    """
-    proporcion, efectivo = proporcion_ponderada(filas, variable)
-    intervalo = intervalo_korn_graubard(proporcion, len(filas), efectivo, grados)
-    return {
-        "pct": round(100 * proporcion, 1),
-        "ic95": [round(100 * intervalo[0], 1), round(100 * intervalo[1], 1)],
-        "muestra": len(filas),
-        "muestra_efectiva": round(efectivo),
-        "poblacion": round(sum(float(fila["FACTOR_P"]) for fila in filas)),
-        "regla_nchs": regla_nchs(proporcion, len(filas), efectivo, intervalo, grados),
-    }
-
-
-def grados_del_diseno(filas: Iterable[dict[str, str]], secciones: int) -> int:
-    """Grados de libertad del diseño: secciones censales en muestra menos estratos con muestra en el fichero.
-
-    Returns:
-        Los grados de libertad.
-    """
-    return secciones - len({(fila["CCAA"], fila[ESTRATO]) for fila in filas})
-
-
-def _por(filas: Iterable[dict[str, str]], clave: Callable[[dict[str, str]], str]) -> dict[str, list[dict[str, str]]]:
-    """Filas agrupadas por el valor que da `clave` (una función de la fila); sin valor, la fila no entra.
-
-    Returns:
-        {valor: filas}.
-    """
-    grupos: dict[str, list[dict[str, str]]] = {}
-    for fila in filas:
-        valor = clave(fila)
-        if valor:
-            grupos.setdefault(valor, []).append(fila)
-    return dict(sorted(grupos.items()))
-
-
-def _isco2(fila: dict[str, str]) -> str:
-    """Grupo ISCO-08 de 2 cifras de una persona ocupada («NS/NR» no es un grupo).
-
-    Returns:
-        El grupo de 2 cifras.
-    """
-    return "" if fila["OCUPACION"] == NO_SABE else fila["OCUPACION"]
-
-
-def _isco1(fila: dict[str, str]) -> str:
-    """Gran grupo ISCO-08 (la primera cifra).
-
-    Returns:
-        El gran grupo.
-    """
-    return _isco2(fila)[:1]
-
-
-def _bloque(fila: dict[str, str]) -> str:
-    """Bloque de grupos ISCO-08 de 2 cifras al que pertenece una persona ocupada, si su grupo está en uno.
-
-    Returns:
-        El nombre del bloque, o un texto vacío si su grupo no está en ninguno.
-    """
-    return BLOQUES.get(_isco2(fila), "")
-
-
-def poblacion_por_isco2(filas: Iterable[dict[str, str]]) -> dict[str, int]:
-    """Personas ocupadas que representa cada grupo ISCO-08 de 2 cifras (suma de pesos), con muestra o sin ella.
-
-    Returns:
-        {grupo: personas ocupadas}.
-    """
-    return {
-        grupo: round(sum(float(fila["FACTOR_P"]) for fila in del_grupo))
-        for grupo, del_grupo in _por(filas, _isco2).items()
-    }
-
-
-def _grupos_publicados(filas: list[dict[str, str]]) -> dict[str, list[dict[str, str]]]:
-    """Las personas de los tres grupos que publica el INE: manuales, no manuales y TIC.
-
-    Returns:
-        {grupo publicado: sus personas}.
-    """
-    return {
-        grupo: [fila for fila in filas if fila[variable] == valor]
-        for grupo, (variable, valor, _) in GRUPOS_PUBLICADOS.items()
-    }
-
-
-def _estimaciones(grupos: dict[str, list[dict[str, str]]], grados: float) -> dict[str, dict[str, Any]]:
-    """Uso por trabajo de cada grupo, con su muestra; sin cifra si no llega a MIN_MUESTRA (se dice la muestra).
-
-    Returns:
-        {grupo: estimación o solo muestra}.
-    """
-    resultado = {}
-    for codigo, filas in grupos.items():
-        resultado[codigo] = (
-            estimar(filas, VARIABLE_USO, grados) if len(filas) >= MIN_MUESTRA else {"muestra": len(filas)}
-        )
-    return resultado
-
-
-def clases_por_isco2(filas: Iterable[dict[str, str]]) -> dict[str, list[str]]:
-    """Cómo clasifica el INE cada grupo ISCO-08 de 2 cifras: manual o no manual (`OCUPACION1` de sus personas).
-
-    La necesita el motivo «no sabe cómo» del informe (del Idescat, tic_llars), que se publica solo para esas dos clases.
-    Un grupo con las dos no tendría una.
-
-    Returns:
-        {grupo: clases que da el INE a sus personas}.
-    """
-    nombres = {GRUPOS_PUBLICADOS[clase][1]: clase for clase in ("manual", "no_manual")}
-    clases: dict[str, set[str]] = {}
-    for fila in filas:
-        if _isco2(fila):
-            clases.setdefault(_isco2(fila), set()).add(nombres[fila["OCUPACION1"]])
-    return {grupo: sorted(clase) for grupo, clase in sorted(clases.items())}
-
-
-def _calcular(filas: list[dict[str, str]]) -> dict[str, Any]:
-    """Todas las estimaciones: España por grupo de 2 y 1 cifras y por grupo publicado; Cataluña, lo que da.
-
-    Returns:
-        Las estimaciones por ámbito y grupo.
-    """
-    ocupadas = [fila for fila in filas if fila["OCUPACION"]]
-    de_cataluna = [fila for fila in ocupadas if fila["CCAA"] == CATALUNA]
-    espana = grados_del_diseno(filas, SECCIONES_EN_MUESTRA["espana"])
-    cataluna = grados_del_diseno((fila for fila in filas if fila["CCAA"] == CATALUNA), SECCIONES_EN_MUESTRA["cataluna"])
-    return {
-        "espana_isco2": _estimaciones(_por(ocupadas, _isco2), espana),
-        "espana_isco1": _estimaciones(_por(ocupadas, _isco1), espana),
-        "espana_bloques": _estimaciones(_por(ocupadas, _bloque), espana),
-        "espana_grupos": _estimaciones(_grupos_publicados(ocupadas), espana),
-        "cataluna_isco1": _estimaciones(_por(de_cataluna, _isco1), cataluna),
-        "cataluna_grupos": _estimaciones(_grupos_publicados(de_cataluna), cataluna),
-    }
-
-
-# ---------------------------------------------------------------------------------------------------------------------
 # Cifras publicadas
 # ---------------------------------------------------------------------------------------------------------------------
 
 
-def _numero_publicado(valor: str, tabla: str, fila: list[str]) -> float:
-    """Convierte una cifra del INE, conservando la tabla y los rótulos en el motivo si no es numérica.
+def _publicadas_errores(edicion: Mapping[str, Any]) -> dict[str, float]:
+    """De la tabla de errores, el error estándar relativo (%) de la variable de contraste en España y por comunidad.
 
     Returns:
-        La cifra con la misma conversión de coma decimal del lector común.
-
-    Raises:
-        FormatoInesperado: Si el valor no es numérico.
+        {ámbito: error estándar relativo en %}, de cualquiera de las dos formas de la tabla (tablas_publicadas.py).
     """
-    try:
-        return numero_con_coma(valor)
-    except ValueError as error:
-        raise FormatoInesperado(f"{tabla}: cifra no numérica {valor!r} en {fila[:3]}") from error
+    nombre = estado.nombres(edicion).errores
+    texto = _original(edicion, nombre).read_text(encoding="utf-8-sig")
+    return errores_publicados(texto, nombre, FILA_CONTRASTE)
 
 
-def _publicadas_errores() -> dict[str, float]:
-    """De la tabla 76849, el error estándar relativo (%) de la variable de contraste en España y en cada comunidad.
-
-    Ceuta y Melilla van juntas en la tabla y separadas en los microdatos: no se contrastan.
-
-    Returns:
-        {ámbito: error estándar relativo en %}.
-    """
-    errores = {}
-    for fila in _tabla_publicada(TABLA_ERRORES):
-        if fila[0] == TOTAL_NACIONAL and fila[2] == FILA_CONTRASTE and fila[3]:
-            errores[fila[1][:2] if fila[1] else TOTAL_NACIONAL] = _numero_publicado(fila[3], TABLA_ERRORES, fila)
-    exigir(TOTAL_NACIONAL in errores, f"{TABLA_ERRORES}: falta «{FILA_CONTRASTE}» en el total nacional")
-    return errores
-
-
-def _publicadas_uso() -> dict[str, dict[str, float]]:
-    """De la tabla 76444, para cada grupo publicado: su población y su % de uso por trabajo.
+def _publicadas_uso(edicion: Mapping[str, Any]) -> dict[str, dict[str, float]]:
+    """De la tabla de uso, para cada grupo publicado: su población y su % de uso por trabajo.
 
     Returns:
         {grupo publicado: población y % de uso}.
     """
-    filas = _tabla_publicada(TABLA_USO)
+    nombre = estado.nombres(edicion).uso
+    cifras_de_la_tabla = uso_publicado(_original(edicion, nombre).read_text(encoding="utf-8-sig"), nombre)
     cifras = {}
     for grupo, (_, _, rotulo) in GRUPOS_PUBLICADOS.items():
         del_grupo = {
-            fila[2]: _numero_publicado(fila[3], TABLA_USO, fila)
-            for fila in filas
-            if fila[:2] == [POBLACION_PUBLICADA, rotulo]
+            categoria: valor
+            for (poblacion, caracteristica, categoria), valor in cifras_de_la_tabla.items()
+            if (poblacion, caracteristica) == (POBLACION_PUBLICADA, rotulo)
         }
-        exigir({TOTAL_DEL_GRUPO, USO_POR_TRABAJO} <= del_grupo.keys(), f"{TABLA_USO}: falta el grupo «{rotulo}»")
+        exigir(
+            del_grupo.get(TOTAL_DEL_GRUPO) is not None and del_grupo.get(USO_POR_TRABAJO) is not None,
+            f"{nombre}: falta la cifra publicada del grupo «{rotulo}»",
+        )
         cifras[grupo] = {"poblacion": del_grupo[TOTAL_DEL_GRUPO], "pct": del_grupo[USO_POR_TRABAJO]}
     return cifras
 
@@ -396,17 +339,19 @@ def _publicadas_uso() -> dict[str, dict[str, float]]:
 
 
 def _controles_publicadas(controles: Controles, estimaciones: dict[str, Any], publicadas: dict[str, Any]) -> None:
-    """Los microdatos reproducen la población y el % de uso por trabajo de la 76444."""
+    """Los microdatos reproducen la población y el % de uso por trabajo de la tabla de uso de la edición."""
     for grupo, publicada in publicadas["uso"].items():
         calculada = estimaciones["espana_grupos"][grupo]
         if "pct" not in calculada or "poblacion" not in calculada:
-            controles.comprobar(False, f"{grupo}: sin cifra con muestra suficiente para contrastar con la tabla 76444")
+            controles.comprobar(False, f"{grupo}: sin cifra con muestra suficiente para contrastar con la tabla de uso")
             continue
-        diferencia = calculada["poblacion"] / publicada["poblacion"] - 1
+        diferencia = calculada["poblacion"] - publicada["poblacion"]
         controles.comprobar(
-            abs(diferencia) <= MARGEN_POBLACION and abs(calculada["pct"] - publicada["pct"]) < MARGEN_PORCENTAJE,
-            f"{grupo}: los microdatos dan {calculada['pct']} % de uso por trabajo, como la tabla 76444 "
-            f"({publicada['pct']} %), con una población un {100 * diferencia:.2f} % distinta de la publicada",
+            abs(diferencia) <= MARGEN_POBLACION_PERSONAS
+            and abs(calculada["pct"] - publicada["pct"]) < MARGEN_PORCENTAJE,
+            f"{grupo}: los microdatos dan {calculada['pct']} % de uso por trabajo y {calculada['poblacion']} personas, "
+            f"como la tabla de uso ({publicada['pct']} % y {round(publicada['poblacion'])}; "
+            f"diferencia {diferencia:.0f})",
         )
 
 
@@ -479,51 +424,6 @@ def _controles_correspondencia(controles: Controles, conjunto: dict[str, Any], e
     )
 
 
-def _cuotas_en_su_gran_grupo(personas: dict[str, float]) -> dict[str, float]:
-    """La parte de su gran grupo que es cada grupo de 2 cifras.
-
-    Returns:
-        {grupo: parte de su gran grupo, en tanto por 1}.
-    """
-    por_gran_grupo: dict[str, float] = {}
-    for grupo, cuantas in personas.items():
-        por_gran_grupo[grupo[:1]] = por_gran_grupo.get(grupo[:1], 0) + cuantas
-    return {grupo: cuantas / por_gran_grupo[grupo[:1]] for grupo, cuantas in personas.items() if cuantas}
-
-
-def razones_de_cuota(poblacion: dict[str, float], epa: dict[str, float]) -> dict[str, float]:
-    """Cuota de cada grupo dentro de su gran grupo en la TIC-H, dividida por la de la EPA: 1 si las dos coinciden.
-
-    Las dos usan la ISCO-08; dentro del gran grupo se quita la composición de la muestra y queda cómo se codifica.
-
-    Returns:
-        {grupo: razón de cuotas}.
-    """
-    tich, en_la_epa = _cuotas_en_su_gran_grupo(poblacion), _cuotas_en_su_gran_grupo(epa)
-    return {grupo: round(cuota / en_la_epa[grupo], 2) for grupo, cuota in tich.items() if grupo in en_la_epa}
-
-
-def razon_del_bloque(grupos: Iterable[str], poblacion: dict[str, float], epa: dict[str, float]) -> float:
-    """Cuota de un bloque en el total de ocupados en la TIC-H dividida por la de la EPA: cruza grandes grupos.
-
-    Returns:
-        La razón de cuotas del bloque.
-    """
-    del_bloque = list(grupos)
-    tich = sum(poblacion.get(grupo, 0) for grupo in del_bloque) / sum(poblacion.values())
-    en_la_epa = sum(epa.get(grupo, 0) for grupo in del_bloque) / sum(epa.values())
-    return round(tich / en_la_epa, 2)
-
-
-def _en_la_regla(razon: float) -> bool:
-    """Si una razón de cuotas está entre la mitad y el doble (`RAZON_MAXIMA_DE_CUOTA`).
-
-    Returns:
-        True si la razón está dentro de la regla.
-    """
-    return 1 / RAZON_MAXIMA_DE_CUOTA <= razon <= RAZON_MAXIMA_DE_CUOTA
-
-
 def _controles_regla(controles: Controles, estimaciones: dict[str, Any]) -> dict[str, Any]:
     """La regla del NCHS aplicada: qué cifras no se presentan y por qué; ninguna presentada pide revisión ni nota.
 
@@ -558,118 +458,6 @@ def _controles_regla(controles: Controles, estimaciones: dict[str, Any]) -> dict
     }
 
 
-def _con_kish(filas: list[dict[str, str]], es_si: Callable[[dict[str, str]], bool]) -> tuple[float, float]:
-    """Proporción ponderada de las filas con `es_si` y su error típico de Kish, √(p(1 − p) / n_ef), en tanto por 1.
-
-    Returns:
-        (proporción ponderada, error típico de Kish), en tanto por 1.
-    """
-    marcadas = [{**fila, "_si": SI if es_si(fila) else ""} for fila in filas]
-    proporcion, efectivo = proporcion_ponderada(marcadas, "_si")
-    return proporcion, math.sqrt(proporcion * (1 - proporcion) / efectivo)
-
-
-def contraste_por_comunidad(filas: list[dict[str, str]]) -> dict[str, dict[str, float]]:
-    """La variable de contraste en España y en cada comunidad, con el error típico de Kish, en dos lecturas.
-
-    La tabla 76849 no dice sobre qué base da su error relativo; se calculan las dos que caben: el coeficiente de
-    variación (%) del porcentaje sobre las personas ocupadas y el error típico, en puntos, del porcentaje sobre toda la
-    población de 16 a 74 años.
-
-    Returns:
-        {ámbito: proporción y error típico en cada lectura}.
-    """
-    personas = [fila for fila in filas if fila["EDAD"] and EDAD_CONTRASTE[0] <= int(fila["EDAD"]) <= EDAD_CONTRASTE[1]]
-    areas = {TOTAL_NACIONAL: personas, **_por(personas, lambda fila: fila["CCAA"])}
-    resultado = {}
-    for area, del_area in areas.items():
-        ocupadas = [fila for fila in del_area if fila["OCUPACION"] and fila[VARIABLE_CONTRASTE]]
-        de_ocupadas, error = _con_kish(ocupadas, lambda fila: fila[VARIABLE_CONTRASTE] in SI_CONTRASTE)
-        de_todas, error_de_todas = _con_kish(
-            del_area, lambda fila: bool(fila["OCUPACION"]) and fila[VARIABLE_CONTRASTE] in SI_CONTRASTE
-        )
-        resultado[area] = {
-            "pct_de_ocupadas": round(100 * de_ocupadas, 1),
-            "cv_kish_pct": round(100 * error / de_ocupadas, 2),
-            "pct_de_16_a_74": round(100 * de_todas, 1),
-            "error_kish_puntos": round(100 * error_de_todas, 2),
-        }
-    return resultado
-
-
-def _mediana(valores: Iterable[float]) -> float:
-    """La mediana (la media de las dos centrales si son pares).
-
-    Returns:
-        La mediana.
-
-    Raises:
-        FormatoInesperado: Si no hay valores que comparar.
-    """
-    orden = sorted(valores)
-    exigir(bool(orden), "TIC-H: no hay valores para calcular la mediana del contraste")
-    mitad = len(orden) // 2
-    return orden[mitad] if len(orden) % 2 else round((orden[mitad - 1] + orden[mitad]) / 2, 2)
-
-
-def _razon_de_errores(publicado: float, calculado: float, area: str) -> float:
-    """Compara el error publicado con uno de Kish utilizable, sin dividir por cero.
-
-    Returns:
-        La razón, con los dos decimales del contraste.
-
-    Raises:
-        FormatoInesperado: Si el error de Kish no es finito y positivo.
-    """
-    exigir(math.isfinite(calculado) and calculado > 0, f"TIC-H: error de Kish de {area} no finito y positivo")
-    return round(publicado / calculado, 2)
-
-
-def _contraste_errores_ine(
-    controles: Controles, calculado: dict[str, dict[str, float]], publicado: dict[str, float]
-) -> dict[str, Any]:
-    """Errores del INE (jackknife con las secciones) frente a los de Kish de Faro, en la misma variable y área.
-
-    Returns:
-        La comparación de los errores por ámbito.
-    """
-    areas = [area for area in publicado if area in calculado]
-    controles.comprobar(
-        len(areas) == len(publicado) and {TOTAL_NACIONAL, CATALUNA} <= set(areas),
-        f"los {len(publicado)} errores de la tabla 76849 ({FILA_CONTRASTE.lower()}) tienen su cálculo con los "
-        "microdatos, España y Cataluña incluidas",
-    )
-    exigir(bool(areas), "TIC-H: no hay áreas comunes para contrastar los errores del INE")
-    razones = {
-        lectura: {area: _razon_de_errores(publicado[area], calculado[area][campo], area) for area in areas}
-        for lectura, campo in (("cv_de_ocupadas", "cv_kish_pct"), ("puntos_de_16_a_74", "error_kish_puntos"))
-    }
-    por_debajo = all(razon < 1 for lectura in razones.values() for razon in lectura.values())
-    medianas = {lectura: _mediana(valores.values()) for lectura, valores in razones.items()}
-    return {
-        "variable": f"{FILA_CONTRASTE} ({VARIABLE_CONTRASTE} 1 o 2)",
-        "por_que_esta": "El INE publica errores de muestreo de la TIC-H 2025 solo de unas variables principales, en "
-        "España y por comunidad (tablas 76848 a 76851): ninguno del uso de la IA generativa ni por ocupación, ni para "
-        "los grupos manuales, no manuales y TIC de la tabla 76444. Se contrasta la única variable de personas "
-        "ocupadas que tiene error publicado. Ceuta y Melilla van juntas en la tabla y no se contrastan.",
-        "error_ine": publicado,
-        "calculado_con_kish": calculado,
-        "razon_ine_entre_kish": razones,
-        "razon_mediana": medianas,
-        "lectura": (
-            f"En las {len(areas)} áreas y en las dos lecturas posibles de la tabla, el error del INE es menor que el "
-            f"de Kish de Faro (mediana ×{medianas['cv_de_ocupadas']} si es el CV del % de ocupadas; "
-            f"×{medianas['puntos_de_16_a_74']} si son puntos del % de 16 a 74 años): el intervalo de Faro no es más "
-            "estrecho que el del INE. La tabla no dice su base, así que no sirve para estimar el efecto de diseño de "
-            "los conglomerados, y no se usa para corregir el intervalo."
-            if por_debajo
-            else "En alguna área o lectura el error del INE supera el de Kish de Faro: el intervalo de Faro puede ser "
-            "más estrecho de lo que el diseño justifica. Ver las razones por área."
-        ),
-        "faro_no_mas_estrecho": por_debajo,
-    }
-
-
 def _controles_epa(controles: Controles, preparado: dict[str, Any], conjunto: dict[str, Any]) -> dict[str, Any]:
     """La regla de los bloques se cumple: cada grupo que se da a 2 cifras y cada bloque, con la EPA. Da las razones.
 
@@ -681,7 +469,7 @@ def _controles_epa(controles: Controles, preparado: dict[str, Any], conjunto: di
     usados = {grupo: razones[grupo] for grupo in conjunto["espana_isco2"] if grupo in razones}
     # Un grupo que se da a 2 cifras sin cuota en la EPA no tiene razón que comprobar: el control falla y lo nombra.
     sin_razon = sorted(set(conjunto["espana_isco2"]) - set(razones))
-    fuera = {grupo: razon for grupo, razon in usados.items() if not _en_la_regla(razon)}
+    fuera = {grupo: razon for grupo, razon in usados.items() if not en_la_regla(razon)}
     controles.comprobar(
         not sin_razon and not fuera,
         f"los {len(usados)} grupos que se dan a 2 cifras tienen dentro de su gran grupo, en la TIC-H, entre la mitad "
@@ -696,7 +484,7 @@ def _controles_epa(controles: Controles, preparado: dict[str, Any], conjunto: di
             (grupo for grupo, su_bloque in BLOQUES.items() if su_bloque == bloque), poblacion, epa
         )
         controles.comprobar(
-            _en_la_regla(bloques[bloque]),
+            en_la_regla(bloques[bloque]),
             f"el bloque {bloque} tiene en la TIC-H ×{bloques[bloque]} la cuota de la EPA en el total de ocupados, "
             "entre la mitad y el doble",
         )
@@ -751,7 +539,13 @@ def _de_paso(grupos: dict[str, dict[str, Any]]) -> dict[str, dict[str, Any]]:
     }
 
 
-def _conjunto_validado(preparado: dict[str, Any], correspondencia: dict[str, list[dict[str, str]]]) -> dict[str, Any]:
+def _conjunto_validado(
+    preparado: dict[str, Any],
+    correspondencia: dict[str, list[dict[str, str]]],
+    bajados: Mapping[str, str] | None = None,
+    *,
+    edicion: estado.Edicion,
+) -> dict[str, Any]:
     """Versión para el motor: uso por trabajo por grupo, la clase de cada grupo y el paso desde la CNO-11.
 
     Returns:
@@ -759,8 +553,8 @@ def _conjunto_validado(preparado: dict[str, Any], correspondencia: dict[str, lis
     """
     estimaciones = preparado["estimaciones"]
     return {
-        "fuentes": {"tich": CITA},
-        "anio": ANIO,
+        "fuentes": {"tich": cita(edicion["anio"], edicion["tablas"])},
+        "anio": edicion["anio"],
         "pregunta": "Uso de alguna herramienta de IA generativa por motivos profesionales (trabajo) en los últimos "
         "3 meses",
         "poblacion": "Personas ocupadas de 16 a 74 años",
@@ -771,7 +565,10 @@ def _conjunto_validado(preparado: dict[str, Any], correspondencia: dict[str, lis
         "presentación de proporciones del NCHS (Parker y otros, 2017). Desde la CNO-11 se llega a un bloque (25+35), "
         "a un grupo de 2 cifras o al gran grupo (enteros, el 1 y el 4).",
         "min_muestra": MIN_MUESTRA,
-        "espana_isco2": _de_paso(estimaciones["espana_isco2"]),
+        "espana_isco2": {g: v for g, v in _de_paso(estimaciones["espana_isco2"]).items() if g not in (bajados or {})},
+        # Los grupos que la EPA no confirma, con su motivo: se dan en su gran grupo (reparto_con_la_epa.py).
+        "grupos_en_su_gran_grupo": dict(bajados or {}),
+        "epa_anio": edicion["epa_anio"],
         "espana_isco1": _con_cifra(estimaciones["espana_isco1"]),
         "espana_bloques": _con_cifra(estimaciones["espana_bloques"]),
         "bloque_por_isco2": dict(BLOQUES),
@@ -779,7 +576,8 @@ def _conjunto_validado(preparado: dict[str, Any], correspondencia: dict[str, lis
         "espana_grupos": _con_cifra(estimaciones["espana_grupos"]),
         "cataluna_isco1": _con_cifra(estimaciones["cataluna_isco1"]),
         "cataluna_grupos": _con_cifra(estimaciones["cataluna_grupos"]),
-        "clase_por_isco2": {grupo: clases[0] for grupo, clases in preparado["clases_por_isco2"].items()},
+        "clase_por_isco2": clase_de_cada_grupo(preparado["clases_por_isco2"]),
+        "grupos_sin_clase": sin_clase(preparado["clases_por_isco2"]),
         "isco2_por_cno11": isco2_por_cno11(correspondencia),
     }
 
@@ -787,17 +585,6 @@ def _conjunto_validado(preparado: dict[str, Any], correspondencia: dict[str, lis
 # ---------------------------------------------------------------------------------------------------------------------
 # Etapas
 # ---------------------------------------------------------------------------------------------------------------------
-
-
-def comprobar_edicion(edicion: dict[str, int | str]) -> None:
-    """Exige la edición cuyo cuestionario, diseño y calibración admite el estimador."""
-    exigir(
-        edicion["anio_resultados"] == edicion["anio_microdatos"] == int(ANIO)
-        and edicion["url_microdatos"] == ARCHIVOS[0]["url"],
-        f"TIC-H: el INE anuncia resultados {edicion['anio_resultados']} y microdatos {edicion['anio_microdatos']}; "
-        f"el contrato admitido es {ANIO}. Revisar cuestionario, diseño y calibración antes de incorporar otra edición "
-        "(también con --aceptar-cambio)",
-    )
 
 
 def _edicion_del_catalogo_utf8(contenido: bytes) -> dict[str, int | str]:
@@ -816,26 +603,34 @@ def _edicion_del_catalogo_utf8(contenido: bytes) -> dict[str, int | str]:
     return edicion_del_catalogo(pagina)
 
 
-def _descubrimiento_previo() -> dict[str, Any] | None:
-    """La entrada anterior del catálogo en la procedencia; un catálogo repetido no se normaliza.
+def _originales_validados() -> list[str]:
+    """Los originales, con su ruta de año, que leyó la última validación admitida, según su informe.
 
     Returns:
-        Esa entrada, o None si no la hay.
+        Los originales; vacíos si no hay validación o no está admitida.
     """
-    procedencia = leer_json(PROCEDENCIA) if PROCEDENCIA.exists() else {}
-    previos = [entrada for entrada in procedencia.get("descubrimiento", []) if entrada["archivo"] == CATALOGO]
-    exigir(len(previos) <= 1, "TIC-H: catálogo duplicado en la procedencia anterior")
-    return previos[0] if previos else None
+    ruta = VALIDADO / ARCHIVO_DE_VALIDACION
+    informe = leer_json(ruta) if ruta.exists() else {}
+    leidos = informe.get("originales_validados")
+    admitida = str(informe.get("estado", "")).startswith("Admitido")
+    return leidos if admitida and isinstance(leidos, list) else []
 
 
 def descargar(aceptar_cambio: bool = False) -> None:
-    """Comprueba la edición del catálogo antes de descargar los cuatro recursos del contrato admitido.
+    """Comprueba la edición del catálogo antes de descargar los cuatro originales de la edición admitida.
 
-    Otra edición requiere revisar cuestionario, diseño y calibración; aceptar bytes nuevos no la autoriza.
-    La preparación y validación de originales históricos conservados no consultan el catálogo.
+    La edición admitida es la del estado de la edición (edicion.py); sus originales van a la carpeta de su año, con su
+    procedencia, y la procedencia de la operación los registra con esa ruta.
+
+    Una edición más reciente que la admitida queda en la procedencia como observación (`edicion_nueva`), con la
+    primera fecha en que se vio con ese año y ese estado y la huella del catálogo consultado; la consulta termina bien
+    y conserva la edición admitida, así que no cuenta como fallo para los reintentos. Si el catálogo vuelve a anunciar
+    la edición admitida, la observación se retira. La preparación y validación de originales históricos no consultan
+    el catálogo.
 
     Raises:
-        FormatoInesperado: Si el catálogo no identifica la edición admitida o no llega del INE en UTF-8.
+        FormatoInesperado: Si el catálogo es incoherente con la edición admitida o no llega del INE en UTF-8, o si la
+            observación anterior no tiene la forma esperada.
     """
     archivo_catalogo: ArchivoDescargable = {
         "archivo": CATALOGO,
@@ -844,76 +639,153 @@ def descargar(aceptar_cambio: bool = False) -> None:
         "url": RESULTADOS,
         "licencia": LICENCIA_INE,
     }
+    migrado = estado.migrar_originales_planos(ORIGINAL)
+    estado.retirar_sueltos_migrados(ORIGINAL, [] if migrado else _originales_validados(), ahora_utc())
+    admitida = estado.leer(ESTADO_EDICION)
     # El índice es una sonda mutable: se guardan los bytes observados, no se usan como contrato del método.
     edicion, registrar = descubrir_edicion(
         archivo_catalogo,
         ORIGINAL,
         redireccion="TIC-H: el catálogo del INE redirige a una dirección inesperada",
         leer=_edicion_del_catalogo_utf8,
-        comprobar=comprobar_edicion,
-        previo=_descubrimiento_previo,
+        comprobar=lambda leida: ediciones.comprobar_edicion(leida, admitida["anio"]),
+        previo=lambda: descubrimiento_previo_unico(PROCEDENCIA, CATALOGO, "TIC-H"),
     )
     time.sleep(PAUSA_ENTRE_PETICIONES_S)
-    registros = descargar_originales(ARCHIVOS, ORIGINAL, aceptar_cambio)
+    carpeta = estado.carpeta(admitida, ORIGINAL)
+    carpeta.mkdir(parents=True, exist_ok=True)
+    registros, epa_anio, sondeo = epa_por_anio.originales_de_la_edicion(admitida, carpeta, aceptar_cambio)
+    citada = {
+        "fuente": nombre_fuente(admitida["anio"], admitida["tablas"]),
+        "cita": cita(admitida["anio"], admitida["tablas"]),
+        "licencia": LICENCIA_INE,
+        "licencia_texto": LICENCIA_TEXTO_INE,
+        "condiciones_microdatos": CONDICIONES_MICRODATOS,
+    }
+    catalogo = registrar()
+    del_anio = {"anio": admitida["anio"], "epa_anio": epa_anio, **sondeo, **citada, "archivos": registros}
+    guardar_json(carpeta / ARCHIVO_DE_PROCEDENCIA, del_anio)
+    anterior = leer_json(PROCEDENCIA) if PROCEDENCIA.exists() else None
+    observada = ediciones.observar(edicion, catalogo, anterior, ahora_utc(), admitida["anio"])
+    tablas = tablas_de_la_edicion_nueva(observada.get("edicion_nueva"), RESULTADOS, (ORIGINAL / CATALOGO).read_bytes)
+    con_su_epa = estado.valida({**admitida, "epa_anio": epa_anio})
+    de_la_candidata = candidata.descargar(tablas, con_su_epa, registros, ORIGINAL)
+    captura = ediciones.captura_de_la_observacion(observada, (ORIGINAL / CATALOGO).read_bytes, ORIGINAL)
     guardar_json(
         PROCEDENCIA,
         {
-            "fuente": NOMBRE_FUENTE,
-            "cita": CITA,
-            "licencia": LICENCIA_INE,
-            "licencia_texto": LICENCIA_TEXTO_INE,
-            "condiciones_microdatos": CONDICIONES_MICRODATOS,
+            **citada,
             "edicion": edicion,
+            **observada,
+            **captura,
+            **tablas,
+            **de_la_candidata,
             # Como siempre en TIC-H, el catálogo se registra al completar los originales.
-            "descubrimiento": [registrar()],
+            "descubrimiento": [catalogo],
             "pagina_microdatos": "https://www.ine.es/dyngs/INEbase/es/operacion.htm?c=Estadistica_C&cid="
             "1254736176741&menu=resultados&idp=1254735976608",
-            "archivos": registros,
+            "archivos": estado.en_la_operacion(admitida, registros),
         },
     )
+
+
+def _preparar_edicion(
+    edicion: Mapping[str, Any], documentos_de: Callable[[dict[str, Any]], dict[str, Any]]
+) -> tuple[dict[str, Any], dict[str, Any]]:
+    """Las estimaciones de una edición y las cifras publicadas con que se contrastan.
+
+    La admitida y la candidata se preparan con los mismos pasos; solo cambia de dónde sale lo que dicen sus
+    documentos: la admitida no lee sus PDF (lo guardó su estado al admitirla, edicion.py), y la candidata los lee
+    (candidata.py).
+
+    Args:
+        edicion: La edición: su año, sus tablas y el año de su EPA.
+        documentos_de: Con el diseño de registro, sus secciones en muestra y su enunciado (`leer_documentos`).
+
+    Returns:
+        El preparado, con la edición completa, y las cifras publicadas.
+    """
+    filas, diseno = _cuestionario(edicion)
+    filas = del_universo(filas)
+    documentos = documentos_de(diseno)
+    edicion = estado.con_lo_leido(edicion, documentos)
+    estimaciones = calcular(filas, documentos["secciones_en_muestra"])
+    secciones_de_cataluna = documentos["secciones_en_muestra"]["cataluna"]
+    cataluna = grados_del_diseno((fila for fila in filas if fila["CCAA"] == CATALUNA), secciones_de_cataluna)
+    print(f"{edicion['anio']}: {len(filas)} cuestionarios · {len(estimaciones['espana_isco2'])} grupos ISCO-08")
+    preparado = {
+        "edicion": edicion,
+        **documentos,
+        "variables": list(VARIABLES),
+        "grupos_isco": diseno["codelists"]["T_OCUPA"],
+        "clases_por_isco2": clases_por_isco2(filas),
+        "estimaciones": estimaciones,
+        "poblacion_isco2": poblacion_por_isco2(filas),
+        "epa_isco2": _epa_por_isco2(edicion),
+        "contraste_errores": contraste_por_comunidad(filas),
+        # Cálculo de contraste para tic_llars, no una cifra que se publique (motivos_no_uso.py).
+        "contraste_no_sabe_como": no_sabian_como(filas, cataluna, estimar, diseno),
+    }
+    return preparado, {"uso": _publicadas_uso(edicion), "errores": _publicadas_errores(edicion)}
 
 
 def preparar() -> None:
-    """Calcula las estimaciones con los microdatos y lee las cifras publicadas con que se contrastan."""
+    """Calcula la edición admitida y, si la hay, la candidata, con las cifras publicadas con que se contrastan."""
+    estado.migrar_originales_planos(ORIGINAL)
     comprobar_originales(FUENTE)
-    filas, diseno = _cuestionario()
-    estimaciones = _calcular(filas)
-    guardar_json(
-        ESTIMACIONES,
-        {
-            "variables": list(VARIABLES),
-            "grupos_isco": diseno["codelists"]["T_OCUPA"],
-            "clases_por_isco2": clases_por_isco2(filas),
-            "estimaciones": estimaciones,
-            "poblacion_isco2": poblacion_por_isco2(filas),
-            "epa_isco2": _epa_por_isco2(),
-            "contraste_errores": contraste_por_comunidad(filas),
-        },
+    admitida = epa_por_anio.con_la_epa_descargada(estado.leer(ESTADO_EDICION), ORIGINAL)
+    preparado, publicadas = _preparar_edicion(
+        admitida, lambda diseno: de_la_admitida(diseno, admitida["secciones"], admitida["documentos"], admitida["anio"])
     )
-    guardar_json(PUBLICADAS, {"uso": _publicadas_uso(), "errores": _publicadas_errores()})
-    print(f"{len(filas)} cuestionarios · {len(estimaciones['espana_isco2'])} grupos ISCO-08 de 2 cifras")
+    guardar_json(ESTIMACIONES, preparado)
+    guardar_json(PUBLICADAS, publicadas)
+    candidata.preparar(leer_json(PROCEDENCIA), _preparar_edicion, ORIGINAL, PREPARADA)
 
 
-def validar() -> None:
-    """Contrasta las estimaciones con las tablas del INE y guarda la validación y el conjunto para el motor."""
-    clasificaciones = leer_validado("clasificaciones")
-    preparado, publicadas = leer_json(ESTIMACIONES), leer_json(PUBLICADAS)
+def _validacion(
+    preparado: dict[str, Any],
+    publicadas: dict[str, Any],
+    registrados: dict[str, Any],
+    del_dato: dict[str, Any],
+    clasificaciones: dict[str, Any],
+) -> tuple[Controles, dict[str, Any], dict[str, Any]]:
+    """Los controles, el informe y el conjunto de una edición preparada.
+
+    Args:
+        preparado: Lo preparado de la edición.
+        publicadas: Sus cifras publicadas.
+        registrados: La procedencia con sus originales (`archivos`), cuyas huellas se comprueban.
+        del_dato: Lo que el dato declara de sus ediciones (años medidos y edición nueva observada).
+        clasificaciones: Las clasificaciones validadas.
+
+    Returns:
+        Los controles, el informe de validación y el conjunto.
+    """
+    edicion = estado.valida(preparado["edicion"])
     estimaciones = preparado["estimaciones"]
     controles = Controles()
-    controles_de_huella(controles, ORIGINAL, leer_json(PROCEDENCIA))
+    controles_de_huella(controles, ORIGINAL, registrados)
     _controles_publicadas(controles, estimaciones, publicadas)
     _controles_grupos(controles, estimaciones, preparado["grupos_isco"], clasificaciones["isco08_es"])
-    mixtos = [grupo for grupo, clases in preparado["clases_por_isco2"].items() if len(clases) != 1]
+    diferencias = preparado["enunciado"]["diferencias"]
     controles.comprobar(
-        not mixtos,
-        f"cada uno de los {len(preparado['clases_por_isco2'])} grupos ISCO-08 de 2 cifras es, entero, manual o no "
-        "manual para el INE" + (f"; mixtos: {mixtos}" if mixtos else ""),
+        not diferencias,
+        "IAG e IAG_TRAB conservan su enunciado y sus códigos en el diseño de registro"
+        + (f"; cambia: {diferencias}" if diferencias else ""),
     )
-    conjunto = _conjunto_validado(preparado, clasificaciones["isco08_a_cno11"])
+    # Un grupo que la EPA del año disponible no confirma se da en su gran grupo (reparto_con_la_epa.py).
+    poblacion, epa = preparado["poblacion_isco2"], preparado["epa_isco2"]
+    bajados = grupos_a_su_gran_grupo(_de_paso(estimaciones["espana_isco2"]), razones_de_cuota(poblacion, epa))
+    conjunto = {
+        **_conjunto_validado(preparado, clasificaciones["isco08_a_cno11"], bajados, edicion=edicion),
+        **del_dato,
+    }
+    control_de_las_clases(controles, preparado["clases_por_isco2"], conjunto)
     _controles_correspondencia(controles, conjunto, estimaciones)
     regla = _controles_regla(controles, estimaciones)
-    contraste_ine = _contraste_errores_ine(controles, preparado["contraste_errores"], publicadas["errores"])
+    contraste_ine = contraste_errores_ine(controles, preparado["contraste_errores"], publicadas["errores"])
     contraste_epa = _controles_epa(controles, preparado, conjunto)
+    control_de_sus_grandes_grupos(controles, bajados, _con_cifra(estimaciones["espana_isco1"]), poblacion, epa)
     con_muestra = [grupo for grupo in estimaciones["espana_isco2"].values() if "pct" in grupo]
     presentables = _con_cifra(estimaciones["espana_isco2"])
     informe = {
@@ -927,19 +799,75 @@ def validar() -> None:
             "bloques_con_cifra": len(conjunto["espana_bloques"]),
             "cataluna_grupos_con_cifra": len(conjunto["cataluna_grupos"]) + len(conjunto["cataluna_isco1"]),
         },
+        "originales_validados": [entrada["archivo"] for entrada in registrados["archivos"]],
         "contraste_con_la_epa": contraste_epa,
         "regla_de_publicacion": regla,
         "contraste_con_los_errores_del_ine": contraste_ine,
-        "limites": "Uso declarado por las personas del grupo (basta una vez en tres meses), no adopción en las "
-        "empresas ni cambio en el empleo. Cálculo propio con microdatos, no una tabla del INE; el intervalo no "
-        "recoge los conglomerados del diseño (ver el contraste con los errores del INE). Primer año de la pregunta: no "
-        "hay serie. La ocupación la anota el entrevistador a 2 cifras de "
-        "la ISCO-08, no se deduce de la CNO-11: el paso desde la CNO-11 da enteros los grandes grupos 1 y 4 y junta "
-        "el 25 y el 35. Los propietarios de bares y comercios (CNO 5000 y 5300) reciben la cifra de su grupo de "
-        "servicios, aunque la entrevista anota a menudo a los empresarios con asalariados como directores.",
+        "contraste_no_sabe_como": preparado["contraste_no_sabe_como"],
+        # El reparto en entrevistas de cada grupo con las dos clases en esta edición (clases_de_ocupacion.py).
+        "grupos_con_las_dos_clases": con_las_dos_clases(preparado["clases_por_isco2"]),
+        "secciones_en_muestra": preparado["secciones_en_muestra"],
+        "enunciado": preparado["enunciado"],
+        "limites": "Uso declarado por las personas ocupadas de 16 a 74 años del grupo, el universo de la encuesta y "
+        "de sus tablas (basta una vez en tres meses), no adopción en las empresas ni cambio en el empleo."
+        " El contraste con la EPA usa a los ocupados de 15 a 74 años de "
+        f"Eurostat de {edicion['epa_anio']}, comparados como cuotas dentro de cada gran grupo; un grupo que no la "
+        "cumple se da en su gran grupo (grupos_en_su_gran_grupo). Cálculo propio con microdatos, no "
+        "una tabla del INE; el intervalo no "
+        "recoge los conglomerados del diseño (ver el contraste con los errores del INE). "
+        f"{ediciones.serie_medida(conjunto)}{frase_de_los_sin_clase(conjunto)} La ocupación la anota el "
+        "entrevistador a 2 cifras de la ISCO-08, no se deduce de la CNO-11: el paso desde la CNO-11 da enteros los "
+        "grandes grupos 1 y 4 y junta el 25 y el 35. Los propietarios de bares y comercios (CNO 5000 y 5300) "
+        "reciben la cifra de su grupo de servicios, aunque la entrevista anota a menudo a los empresarios con "
+        "asalariados como directores.",
         "controles": controles.lista,
     }
+    return controles, informe, conjunto
+
+
+def validar() -> None:
+    """Contrasta la admitida y la candidata con las tablas del INE y guarda la validación, el conjunto y el estado.
+
+    Si la candidata pasa todos sus controles, se publica la suya y el estado y la procedencia de la operación pasan a
+    ella; si está detenida, se publica la admitida y el informe de validación dice por qué (candidata.py). Si la
+    admitida no pasa sus controles y la candidata sí, se incorpora la candidata y su informe lo dice
+    (`admitida_con_errores`, con el año de la admitida y sus controles fallidos).
+
+    El orden de escritura al incorporar es el conjunto y la validación, luego el estado de la edición y por último la
+    procedencia de la operación. Si el proceso se corta entre la validación y el estado, el dato publicado es el de la
+    edición nueva y el estado sigue en la anterior: el panel avisa («edicion-no-coincide») y la exportación se detiene
+    por el cruce de años, y la siguiente ejecución, con la candidata aún registrada, repite la incorporación entera.
+    """
+    clasificaciones = leer_validado("clasificaciones")
+    preparado, procedencia = leer_json(ESTIMACIONES), leer_json(PROCEDENCIA)
+    edicion = estado.valida(preparado["edicion"])
+    exigir(
+        {**edicion, "epa_anio": ""} == {**estado.leer(ESTADO_EDICION), "epa_anio": ""},
+        "TIC-H: lo preparado es de otra edición que la admitida; repetir preparar",
+    )
+    del_dato = ediciones.ediciones_del_dato(procedencia, edicion["anio"], edicion["anios_medidos"])
+    controles, informe, conjunto = _validacion(preparado, leer_json(PUBLICADAS), procedencia, del_dato, clasificaciones)
+    informe = {**informe, **ediciones.aviso_de_descarte(procedencia)}
+    resultado = candidata.validar(
+        procedencia,
+        lambda *preparada: _validacion(*preparada, clasificaciones=clasificaciones),
+        PREPARADA,
+        admitida=conjunto,
+    )
+    if resultado is not None and "conjunto" in resultado:
+        nueva = resultado["edicion"]
+        sin_admitir = {"admitida_con_errores": {"anio": edicion["anio"], "controles": controles.fallidos}}
+        informe_nuevo = {**resultado["informe"], **({} if controles.admitido else sin_admitir)}
+        cerrar_validacion(FUENTE, informe_nuevo, resultado["controles"], lambda: resultado["conjunto"])
+        # El estado y la procedencia pasan a la edición nueva solo con su conjunto admitido y guardado.
+        estado.guardar(nueva, ESTADO_EDICION)
+        guardar_json(PROCEDENCIA, candidata.operacion_con_la_incorporada(procedencia, nueva))
+        return
+    if resultado is not None:
+        informe = {**informe, "candidata_detenida": candidata.en_el_informe(procedencia, resultado)}
     cerrar_validacion(FUENTE, informe, controles, lambda: conjunto)
+    # Solo con el conjunto admitido: si un control falla, cerrar_validacion se detiene antes y el estado no cambia.
+    estado.guardar(edicion, ESTADO_EDICION)
 
 
 def main(argv: list[str] | None = None) -> int:

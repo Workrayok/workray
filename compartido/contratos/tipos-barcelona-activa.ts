@@ -34,8 +34,6 @@ export interface FormacionCibernarium {
   inicio: string;
   fin: string;
   modalidad: ActividadCibernarium['modalidad'];
-  /** Continuidad de inscripción declarada en una ventana abierta; false significa no acreditada, nunca sin plazas. */
-  inscripcionAbierta: boolean;
   edicion?: EdicionCibernarium;
 }
 
@@ -51,7 +49,8 @@ export interface EdicionCibernarium {
   idFuente: string | null;
   /** Identidad propia ba-edicion-v1:SHA256(actividad, disponibilidad, sesiones); nunca un ID atribuido a la fuente. */
   identidadInterna: string;
-  vinculacion: 'id-edicion-publicado' | 'fechas-coincidentes' | 'pendiente';
+  /** La edición propia de la actividad: la de `listEditions` con su mismo `activityId`. */
+  vinculacion: 'id-edicion-publicado';
   modalidad: 'en-linea' | 'presencial' | 'mixta' | null;
   sincronia: 'a-tu-ritmo' | 'horario-fijo' | null;
   horas: number | null;
@@ -63,9 +62,13 @@ export interface EdicionCibernarium {
   inscripcion: {
     continuaDeclarada: boolean | null;
     apertura: { fecha: string; horaLocal: string | null } | null;
-    botonVisible: boolean;
+    /** Si la fuente muestra hoy el botón de inscripción; null si no lo dice o la formación no se ha visto hoy. */
+    botonVisible: boolean | null;
+    /** Estado de la inscripción que publica la fuente: DISP0 abierta, DISP52 apertura futura; null si no consta. */
+    estado: 'abierta' | 'apertura-futura' | null;
   };
-  plazas: 'sin-plazas' | 'disponibles-publicadas' | null;
+  /** «sin-plazas» si la fuente la da por completa; null si no consta. */
+  plazas: 'sin-plazas' | null;
   evidencia: {
     url: string;
     observadoUTC: string;

@@ -1,7 +1,14 @@
 import { textoAviso } from './avisos-panel.js';
+import { DIAGNOSTICO_CLASIFICACION } from './clasificacion-catalogo.js';
+import { confirmarCambio, resumenCambioControles, resumenCambioSecciones } from './confirmacion-cambios.js';
+import { crearDeshacer } from './deshacer-cambio.js';
+import { vigilarGestos } from './gestos-panel.js';
+import { repintarConservando } from './retraduccion-panel.js';
 import { mostrarSeguimiento } from './seguimiento-panel.js';
 import { mostrarTablero } from './tablero-real.js';
 import { crearVistaAccesos } from './vista-accesos.js';
+import { crearVistaClasificacion } from './vista-clasificacion.js';
+import { crearVistaEncuesta } from './vista-encuesta.js';
 import { crearVistaInstituciones } from './vista-instituciones.js';
 import { crearVistaOcultas } from './vista-ocultas.js';
 import { crearVistaRecorrido, elementosRecorrido } from './vista-recorrido.js';
@@ -14,8 +21,8 @@ import { leerPoliticaSecciones, SECCIONES_WEB } from '../scripts/secciones-contr
 import { abrirPanelYConsultar, consultarCapacidades } from './capacidades.js';
 import { crearClientePanel } from './cliente.js';
 import { mostrarEstadoActivacion } from './vista-activacion.js';
-import { mostrarEstadoDatos } from './vista-datos.js';
-import { mostrarEstadoTrabajos, trabajoPendiente } from './vista-trabajos.js';
+import { mostrarFuentes } from './vista-fuentes.js';
+import { detalleDeSolicitud, mostrarEstadoTrabajos, trabajoPendiente } from './vista-trabajos.js';
 
 await import('../scripts/etapas.js');
 
@@ -27,7 +34,6 @@ import { crearVistaVigilante } from './vista-vigilante.js';
 /** @typedef {import('../../src/administracion/controles.ts').PoliticaControles} PoliticaControles */
 
 const SONDEO_MS = 5000;
-const CONTROLES_PULSABLES = 'button,input[type="checkbox"],input[type="radio"]';
 const ACTIVIDAD_MS = 60000;
 const MAX_CONSULTAS_TRABAJO = 12;
 
@@ -55,6 +61,8 @@ const vista = {
   datos: elemento('datos', HTMLElement),
   consultarDatos: elemento('consultar-datos', HTMLButtonElement),
   estadoDatos: elemento('estado-datos', HTMLElement),
+  retenidos: elemento('retenidos-datos', HTMLElement),
+  retenidosLista: elemento('retenidos-lista', HTMLElement),
   trabajos: elemento('trabajos', HTMLElement),
   consultarTrabajo: elemento('consultar-trabajo', HTMLButtonElement),
   actualizarDatos: elemento('actualizar-datos', HTMLButtonElement),
@@ -93,11 +101,7 @@ let ultimaActividad = 0;
 let huboActividad = false;
 let sinConexion = !navigator.onLine;
 let activa = false;
-/**
- * Un botón o interruptor pulsado: el sondeo espera al final del gesto, sin encolar comprobaciones.
- * @type {HTMLElement | null}
- */
-let pulsacion = null;
+const gestos = vigilarGestos(() => activa && !sinConexion && !document.hidden);
 /** @type {import('../scripts/textos.js').Traducible|null} */
 let avisoPersistente = null;
 let consultasRestantes = MAX_CONSULTAS_TRABAJO;
@@ -109,10 +113,33 @@ let trabajosMostrados = null;
 let datosMostrados = null;
 /** @type {import('./estado-activacion.js').EstadoActivacion|null} */
 let activacionMostrada = null;
+/** @type {import('./cliente-cierre.js').ResultadoCierre|null} */
+let resultadoCierre = null;
 /** @type {EstadoClientePanel | null} */
 let ultimoEstado = null;
 const ocultas = crearVistaOcultas((tipo, pagina) => cliente.consultarOcultas(tipo, pagina));
+const clasificacion = crearVistaClasificacion(DIAGNOSTICO_CLASIFICACION);
 const accesos = crearVistaAccesos((pagina) => cliente.consultarAccesos(pagina));
+const deshacer = crearDeshacer({
+  boton: elemento('deshacer', HTMLButtonElement),
+  aviso: elemento('estado-deshacer', HTMLParagraphElement),
+  // Deshacer se pinta como cualquier guardado confirmado: los interruptores se repintan con lo que confirme el servidor.
+  aplicar: (tipo, politica) => {
+    revisionMostrada = -1;
+    revisionSeccionesMostrada = -1;
+    avisoPersistente = null;
+    if (tipo === 'controles') {
+      void cliente.cambiar(/** @type {PoliticaControles} */ (/** @type {unknown} */ (politica)));
+    } else {
+      void cliente.cambiarSecciones(leerPoliticaSecciones(/** @type {PoliticaSecciones} */ (politica)));
+    }
+  },
+});
+const encuesta = crearVistaEncuesta({
+  consultar: () => cliente.consultarEncuesta(),
+  cerrar: () => cliente.cerrarEncuesta(),
+  crearLote: (pedido) => cliente.crearLoteEncuesta(pedido),
+});
 const instituciones = crearVistaInstituciones({
   consultarInstituciones: () => cliente.consultarInstituciones(),
   invitarInstitucion: (entrada) => cliente.invitarInstitucion(entrada),
@@ -149,7 +176,7 @@ function interruptor(nombre) {
 }
 /** @param {DocumentoControles} controles */
 function mostrarControles(controles) {
-  vista.revision.textContent = textoPanel('panel.revision', { revision: controles.revision });
+  vista.revision.textContent = textoPanel('panel.revision');
   if (controles.revision === revisionMostrada) {
     return;
   }
@@ -176,11 +203,13 @@ function retirarSecciones() {
   vista.estadoRevisionControles.textContent = '';
 }
 function retirarControles() {
+  clasificacion.retirar();
   vigilante?.retirar();
   instituciones.retirar();
   ocultas.retirar();
   accesos.retirar();
-  terminarPulsacion();
+  encuesta.retirar();
+  gestos.terminar();
   retirarSecciones();
   vista.controles.hidden = true;
   vista.campos.disabled = true;
@@ -192,7 +221,7 @@ function retirarControles() {
   revisionMostrada = -1;
   vista.datos.hidden = true;
   datosMostrados = null;
-  mostrarEstadoDatos(vista.estadoDatos, null);
+  mostrarFuentes(vista, null);
   vista.consultarDatos.disabled = true;
   vista.trabajos.hidden = true;
   vista.consultarTrabajo.disabled = true;
@@ -245,6 +274,8 @@ function recordarAviso(estado) {
 function mostrar(estado) {
   ultimoEstado = estado;
   mostrarTablero(estado, sinConexion);
+  encuesta.mostrar(estado, sinConexion);
+  deshacer.observar(estado);
   const estabaActiva = activa;
   activa = estado.estado === 'activa';
   recorrido?.mostrar(activa && !sinConexion, estado.estado === 'activa' && estado.ocupado, capacidades.recorrido);
@@ -343,17 +374,38 @@ function guardarSecciones() {
   for (const { id, campo } of camposSecciones) {
     politica[id] = campo.checked;
   }
+  if (!confirmarCambio(resumenCambioSecciones(seccionesMostradas, politica))) {
+    // Al rechazar el resumen, los interruptores vuelven a lo confirmado y no se envía nada.
+    revisionSeccionesMostrada = -1;
+    if (ultimoEstado) {
+      mostrar(ultimoEstado);
+    }
+    return;
+  }
   avisoPersistente = null;
+  const antes = ultimoEstado;
   void cliente.cambiarSecciones(leerPoliticaSecciones(politica));
+  prepararDeshacerSiSale('secciones', seccionesMostradas, politica, antes);
+}
+/** Deshacer solo se ofrece si el envío ha salido de verdad: panel libre antes y ocupado en el mismo turno. Un envío
+ * que no sale (trabajo en curso, controles por consultar) no deja nada que deshacer ni un cambio que tomar por propio.
+ * @param {'controles'|'secciones'} tipo @param {Record<string,unknown>} anterior @param {Record<string,unknown>} enviado
+ * @param {EstadoClientePanel|null} antes */
+function prepararDeshacerSiSale(tipo, anterior, enviado, antes) {
+  const despues = /** @type {EstadoClientePanel|null} */ (ultimoEstado);
+  if (antes?.estado === 'activa' && !antes.ocupado && despues?.estado === 'activa' && despues.ocupado) {
+    deshacer.preparar(tipo, anterior, enviado, antes);
+  }
 }
 
 /** @param {Extract<EstadoClientePanel, {estado:'activa'}>} estado */
 function mostrarDatos(estado) {
+  clasificacion.mostrar(estado.sesion.iniciadaEn);
   vista.datos.hidden = false;
   vista.consultarDatos.disabled = estado.ocupado;
   if (datosMostrados !== estado.datos) {
     datosMostrados = estado.datos;
-    mostrarEstadoDatos(vista.estadoDatos, estado.datos);
+    mostrarFuentes(vista, estado.datos);
   }
 }
 /** @param {Extract<EstadoClientePanel, {estado:'activa'}>} estado */
@@ -394,8 +446,16 @@ function mostrarActivacion(estado) {
   vista.consultarActivacion.disabled = estado.ocupado;
   if (activacionMostrada !== estado.activacion || !vista.estadoActivacion.childNodes.length) {
     activacionMostrada = estado.activacion;
-    mostrarEstadoActivacion(vista.estadoActivacion, estado.activacion);
+    mostrarEstadoActivacion(vista.estadoActivacion, estado.activacion, { cerrar: cerrarPublicacion, resultadoCierre });
   }
+}
+/** Lo que pasó con la última petición de cierre se dice junto a la activación, que se vuelve a leer después. */
+function cerrarPublicacion() {
+  void cliente.cerrarPublicacion().then((resultado) => {
+    resultadoCierre = resultado;
+    activacionMostrada = null;
+    return cliente.consultarActivacion();
+  });
 }
 function consultarTrabajo() {
   if (vista.consultarTrabajo.disabled || vista.trabajos.hidden) {
@@ -425,9 +485,7 @@ function recuperarTrabajo(accion) {
   if (boton.disabled || vista.trabajos.hidden || !visto) {
     return;
   }
-  const fecha = new Date(visto.creadoEn);
-  const creada = Number.isNaN(fecha.getTime()) ? textoPanel('panel.fecha-detalle') : fecha.toISOString();
-  const detalle = textoPanel('panel.trabajo.detalle', { id: visto.solicitudId, fecha: creada });
+  const detalle = detalleDeSolicitud(visto);
   const pregunta =
     accion === 'retirar'
       ? textoPanel('panel.trabajo.confirmar-retirada', { detalle })
@@ -474,47 +532,12 @@ function registrarActividad(evento) {
   }
   huboActividad = true;
 }
-/** El control de la pulsación, también desde un descendiente del botón o el texto de su etiqueta. @param {Event} evento */
-function controlDePulsacion(evento) {
-  if (!(evento.target instanceof HTMLElement)) {
-    return null;
-  }
-  const campo = evento.target.closest(CONTROLES_PULSABLES) ?? evento.target.closest('label')?.control;
-  return campo instanceof HTMLElement && campo.matches(CONTROLES_PULSABLES) ? campo : null;
-}
-/** @param {Event} evento */
-function empezarPulsacion(evento) {
-  if (!evento.isTrusted || !activa || sinConexion || document.hidden) {
-    return;
-  }
-  const campo = controlDePulsacion(evento);
-  if (campo && !campo.matches(':disabled')) {
-    pulsacion = campo;
-  }
-}
-function terminarPulsacion() {
-  pulsacion = null;
-}
-/** Si se suelta fuera del control, no habrá una activación que esperar. @param {Event} evento */
-function soltarFuera(evento) {
-  if (controlDePulsacion(evento) !== pulsacion) {
-    terminarPulsacion();
-  }
-}
-/** Espacio activa al soltar; Enter suele hacerlo al pulsar. El clic nativo termina ambos gestos. @param {KeyboardEvent} evento */
-function pulsarTecla(evento) {
-  if (evento.key === ' ' || evento.key === 'Enter') {
-    empezarPulsacion(evento);
-  } else {
-    terminarPulsacion();
-  }
-}
 function comprobarVisible() {
   if (document.hidden) {
-    terminarPulsacion();
+    gestos.terminar();
     return;
   }
-  if (pulsacion) {
+  if (gestos.enCurso()) {
     return;
   }
   if (activa && !sinConexion && !document.hidden && ultimoEstado?.estado === 'activa' && !ultimoEstado.ocupado) {
@@ -535,11 +558,12 @@ function comprobarVisible() {
   }
 }
 vista.abrir.addEventListener('click', () => {
+  const lecturas = { recorrido: () => recorrido?.consultar(), actualizacion: capacidades.actualizacion };
   void abrirPanelYConsultar(
     cliente,
     () => borradorSecciones,
     () => ultimoEstado,
-    () => recorrido?.consultar(),
+    lecturas,
   );
 });
 vista.reconectar.addEventListener('click', () => {
@@ -553,10 +577,24 @@ vista.guardar.addEventListener('click', () => {
     return;
   }
   const politica = politicaElegida();
+  if (!confirmarCambio(resumenCambioControles(ultimoEstado, politica))) {
+    // Como en las secciones: rechazar devuelve los interruptores a lo confirmado y no envía nada.
+    revisionMostrada = -1;
+    borradorControles = false;
+    if (ultimoEstado?.estado === 'activa') {
+      mostrarControles(ultimoEstado.controles);
+    }
+    return;
+  }
   avisoPersistente = null;
   borradorControles = false;
   revisionMostrada = -1;
+  const antes = ultimoEstado;
   void cliente.cambiar(politica);
+  if (antes?.estado === 'activa') {
+    const { api, mcp, a2a } = antes.controles;
+    prepararDeshacerSiSale('controles', { version: 2, api, mcp, a2a }, { ...politica }, antes);
+  }
 });
 vista.consultarControles.addEventListener('click', () => {
   if (vista.consultarControles.disabled || vista.controles.hidden) {
@@ -601,27 +639,6 @@ vista.consultarActivacion.addEventListener('click', () => {
 });
 vista.actualizarDatos.addEventListener('click', () => solicitarActualizacion('actualizar-datos'));
 vista.reintentarPendientes.addEventListener('click', () => solicitarActualizacion('reintentar-pendientes'));
-document.addEventListener(
-  'pointerdown',
-  (evento) => {
-    if (evento.button === 0) {
-      empezarPulsacion(evento);
-    }
-  },
-  true,
-);
-document.addEventListener('keydown', pulsarTecla, true);
-document.addEventListener('pointerup', soltarFuera, true);
-document.addEventListener('keyup', soltarFuera, true);
-document.addEventListener('click', terminarPulsacion, true);
-document.addEventListener('pointercancel', terminarPulsacion, true);
-document.addEventListener('dragstart', terminarPulsacion, true);
-document.addEventListener('focusout', (evento) => {
-  if (evento.target === pulsacion) {
-    terminarPulsacion();
-  }
-});
-window.addEventListener('blur', terminarPulsacion);
 document.addEventListener('pointerdown', registrarActividad);
 document.addEventListener('keydown', registrarActividad);
 document.addEventListener('visibilitychange', comprobarVisible);
@@ -660,28 +677,17 @@ window.addEventListener('pageshow', (evento) => {
 });
 vista.abrir.disabled = sinConexion;
 
-// Cambiar el idioma no consulta ni cambia datos y conserva filtros y diagnósticos abiertos.
-function retraducirDatos() {
-  if (!datosMostrados) {
-    return;
-  }
-  const filtros = [...vista.estadoDatos.querySelectorAll('select')].map((c) => c.value);
-  const abiertos = [...vista.estadoDatos.querySelectorAll('details')].map((c) => c.open);
-  mostrarEstadoDatos(vista.estadoDatos, datosMostrados);
-  for (const [i, campo] of [...vista.estadoDatos.querySelectorAll('select')].entries()) {
-    campo.value = filtros[i] ?? '';
-    campo.dispatchEvent(new Event('change'));
-  }
-  for (const [i, detalle] of [...vista.estadoDatos.querySelectorAll('details')].entries()) {
-    detalle.open = abiertos[i] ?? false;
-  }
-}
 alCambiarIdioma(() => {
+  clasificacion.traducir();
   vigilante?.traducir();
   instituciones.traducir();
   ocultas.traducir();
   accesos.traducir();
-  retraducirDatos();
+  encuesta.traducir();
+  const mostrados = datosMostrados;
+  if (mostrados) {
+    repintarConservando(vista.estadoDatos, () => mostrarFuentes(vista, mostrados));
+  }
   trabajosMostrados = null;
   activacionMostrada = null;
   if (ultimoEstado) {

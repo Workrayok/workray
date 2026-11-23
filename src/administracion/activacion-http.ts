@@ -7,14 +7,19 @@ import {
   type AlmacenActivacion,
   type AlmacenRecuperacionActivacion,
   admiteRecuperacionActivacion,
+  autoridadActivacion,
   leerEstadoActivacionPrivado,
   leerRegistroPasoActivacion,
   leerResultadoTransicionActivacion,
   leerSolicitudActivacion,
+  leerSolicitudReintentoActivacion,
   type RegistroPasoActivacion,
   type ResultadoTransicionActivacion,
   type SolicitudActivacion,
+  type SolicitudReintentoActivacion,
 } from './activacion.ts';
+import { leerRegistroCierreActivacion, type RegistroCierreActivacion } from './cierre-activacion.ts';
+import { type ConsultarFinEjecucion, cumplirCierre } from './cierre-activacion-http.ts';
 import { validarOrigenAdministrativo } from './configuracion.ts';
 import type { ResultadoConsultaIntentoActivacion } from './consulta-ejecucion-github.ts';
 import { type ConfianzaOidcGitHub, crearVerificadorOidcGitHub, type IdentidadEjecucionGitHub } from './oidc-github.ts';
@@ -32,6 +37,8 @@ interface OpcionesReceptorActivacion {
   readonly confianza: ConfianzaOidcGitHub;
   readonly pedir?: typeof fetch;
   readonly ahora?: () => number;
+  /** Si la ejecución que manda en la activación ha terminado, en su último intento; la usa el cierre pedido. */
+  readonly consultarFin?: ConsultarFinEjecucion;
   readonly consultarIntento?: (
     trabajo: TrabajoPrivado,
     intento: string,
@@ -104,6 +111,8 @@ type OperacionActivacion =
   | { readonly operacion: 'leer-recuperacion' }
   | { readonly operacion: 'reservar'; readonly solicitud: SolicitudActivacion }
   | { readonly operacion: 'recuperar'; readonly solicitud: SolicitudActivacion }
+  | { readonly operacion: 'reintentar'; readonly solicitud: SolicitudReintentoActivacion }
+  | { readonly operacion: 'cerrar-solicitado'; readonly solicitud: RegistroCierreActivacion }
   | { readonly operacion: 'paso'; readonly solicitud: RegistroPasoActivacion }
   | { readonly operacion: 'paso-recuperacion'; readonly solicitud: RegistroPasoActivacion };
 function leerOperacion(entrada: unknown): OperacionActivacion {
@@ -118,6 +127,12 @@ function leerOperacion(entrada: unknown): OperacionActivacion {
   const o = objetoTrabajo(entrada, 'operacion,solicitud');
   if (o.operacion === 'reservar' || o.operacion === 'recuperar') {
     return { operacion: o.operacion, solicitud: leerSolicitudActivacion(o.solicitud) };
+  }
+  if (o.operacion === 'cerrar-solicitado') {
+    return { operacion: o.operacion, solicitud: leerRegistroCierreActivacion(o.solicitud) };
+  }
+  if (o.operacion === 'reintentar') {
+    return { operacion: o.operacion, solicitud: leerSolicitudReintentoActivacion(o.solicitud) };
   }
   if (o.operacion === 'paso' || o.operacion === 'paso-recuperacion') {
     return { operacion: o.operacion, solicitud: leerRegistroPasoActivacion(o.solicitud) };
@@ -182,10 +197,12 @@ interface ContextoActivacion {
   readonly almacen: AlmacenActivacion;
   readonly verificar: ReturnType<typeof crearVerificadorOidcGitHub>;
   readonly consultarIntento: OpcionesReceptorActivacion['consultarIntento'];
+  readonly consultarFin?: ConsultarFinEjecucion;
 }
 interface ContextoEscritura {
   readonly identidad: IdentidadEjecucionGitHub;
   readonly consultarIntento: OpcionesReceptorActivacion['consultarIntento'];
+  readonly consultarFin?: ConsultarFinEjecucion;
   readonly senal: AbortSignal;
 }
 type EscrituraActivacion = Exclude<OperacionActivacion, { readonly operacion: 'leer' | 'leer-recuperacion' }>;
@@ -199,15 +216,22 @@ async function recuperar(
   }
   const actual = leerEstadoActivacionPrivado(await almacen.leerActivacionPrivada());
   const a = actual.ultimaActivacion;
+  const autoridad = a === null ? null : autoridadActivacion(a);
   if (
     !a ||
-    a.trabajo.solicitudId !== solicitud.solicitudId ||
-    a.trabajo.revisionReserva !== solicitud.revisionReserva ||
-    a.trabajo.runId !== solicitud.runId
+    !autoridad ||
+    autoridad.solicitudId !== solicitud.solicitudId ||
+    autoridad.revisionReserva !== solicitud.revisionReserva ||
+    autoridad.runId !== solicitud.runId
   ) {
     return { estado: 'conflicto', activacion: actual };
   }
-  const consulta = await consultarIntento(a.trabajo, String(Number(identidad.runAttempt) - 1), senal);
+  // GitHub se consulta por la ejecución que manda en la activación: en un reintento, la que reintenta.
+  const consulta = await consultarIntento(
+    { ...a.trabajo, ...autoridad },
+    String(Number(identidad.runAttempt) - 1),
+    senal,
+  );
   senal.throwIfAborted();
   if (consulta.estado !== 'completada') {
     throw new Error('El intento anterior no está terminado');
@@ -224,6 +248,10 @@ async function escribir(operacion: EscrituraActivacion, almacen: AlmacenActivaci
       return almacen.reservarActivacion(operacion.solicitud, identidad);
     case 'paso':
       return almacen.registrarPasoActivacion(operacion.solicitud, identidad);
+    case 'cerrar-solicitado':
+      return cumplirCierre(almacen, operacion.solicitud, contexto);
+    case 'reintentar':
+      return almacen.reservarActivacion(operacion.solicitud, identidad);
     default:
       if (!admiteRecuperacionActivacion(almacen)) {
         throw new Error('Recuperación no disponible');
@@ -239,7 +267,11 @@ async function procesarActivacion(peticion: Request, token: string, contexto: Co
   const identidad = await contexto.verificar(token);
   senal.throwIfAborted();
   const esRecuperacion = ['leer-recuperacion', 'recuperar', 'paso-recuperacion'].includes(operacion.operacion);
-  if (!identidad || (esRecuperacion ? Number(identidad.runAttempt) <= 1 : identidad.runAttempt !== '1')) {
+  // El reintento lo puede pedir también un intento posterior: el almacén coteja la ejecución y su intento.
+  const intentoValido =
+    operacion.operacion === 'reintentar' ||
+    (esRecuperacion ? Number(identidad?.runAttempt) > 1 : identidad?.runAttempt === '1');
+  if (!identidad || !intentoValido) {
     throw new RechazoActivacion(ESTADO_HTTP.noAutenticado, 'no_autorizado');
   }
   if (operacion.operacion === 'leer' || operacion.operacion === 'leer-recuperacion') {
@@ -248,7 +280,7 @@ async function procesarActivacion(peticion: Request, token: string, contexto: Co
     return respuesta(ESTADO_HTTP.correcto, { estado: 'leido', activacion });
   }
   const resultado = leerResultadoTransicionActivacion(
-    await escribir(operacion, contexto.almacen, { identidad, consultarIntento: contexto.consultarIntento, senal }),
+    await escribir(operacion, contexto.almacen, { ...contexto, identidad, senal }),
   );
   senal.throwIfAborted();
   return respuesta(ESTADO_HTTP.correcto, resultado);
@@ -262,9 +294,11 @@ export function crearReceptorActivacion({
   pedir = fetch,
   ahora = Date.now,
   consultarIntento,
+  consultarFin,
 }: OpcionesReceptorActivacion): (peticion: Request) => Promise<Response> {
   const origen = validarOrigenAdministrativo(entradaOrigen, permitirHttpLocal);
-  const contexto = { almacen, verificar: crearVerificadorOidcGitHub(confianza, pedir, ahora), consultarIntento };
+  const verificar = crearVerificadorOidcGitHub(confianza, pedir, ahora);
+  const contexto = { almacen, verificar, consultarIntento, ...(consultarFin ? { consultarFin } : {}) };
   return async (peticion) => {
     try {
       const token = frontera(peticion, origen);

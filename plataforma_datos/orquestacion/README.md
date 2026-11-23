@@ -28,6 +28,10 @@ las guías se ejecutan desde la raíz del producto. Los productores viven en sus
 
 [Consultar el apartado](docs/actualizacion.md#actualización-por-módulos).
 
+### Cuarentena de un archivo del paquete
+
+[Consultar el apartado](docs/actualizacion.md#cuarentena-de-un-archivo-del-paquete).
+
 ### Consultas periódicas contra las fuentes
 
 [Consultar el apartado](docs/actualizacion.md#consultas-periódicas-contra-las-fuentes).

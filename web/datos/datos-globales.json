@@ -1,6 +1,6 @@
 {
   "version": "1",
-  "generado": "2026-10-11",
+  "generado": "2026-11-15",
   "indicadores": [
     {
       "id": "empresas-ia",
@@ -11684,13 +11684,13 @@
         },
         {
           "indicador": "empleo-isco-8",
-          "valor": 6.1,
+          "valor": 6.2,
           "anio": 2025,
           "nota": null
         },
         {
           "indicador": "empleo-isco-9",
-          "valor": 8.3,
+          "valor": 8.2,
           "anio": 2025,
           "nota": null
         },
@@ -11744,7 +11744,7 @@
         },
         {
           "indicador": "mujeres-isco-8",
-          "valor": 17.1,
+          "valor": 17.3,
           "anio": 2025,
           "nota": null
         },
@@ -11756,7 +11756,7 @@
         },
         {
           "indicador": "mujeres-isco-0",
-          "valor": 23.7,
+          "valor": 23.5,
           "anio": 2025,
           "nota": null
         }
@@ -14189,122 +14189,122 @@
       "valores": [
         {
           "indicador": "empleo-isco-1",
-          "valor": 2.1,
-          "anio": 2023,
+          "valor": 2.3,
+          "anio": 2024,
           "nota": null
         },
         {
           "indicador": "empleo-isco-2",
-          "valor": 6.0,
-          "anio": 2023,
+          "valor": 5.9,
+          "anio": 2024,
           "nota": null
         },
         {
           "indicador": "empleo-isco-3",
           "valor": 3.0,
-          "anio": 2023,
+          "anio": 2024,
           "nota": null
         },
         {
           "indicador": "empleo-isco-4",
-          "valor": 4.2,
-          "anio": 2023,
+          "valor": 4.5,
+          "anio": 2024,
           "nota": null
         },
         {
           "indicador": "empleo-isco-5",
-          "valor": 25.1,
-          "anio": 2023,
+          "valor": 25.2,
+          "anio": 2024,
           "nota": null
         },
         {
           "indicador": "empleo-isco-6",
-          "valor": 21.5,
-          "anio": 2023,
+          "valor": 20.7,
+          "anio": 2024,
           "nota": null
         },
         {
           "indicador": "empleo-isco-7",
-          "valor": 11.6,
-          "anio": 2023,
+          "valor": 11.3,
+          "anio": 2024,
           "nota": null
         },
         {
           "indicador": "empleo-isco-8",
-          "valor": 6.7,
-          "anio": 2023,
+          "valor": 6.6,
+          "anio": 2024,
           "nota": null
         },
         {
           "indicador": "empleo-isco-9",
-          "valor": 19.4,
-          "anio": 2023,
+          "valor": 20.1,
+          "anio": 2024,
           "nota": null
         },
         {
           "indicador": "empleo-isco-0",
           "valor": 0.4,
-          "anio": 2023,
+          "anio": 2024,
           "nota": null
         },
         {
           "indicador": "mujeres-isco-1",
-          "valor": 33.1,
-          "anio": 2023,
+          "valor": 34.5,
+          "anio": 2024,
           "nota": null
         },
         {
           "indicador": "mujeres-isco-2",
-          "valor": 60.5,
-          "anio": 2023,
+          "valor": 61.7,
+          "anio": 2024,
           "nota": null
         },
         {
           "indicador": "mujeres-isco-3",
-          "valor": 31.2,
-          "anio": 2023,
+          "valor": 33.0,
+          "anio": 2024,
           "nota": null
         },
         {
           "indicador": "mujeres-isco-4",
-          "valor": 44.5,
-          "anio": 2023,
+          "valor": 45.4,
+          "anio": 2024,
           "nota": null
         },
         {
           "indicador": "mujeres-isco-5",
-          "valor": 53.3,
-          "anio": 2023,
+          "valor": 53.9,
+          "anio": 2024,
           "nota": null
         },
         {
           "indicador": "mujeres-isco-6",
-          "valor": 35.1,
-          "anio": 2023,
+          "valor": 33.9,
+          "anio": 2024,
           "nota": null
         },
         {
           "indicador": "mujeres-isco-7",
-          "valor": 33.8,
-          "anio": 2023,
+          "valor": 33.0,
+          "anio": 2024,
           "nota": null
         },
         {
           "indicador": "mujeres-isco-8",
-          "valor": 12.5,
-          "anio": 2023,
+          "valor": 13.1,
+          "anio": 2024,
           "nota": null
         },
         {
           "indicador": "mujeres-isco-9",
-          "valor": 32.7,
-          "anio": 2023,
+          "valor": 34.4,
+          "anio": 2024,
           "nota": null
         },
         {
           "indicador": "mujeres-isco-0",
-          "valor": 6.0,
-          "anio": 2023,
+          "valor": 3.9,
+          "anio": 2024,
           "nota": null
         }
       ]
@@ -20100,117 +20100,117 @@
       "valores": [
         {
           "indicador": "empleo-isco-1",
-          "valor": 0.6,
-          "anio": 2024,
-          "nota": "ruptura_de_serie"
+          "valor": 0.9,
+          "anio": 2025,
+          "nota": null
         },
         {
           "indicador": "empleo-isco-2",
-          "valor": 3.5,
-          "anio": 2024,
-          "nota": "ruptura_de_serie"
+          "valor": 4.8,
+          "anio": 2025,
+          "nota": null
         },
         {
           "indicador": "empleo-isco-3",
-          "valor": 1.7,
-          "anio": 2024,
-          "nota": "ruptura_de_serie"
+          "valor": 2.2,
+          "anio": 2025,
+          "nota": null
         },
         {
           "indicador": "empleo-isco-4",
-          "valor": 0.7,
-          "anio": 2024,
-          "nota": "ruptura_de_serie"
+          "valor": 0.9,
+          "anio": 2025,
+          "nota": null
         },
         {
           "indicador": "empleo-isco-5",
-          "valor": 22.6,
-          "anio": 2024,
-          "nota": "ruptura_de_serie"
+          "valor": 31.1,
+          "anio": 2025,
+          "nota": null
         },
         {
           "indicador": "empleo-isco-6",
-          "valor": 29.0,
-          "anio": 2024,
-          "nota": "ruptura_de_serie"
+          "valor": 30.4,
+          "anio": 2025,
+          "nota": null
         },
         {
           "indicador": "empleo-isco-7",
-          "valor": 9.3,
-          "anio": 2024,
-          "nota": "ruptura_de_serie"
+          "valor": 13.3,
+          "anio": 2025,
+          "nota": null
         },
         {
           "indicador": "empleo-isco-8",
-          "valor": 4.3,
-          "anio": 2024,
-          "nota": "ruptura_de_serie"
+          "valor": 6.4,
+          "anio": 2025,
+          "nota": null
         },
         {
           "indicador": "empleo-isco-9",
-          "valor": 5.0,
-          "anio": 2024,
-          "nota": "ruptura_de_serie"
+          "valor": 7.3,
+          "anio": 2025,
+          "nota": null
         },
         {
           "indicador": "empleo-isco-0",
           "valor": 0.0,
-          "anio": 2024,
-          "nota": "ruptura_de_serie"
+          "anio": 2025,
+          "nota": null
         },
         {
           "indicador": "mujeres-isco-1",
-          "valor": 41.0,
-          "anio": 2024,
-          "nota": "ruptura_de_serie"
+          "valor": 46.0,
+          "anio": 2025,
+          "nota": null
         },
         {
           "indicador": "mujeres-isco-2",
-          "valor": 46.0,
-          "anio": 2024,
-          "nota": "ruptura_de_serie"
+          "valor": 43.3,
+          "anio": 2025,
+          "nota": null
         },
         {
           "indicador": "mujeres-isco-3",
-          "valor": 27.7,
-          "anio": 2024,
-          "nota": "ruptura_de_serie"
+          "valor": 33.2,
+          "anio": 2025,
+          "nota": null
         },
         {
           "indicador": "mujeres-isco-4",
-          "valor": 50.8,
-          "anio": 2024,
-          "nota": "ruptura_de_serie"
+          "valor": 45.4,
+          "anio": 2025,
+          "nota": null
         },
         {
           "indicador": "mujeres-isco-5",
-          "valor": 73.5,
-          "anio": 2024,
-          "nota": "ruptura_de_serie"
+          "valor": 74.3,
+          "anio": 2025,
+          "nota": null
         },
         {
           "indicador": "mujeres-isco-6",
-          "valor": 36.9,
-          "anio": 2024,
-          "nota": "ruptura_de_serie"
+          "valor": 36.2,
+          "anio": 2025,
+          "nota": null
         },
         {
           "indicador": "mujeres-isco-7",
-          "valor": 38.8,
-          "anio": 2024,
-          "nota": "ruptura_de_serie"
+          "valor": 38.6,
+          "anio": 2025,
+          "nota": null
         },
         {
           "indicador": "mujeres-isco-8",
-          "valor": 21.9,
-          "anio": 2024,
-          "nota": "ruptura_de_serie"
+          "valor": 18.6,
+          "anio": 2025,
+          "nota": null
         },
         {
           "indicador": "mujeres-isco-9",
-          "valor": 60.4,
-          "anio": 2024,
-          "nota": "ruptura_de_serie"
+          "valor": 61.4,
+          "anio": 2025,
+          "nota": null
         }
       ]
     },
@@ -21424,123 +21424,15 @@
       },
       "valores": [
         {
-          "indicador": "empleo-isco-1",
-          "valor": 3.6,
-          "anio": 2024,
-          "nota": null
-        },
-        {
-          "indicador": "empleo-isco-2",
-          "valor": 5.7,
-          "anio": 2024,
-          "nota": null
-        },
-        {
-          "indicador": "empleo-isco-3",
-          "valor": 4.4,
-          "anio": 2024,
-          "nota": null
-        },
-        {
-          "indicador": "empleo-isco-4",
-          "valor": 7.7,
-          "anio": 2024,
-          "nota": null
-        },
-        {
-          "indicador": "empleo-isco-5",
-          "valor": 24.2,
-          "anio": 2024,
-          "nota": null
-        },
-        {
-          "indicador": "empleo-isco-6",
-          "valor": 11.2,
-          "anio": 2024,
-          "nota": null
-        },
-        {
-          "indicador": "empleo-isco-7",
-          "valor": 7.3,
-          "anio": 2024,
-          "nota": null
-        },
-        {
-          "indicador": "empleo-isco-8",
-          "valor": 8.7,
-          "anio": 2024,
-          "nota": null
-        },
-        {
-          "indicador": "empleo-isco-9",
-          "valor": 26.9,
-          "anio": 2024,
-          "nota": null
-        },
-        {
           "indicador": "empleo-isco-0",
-          "valor": 0.2,
-          "anio": 2024,
-          "nota": null
-        },
-        {
-          "indicador": "mujeres-isco-1",
-          "valor": 46.0,
-          "anio": 2024,
-          "nota": null
-        },
-        {
-          "indicador": "mujeres-isco-2",
-          "valor": 63.9,
-          "anio": 2024,
-          "nota": null
-        },
-        {
-          "indicador": "mujeres-isco-3",
-          "valor": 51.8,
-          "anio": 2024,
-          "nota": null
-        },
-        {
-          "indicador": "mujeres-isco-4",
-          "valor": 58.1,
-          "anio": 2024,
-          "nota": null
-        },
-        {
-          "indicador": "mujeres-isco-5",
-          "valor": 62.6,
-          "anio": 2024,
-          "nota": null
-        },
-        {
-          "indicador": "mujeres-isco-6",
-          "valor": 19.4,
-          "anio": 2024,
-          "nota": null
-        },
-        {
-          "indicador": "mujeres-isco-7",
-          "valor": 19.3,
-          "anio": 2024,
-          "nota": null
-        },
-        {
-          "indicador": "mujeres-isco-8",
-          "valor": 7.5,
-          "anio": 2024,
-          "nota": null
-        },
-        {
-          "indicador": "mujeres-isco-9",
-          "valor": 34.8,
-          "anio": 2024,
+          "valor": 100.0,
+          "anio": 2025,
           "nota": null
         },
         {
           "indicador": "mujeres-isco-0",
-          "valor": 10.7,
-          "anio": 2024,
+          "valor": 40.8,
+          "anio": 2025,
           "nota": null
         }
       ]
@@ -24997,116 +24889,116 @@
       "valores": [
         {
           "indicador": "empleo-isco-1",
-          "valor": 3.9,
-          "anio": 2023,
+          "valor": 3.4,
+          "anio": 2025,
           "nota": null
         },
         {
           "indicador": "empleo-isco-2",
           "valor": 11.0,
-          "anio": 2023,
+          "anio": 2025,
           "nota": null
         },
         {
           "indicador": "empleo-isco-3",
-          "valor": 5.1,
-          "anio": 2023,
+          "valor": 3.5,
+          "anio": 2025,
           "nota": null
         },
         {
           "indicador": "empleo-isco-4",
-          "valor": 3.3,
-          "anio": 2023,
+          "valor": 3.5,
+          "anio": 2025,
           "nota": null
         },
         {
           "indicador": "empleo-isco-5",
-          "valor": 24.7,
-          "anio": 2023,
+          "valor": 24.8,
+          "anio": 2025,
           "nota": null
         },
         {
           "indicador": "empleo-isco-6",
-          "valor": 7.8,
-          "anio": 2023,
+          "valor": 11.2,
+          "anio": 2025,
           "nota": null
         },
         {
           "indicador": "empleo-isco-7",
-          "valor": 10.4,
-          "anio": 2023,
+          "valor": 11.5,
+          "anio": 2025,
           "nota": null
         },
         {
           "indicador": "empleo-isco-8",
-          "valor": 10.3,
-          "anio": 2023,
+          "valor": 5.9,
+          "anio": 2025,
           "nota": null
         },
         {
           "indicador": "empleo-isco-9",
-          "valor": 20.9,
-          "anio": 2023,
+          "valor": 18.5,
+          "anio": 2025,
           "nota": null
         },
         {
           "indicador": "empleo-isco-0",
           "valor": 0.4,
-          "anio": 2023,
+          "anio": 2025,
           "nota": "poco_fiable"
         },
         {
           "indicador": "mujeres-isco-1",
-          "valor": 26.3,
-          "anio": 2023,
+          "valor": 42.8,
+          "anio": 2025,
           "nota": null
         },
         {
           "indicador": "mujeres-isco-2",
-          "valor": 54.5,
-          "anio": 2023,
+          "valor": 58.0,
+          "anio": 2025,
           "nota": null
         },
         {
           "indicador": "mujeres-isco-3",
-          "valor": 37.7,
-          "anio": 2023,
+          "valor": 39.8,
+          "anio": 2025,
           "nota": null
         },
         {
           "indicador": "mujeres-isco-4",
-          "valor": 71.9,
-          "anio": 2023,
+          "valor": 63.2,
+          "anio": 2025,
           "nota": null
         },
         {
           "indicador": "mujeres-isco-5",
-          "valor": 63.2,
-          "anio": 2023,
+          "valor": 56.7,
+          "anio": 2025,
           "nota": null
         },
         {
           "indicador": "mujeres-isco-6",
-          "valor": 39.5,
-          "anio": 2023,
+          "valor": 33.5,
+          "anio": 2025,
           "nota": null
         },
         {
           "indicador": "mujeres-isco-7",
-          "valor": 28.8,
-          "anio": 2023,
+          "valor": 36.7,
+          "anio": 2025,
           "nota": null
         },
         {
           "indicador": "mujeres-isco-8",
-          "valor": 33.8,
-          "anio": 2023,
+          "valor": 23.9,
+          "anio": 2025,
           "nota": null
         },
         {
           "indicador": "mujeres-isco-9",
-          "valor": 56.5,
-          "anio": 2023,
+          "valor": 49.1,
+          "anio": 2025,
           "nota": null
         }
       ]

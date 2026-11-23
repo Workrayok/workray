@@ -1,14 +1,21 @@
+import { TEXTOS_CLASIFICACION } from './panel-clasificacion.js';
+import { TEXTOS_AVISOS_DATOS } from './panel-datos.js';
 import { TEXTOS_RECORRIDO } from './panel-recorrido.js';
+import { TEXTOS_RETENIDOS } from './panel-retenidos.js';
+import { TEXTOS_SERVICIO } from './panel-servicio.js';
 // Presentación del panel; las claves no deciden autoridad ni cambian operaciones.
 /** @type {Readonly<Record<string,string>>} */
 export const TEXTOS_PANEL = {
+  ...TEXTOS_CLASIFICACION,
+  ...TEXTOS_AVISOS_DATOS,
   ...TEXTOS_RECORRIDO,
-  'panel.fecha-detalle': 'fecha no representable',
+  ...TEXTOS_RETENIDOS,
+  ...TEXTOS_SERVICIO,
   'panel.titulo': 'Administración · Lightkeeper',
   'panel.ver-web': 'Ver la web',
   'panel.antetitulo': 'Control del servicio',
   'panel.encabezado': 'Administración de Lightkeeper',
-  'panel.introduccion': 'Gestiona las secciones públicas, los servicios de consulta y el estado de los datos.',
+  'panel.introduccion': 'Desde aquí ves si Lightkeeper funciona bien, qué páginas están abiertas y si los datos están al día.',
   'panel.sesion.titulo': 'Sesión administrativa',
   'panel.sesion.inicial': 'Abre el panel para consultar sus controles.',
   'panel.sesion.apertura': 'Al abrirlo aquí se cerrará cualquier otra sesión del panel.',
@@ -27,9 +34,9 @@ export const TEXTOS_PANEL = {
     'Cada conexión se gestiona de forma independiente. La web puede seguir funcionando con estas conexiones apagadas.',
   'panel.secciones.titulo': 'Secciones públicas',
   'panel.secciones.intro':
-    'Activa o desactiva estas páginas y sus enlaces. La API, MCP y A2A se gestionan por separado.',
+    'Abre o cierra estas páginas y sus enlaces. Las conexiones para aplicaciones y asistentes de IA se gestionan en Conectividad.',
   'panel.secciones.copias':
-    'Las copias sin conexión utilizan la última disponibilidad conocida. Inicio y las páginas legales, de accesibilidad y verificación siguen disponibles.',
+    'Quien use Lightkeeper sin conexión verá el último estado que conoció hasta que vuelva a conectarse. Inicio y las páginas legales, de accesibilidad y de verificación siempre están disponibles.',
   'panel.secciones.consultar': 'Consultar secciones',
   'panel.secciones.leyenda': 'Páginas disponibles',
   'panel.seccion.ia': 'Qué es IA',
@@ -42,25 +49,28 @@ export const TEXTOS_PANEL = {
   'panel.secciones.guardar': 'Guardar secciones',
   'panel.datos.titulo': 'Estado de las fuentes',
   'panel.datos.intro':
-    'Consulta qué se ha podido comprobar, las incidencias y qué hacer a continuación. Esta observación no confirma la entrega activa.',
+    'Comprueba qué fuentes se han consultado bien, cuáles necesitan atención y qué conviene hacer. Esta lectura no dice qué versión de los datos ven ahora las personas.',
   'panel.datos.consultar': 'Consultar estado de los datos',
   'panel.trabajos.titulo': 'Comprobar actualizaciones',
   'panel.trabajos.intro':
-    'Busca cambios en las fuentes y prepara un candidato validado. Su activación en la web se confirma por separado.',
-  'panel.trabajos.consultar': 'Consultar o seguir trabajo',
+    'Lightkeeper busca datos nuevos en las fuentes y los revisa antes de prepararlos. Los datos preparados no se ven en la web hasta que se publican.',
+  'panel.trabajos.consultar': 'Ver cómo va la actualización',
   'panel.trabajos.buscar': 'Actualizar datos',
-  'panel.trabajos.reintentar': 'Reintentar módulos pendientes',
-  'panel.trabajos.ayuda': 'El reintento comprueba los módulos pendientes; puede terminar sin pendientes que procesar.',
-  'panel.trabajos.retirar': 'Retirar solicitud',
-  'panel.trabajos.reconciliar': 'Reconciliar estado consultado',
+  'panel.trabajos.reintentar': 'Volver a intentar lo que quedó pendiente',
+  'panel.trabajos.vencidas': 'Comprobar las fuentes que tocan hoy',
+  'panel.trabajos.cursos': 'Actualizar solo los cursos',
+  'panel.trabajos.ayuda':
+    'Vuelve a consultar solo las fuentes que no se pudieron comprobar la última vez. Si no queda nada pendiente, termina sin cambios.',
+  'panel.trabajos.retirar': 'Retirar la solicitud',
+  'panel.trabajos.reconciliar': 'Comprobar cómo terminó',
   'panel.trabajos.limites':
-    'Retirar una solicitud no cancela una ejecución de GitHub. Reconciliar consulta la ejecución y actualiza su registro si corresponde; no publica una versión.',
-  'panel.activacion.titulo': 'Registro de activación',
+    'Retirar la solicitud no detiene una actualización que ya ha empezado. «Comprobar cómo terminó» pregunta por su resultado y lo anota; no publica datos.',
+  'panel.activacion.titulo': 'Publicación de los datos',
   'panel.activacion.intro':
-    'Consulta la última activación registrada por el servidor. Esta lectura no comprueba qué versión se sirve ahora.',
-  'panel.activacion.consultar': 'Consultar activación registrada',
+    'Muestra la última publicación de datos anotada por el servidor. No comprueba qué versión ven ahora las personas.',
+  'panel.activacion.consultar': 'Consultar la última publicación',
   'panel.reserva': 'Acceso reservado a las personas administradoras autorizadas.',
-  'panel.revision': 'Revisión {revision}',
+  'panel.revision': 'Configuración confirmada por el servidor.',
   'panel.sesion.comprobando': 'Comprobando el servicio…',
   'panel.sesion.activa': 'Sesión activa. Los controles reflejan la última configuración confirmada.',
   'panel.sesion.cargando': 'Comprobando el panel…',
@@ -70,8 +80,8 @@ export const TEXTOS_PANEL = {
   'panel.sesion.desconectada': 'Comprueba la conexión para recuperar el estado.',
   'panel.controles.no_disponibles': 'La modificación de estos servicios no está disponible en este entorno.',
   'panel.controles.pendientes':
-    'La revisión compartida ha cambiado. Consulta los controles antes de guardar. Se conserva el borrador mostrado.',
-  'panel.secciones.confirmadas': 'Disponibilidad confirmada. Revisión {revision}.',
+    'La configuración ha cambiado en otra sesión. Consulta los controles antes de guardar; se conserva lo que has marcado.',
+  'panel.secciones.confirmadas': 'El servidor ha confirmado qué páginas están abiertas.',
   'panel.secciones.pendientes':
     'Consulta las secciones para revisar su disponibilidad antes de guardar. Se conserva cualquier borrador mostrado.',
   'panel.secciones.reemplazar': '¿Consultar las secciones y reemplazar el borrador por los valores confirmados?',
@@ -79,14 +89,15 @@ export const TEXTOS_PANEL = {
   'panel.seguimiento.limitado':
     'Seguimiento automático limitado mientras esta pestaña esté visible. Puedes consultar el estado manualmente.',
   'panel.seguimiento.finalizado':
-    'Seguimiento automático finalizado. Pulsa «Consultar o seguir trabajo» para continuar.',
+    'El seguimiento automático ha terminado. Pulsa «Ver cómo va la actualización» para continuar.',
   'panel.fecha-no-representable': 'Fecha no representable',
-  'panel.trabajo.detalle': 'Solicitud {id}, creada el {fecha}.',
+  'panel.trabajo.detalle': 'La solicitud se creó {fecha}.',
   'panel.trabajo.confirmar-retirada':
-    '¿Retirar esta solicitud? {detalle} No cancela una ejecución de GitHub. El servidor solo admitirá la retirada si todavía es posible.',
+    '¿Quieres retirar esta solicitud? {detalle} Si la actualización ya ha empezado, no se detendrá. El servidor solo la retira si todavía es posible.',
   'panel.trabajo.confirmar-reconciliacion':
-    '¿Reconciliar el estado de este trabajo? {detalle} Se consultará su ejecución para actualizar el registro si corresponde. Esta operación no publica una versión.',
-  'panel.trabajo.cambiado': 'El trabajo mostrado ha cambiado. Revisa su estado antes de confirmar otra operación.',
+    '¿Quieres comprobar cómo terminó esta actualización? {detalle} Lightkeeper preguntará por su resultado y lo anotará. No se publica ningún dato.',
+  'panel.trabajo.cambiado':
+    'La actualización que veías ha cambiado. Revisa su estado antes de confirmar otra operación.',
   'panel.aviso.secciones_no_disponibles':
     'No se han podido consultar las secciones. Consulta de nuevo antes de guardar.',
   'panel.aviso.secciones_inciertas':
@@ -94,7 +105,7 @@ export const TEXTOS_PANEL = {
   'panel.aviso.revision_secciones_conflictiva':
     'La configuración ha cambiado. Consulta las secciones para revisar los valores actuales antes de guardar.',
   'panel.aviso.secciones_guardadas':
-    'Secciones guardadas. Consulta los controles para revisar su revisión compartida antes de cambiarlos.',
+    'Secciones guardadas. Consulta los controles antes de cambiarlos para ver su configuración actual.',
   'panel.aviso.sin_conexion': 'No se ha podido comprobar la conexión. Los controles están bloqueados.',
   'panel.aviso.tiempo_agotado': 'La comprobación ha tardado demasiado. Vuelve a comprobar la conexión.',
   'panel.aviso.respuesta_invalida': 'No se ha podido comprobar la respuesta del servicio.',
@@ -108,35 +119,35 @@ export const TEXTOS_PANEL = {
   'panel.aviso.sesion_sustituida': 'Tu sesión se ha cerrado porque el panel se ha abierto en otro lugar',
   'panel.aviso.sesion_inactiva': 'La sesión ya no está activa. Puedes abrir el panel de nuevo.',
   'panel.aviso.trabajos_no_disponibles':
-    'No se ha podido consultar el trabajo. Consulta de nuevo su estado para habilitar las solicitudes.',
+    'No se ha podido consultar la actualización. Vuelve a consultarla para poder pedir otra.',
   'panel.aviso.actualizacion_incierta':
-    'No se ha podido confirmar la solicitud de actualización. Consulta su estado antes de volver a solicitarla.',
-  'panel.aviso.trabajo_ocupado': 'Ya hay un trabajo pendiente. Consulta su estado para seguirlo.',
+    'No se ha podido confirmar que la actualización se haya pedido. Consulta cómo va antes de pedirla otra vez.',
+  'panel.aviso.trabajo_ocupado': 'Ya hay una actualización en marcha. Consulta cómo va.',
   'panel.aviso.revision_trabajos_conflictiva':
-    'El estado del trabajo ha cambiado o no admite esta operación. Revisa la lectura actual antes de volver a actuar.',
+    'La actualización ha cambiado o ya no admite esta operación. Revisa su estado antes de volver a actuar.',
   'panel.aviso.recuperacion_incierta':
-    'No se ha podido confirmar la operación sobre el trabajo. Consulta su estado antes de volver a actuar.',
-  'panel.aviso.trabajo_retirado': 'Solicitud retirada. Esta operación no cancela una ejecución de GitHub.',
+    'No se ha podido confirmar la operación. Consulta cómo va la actualización antes de volver a actuar.',
+  'panel.aviso.trabajo_retirado': 'Solicitud retirada. Si la actualización ya había empezado, no se ha detenido.',
   'panel.aviso.trabajo_en_curso':
-    'La ejecución sigue en curso. La reconciliación no la ha dado por terminada ni ha publicado una versión.',
+    'La actualización sigue en marcha. Todavía no hay resultado y no se ha publicado nada.',
   'panel.aviso.trabajo_sin_ejecucion':
-    'No hay una ejecución identificada para reconciliar. Consulta el estado del trabajo.',
+    'Esta actualización todavía no ha empezado, así que no hay un resultado que comprobar. Consulta cómo va.',
   'panel.aviso.trabajo_terminado':
-    'El trabajo ya ha terminado. Revisa el resultado registrado; esta operación no publica una versión.',
+    'La actualización ya ha terminado. Revisa su resultado; esta comprobación no publica datos.',
   'panel.aviso.activacion_no_disponible':
-    'No se ha podido consultar el registro de activación. No se puede confirmar una activación con esta lectura.',
+    'No se ha podido consultar la última publicación. Vuelve a intentarlo en unos minutos.',
   'panel.aviso.datos_no_disponibles':
     'No se ha podido consultar el estado de los datos. Los controles de conectividad siguen disponibles.',
-  'panel.datos.local.verde': 'Reconstrucción correcta',
+  'panel.datos.local.verde': 'Preparación correcta',
   'panel.datos.local.ambar': 'Se conserva la versión anterior',
   'panel.datos.local.rojo': 'Requiere revisión',
-  'panel.datos.operacion.en-curso': 'En curso según el registro; no acredita que el proceso siga vivo',
+  'panel.datos.operacion.en-curso': 'En marcha según el registro; no garantiza que siga funcionando',
   'panel.datos.operacion.interrumpido': 'Interrumpida',
-  'panel.datos.operacion.comprobada': 'Consulta comprobada dentro de su alcance',
-  'panel.datos.operacion.completa': 'Consulta completa; la cobertura de la fuente es limitada',
-  'panel.datos.operacion.parcial': 'Resultado parcial',
-  'panel.datos.operacion.fallo': 'Fallida',
-  'panel.datos.operacion.local': 'Operación local; no acredita una consulta oficial',
+  'panel.datos.operacion.comprobada': 'Consulta correcta',
+  'panel.datos.operacion.completa': 'Consulta completa; la fuente no lo cubre todo',
+  'panel.datos.operacion.parcial': 'Consulta incompleta',
+  'panel.datos.operacion.fallo': 'Consulta fallida',
+  'panel.datos.operacion.local': 'Comprobación dentro de Lightkeeper, sin consultar la fuente oficial',
   'panel.datos.alcance.copia-local': 'Copia local conservada',
   'panel.datos.alcance.edicion-conocida': 'Edición conocida',
   'panel.datos.alcance.catalogo-actual': 'Catálogo actual consultable',
@@ -167,9 +178,9 @@ export const TEXTOS_PANEL = {
   'panel.datos.sin-comprobacion': 'Sin registro en esta observación',
   'panel.datos.sin-resultado-remoto': 'Sin resultado remoto conservado; no se deduce de la fecha de un intento.',
   'panel.datos.revision-manual': 'Requiere revisión manual, aunque conste una comprobación oficial.',
-  'panel.datos.tabla.titulo': 'Fuentes de la instalación de mantenimiento',
+  'panel.datos.tabla.titulo': 'Fuentes que consulta Lightkeeper',
   'panel.datos.tabla.fuente': 'Fuente',
-  'panel.datos.tabla.local': 'Reconstrucción local',
+  'panel.datos.tabla.local': 'Preparación en Lightkeeper',
   'panel.datos.tabla.consulta': 'Consulta oficial',
   'panel.datos.tabla.cobertura': 'Cobertura',
   'panel.datos.tabla.limites': 'Límites y revisión',
@@ -183,7 +194,7 @@ export const TEXTOS_PANEL = {
   'panel.datos.externos': 'Productores externos',
   'panel.datos.observacion': 'Observación del panel',
   'panel.datos.reconstruccion-pendiente':
-    'Reconstrucción local pendiente según el registro; no acredita una ejecución activa.',
+    'Hay una preparación de datos pendiente según el registro; no significa que esté en marcha.',
   'panel.datos.detalle': 'Detalle técnico de la observación',
   'panel.datos.no-disponible': 'No disponible en esta observación',
   'panel.fecha-no-valida': 'Fecha no válida',
@@ -198,50 +209,39 @@ export const TEXTOS_PANEL = {
   'panel.datos.estado-global': 'Estado global de las comprobaciones',
   'panel.datos.que-indican': 'Qué indican estas luces',
   'panel.datos.alcance-luces':
-    'Muestran las comprobaciones registradas de cada fuente y las incidencias que requieren atención. La disponibilidad de los cursos y la entrega activa se comprueban por separado. El intervalo indica cuándo toca consultar la fuente.',
-  'panel.datos.otras': 'Candidatas, lectores preparados y productores externos',
-  'panel.datos.otras-limite': 'Estas fuentes no se cuentan en el resumen operativo. Su presencia no las activa.',
+    'Indican cómo fue la última comprobación de cada fuente y cuáles necesitan atención. La vigencia de los cursos y la versión publicada se comprueban aparte. El plazo indica cada cuánto toca consultar la fuente.',
+  'panel.datos.otras': 'Fuentes en preparación y fuentes de otras entidades',
+  'panel.datos.otras-limite': 'Estas fuentes no cuentan en el resumen. Que aparezcan aquí no las pone en marcha.',
   'panel.trabajo.solicitada-incierta':
-    'Solicitada. No se ha confirmado el envío al ejecutor. Consulta el estado antes de volver a solicitarla.',
-  'panel.trabajo.en-curso': 'Enviado al ejecutor; todavía no hay un resultado confirmado.',
+    'Solicitud enviada, pero no se ha confirmado que la actualización haya empezado. Consulta cómo va antes de pedirla otra vez.',
+  'panel.trabajo.en-curso': 'Solicitud enviada al sistema de actualización; todavía no hay resultado.',
   'panel.trabajo.resultado.validado':
-    'Candidato validado. Este resultado no confirma que esté activo en la web ni que todas las fuentes estén al día.',
+    'Datos nuevos preparados, aún no publicados. Se publican en la web en un paso aparte.',
   'panel.trabajo.resultado.sin-pendientes':
-    'Sin pendientes en este intento de mantenimiento. Este resultado no confirma que todas las fuentes estén al día.',
-  'panel.trabajo.resultado.rechazado': 'Rechazado. El trabajo no ha producido un candidato validado.',
-  'panel.trabajo.resultado.despacho-rechazado': 'Rechazado. El ejecutor no ha admitido el envío de la solicitud.',
-  'panel.trabajo.resultado.retirado': 'Solicitud retirada antes de confirmar el inicio de la ejecución.',
-  'panel.trabajo.resultado.ejecucion-sin-recibo': 'La ejecución ha terminado sin un recibo de resultado verificable.',
+    'La actualización ha terminado sin nada pendiente. Esto no garantiza que todas las fuentes estén al día.',
+  'panel.trabajo.resultado.rechazado':
+    'La actualización no ha preparado datos nuevos porque no han superado la revisión.',
+  'panel.trabajo.resultado.despacho-rechazado': 'La actualización no ha podido empezar. Avisa al equipo técnico.',
+  'panel.trabajo.resultado.retirado': 'Solicitud retirada antes de que empezara la actualización.',
+  'panel.trabajo.resultado.ejecucion-sin-recibo':
+    'La actualización ha terminado sin dejar un resultado que se pueda comprobar. Avisa al equipo técnico.',
   'panel.trabajo.sin-resultado': 'Resultado no disponible.',
-  'panel.trabajo.consulta-inicial': 'Consulta el estado del trabajo para habilitar las solicitudes de actualización.',
-  'panel.trabajo.sin-trabajos': 'Sin trabajos registrados. Puedes solicitar una búsqueda de actualizaciones.',
-  'panel.trabajo.programada': 'Comprobación programada',
+  'panel.trabajo.consulta-inicial': 'Consulta cómo va la actualización para poder pedir otra.',
+  'panel.trabajo.sin-trabajos': 'Todavía no se ha pedido ninguna actualización. Puedes pedir una ahora.',
+  'panel.trabajo.programada': 'Comprobación automática programada',
   'panel.trabajo.error.actualizacion_no_completada': 'La actualización no se ha completado.',
   'panel.trabajo.error.actualizacion_no_admitida': 'El resultado de la actualización no ha superado la validación.',
-  'panel.trabajo.error.candidato_no_verificable': 'No se ha podido verificar el candidato.',
-  'panel.activacion.consulta-inicial': 'Consulta el registro de activación para obtener una lectura del servidor.',
-  'panel.activacion.sin-registro': 'No hay activaciones registradas por el servidor.',
-  'panel.activacion.fase.reservada': 'Activación reservada. Todavía no consta una activación confirmada.',
-  'panel.activacion.fase.preparada': 'Activación preparada. Todavía no consta una activación confirmada.',
-  'panel.activacion.fase.subiendo': 'Subida de la versión en curso. Todavía no consta una activación confirmada.',
-  'panel.activacion.fase.subida': 'Versión subida. Todavía no consta una activación confirmada.',
-  'panel.activacion.fase.promoviendo': 'Activación en curso. Todavía no consta una activación confirmada.',
-  'panel.activacion.fase.confirmada': 'Activación confirmada en el registro del servidor.',
-  'panel.activacion.fase.rechazada': 'Activación rechazada en el registro del servidor.',
-  'panel.activacion.error.candidato_no_verificable': 'No se ha podido verificar el candidato de esta activación.',
-  'panel.activacion.error.despliegue_no_admitido': 'El despliegue no ha sido admitido.',
-  'panel.activacion.limite':
-    'Este registro no comprueba qué versión se sirve ahora ni confirma que todas las fuentes estén al día.',
+  'panel.trabajo.error.candidato_no_verificable': 'No se han podido comprobar los datos preparados.',
   'panel.salud.estado.atencion': 'Necesita atención',
   'panel.salud.estado.incidencia': 'No se pudo comprobar',
   'panel.salud.estado.pendiente': 'Consulta pendiente',
   'panel.salud.estado.revision': 'Revisión manual',
   'panel.salud.estado.sin-observacion': 'Sin comprobación registrada',
-  'panel.salud.estado.local': 'Comprobación local',
-  'panel.salud.estado.comprobada': 'Consulta comprobada',
-  'panel.salud.estado.candidata': 'No activada',
-  'panel.salud.estado.externa': 'Revisión externa',
-  'panel.salud.estado.productor-local': 'Producción local',
+  'panel.salud.estado.local': 'Comprobada dentro de Lightkeeper',
+  'panel.salud.estado.comprobada': 'Comprobada',
+  'panel.salud.estado.candidata': 'En preparación',
+  'panel.salud.estado.externa': 'Revisada por otra entidad',
+  'panel.salud.estado.productor-local': 'Calculada por Lightkeeper',
   'panel.tema.cursos': 'Cursos',
   'panel.tema.ocupaciones': 'Ocupaciones',
   'panel.tema.ia_y_trabajo': 'IA y trabajo',
@@ -251,76 +251,62 @@ export const TEXTOS_PANEL = {
   'panel.tema.comun': 'Datos comunes',
   'panel.tema.derivados': 'Datos derivados',
   'panel.tema.sin-tema': 'Tema no conservado en esta observación',
-  'panel.salud.mensaje.atencion':
-    'La última operación local requiere revisión. No se ha confirmado una entrega activa.',
-  'panel.salud.accion.atencion': 'Revisa el resultado del trabajo antes de volver a preparar una entrega.',
+  'panel.salud.mensaje.atencion': 'La última preparación de datos necesita revisión. No se ha publicado nada nuevo.',
+  'panel.salud.accion.atencion': 'Avisa al equipo técnico antes de pedir otra actualización.',
   'panel.salud.mensaje.incidencia':
-    'Hay una incidencia de mantenimiento sin resolver. Las comprobaciones anteriores se muestran por separado.',
+    'La última consulta a esta fuente no terminó bien. Lightkeeper no cambia los datos publicados por este fallo.',
   'panel.salud.accion.incidencia':
-    'Consulta el trabajo y su diagnóstico. Usa el reintento registrado o busca actualizaciones cuando corresponda.',
+    'Pulsa Actualizar datos o «Volver a intentar lo que quedó pendiente». Si vuelve a fallar, avisa al equipo técnico.',
   'panel.salud.mensaje.pendiente':
-    'Falta una consulta según su intervalo o confirmar el cierre de una operación. Esto no declara que el dato sea incorrecto.',
-  'panel.salud.accion.pendiente':
-    'Comprueba el seguimiento del trabajo y el calendario antes de solicitar otra ejecución.',
-  'panel.salud.mensaje.revision': 'Esta fuente requiere intervención o revisión manual dentro del alcance declarado.',
+    'Ya toca volver a consultar esta fuente, o falta confirmar cómo terminó la última consulta. No significa que los datos estén mal.',
+  'panel.salud.accion.pendiente': 'Mira cómo va la actualización; si no hay ninguna en marcha, pulsa Actualizar datos.',
+  'panel.salud.mensaje.revision': 'Esta fuente se revisa a mano.',
   'panel.salud.accion.revision':
-    'Revisa sus entradas y evidencia con el equipo de Lightkeeper; una descarga por sí sola no completa esa revisión.',
-  'panel.salud.mensaje.sin-observacion': 'Esta observación no conserva una comprobación suficiente de la fuente.',
+    'Avisa al equipo técnico cuando toque revisarla; volver a descargarla no sustituye esa revisión.',
+  'panel.salud.mensaje.sin-observacion': 'No consta ninguna comprobación de esta fuente.',
   'panel.salud.accion.sin-observacion':
-    'Consulta sus entradas y el resultado del último trabajo. No se deduce un fallo ni una baja por ausencia de registro.',
-  'panel.salud.mensaje.local': 'Consta una comprobación local. No acredita una consulta nueva a la fuente oficial.',
-  'panel.salud.accion.local':
-    'Conserva la procedencia y revisa las entradas cuando cambien; no hay una consulta remota acreditada por este estado.',
-  'panel.salud.mensaje.comprobada':
-    'Hay comprobaciones registradas para los conjuntos consultables de esta fuente. Su alcance se detalla abajo.',
-  'panel.salud.accion.comprobada':
-    'Sigue el calendario de consulta y conserva los límites de cada conjunto. Esta luz no confirma la entrega activa.',
-  'panel.salud.mensaje.candidata':
-    'El productor está preparado, pero no forma parte de las actualizaciones operativas.',
-  'panel.salud.accion.candidata':
-    'Completa su admisión y conexión antes de activarlo. No se ejecuta por aparecer en este panel.',
-  'panel.salud.mensaje.productor-local':
-    'Produce entregas desde entradas fijadas. No acredita una comprobación remota ni una ejecución automática.',
+    'Avisa al equipo técnico. Que no conste una comprobación no significa que la fuente haya fallado.',
+  'panel.salud.mensaje.local': 'Estos datos se comprueban dentro de Lightkeeper, sin consultar la fuente oficial.',
+  'panel.salud.accion.local': 'No hace falta hacer nada.',
+  'panel.salud.mensaje.comprobada': 'La fuente se consultó bien en su última comprobación.',
+  'panel.salud.accion.comprobada': 'No hace falta hacer nada. Lightkeeper la volverá a consultar cuando toque.',
+  'panel.salud.mensaje.candidata': 'Esta fuente está preparada, pero todavía no se usa en las actualizaciones.',
+  'panel.salud.accion.candidata': 'No hace falta hacer nada. El equipo técnico decide cuándo incorporarla.',
+  'panel.salud.mensaje.productor-local': 'Estos datos los calcula Lightkeeper a partir de otras fuentes ya guardadas.',
   'panel.salud.accion.productor-local':
-    'Comprueba sus entradas con el CLI local explícito; generar puede escribir sus entregas y manifiesto.',
-  'panel.salud.mensaje.externa': 'Los agregados se revisan fuera de la cadena automática de descargas.',
-  'panel.salud.accion.externa':
-    'Comprueba la entrega y su procedencia con el responsable de esa revisión. No se programa una descarga automática.',
+    'No hace falta hacer nada. Si cambian sus fuentes, el equipo técnico los vuelve a calcular.',
+  'panel.salud.mensaje.externa': 'Estos datos los revisa otra entidad, fuera de la actualización automática.',
+  'panel.salud.accion.externa': 'No hace falta hacer nada. Si dudas de su vigencia, consulta al equipo técnico.',
   'panel.datos.ultima-operacion': 'Última operación: {v0}.',
   'panel.datos.inicio-fin': 'Inicio: {v0}. Fin: {v1}.',
   'panel.datos.remota-prevista': 'Consulta remota prevista en esta operación: {v0}.',
   'panel.datos.ultimo-remoto': 'Último intento remoto: {v0}.',
   'panel.datos.conjunto-comprobacion': '{v0} · Última comprobación oficial registrada: {v1}.',
   'panel.datos.resultado-remoto': 'Último resultado remoto conservado: {v0}. Inicio: {v1}. Fin: {v2}.',
-  'panel.datos.comprobacion-pendiente': '{v0} · Comprobación pendiente desde {v1}; resultado: {v2}.',
+  'panel.datos.comprobacion-pendiente': '{v0} · Comprobación pendiente, iniciada {v1}; resultado: {v2}.',
   'panel.datos.intervalo': '; intervalo previsto: {v0} días',
   'panel.datos.politica-fecha': 'Política: {v0}. Fecha de referencia: {v1}.',
   'panel.datos.ultimo-local': 'Último intento local: {v0}.',
   'panel.datos.ultima-buena': 'Última versión buena conservada: {v0}.',
   'panel.datos.consultado': 'Estado consultado: {v0}.',
   'panel.datos.registro': 'Registro de comprobaciones: {v0}.',
-  'panel.datos.comprobacion-id': 'Última comprobación registrada · {v0}',
   'panel.datos.resultado-consulta': 'Resultado de esa consulta: {v0}.',
   'panel.datos.que-hacer': 'Qué hacer: {v0}',
-  'panel.datos.proxima-id': 'Próxima consulta por intervalo · {v0}',
   'panel.datos.proxima-consulta': 'Próxima consulta: {v0}.',
   'panel.datos.fallos-seguidos': 'Fallos seguidos: {v0}.',
   'panel.datos.consulta-parcial':
     'Consulta parcial: {v0} de {v1} unidades sin respuesta; se conserva su última comprobación.',
-  'panel.datos.revision-pendiente': 'La revisión de las fichas de Formación abierta está pendiente desde el {v0}.',
-  'panel.datos.revision-prevista': 'La revisión de las fichas de Formación abierta vence el {v0}.',
+  'panel.datos.revision-pendiente': 'La revisión de las fichas de Formación abierta está pendiente: venció {v0}.',
+  'panel.datos.revision-prevista': 'La revisión de las fichas de Formación abierta vence {v0}.',
   'panel.datos.cobertura-limitada': 'Cobertura limitada: {v0}.',
   'panel.datos.cobertura-limitada.censo-con-copias-fijadas':
     'la consulta renueva el censo de Cibernàrium, pero el catálogo de ocupaciones y las páginas históricas conservan sus fechas propias',
   'panel.datos.cobertura-limitada.indices-sin-censo':
     'los índices públicos registran la presencia de programas, pero no aportan un censo completo ni renuevan las ediciones conservadas',
-  'panel.datos.recuento': '{v0} de {v1} fuentes operativas en esta observación.',
+  'panel.datos.recuento': '{v0} de {v1} fuentes en uso en esta lectura.',
   'panel.solicitud-id': 'Solicitud: {v0}.',
-  'panel.trabajo.fecha-solicitud': '{v0}. Solicitada: {v1}.',
-  'panel.trabajo.finalizada': 'Finalizada: {v0}.',
-  'panel.activacion.fechas': 'Registrada: {v0}. Último cambio registrado: {v1}.',
-  'panel.activacion.version': 'Versión registrada: {v0}.',
-  'panel.activacion.despliegue': 'Despliegue registrado: {v0}.',
+  'panel.trabajo.fecha-solicitud': '{v0}. Solicitada {v1}.',
+  'panel.trabajo.finalizada': 'Terminada {v0}.',
   'panel.instituciones.titulo': 'Instituciones',
   'panel.instituciones.intro':
     'Invita a una institución, entrega el enlace y gestiona sus claves. Lightkeeper no envía correos. El estado de la institución describe sus credenciales; la API se enciende o apaga en Conectividad.',
@@ -362,7 +348,7 @@ export const TEXTOS_PANEL = {
     '¿Retirar el acceso de {nombre}? Se invalidarán su invitación, sus claves y sus tokens al confirmar el servidor.',
   'panel.instituciones.dos-claves':
     'Hay dos claves activas durante el relevo. Retira una antes de crear otra invitación.',
-  'panel.instituciones.enlace-caduca': 'Invitación válida hasta {fecha}.',
+  'panel.instituciones.enlace-caduca': 'La invitación caduca {fecha}.',
   'panel.instituciones.copiado': 'Enlace copiado. Entrégalo solo a la institución invitada.',
   'panel.instituciones.copia-manual': 'Selecciona el enlace y cópialo.',
   'panel.instituciones.correo-manual':
@@ -398,7 +384,7 @@ export const TEXTOS_PANEL = {
   'panel.accesos.api': 'Instituciones · API',
   'panel.accesos.mcp': 'Asistentes de IA · MCP',
   'panel.accesos.a2a': 'Agentes de IA · A2A',
-  'panel.accesos.fecha': 'Fecha y hora (UTC)',
+  'panel.accesos.fecha': 'Fecha y hora',
   'panel.accesos.dia': 'Día (UTC)',
   'panel.accesos.institucion': 'Institución',
   'panel.accesos.consulta': 'Consulta',
@@ -427,7 +413,7 @@ export const TEXTOS_PANEL = {
   'panel.ocultas.observada':
     'Decisiones en el corte conservado; publicación efectiva y estado a la hora presente sin confirmar.',
   'panel.ocultas.resumen':
-    'Decisiones en el corte {v2}: {v0} unidades retenidas · página {v1} · cierre del recibo: {v3}',
+    'Corte de las decisiones: {v2}. {v0} unidades retenidas · página {v1} · cierre del recibo: {v3}',
   'panel.ocultas.vacia': 'Este registro acreditado no contiene unidades retenidas para el filtro elegido.',
   'panel.ocultas.unidad': 'Unidad',
   'panel.ocultas.codigo': 'Código de la causa',
@@ -437,9 +423,9 @@ export const TEXTOS_PANEL = {
   'panel.ocultas.revisar': 'Próxima revisión interna de Lightkeeper',
   'panel.ocultas.intento-fallido': 'Última consulta sin respuesta válida',
   'panel.ocultas.aviso.revision':
-    'Revisión pendiente desde {v0}. Es un aviso interno: no cambia la oferta ni lo que ve la persona.',
+    'Revisión pendiente: venció {v0}. Es un aviso interno: no cambia la oferta ni lo que ve la persona.',
   'panel.ocultas.aviso.fallo':
-    'La última consulta falló el {v0}. Se conservan la última comprobación válida y lo que ve la persona.',
+    'La última consulta falló {v0}. Se conservan la última comprobación válida y lo que ve la persona.',
   'panel.ocultas.causa.limite_publicado_alcanzado': 'Se alcanzó una fecha límite publicada por la fuente',
   'panel.ocultas.causa.enlace_de_ficha_no_encontrado':
     'La dirección exacta de la ficha respondió que no existe; no consta un cierre del curso',
@@ -470,7 +456,7 @@ export const TEXTOS_PANEL = {
     'La decisión conservada no acredita disponibilidad pública.',
   'panel.ocultas.motivo.confirmacion_vencida_en_corte': 'La comprobación ya había vencido en el corte conservado.',
   'panel.ocultas.publicadas.revision':
-    'Cursos publicados con la revisión interna pendiente: {v0} (la más antigua, desde {v1}). Siguen publicados: es un aviso interno.',
+    'Cursos publicados con la revisión interna pendiente: {v0} (la más antigua venció {v1}). Siguen publicados: es un aviso interno.',
   'panel.ocultas.publicadas.enlace':
     'Cursos publicados cuya dirección dio un error en la última revisión: {v0}. Siguen publicados con su enlace.',
   'panel.ocultas.incidencia-enlace': 'Error de la dirección en la última revisión',
@@ -497,4 +483,7 @@ export const TEXTOS_PANEL = {
   'panel.aviso.ocultas_no_disponibles':
     'No se pudo renovar la consulta. Se conserva la última observación conocida mientras siga autorizada esta sesión.',
   'panel.ocultas.error': 'La consulta falló y no hay una observación anterior disponible.',
+  'panel.datos.ultima-comprobacion-parte': 'Última comprobación registrada, parte {v0} de {v1}',
+  'panel.datos.proxima': 'Próxima consulta prevista',
+  'panel.datos.proxima-parte': 'Próxima consulta prevista, parte {v0} de {v1}',
 };

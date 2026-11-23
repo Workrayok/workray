@@ -6,10 +6,10 @@
   "casa_datos": "barcelonactiva",
   "nombre": "Barcelona Activa: ocupaciones y Cibernàrium",
   "institucion": "Barcelona Activa · Ajuntament de Barcelona",
-  "significado": "Una misma fuente conserva enlaces ocupacionales por ESCO exacto y mantiene el catálogo completo de Cibernàrium por actividad y edición nativas. El canal operativo usa la API pública y el normalizador existente; matrícula anunciada no equivale a plaza ni acceso al Campus.",
+  "significado": "Una misma fuente conserva enlaces ocupacionales por ESCO exacto y mantiene el catálogo completo de Cibernàrium por actividad y edición nativas. Las formaciones de IA que ve la persona salen del censo diario del ámbito de IA del propio Cibernàrium, cruzado con el censo completo admitido. Matrícula anunciada no equivale a plaza ni acceso al Campus.",
   "alcance": [
-    "ESCO exacto/id ficha, id actividad/fechas/modalidad; revisión evidencia URL/captura/SHA/localizador con identidad edición",
-    "Fechas/estado observado y plazas publicadas si la revisión lo acredita; botón no garantiza plaza"
+    "ESCO exacto/id ficha; id actividad, título, fechas y modalidad de cada formación del ámbito de IA (scopeIds=22), con la evidencia de las páginas del censo",
+    "Plazas de una lista cerrada de códigos, calendario, botón de inscripción del día y estado de la inscripción de la edición propia tal como los publica la API; lo desconocido no consta y se avisa; continuidad, horas, duración e idioma no constan"
   ],
   "recursos": [
     {
@@ -22,9 +22,9 @@
     {
       "id": "cibernarium",
       "tipo": "familia",
-      "ubicacion": "var/actualizacion/originales/barcelonactiva/",
+      "ubicacion": "var/actualizacion/originales/barcelonactiva/cibernarium-ia/",
       "licencia": "Aviso legal restrictivo declarado en lector.py; hechos mínimos y enlaces, sin objetivos ni temarios.",
-      "descripcion": "Cuatro JSON históricos del 07/10/2026; conservan sus hechos, fechas y revisión propia."
+      "descripcion": "Página pública de filtros (nombre del ámbito 22 «Intel·ligència Artificial (IA)» e instancia del portlet, comprobados en cada ciclo) y censo diario de las formaciones de ese ámbito, con cuerpos y recibos inmutables."
     },
     {
       "id": "cibernarium-operativo",
@@ -37,13 +37,14 @@
   "canales": [
     {
       "id": "barcelonactiva",
-      "tipo": "local",
+      "tipo": "remoto",
       "recursos": ["catalogo", "cibernarium"],
-      "autenticacion": "No configurada en el lector; no se acredita requisito de futuros servicios",
+      "autenticacion": "Consulta pública sin cuenta ni claves.",
       "limites": [
-        "1 734 fichas ocupacionales y 53 actividades en copia fijada; revisión JSON factual incorporada y ligada al original exacto; no contenido protegido"
+        "1 734 fichas ocupacionales en copia fijada, sin contenido protegido.",
+        "Página de filtros y censo de IA con transporte central, al menos dos segundos por dominio; si el ámbito 22 cambia de nombre o falta la instancia del portlet, no se consulta el censo y lo publicado se conserva. Solo un censo de IA completo con un censo del canal admitido y completo sustituye la salida."
       ],
-      "observaciones": "El catálogo ocupacional y las cuatro páginas históricas permanecen fijados; el canal remoto no renueva su fecha."
+      "observaciones": "El catálogo ocupacional permanece fijado. Un censo de IA o del canal parcial deja la salida anterior y la validación lo dice como consulta parcial; la evidencia de las páginas va en la validación."
     },
     {
       "id": "cibernarium-operativo",
@@ -61,7 +62,7 @@
   "actualizacion": {
     "politica": "diaria",
     "red": true,
-    "frecuencia": "Censo Cibernàrium diario; catálogo ocupacional e históricos conservan sus fechas propias.",
+    "frecuencia": "Censo Cibernàrium y censo del ámbito de IA diarios; el catálogo ocupacional conserva su fecha propia.",
     "renovar_dias": 1,
     "originales": "barcelonactiva"
   },
@@ -76,7 +77,13 @@
     }
   ],
   "dependencias": ["catalan"],
-  "contratos": ["lector.py:validar", "adquisicion.py:calcular", "actualizacion.py:aplicar", "contrato-cibernarium.md"],
-  "retirada": "Se mantienen los controles de admisión y reconstrucción del lector actual; no se declara una conciliación genérica de entidades ni se interpreta un fallo como baja.",
+  "contratos": [
+    "lector.py:validar",
+    "censo_ia.py:leer",
+    "adquisicion.py:calcular",
+    "actualizacion.py:aplicar",
+    "contrato-cibernarium.md"
+  ],
+  "retirada": "Una formación de IA deja de publicarse si la fuente la da por cerrada o terminada, si su ficha responde 404 o 410 cuando falta en un censo completo, o cuando acaba su calendario publicado; una ausencia, un fallo de consulta o un censo parcial no la retiran.",
   "conservacion": "Se conservan las rutas, originales, procedencias y revisiones actuales en var/actualizacion; este descriptor no habilita limpieza automática ni fija nuevos plazos de retención."
 }

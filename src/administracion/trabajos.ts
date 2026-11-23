@@ -4,16 +4,20 @@ import type { ObservacionDatosTrabajo } from './datos-trabajo.ts';
 import type { AccionActualizacion, ResultadoDespacho } from './ejecutor-github.ts';
 import type { EstadoDatosPanel } from './estado-datos.js';
 import {
+  type AccionManual,
   accion,
   accionManual,
+  camposDelTrabajo,
   esEnteroTrabajo,
   esIdEjecucion,
   esIdSolicitudTrabajo,
+  esOrigenTrabajo,
   exigirTrabajo,
   leerEstadoTrabajos,
   leerReferenciaTrabajo,
   leerResultado,
   leerTrabajoBase,
+  type OrigenTrabajo,
   objetoTrabajo,
 } from './estado-trabajos.js';
 
@@ -39,7 +43,7 @@ export {
 
 export interface SolicitudTrabajo {
   readonly solicitudId: string;
-  readonly accion: Exclude<AccionActualizacion, 'comprobar-programada'>;
+  readonly accion: AccionManual;
   readonly revisionEsperada: number;
 }
 export interface ReferenciaTrabajo {
@@ -98,10 +102,23 @@ export interface TrabajoActualizacion extends ReferenciaTrabajo {
   readonly runAttempt: '1';
   readonly resultado: ResultadoTrabajo | null;
 }
+/** Lo que ve el panel. Nunca lleva quién lanzó un trabajo a demanda: eso solo vive en el registro de solicitudes. */
+export interface TrabajoPublico extends TrabajoActualizacion {
+  readonly origen?: OrigenTrabajo;
+  readonly iniciado?: boolean;
+}
 export interface EstadoTrabajos {
   readonly version: 1;
   readonly revision: number;
-  readonly ultimoTrabajo: TrabajoActualizacion | null;
+  readonly ultimoTrabajo: TrabajoPublico | null;
+}
+/**
+ * Primer permiso de inicio negado a un run de este repositorio firmado para otra revisión. Solo guarda cuándo y el
+ * motivo: la revisión recibida está en el propio run de GitHub y la autorizada, en la confianza de la reserva.
+ */
+export interface InicioRechazado {
+  readonly en: number;
+  readonly motivo: 'revision_no_autorizada';
 }
 /** Solo composición/receptor privados. Nunca se entrega esta forma al navegador. */
 export interface TrabajoPrivado extends TrabajoActualizacion {
@@ -109,6 +126,10 @@ export interface TrabajoPrivado extends TrabajoActualizacion {
   readonly huellaRecibo: string | null;
   readonly protocoloInicio: 'legado' | 'obligatorio';
   readonly inicioConfirmado: boolean;
+  /** Ausente mientras no haya un rechazo con evidencia; así el documento de las reservas sin él no cambia. */
+  readonly inicioRechazado?: InicioRechazado;
+  /** Ausente en los trabajos reservados antes de anotar quién los pidió; toda reserva nueva lo lleva. */
+  readonly origen?: OrigenTrabajo;
 }
 export interface EstadoTrabajosPrivado {
   readonly version: 2;
@@ -156,6 +177,14 @@ export interface AlmacenTrabajosActualizacion {
     catalogo?: CatalogoPrivado | null,
   ): Promise<ResultadoTransicionTrabajo>;
   confirmarInicio(inicio: InicioTrabajo, identidad: IdentidadEjecucionGitHub): Promise<ResultadoTransicionTrabajo>;
+  /**
+   * Solo tras una verificación OIDC `revision_no_autorizada`. Anota el primer rechazo de la reserva y nada más; el
+   * receptor responde igual que a cualquier otro permiso negado.
+   */
+  anotarInicioRechazado(
+    inicio: InicioTrabajo,
+    identidad: IdentidadEjecucionGitHub,
+  ): Promise<ResultadoTransicionTrabajo>;
   retirarTrabajoDeSesion(acceso: AccesoSesionPanel, retirada: RetiradaTrabajo): Promise<ResultadoRetiradaTrabajo>;
   finalizarEjecucionSinRecibo(
     referencia: ReferenciaTrabajo,
@@ -252,12 +281,26 @@ function leerProtocoloInicio(
   }
   return { protocoloInicio, inicioConfirmado };
 }
+function leerInicioRechazado(
+  t: Record<string, unknown>,
+  base: TrabajoActualizacion,
+  protocoloInicio: TrabajoPrivado['protocoloInicio'],
+): Pick<TrabajoPrivado, 'inicioRechazado'> {
+  if (!Object.hasOwn(t, 'inicioRechazado')) {
+    return {};
+  }
+  const r = objetoTrabajo(t.inicioRechazado, 'en,motivo');
+  exigirTrabajo(protocoloInicio === 'obligatorio' && r.motivo === 'revision_no_autorizada');
+  exigirTrabajo(esEnteroTrabajo(r.en) && r.en >= base.creadoEn);
+  return { inicioRechazado: Object.freeze({ en: r.en, motivo: r.motivo }) };
+}
 function leerTrabajoPrivado(entrada: unknown, revision: number, version: 1 | 2): TrabajoPrivado {
   const anteriores =
     'accion,actualizadoEn,confianza,creadoEn,estado,huellaRecibo,resultado,revisionBase,revisionReserva,runAttempt,runId,solicitudId';
-  const campos =
-    version === 1 ? anteriores : `${anteriores},inicioConfirmado,protocoloInicio`.split(',').sort().join(',');
-  const t = objetoTrabajo(entrada, campos);
+  const propios = `${anteriores},inicioConfirmado,protocoloInicio`;
+  const opcionales = ['inicioRechazado', 'origen'];
+  const t = objetoTrabajo(entrada, version === 1 ? anteriores : camposDelTrabajo(entrada, propios, opcionales));
+  exigirTrabajo(!Object.hasOwn(t, 'origen') || esOrigenTrabajo(t.origen));
   const base = leerTrabajoBase(t, revision);
   exigirTrabajo(version === 2 || accionManual(base.accion));
   const confianza = leerConfianzaOidcGitHub(t.confianza);
@@ -267,7 +310,15 @@ function leerTrabajoPrivado(entrada: unknown, revision: number, version: 1 | 2):
   const resultado = base.resultado?.resultado;
   const conRecibo = resultado === 'validado' || resultado === 'sin-pendientes' || resultado === 'rechazado';
   exigirTrabajo(conRecibo ? t.huellaRecibo !== null : t.huellaRecibo === null);
-  return Object.freeze({ ...base, confianza, huellaRecibo: t.huellaRecibo, ...leerProtocoloInicio(t, base, version) });
+  const protocolo = leerProtocoloInicio(t, base, version);
+  return Object.freeze({
+    ...base,
+    confianza,
+    huellaRecibo: t.huellaRecibo,
+    ...protocolo,
+    ...leerInicioRechazado(t, base, protocolo.protocoloInicio),
+    ...(Object.hasOwn(t, 'origen') ? { origen: t.origen as OrigenTrabajo } : {}),
+  });
 }
 export function leerEstadoTrabajosPrivado(entrada: unknown): EstadoTrabajosPrivado {
   const o = objetoTrabajo(entrada, 'revision,ultimoTrabajo,version');
@@ -290,10 +341,12 @@ export function estadoPublicoTrabajos(estado: EstadoTrabajosPrivado): EstadoTrab
     confianza: _confianza,
     huellaRecibo: _huella,
     protocoloInicio: _protocolo,
-    inicioConfirmado: _inicio,
+    inicioConfirmado,
+    inicioRechazado: _rechazo,
     ...publico
   } = t;
-  return Object.freeze({ version: 1, revision: estado.revision, ultimoTrabajo: Object.freeze(publico) });
+  const ultimoTrabajo = Object.freeze({ ...publico, iniciado: inicioConfirmado });
+  return Object.freeze({ version: 1, revision: estado.revision, ultimoTrabajo });
 }
 
 function sesionActivaTrabajo(entrada: unknown): SesionPanelActiva {

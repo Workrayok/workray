@@ -1,6 +1,7 @@
 /** Entrada portátil del lector público, separada de motores, SQLite y registro privado. */
 
-export { fechaConBarras } from '../comun/formato.ts';
+export { sha256Hex } from '../comun/huella.ts';
+export { RelojAtrasado } from '../comun/reloj-atrasado.ts';
 export { rangosEncontrados } from './busqueda.ts';
 export { esCalendario } from './calendarios.ts';
 export { cargarCatalogo, type PublicacionCatalogo } from './carga.ts';
@@ -16,7 +17,6 @@ export {
   type TextoClasificacion,
 } from './clasificacion.ts';
 export {
-  CAMPOS_FILTRO,
   type ConsultaCatalogo,
   type ContextoConsulta,
   consultarCatalogo,
@@ -27,5 +27,17 @@ export {
 export type { CalendarioCatalogo, EntregaCatalogo, HechoCatalogo, OfertaCatalogo } from './contrato.ts';
 export { CatalogoNoValido } from './contrato.ts';
 export { leerCatalogo, ofertasVigentes } from './lectura.ts';
-export { TEMAS_CURSOS, type TemaCurso, temasDelCurso } from './temas.ts';
+export {
+  CAMPOS_FILTRO,
+  type ConsultaListado,
+  consultarListado,
+  esperaHastaCierre,
+  type FichaListado,
+  type HechoFicha,
+  type ListadoCursos,
+  type OrigenIdiomaFicha,
+} from './listado.ts';
+export { origenIdiomaDelCurso, proyectarListado } from './proyeccion-listado.ts';
+export { TEMAS_CURSOS, type TemaCurso } from './temario.ts';
+export { temasDelCurso } from './temas.ts';
 export { antesDelLimitePublicado } from './vigencia.ts';

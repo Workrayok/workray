@@ -1,8 +1,12 @@
 # Banco de 240 personas de la hoja de ruta personal
 
-Lo usa `pruebas/banco-hoja-240.test.ts` (con `pruebas/banco-hoja-240.ts`) para vigilar que la hoja de ruta personal de
-formación no propone cursos incompatibles, cumple las reglas del plan y conserva la medición histórica por ocupación.
-No acredita la utilidad para cada persona ni fija el criterio de aceptación del selector.
+Es una de las fuentes de anclaje del [banco de necesidades](../banco-necesidades/README.md). Su registro de
+procedencia (`../banco-necesidades/procedencia.json`, fuente `banco-240`) fija la huella de `personas.json`, y
+`comprobarReferenciaHistorica` de `pruebas/ayudas/banco-necesidades.ts` la comprueba;
+`pruebas/formacion/banco-necesidades.test.ts` la ejecuta sobre el producto y sobre una copia alterada. Cuatro de los
+anclajes de `../banco-necesidades/anclajes.json` proceden de este banco. `etiquetas.tsv` consta en ese registro como
+etiqueta histórica «ocupación|curso»: ninguna prueba la lee y no valida la personalización. El banco no acredita la
+utilidad para cada persona ni fija el criterio de aceptación del selector.
 
 ## Qué hay
 
@@ -19,7 +23,8 @@ No acredita la utilidad para cada persona ni fija el criterio de aceptación del
   Solo tienen valores de listas cerradas, sin nombres ni texto libre.
 - La comarca no está en el banco. Se supone la de la capital de su provincia (Barcelonès, Gironès, Segrià o
   Tarragonès), y solo para quien no quiere formarse solo a distancia.
-- Captura incorporada del 21/10/2026. Huellas SHA-256 de los originales:
+- Captura incorporada del 21/10/2026. Los originales de los que sale son externos al repositorio y no se entregan; de
+  ellos solo se conservan sus huellas SHA-256:
   - `banco/personas.json` (las 960 personas): `2587bc75…74dd`;
   - `muestra-240.json`: `e50e70a7…5472`;
   - `etiquetas-temario.tsv`: `6335b8bb…d39c`;
@@ -39,7 +44,7 @@ No acredita la utilidad para cada persona ni fija el criterio de aceptación del
 ## Cifras del 21/10/2026
 
 Se midió con el paquete del repositorio y la bolsa de cursos de ese día. Los intervalos son del 95 % y se calcularon
-remuestreando ocupaciones (2.000 veces, con semilla 20261021; función `intervalo`).
+remuestreando ocupaciones (2.000 veces, con semilla 20261021). El programa de esa medición no está en el repositorio.
 
 | | Antes de las reglas de acceso | Con las reglas |
 |---|---|---|
@@ -57,29 +62,9 @@ remuestreando ocupaciones (2.000 veces, con semilla 20261021; función `interval
 - Las 2 hojas que ya estaban vacías son de personas en paro que quieren formarse de forma presencial en Girona y en
   Lleida.
 
-## Umbrales de regresión histórica
+## Alcance
 
-Estos umbrales conservan el resultado de aquella medición; no son criterios de calidad para entregar el selector.
-Las etiquetas son «ocupación|curso», no «persona|necesidad|curso»: no distinguen dos personas del mismo oficio con
-conocimientos u objetivos diferentes. El acuerdo entre evaluadores mide consistencia de la rúbrica, no utilidad real.
-La cobertura del catálogo y la corrección de las hojas vacías requieren una referencia independiente adicional.
-
-- La prueba falla si P o Pa baja del 72 % o si N pasa del 28 %. Cada umbral es el extremo de su intervalo de hoy,
-  redondeado hacia fuera.
-- También falla si menos del 95 % de lo elegido tiene etiqueta. En ese caso, primero hay que etiquetar los pares nuevos
-  igual que aquí, y después revisar los umbrales con la nueva medición.
-- Para repetir la medición, con sus intervalos: `node pruebas/banco-hoja-240.ts`.
-
-
-## Alcance desde el 22/10/2026
-
-El selector anterior se sustituirá después de cerrar la base de datos. Por decisión de
-producto, su prueba histórica de precisión y cobertura de etiquetas queda **omitida de
-forma explícita** en la batería. Se conservan el caso, sus aserciones, umbrales y datos;
-no se rebaja el criterio ni se presenta esta omisión como una prueba aprobada. El fallo
-conocido anterior era de cobertura: 622 de 656 cursos elegidos tenían etiqueta, por debajo
-del 95 % exigido. La medición sigue disponible con `node pruebas/banco-hoja-240.ts`.
-
-Las comprobaciones de acceso, incompatibilidades, carga y calendario de este banco siguen
-activas mientras el selector anterior exista. La sustitución del motor llevará su propia
-referencia por necesidad y persona; estas etiquetas por ocupación no la reemplazan.
+Ninguna prueba repite la medición del 21/10/2026 ni aplica umbrales sobre ella: sus cifras describen esa medición y no
+son criterios de calidad para entregar el selector. Las etiquetas son «ocupación|curso», no «persona|necesidad|curso»:
+no distinguen dos personas del mismo oficio con conocimientos u objetivos diferentes. El acuerdo entre evaluadores mide
+la consistencia de la rúbrica, no la utilidad real.

@@ -3,6 +3,7 @@
 import hashlib
 import json
 import tempfile
+import time
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -75,11 +76,12 @@ def _captura(  # noqa: PLR0913 - La fixture varía identidad, respuesta y reloj 
     http: int = 200,
     fin: str = "2026-10-23T21:00:02Z",
     tipo: str = "text/html",
+    url_final: str | None = None,
 ) -> dict:
     ref = conservar_bytes(original / "cuerpos", cuerpo, ".body")
     meta = {
         "url": url,
-        "url_final": url,
+        "url_final": url if url_final is None else url_final,
         "http": http,
         "completo": True,
         "bytes": len(cuerpo),
@@ -94,10 +96,10 @@ def _captura(  # noqa: PLR0913 - La fixture varía identidad, respuesta y reloj 
     m = conservar_bytes(original / "metadatos", estable, ".json")
     return {
         "id": id,
-        "cuerpo": comun._ref(ref.ruta, original),
-        "recibo": comun._ref(e.ruta, original),
-        "intento": comun._ref(e.ruta, original),
-        "metadatos": comun._ref(m.ruta, original),
+        "cuerpo": comun.referencia_conservada(ref.ruta, original),
+        "recibo": comun.referencia_conservada(e.ruta, original),
+        "intento": comun.referencia_conservada(e.ruta, original),
+        "metadatos": comun.referencia_conservada(m.ruta, original),
     }
 
 
@@ -196,6 +198,18 @@ class AdquisicionCibernarium(unittest.TestCase):
         with self.assertRaises(FormatoInesperado):
             a.calcular(self.original, {**self.doc, "capturas": [self.capturas[0], cap]}, [])
 
+    def test_ficha_sin_prefijo_de_idioma_exige_mismo_host_e_id_en_el_recibo(self) -> None:
+        """El destino público sin prefijo regional identifica únicamente la ficha solicitada."""
+        for final, identificada in (
+            (robot.ORIGEN + "/formacio?activityId=1", True),
+            (robot.ORIGEN + "/ca/formacio?activityId=1", True),
+            (robot.ORIGEN + "/formacio?activityId=2", False),
+            ("https://example.org/formacio?activityId=1", False),
+        ):
+            with self.subTest(final=final):
+                ficha = _captura(self.original, robot.url_ficha("1"), b"ficha", id="cibernarium:1", url_final=final)
+                self.assertIs(a._lectura_html(self.original, ficha, "1")["identificada"], identificada)
+
     def test_ficha_fallida_no_es_cierre_del_censo(self) -> None:
         """La denegación individual permanece visible y no se interpreta como una baja."""
         ficha = _captura(self.original, robot.url_ficha("1"), b"denegada", id="cibernarium:1", http=403)
@@ -233,6 +247,72 @@ class AdquisicionCibernarium(unittest.TestCase):
             a.calcular(self.original, self.doc, []),
             a.calcular(self.original, recibos.leer_json((self.original / "procedencia.json").read_bytes()), []),
         )
+
+    def test_rotacion_prioriza_altas_y_deduplica_la_ficha_de_padre_conocido(self) -> None:
+        """Alta y edición sin idioma comparten presupuesto sin duplicar el programa."""
+        por_url = {comun.leer_recibo(self.original, cap)["url"]: cap for cap in [*self.capturas, self.normas]}
+        conocidos = [{"id": "cibernarium:" + str(i), "titulo": "Activitat " + str(i)} for i in range(1, 16)]
+        programas = {p["id"]: p for p in conocidos}
+        ediciones = {
+            "cibernarium-edicion:1": {
+                "programa_id": "cibernarium:1",
+                "datos": {"idioma_ficha_principal": None, "sincronia": "sincrona"},
+            }
+        }
+        base = self.raiz / "base.sqlite3"
+        base.touch()
+        pedidos = []
+
+        def ficha(url: str, _original: Path, ident: str, _hasta: float, **_opciones: object) -> dict:
+            pedidos.append(ident)
+            return _captura(self.original, url, b"<html>Ficha</html>", id=ident)
+
+        with (
+            patch.object(comun, "recibir_url", side_effect=lambda url, *_args, **_kw: por_url[url]),
+            patch.object(a.contraste_ediciones.negocio_actual, "leer", return_value=(programas, ediciones)),
+            patch.object(a.contraste_ediciones, "recibir_ficha", side_effect=ficha),
+            patch.object(a.contraste_ediciones, "recibir", return_value={}),
+        ):
+            a.descargar(conocidos, self.original, self.doc, base=base)
+        self.assertEqual(pedidos, ["cibernarium:16", "cibernarium:1"])
+        self.assertEqual(len(pedidos), len(set(pedidos)))
+
+        # Un presupuesto de cero debe bloquear tanto las altas como las pendientes.
+        pedidos.clear()
+        with (
+            patch.object(comun, "recibir_url", side_effect=lambda url, *_args, **_kw: por_url[url]),
+            patch.object(a.contraste_ediciones.negocio_actual, "leer", return_value=(programas, ediciones)),
+            patch.object(a.contraste_ediciones, "recibir_ficha", side_effect=ficha),
+            patch.object(a.contraste_ediciones, "recibir", return_value={}),
+            patch.object(a, "MAX_FICHAS_NUEVAS", 0),
+        ):
+            a.descargar(conocidos, self.original, self.doc, base=base)
+        self.assertEqual(pedidos, [])
+
+    def test_censo_lento_se_admite_con_las_fichas_pendientes(self) -> None:
+        """La adquisición conserva las páginas admitidas aunque agote el margen antes de las fichas opcionales."""
+        por_url = {comun.leer_recibo(self.original, cap)["url"]: cap for cap in [*self.capturas, self.normas]}
+        transcurrido = [0.0]
+
+        def recibir_del_censo(url: str, *_args: object, **_opciones: object) -> dict:
+            self.assertIn(url, por_url, "Se intentó una ficha opcional después de agotar el presupuesto")
+            if url == a.NORMAS:
+                transcurrido[0] = 45 * 60
+            return por_url[url]
+
+        with (
+            patch.object(comun, "recibir_url", side_effect=recibir_del_censo) as recibir,
+            patch.object(time, "monotonic", side_effect=lambda: transcurrido[0]),
+            patch.object(a.contraste_ediciones.negocio_actual, "leer", return_value=({}, {})),
+        ):
+            a.descargar([], self.original, self.doc, base=Path("base"))
+        self.assertEqual([v.args[0] for v in recibir.call_args_list], [a.url_pagina(0), a.url_pagina(15), a.NORMAS])
+        procedencia = recibos.leer_json((self.original / "procedencia.json").read_bytes())
+        confirmado = a.calcular(self.original, procedencia, [])
+        self.assertTrue(confirmado["censo_completo"])
+        self.assertEqual(len(confirmado["censo"]["actividades"]), 16)
+        self.assertEqual(procedencia["fichas"], self.doc["fichas"])
+        self.assertEqual(procedencia["fichas_de_ediciones"], {})
 
 
 class DeclaracionesGeneralesCibernarium(unittest.TestCase):
@@ -284,3 +364,53 @@ class DeclaracionesGeneralesCibernarium(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ColaIdiomasCibernarium(unittest.TestCase):
+    """La consulta usa testigos de edición y no confunde cabecera con padre."""
+
+    def test_pendientes_por_identidad_canonica_y_no_por_titulo(self) -> None:
+        """Una cabecera alias llega a su padre y los conflictos se conservan sin atribuir."""
+        programas = {"cibernarium:100": {"id": "cibernarium:100"}}
+        ediciones = {
+            "cibernarium-edicion:200": {
+                "programa_id": "cibernarium:100",
+                "datos": {"idioma_ficha_principal": None, "sincronia": "sincrona"},
+            },
+            "cibernarium-edicion:201": {
+                "programa_id": "cibernarium:otro",
+                "datos": {"idioma_ficha_principal": None, "sincronia": "sincrona"},
+            },
+        }
+        actividad = {"activityId": "55", "listEditions": [{"activityId": "200"}]}
+        self.assertEqual(a._programas_con_idioma_pendiente([actividad], programas, ediciones), {"100"})
+        actividad["listEditions"].append({"activityId": "201"})
+        self.assertEqual(a._programas_con_idioma_pendiente([actividad], programas, ediciones), set())
+        actividad["listEditions"] = [{"activityId": "200"}]
+        ediciones["cibernarium-edicion:200"]["datos"]["idioma_ficha_principal"] = "català"
+        self.assertEqual(a._programas_con_idioma_pendiente([actividad], programas, ediciones), set())
+        actividad["listEditions"].append({"activityId": "202", "listSessions": [{"beginDateTime": "x"}]})
+        self.assertEqual(a._programas_con_idioma_pendiente([actividad], programas, ediciones), {"100"})
+
+    def test_no_repite_ficha_ya_acreditada_y_reintenta_otra_edicion(self) -> None:
+        """Solo se detiene la rotación cuando todas las ediciones visibles tienen idioma propio."""
+        from plataforma_datos.cursos.pruebas.test_idiomas_edicion_cibernarium import _bloque, _ficha
+
+        with tempfile.TemporaryDirectory() as carpeta:
+            original = Path(carpeta)
+            cap = _captura(original, robot.url_ficha("101"), _ficha(_bloque(201, "Català", 1)), id="cibernarium:101")
+            programas = {"cibernarium:101": {"titulo": "Curso de ejemplo"}}
+            ediciones = {
+                "cibernarium-edicion:201": {
+                    "programa_id": "cibernarium:101",
+                    "datos": {"idioma_ficha_principal": None, "sincronia": "sincrona", "sesiones": []},
+                }
+            }
+            actividades = [{"activityId": "55", "listEditions": [{"activityId": "201"}]}]
+            self.assertEqual(
+                a._sin_fichas_ya_resueltas({"101"}, actividades, programas, ediciones, {"101": cap}, original), set()
+            )
+            actividades[0]["listEditions"].append({"activityId": "202", "listSessions": [{"beginDateTime": "x"}]})
+            self.assertEqual(
+                a._sin_fichas_ya_resueltas({"101"}, actividades, programas, ediciones, {"101": cap}, original), {"101"}
+            )

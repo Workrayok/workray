@@ -4,6 +4,7 @@ import { cabecerasIdentidadWeb } from '../comun/identidad-web.ts';
 import { dentroDelPlazo } from '../api/plazo.ts';
 import { ESTADO_HTTP } from '../comun/estados-http.ts';
 import { esObjeto } from '../comun/json.ts';
+import { pedirSinRedirecciones } from '../comun/salida-sin-redirecciones.ts';
 import { type EvidenciaIntentoActivacionCompletado, leerEvidenciaIntentoActivacion } from './activacion.ts';
 import { leerDestinoActualizacionGitHub } from './ejecutor-github.ts';
 import { leerConfianzaOidcGitHub } from './oidc-github.ts';
@@ -80,7 +81,8 @@ async function leerRespuesta(respuesta: Response, senal: AbortSignal): Promise<u
   }
 }
 
-function identificar(entrada: unknown, trabajo: TrabajoPrivado, intento = '1') {
+/** Con `intento` null vale cualquier intento: el último de la ejecución, sea cual sea. */
+function identificar(entrada: unknown, trabajo: TrabajoPrivado, intento: string | null = '1') {
   exigirTrabajo(esObjeto(entrada));
   const repositorio = entrada.repository;
   exigirTrabajo(esObjeto(repositorio) && esObjeto(repositorio.owner));
@@ -90,7 +92,7 @@ function identificar(entrada: unknown, trabajo: TrabajoPrivado, intento = '1') {
   exigirTrabajo(
     typeof entrada.run_attempt === 'number' &&
       Number.isSafeInteger(entrada.run_attempt) &&
-      String(entrada.run_attempt) === intento &&
+      (intento === null || String(entrada.run_attempt) === intento) &&
       entrada.event === 'workflow_dispatch',
   );
   exigirTrabajo(
@@ -116,7 +118,11 @@ function identificar(entrada: unknown, trabajo: TrabajoPrivado, intento = '1') {
   return { entrada, repositorioId: String(repositorio.id), propietarioId: String(repositorio.owner.id), workflowPath };
 }
 
-function resultadoDelRun(valor: unknown, trabajo: TrabajoPrivado, intento = '1'): ResultadoConsultaIntentoActivacion {
+function resultadoDelRun(
+  valor: unknown,
+  trabajo: TrabajoPrivado,
+  intento: string | null = '1',
+): ResultadoConsultaIntentoActivacion {
   const { entrada, repositorioId, propietarioId, workflowPath } = identificar(valor, trabajo, intento);
   if (typeof entrada.status === 'string' && ESTADOS_EN_CURSO.has(entrada.status)) {
     exigirTrabajo(entrada.conclusion === null);
@@ -129,7 +135,7 @@ function resultadoDelRun(valor: unknown, trabajo: TrabajoPrivado, intento = '1')
       estado: 'completed',
       evento: entrada.event,
       runId: String(entrada.id),
-      runAttempt: intento,
+      runAttempt: intento ?? String(entrada.run_attempt),
       repositorioId,
       propietarioId,
       sha: entrada.head_sha,
@@ -146,12 +152,12 @@ export type ResultadoConsultaIntentoActivacion =
 function crearConsultor({ obtenerToken, pedir = fetch }: OpcionesConsultaEjecucion, exacto: boolean) {
   return async (
     trabajo: TrabajoPrivado,
-    intento: string,
+    intento: string | null,
     retirada: AbortSignal,
   ): Promise<ResultadoConsultaIntentoActivacion> => {
     try {
       const destino = destinoDelTrabajo(trabajo);
-      exigirTrabajo(esIdEjecucion(trabajo.runId) && esIdEjecucion(intento));
+      exigirTrabajo(esIdEjecucion(trabajo.runId) && (intento === null || esIdEjecucion(intento)));
       return await dentroDelPlazo(
         async (senal) => {
           const token = await obtenerToken();
@@ -163,7 +169,7 @@ function crearConsultor({ obtenerToken, pedir = fetch }: OpcionesConsultaEjecuci
             `https://api.github.com/repos/${destino.propietario}/${destino.repositorio}/actions/runs/${trabajo.runId}${exacto ? `/attempts/${intento}` : ''}`,
             {
               method: 'GET',
-              redirect: 'error',
+              redirect: 'manual',
               signal: senal,
               headers: {
                 ...cabecerasIdentidadWeb(),
@@ -173,7 +179,7 @@ function crearConsultor({ obtenerToken, pedir = fetch }: OpcionesConsultaEjecuci
               },
             },
           );
-          const respuesta = await pedir(peticion);
+          const respuesta = await pedirSinRedirecciones(peticion, undefined, pedir);
           const entrada = await leerRespuesta(respuesta, senal);
           senal.throwIfAborted();
           return resultadoDelRun(entrada, trabajo, intento);
@@ -187,9 +193,9 @@ function crearConsultor({ obtenerToken, pedir = fetch }: OpcionesConsultaEjecuci
   };
 }
 
-/** La reconciliación normal conserva el primer intento y su contrato previo. */
+/** El primer intento es el único que ejecuta el motor, incluso si GitHub ya muestra una repetición. */
 export function crearConsultorEjecucionGitHub(opciones: OpcionesConsultaEjecucion) {
-  const consultar = crearConsultor(opciones, false);
+  const consultar = crearConsultor(opciones, true);
   return async (trabajo: TrabajoPrivado, retirada: AbortSignal): Promise<ResultadoConsultaEjecucion> => {
     const resultado = await consultar(trabajo, '1', retirada);
     return resultado.estado === 'completada'
@@ -201,4 +207,12 @@ export function crearConsultorEjecucionGitHub(opciones: OpcionesConsultaEjecucio
 /** Nunca usa el punto de acceso de la ejecución vigente como prueba del intento anterior. */
 export function crearConsultorIntentoActivacionGitHub(opciones: OpcionesConsultaEjecucion) {
   return crearConsultor(opciones, true);
+}
+/**
+ * Si la ejecución entera ha terminado, en su último intento: un «Re-run jobs» en marcha cuenta como en curso. Lo usa
+ * el cierre pedido desde el panel, que no puede saber cuántos intentos tuvo la ejecución.
+ */
+export function crearConsultorFinEjecucionGitHub(opciones: OpcionesConsultaEjecucion) {
+  const consultar = crearConsultor(opciones, false);
+  return (trabajo: TrabajoPrivado, retirada: AbortSignal) => consultar(trabajo, null, retirada);
 }

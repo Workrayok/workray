@@ -6,7 +6,7 @@ import { comprobarPresupuesto, PRESUPUESTO_DESCARGAS, presupuestoDe } from './pr
 /** El criterio anterior: menos de este número en cada cifra. */
 const LIMITE_ANTERIOR = 50;
 
-test('el presupuesto son los valores medidos en 0398a1b8 para los cinco escenarios', () => {
+test('el presupuesto son los valores medidos para los cinco escenarios', () => {
   assert.deepEqual(PRESUPUESTO_DESCARGAS, {
     portada: { direcciones: 0, peticiones: 0 },
     acceso: { direcciones: 0, peticiones: 0 },

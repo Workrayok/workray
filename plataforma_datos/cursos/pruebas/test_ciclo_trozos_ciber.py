@@ -2,12 +2,15 @@
 
 import base64
 import hashlib
+import io
 import json
 import random
 import socket
 import unittest
+from email.message import Message
 from pathlib import Path
 from unittest.mock import patch
+from urllib.error import HTTPError
 
 from plataforma_datos.comun import red
 from plataforma_datos.comun.nucleo import Carpetas
@@ -94,7 +97,13 @@ class CicloTrozosCiberPruebas(unittest.TestCase):
 
         Returns:
             Cuerpo, URL final y tipo de contenido.
+
+        Raises:
+            HTTPError: Si se pide el destino de un material, que no responde.
         """
+        if url.startswith("https://e-learning.cibervoluntarios.org/"):
+            # Un material conocido que el censo no trae: su destino no responde y la baja queda sin confirmar.
+            raise HTTPError(url, 503, "Servicio no disponible", Message(), io.BytesIO(b"Servicio no disponible"))
         cuerpo, tipo = self.respuestas[url]
         opciones["comprobar_cabeceras"](200, url, {"Content-Type": tipo})
         return cuerpo, url, tipo

@@ -168,7 +168,7 @@ async function fixture(t: TestContext, accion = 'actualizar-datos', reservar = t
     contador.jwks++;
     assert.equal(String(url), 'https://token.actions.githubusercontent.com/.well-known/jwks');
     assert.equal(new Headers(opciones?.headers).get('user-agent'), IDENTIDAD_WEB['User-Agent']);
-    assert.equal(opciones?.redirect, 'error');
+    assert.equal(opciones?.redirect, 'manual');
     return Response.json({ keys: [cripto.jwk] });
   };
   const crear = (transporte = pedir) =>

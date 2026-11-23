@@ -28,10 +28,21 @@ from plataforma_datos.comun import observacion_remota as observacion
 from plataforma_datos.comun.nucleo import Controles, Descarga, FormatoInesperado, ValidacionFallida
 from plataforma_datos.comun.pruebas.test_observacion_remota import respuesta_http
 from plataforma_datos.comun.textos_y_cifras import numero_es
+from plataforma_datos.mercado.fuentes.empresas.piezas import calendario_ine
+from plataforma_datos.mercado.pruebas import ayuda_calendario
 from plataforma_datos.orquestacion import cobertura_empresas, generacion_operativa
 
 # Divisiones de la NACE Rev. 2: de la 01 a la 99, salvo los números que esa clasificación no usa.
 DIVISIONES = frozenset(range(1, 100))
+
+
+def setUpModule() -> None:
+    """Las fechas de cada edición, del recorte real del calendario del INE; ninguna prueba lo descarga de la red."""
+    parche = ayuda_calendario.fechas_del_recorte()
+    parche.start()
+    unittest.addModuleCleanup(parche.stop)
+
+
 DIVISIONES_SIN_NACE = frozenset({4, 34, 40, 44, 48, 54, 57, 67, 76, 83, 89})
 # Captura histórica de 2025: una revisión oficial posterior no está obligada a mantener estas cifras.
 CIFRAS_DE_REFERENCIA_CATALUNA = {2025: {"C10-S951_X_K": 24.0, "F": 10.9, "G": 23.7, "I": 15.5, "N": 17.1}}
@@ -619,36 +630,6 @@ class PruebaControlesSinHuecos(EjemploEmpresas, unittest.TestCase):
                 self.assertEqual(controles.admitido, admitido)
 
 
-class PruebaNotaDelCalendario(unittest.TestCase):
-    """La nota de la edición siguiente sale de SIGUIENTE_INE, la misma fecha que el bloque de vigencia."""
-
-    def test_la_nota_es_la_del_conjunto_publicado(self) -> None:
-        """La edición vigente conserva sus fechas y la nota correspondiente al mismo calendario."""
-        edicion = {"anio": 2025, "nombre": "2024–1T2025"}
-        bloque = cifras_empresas._vigencias(edicion)["ine"]
-        self.assertEqual(
-            (bloque["periodo"], bloque["publicado"], bloque["siguiente_prevista"]),
-            ("2025-T1", "2025-10-22", "2026-10-22"),
-        )
-        self.assertTrue(bloque["calendario"].endswith("la edición siguiente (2025–2026) sale el 22/10/2026"))
-
-    def test_otra_edicion_dice_su_propia_fecha(self) -> None:
-        """Con otra fecha en el calendario, la nota la sigue; sin fecha, lo dice y no inventa ninguna."""
-        with mock.patch.dict(constantes_empresas.SIGUIENTE_INE, {"2026": "2027-10-21"}):
-            vigencia = cifras_empresas._vigencias({"anio": 2026, "nombre": "2025–1T2026"})["ine"]
-        self.assertEqual(vigencia["siguiente_prevista"], "2027-10-21")
-        self.assertTrue(vigencia["calendario"].endswith("la edición siguiente (2026–2027) sale el 21/10/2027"))
-        sin_fecha = cifras_empresas._vigencias({"anio": 2030, "nombre": "2029–1T2030"})["ine"]
-        self.assertTrue(sin_fecha["calendario"].endswith("la edición siguiente (2030–2031) aún no tiene fecha"))
-
-    def test_anio_de_referencia_no_inventa_anio_de_publicacion(self) -> None:
-        """La edición 2027 no tiene publicación conocida; el año estadístico no demuestra cuándo se publicó."""
-        bloque = cifras_empresas._vigencias({"anio": 2027, "nombre": "2026–1T2027"})["ine"]
-        self.assertIsNone(bloque["publicado"])
-        self.assertIsNone(bloque["siguiente_prevista"])
-        self.assertEqual(bloque["periodo"], "2027-T1")
-
-
 class PruebaRegresionesDeEntrada(unittest.TestCase):
     """Las entradas incompletas o cambiantes fallan antes de publicar cifras o perder una edición."""
 
@@ -772,6 +753,7 @@ class PruebaActualizacionCompatible(EjemploEmpresas, unittest.TestCase):
                 mock.patch.object(empresas, "edicion_publicada", return_value=nueva),
                 mock.patch.object(empresas, "descargar_url", return_value=pagina(json.dumps(posterior))),
                 mock.patch.object(empresas, "_descargar_eurostat", return_value=(None, None)),
+                mock.patch.object(calendario_ine, "descargar", return_value=[{"archivo": calendario_ine.ARCHIVO}]),
                 redirect_stdout(io.StringIO()),
             ):
                 empresas.descargar(True)
@@ -891,11 +873,13 @@ class PruebaTransporteObservado(unittest.TestCase):
             cuerpos[descriptor["url"]] = json.dumps([serie("Total Empresas", "E.1 IA", "Total", numero)]).encode()
         for descriptor in (empresas.archivo_de_eurostat(anio), empresas.archivo_de_eurostat_cataluna(anio)):
             cuerpos[descriptor["url"]] = b'{"value":{"0":10},"updated":"2026-10-17"}'
+        cuerpos[calendario_ine.URL] = ayuda_calendario.CUERPO
 
         def abrir(peticion: Request, timeout: float) -> HTTPResponse:
             self.assertEqual(peticion.get_header("User-agent"), red.agente_de_usuario())
             cuerpo = cuerpos[peticion.full_url]
-            respuesta = respuesta_http(f"Content-Length: {len(cuerpo)}\r\n".encode(), cuerpo)
+            tipo = ayuda_calendario.CABECERA if peticion.full_url == calendario_ine.URL else ""
+            respuesta = respuesta_http(f"{tipo}Content-Length: {len(cuerpo)}\r\n".encode(), cuerpo)
             respuesta.url = peticion.full_url.replace("/js/", "/jsCache/", 1)
             return respuesta
 

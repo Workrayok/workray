@@ -27,5 +27,13 @@ export async function identificadoresLimitePortal(
     clave: await transformar(ids.clave),
     recientes: await Promise.all(ids.recientes.map(transformar)),
     anteriores: await Promise.all(ids.anteriores.map(transformar)),
+    ...(ids.prefijo
+      ? {
+          prefijo: {
+            clave: await transformar(ids.prefijo.clave),
+            recientes: await Promise.all(ids.prefijo.recientes.map(transformar)),
+          },
+        }
+      : {}),
   };
 }

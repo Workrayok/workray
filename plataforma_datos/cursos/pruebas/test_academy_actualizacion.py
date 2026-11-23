@@ -168,7 +168,11 @@ class AcademyActualizacionPruebas(unittest.TestCase):
     def test_alta_descubierta_llega_a_oferta_y_repeticion_no_es_consulta(self) -> None:
         """La nueva identidad se importa una vez y conserva desconocidos sin inventar edición."""
         resultado, dto = self.componer()
-        self.assertIn(ID, {o["unidad"]["id"] for o in dto["ofertas"]})
+        oferta = next(o for o in dto["ofertas"] if o["unidad"]["id"] == ID)
+        coste = oferta["hechos"]["coste_formacion_tipo"]
+        self.assertEqual(coste["valor"], "gratis_formacion")
+        self.assertEqual(coste["alcance"], "declaracion_general")
+        self.assertTrue(any(r["url"] == "https://academy.claude.com/" for r in oferta["referencias"]))
         with sqlite3.connect(self.raiz / almacen.RUTA / "catalogo.sqlite3") as conexion:
             self.assertEqual(conexion.execute("SELECT count(*) FROM programas WHERE id=?", (ID,)).fetchone()[0], 1)
             self.assertEqual(

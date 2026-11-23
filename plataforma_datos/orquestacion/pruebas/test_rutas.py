@@ -6,6 +6,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from plataforma_datos.comun import entrada_salida, nucleo
 from plataforma_datos.comun.pruebas.hijo_aislado import codigo_sin_red
@@ -24,9 +25,13 @@ class RutasDeActualizacion(unittest.TestCase):
         self.assertEqual(carpetas.preparado, nucleo.DATOS / "preparados" / "prueba")
         self.assertEqual(carpetas.validado, nucleo.DATOS / "validados" / "prueba")
         self.assertEqual(entrada_salida.ruta_del_conjunto("prueba"), carpetas.validado / "prueba.json")
-        self.assertEqual(
-            entrada_salida.relativa(carpetas.validacion), "var/actualizacion/validados/prueba/validacion.json"
-        )
+        with tempfile.TemporaryDirectory() as temporal:
+            raiz = Path(temporal).resolve()
+            validacion = raiz / carpetas.validacion.relative_to(nucleo.RAIZ)
+            with mock.patch.object(entrada_salida, "RAIZ", raiz):
+                self.assertEqual(
+                    entrada_salida.relativa(validacion), "var/actualizacion/validados/prueba/validacion.json"
+                )
 
     def test_instalacion_con_espacios_unicode_y_cwd_ajeno(self) -> None:
         """Una copia mínima importa y escribe sus etapas desde otro cwd sin tocar el paquete."""

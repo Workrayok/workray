@@ -18,5 +18,6 @@
     "bindings": [{ "name": "REGISTRO_SOCIOS", "class_name": "AccesoPublicoDurable" }]
   },
   "migrations": [{ "tag": "faro-inicial-v1", "new_sqlite_classes": ["AccesoPublicoDurable"] }],
-  "services": [{ "binding": "CURSOS", "service": "faro-cursos" }]
+  "services": [{ "binding": "CURSOS", "service": "faro-cursos" }],
+  "send_email": [{ "name": "AVISOS_CORREO" }]
 }

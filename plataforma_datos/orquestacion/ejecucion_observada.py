@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+import re
 import sys
 import tempfile
 import uuid
@@ -18,6 +19,7 @@ from plataforma_datos.comun.observacion_remota import (
     leer_recepcion,
     validar_recepcion,
 )
+from plataforma_datos.cursos.fuentes.citilab.constantes import PAGINA_DE_COMPROBACION
 from plataforma_datos.orquestacion.piezas_de_la_actualizacion import CARPETA_DE_INFORMES, FUENTES, parametros_de_etapa
 from plataforma_datos.orquestacion.reconstruir import FUENTES_EN_ORDEN
 from plataforma_datos.orquestacion.sustitucion import escribir_atomico
@@ -93,13 +95,41 @@ def _guardar_intento(ruta: Path, documento: dict) -> None:
     escribir_atomico(ruta, contenido)
 
 
+# Frases propias que una etapa escribe en su salida y la causa cerrada que corresponde a cada una.
+MARCAS_DE_SALIDA = (
+    (PAGINA_DE_COMPROBACION, "pagina-de-comprobacion"),
+    ("✗ cada edición tiene la evidencia conservada", "evidencias-ediciones-incompletas"),
+)
+
+
+def causa_de_salida(codigo: int, salida: str) -> str:
+    """Reconoce únicamente causas que se pueden registrar sin incluir cuerpos, rutas ni mensajes de terceros.
+
+    Returns:
+        Código cerrado que describe la señal observada en el proceso.
+    """
+    http = re.search(r"\bHTTP(?: Error|:)? ([45][0-9]{2})\b", salida)
+    if http:
+        return "http-" + http[1]
+    for marca, causa in MARCAS_DE_SALIDA:
+        if marca in salida:
+            return causa
+    if "no se pudo ejecutar " in salida:
+        return "proceso-no-disponible"
+    if "se pasó del tope de " in salida or "timed out" in salida:
+        return "plazo-agotado"
+    if "CERTIFICATE_VERIFY_FAILED" in salida:
+        return "certificado-no-verificable"
+    return "etapa-rechazada" if codigo else "correcta"
+
+
 class IntentoRegistrado(NamedTuple):
     """Una operación técnica privada; su existencia no acredita cobertura, admisión ni publicación."""
 
     ruta: Path
     documento: dict
 
-    def terminar(self, codigo: int, evidencia: dict | None) -> None:
+    def terminar(self, codigo: int, evidencia: dict | None, salida: str = "") -> None:
         """Conserva código y recibo aun cuando el proceso termina en rojo; nunca inventa uno ausente."""
         exigir(type(codigo) is int, "código de intento técnico no válido")
         recibo = None
@@ -114,6 +144,7 @@ class IntentoRegistrado(NamedTuple):
             "fin_utc": fin,
             "estado": "terminado",
             "codigo": codigo,
+            "causa": causa_de_salida(codigo, salida) if codigo else None,
             "recibo": recibo,
             "recibo_sha256": hashlib.sha256(contenido).hexdigest() if recibo is not None else None,
         }

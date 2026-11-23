@@ -57,6 +57,31 @@ const IDS = [
   // Como en web/administracion/index.html: interruptor solo para las secciones con páginas.
   ...SECCIONES_WEB.filter(({ rutas }) => rutas.length > 0).map(({ id }) => `seccion-${id}`),
   'tablero-salud',
+  'servicio-temas',
+  'revisiones-panel',
+  'deshacer',
+  'estado-deshacer',
+  'encuesta',
+  'consultar-encuesta',
+  'encuesta-estado',
+  'encuesta-formulario',
+  'encuesta-campos',
+  'encuesta-nombre',
+  'encuesta-tipo-participante',
+  'encuesta-cantidad',
+  'encuesta-enlaces',
+  'encuesta-enlaces-titulo',
+  'encuesta-enlaces-para',
+  'encuesta-lista',
+  'encuesta-copiar',
+  'encuesta-descargar',
+  'encuesta-olvidar',
+  'encuesta-correo',
+  'encuesta-copiar-correo',
+  'encuesta-lotes',
+  'encuesta-resultados',
+  'encuesta-cerrar',
+  'encuesta-csv',
   'estado',
   'aviso-apertura',
   'abrir',
@@ -70,11 +95,27 @@ const IDS = [
   'datos',
   'consultar-datos',
   'estado-datos',
+  'retenidos-datos',
+  'retenidos-lista',
+  'consultar-clasificacion',
+  'clasificacion-estado',
+  'clasificacion-resumen',
+  'clasificacion-lista',
+  'clasificacion-anterior',
+  'clasificacion-siguiente',
   'vigilante',
   'estado-vigilante',
   'comprobar-vigilante',
   'historial-vigilante',
   'siguiente-vigilante',
+  'avisos',
+  'avisos-resumen',
+  'avisos-estado',
+  'avisos-correo',
+  'avisos-guardar',
+  'avisos-probar',
+  'avisos-quitar',
+  'avisos-reintentar',
   'trabajos',
   'consultar-trabajo',
   'actualizar-datos',
@@ -110,7 +151,7 @@ export async function prepararPanel(
     getElementById: (id: string) => campo(id),
     createElement: (tag: string) => new Elemento(tag),
   });
-  const { reloj, confirmaciones, ventana, alConfirmar } = ventanaDePanel();
+  const { reloj, confirmaciones, ventana, alConfirmar, vencerPlazos } = ventanaDePanel();
   const { llamadas, registros, publicar, crear } = dobleCliente();
   instalarDom(t, { documento, ventana, crear, escuchar: (accion: () => void) => cambiosIdioma.push(accion) });
   interceptarCliente(t, reloj);
@@ -126,6 +167,7 @@ export async function prepararPanel(
     },
     confirmaciones,
     alConfirmar,
+    vencerPlazos,
     documento,
     ventana,
     llamadas,
@@ -166,12 +208,38 @@ function interceptarCliente(t: TestContext, reloj: Map<number, () => void>) {
     hooks.deregister();
   });
 }
+function encuestaDePrueba(registros: unknown[], llamadas: string[]) {
+  return {
+    consultarEncuesta: async () => {
+      llamadas.push('encuesta');
+      return respuestasEncuesta.consultar;
+    },
+    cerrarEncuesta: async () => {
+      llamadas.push('cerrar-encuesta');
+      return respuestasEncuesta.cerrar;
+    },
+    crearLoteEncuesta: async (pedido: unknown) => {
+      registros.push(pedido);
+      llamadas.push('crear-lote');
+      return respuestasEncuesta.crearLote;
+    },
+  };
+}
 function vigilanteDePrueba(llamadas: string[]) {
   const registrar = (nombre: string) => async () => {
     llamadas.push(nombre);
     return null;
   };
-  return { comprobarVigilante: registrar('vigilante'), historialVigilante: registrar('historial-vigilante') };
+  // La tarjeta «Avisos» lee al abrir la sesión; aquí no responde y no cuenta entre las llamadas que se comprueban.
+  const sinRespuesta = async () => null;
+  return {
+    comprobarVigilante: registrar('vigilante'),
+    historialVigilante: registrar('historial-vigilante'),
+    leerAvisos: sinRespuesta,
+    cambiarAvisos: sinRespuesta,
+    quitarAvisos: sinRespuesta,
+    probarAvisos: sinRespuesta,
+  };
 }
 function accesosDePrueba(registros: unknown[], llamadas: string[]) {
   return (pagina = 1) => {
@@ -179,10 +247,44 @@ function accesosDePrueba(registros: unknown[], llamadas: string[]) {
     llamadas.push('accesos');
   };
 }
+/** Respuestas que la prueba fija para las tres operaciones de la encuesta, con el contrato del servidor. */
+export const respuestasEncuesta: { consultar: unknown; cerrar: unknown; crearLote: unknown } = {
+  consultar: null,
+  cerrar: null,
+  crearLote: null,
+};
+/** Si los envíos simulados «salen» (el panel queda ocupado) o no salen, como cuando el cliente real no envía nada. */
+export const enviosDePrueba = { salen: true };
+/** Como el cliente real: un envío que sale deja el panel ocupado en el mismo turno. */
+function enviosQueOcupan(destino: () => (estado: EstadoClientePanel) => void) {
+  let ultimo: EstadoClientePanel | null = null;
+  const publicar = (estado: EstadoClientePanel) => {
+    ultimo = estado;
+    destino()(estado);
+  };
+  return {
+    publicar,
+    enviar: () => {
+      if (enviosDePrueba.salen && ultimo?.estado === 'activa') {
+        publicar({ ...ultimo, ocupado: true });
+      }
+    },
+  };
+}
+/** Guardar controles o secciones: anota la política y simula el envío. */
+function configuracionDePrueba(registros: unknown[], llamadas: string[], enviar: () => void) {
+  const guardar = (nombre: string) => (entrada: unknown) => {
+    registros.push(entrada);
+    llamadas.push(nombre);
+    enviar();
+  };
+  return { cambiar: guardar('cambiar'), cambiarSecciones: guardar('guardar-secciones') };
+}
 function dobleCliente() {
   const llamadas: string[] = [];
   const registros: unknown[] = [];
   let cambiar = (_estado: EstadoClientePanel) => {};
+  const envios = enviosQueOcupan(() => cambiar);
   const crear = ({ alCambiar }: { alCambiar: typeof cambiar }) => {
     cambiar = alCambiar;
     cambiar({ estado: 'inicial', aviso: null });
@@ -202,11 +304,9 @@ function dobleCliente() {
       retirarInstitucion: anotar('retirar-institucion'),
       retirarClaveInstitucion: anotar('retirar-clave'),
       descartarInvitacion: anotar('descartar-invitacion'),
+      ...encuestaDePrueba(registros, llamadas),
       consultarSecciones: anotar('secciones'),
-      cambiarSecciones: (entrada: unknown) => {
-        registros.push(entrada);
-        llamadas.push('guardar-secciones');
-      },
+      ...configuracionDePrueba(registros, llamadas, envios.enviar),
       mantener: anotar('mantener'),
       consultarDatos: anotar('datos'),
       consultarTrabajo: anotar('trabajo'),
@@ -214,16 +314,12 @@ function dobleCliente() {
       retirarTrabajo: anotar('retirar'),
       reconciliarTrabajo: anotar('reconciliar'),
       consultarActivacion: anotar('activacion'),
-      cambiar: (entrada: unknown) => {
-        registros.push(entrada);
-        llamadas.push('cambiar');
-      },
       cerrar: anotar('cerrar'),
       destruir: anotar('destruir'),
       actualizarDatos: (accion: string) => llamadas.push(accion),
     };
   };
-  return { llamadas, registros, crear, publicar: (estado: EstadoClientePanel) => cambiar(estado) };
+  return { llamadas, registros, crear, publicar: envios.publicar };
 }
 function instalarDom(
   t: TestContext,
@@ -238,6 +334,7 @@ function instalarDom(
     document: piezas.documento,
     window: piezas.ventana,
     navigator: { onLine: true },
+    location: { origin: 'https://faro.prueba', hash: '' },
     __pruebaPanel: { crear: piezas.crear, escuchar: piezas.escuchar },
     HTMLElement: Campo,
     HTMLParagraphElement: Campo,

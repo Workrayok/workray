@@ -4,6 +4,7 @@
  * lo demás recibe un 403 vacío, con x-faro-portal: privado. Ninguna de las dos se guarda.
  */
 import { ESTADO_HTTP } from '../../comun/estados-http.ts';
+import { esNavegacion } from '../navegacion.ts';
 
 /** La pantalla de acceso del portal. */
 export const PANTALLA_ACCESO = '/acceso-web';
@@ -15,7 +16,6 @@ export const RETORNO_POR_DEFECTO = '/inicio.html';
 const MAX_RETORNO = 512;
 /** Origen ficticio con que se resuelve el retorno para comprobar que no sale del sitio. */
 const ORIGEN_PROPIO = 'https://faro.invalid';
-const ACEPTA_HTML = /(?:^|,)\s*text\/html(?:\s*[;,]|$)/i;
 const CONTROL = /\p{Cc}/u;
 const SIN_GUARDAR = { 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' } as const;
 /**
@@ -23,20 +23,6 @@ const SIN_GUARDAR = { 'cache-control': 'no-store', 'x-content-type-options': 'no
  * instalación con un 401 o un 403 que lo lleve (src/service-worker/modo.js, evidenciaDe).
  */
 export const DEL_PORTAL_PRIVADO = { 'x-faro-portal': 'privado' } as const;
-
-/**
- * Si la petición es la carga de una página. Sin metadatos de Fetch decide la aceptación de HTML; también cuando un
- * service worker reenvía una navegación, que llega con modo same-origin y, según el navegador, destino empty.
- */
-export function esNavegacion(peticion: Request): boolean {
-  const modo = peticion.headers.get('sec-fetch-mode');
-  const destino = peticion.headers.get('sec-fetch-dest');
-  if (modo === 'navigate' || destino === 'document') {
-    return true;
-  }
-  const reenviada = (modo === null || modo === 'same-origin') && (destino === null || destino === 'empty');
-  return reenviada && ACEPTA_HTML.test(peticion.headers.get('accept') ?? '');
-}
 
 /** Si una ruta empieza por una sola barra y no lleva barra invertida ni caracteres de control. */
 function deUnaSolaBarra(ruta: string): boolean {

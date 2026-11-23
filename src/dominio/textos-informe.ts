@@ -6,7 +6,7 @@
 // Un informe sin idioma usa estos, los castellanos.
 
 import { porcentaje } from '../comun/formato.ts';
-import type { Informe, ObjetivoPropuesto } from './tipos-informe.ts';
+import type { Franja, Informe, ObjetivoPropuesto } from './tipos-informe.ts';
 
 /**
  * De dónde toma el INE la ocupación de las personas ocupadas en el Censo 2021, en %: de los contratos del SEPE o
@@ -121,10 +121,20 @@ export interface TextosInforme {
     deLasQueTienenDatos: string;
     detalleOit: string;
     detalleOitYFaro: string;
+    /** Todas las notas del hallazgo son estimaciones de Faro. */
+    detalleFaro: string;
     segunOit: string;
     segunOitYFaro: string;
+    segunFaro: string;
     ningunaAlta: (deLas: string) => string;
     ningunaAltaTexto: string;
+    /** El nombre de cada franja, como se dice tras «la franja». */
+    franjas: Readonly<Record<Franja, string>>;
+    /**
+     * El título cuando el margen de alguna tarea cruza de franja: de la franja posible más baja a la más alta. `varias`:
+     * el título nombra más de una tarea y el margen que cruza puede ser solo el de alguna.
+     */
+    loQueMasCambiaEntreFranjas: (tareas: string, desde: string, hasta: string, varias: boolean) => string;
     loQueMasCambia: (tareas: string) => string;
     loQueMasCambiaTexto: (segunQuien: string) => string;
     todasCambian: (deLas: string) => string;
@@ -292,10 +302,15 @@ export const TEXTOS_INFORME_ES: TextosInforme = {
     deLasQueTienenDatos: ' de las que tienen datos',
     detalleOit: 'Estimación de la OIT · con su rango',
     detalleOitYFaro: 'Estimación de la OIT y de Lightkeeper',
+    detalleFaro: 'Estimación de Lightkeeper con los criterios de puntuación de la OIT',
     segunOit: 'Según la OIT',
     segunOitYFaro: 'Según la OIT y la estimación de Lightkeeper',
+    segunFaro: 'Según la estimación de Lightkeeper',
     ningunaAlta: (deLas) => `Ninguna de tus tareas${deLas} tiene su nota en la franja alta.`,
     ningunaAltaTexto: 'Su rango puede llegar a otras franjas; consulta cada tarea.',
+    franjas: { baja: 'baja', media: 'media', alta: 'alta' },
+    loQueMasCambiaEntreFranjas: (tareas, desde, hasta, varias) =>
+      `Lo que más puede cambiar: ${tareas}; ${varias ? 'el margen de alguna' : 'su margen'} va de la franja ${desde} a la ${hasta}.`,
     loQueMasCambia: (tareas) => `Lo que más puede cambiar: ${tareas}.`,
     loQueMasCambiaTexto: (segunQuien) =>
       `${segunQuien}, sus notas están en la franja alta de exposición potencial a la IA generativa. Esto no demuestra que una herramienta concreta pueda realizarlas correctamente.`,

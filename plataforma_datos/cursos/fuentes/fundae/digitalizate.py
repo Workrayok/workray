@@ -32,6 +32,12 @@ ASCII_SUPRIMIR = 127
 type RecursoCapturado = tuple[ObjetoJson, ObjetoJson, ObjetoJson, ObjetoJson, str]
 
 PUBLICADOR_ID = "fundae:publicador:catalogo:1"
+PROVEEDOR_PUBLICADOR = {
+    "id": PUBLICADOR_ID,
+    "nombre": "FUNDAE · publicador agregador de Digitalízate",
+    "territorio": None,
+    "naturaleza": None,
+}
 VERSION_ADAPTADOR = 2
 
 
@@ -421,14 +427,7 @@ def _lotes_observados(
             "schema_version": 1,
             "observado_utc": catalogos["utc_fin"],
             "fuente_lote": fuente_lote + ":publicador",
-            "proveedores": [
-                {
-                    "id": PUBLICADOR_ID,
-                    "nombre": "FUNDAE · publicador agregador de Digitalízate",
-                    "territorio": None,
-                    "naturaleza": None,
-                }
-            ],
+            "proveedores": [PROVEEDOR_PUBLICADOR],
             "programas": [],
             "ediciones": [],
         }

@@ -368,7 +368,7 @@ export const TEXTOS_DATOS_GLOBALES = {
   'datos-globales.opinion.ficha.preguntas':
     'QB5: «¿Hasta qué punto ve de forma positiva o negativa el uso de robots e inteligencia artificial en el lugar de trabajo?» Suma de «muy» y «bastante positiva». QB6.1: «Por el uso de robots e inteligencia artificial, desaparecerán más empleos de los que se crearán.» Suma de «totalmente» y «más bien de acuerdo».',
   'datos-globales.opinion.ficha.encuesta':
-    'Comisión Europea, Eurobarómetro especial 554, «Artificial Intelligence and the future of work» (oleada 101.4). Entrevistas del 25/04 al 22/05/2024 a personas de 15 años o más: 1.000 en España, 1.603 en Alemania, 1.002 en Francia y 1.037 en Italia. Publicado en 2025.',
+    'Comisión Europea, Eurobarómetro especial 554, «Artificial Intelligence and the future of work» (oleada 101.4). Entrevistas a personas de 15 años o más (trabajo de campo: 25/04–22/05/2024): 1.000 en España, 1.603 en Alemania, 1.002 en Francia y 1.037 en Italia. Publicado en 2025.',
   'datos-globales.opinion.ficha.cifras':
     'El Eurobarómetro publica porcentajes enteros (volumen A, tablas QB5 y QB6.1, columna de cada país y de la UE-27); se muestran sin decimales.',
   'datos-globales.opinion.ficha.cataluna':
@@ -433,7 +433,7 @@ export const TEXTOS_DATOS_GLOBALES = {
   'datos-globales.cuadro.formacion.detalle': '25–64 años · último mes · {anio}',
   'datos-globales.cuadro.sin-cifra': '¹ Sin cifra oficial comparable publicada: no la estimamos.',
   'datos-globales.cuadro.nota':
-    'Fuentes: Eurostat (isoc_eb_ai, isoc_r_eb_ain2, isoc_ai_iaiu y trng_lfse_04) e Idescat (ticll25, para las personas de Cataluña), consultadas el {fecha}.',
+    'Fuentes: Eurostat (isoc_eb_ai, isoc_r_eb_ain2, isoc_ai_iaiu y trng_lfse_04) e Idescat (ticll25, para las personas de Cataluña). Fecha de consulta: {fecha}.',
 
   // ---------- Método ----------
   'datos-globales.metodo.titulo': 'Cómo comparamos',

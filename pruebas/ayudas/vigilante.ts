@@ -34,7 +34,12 @@ export const CONFIANZA_VIGILANTE: ConfianzaOidcGitHub = {
 };
 export function entradasVigilante(): { -readonly [K in keyof EntradasVigilante]: EntradasVigilante[K] } {
   return {
-    programacion: { version: 1, ultimoEventoEn: Date.parse('2026-10-23T03:00:00Z'), registradoEn: CORTE_VIGILANTE },
+    programacion: {
+      version: 1,
+      ultimoEventoEn: Date.parse('2026-10-23T03:00:00Z'),
+      registradoEn: CORTE_VIGILANTE,
+      eventos: [],
+    },
     trabajo: { version: 2, revision: 0, ultimoTrabajo: null },
     datos: instantaneaSalud(),
     activacion: { version: 1, revision: 0, ultimaActivacion: null },

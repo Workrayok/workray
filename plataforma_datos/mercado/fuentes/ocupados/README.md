@@ -39,7 +39,7 @@ Originales: `ocupados`.
 
 | Conjunto | Clase | Alcance | Operación | Intervalo de consulta (días UTC) |
 | --- | --- | --- | --- | --- |
-| ocupados | cambiante | serie-abierta | descargar | 7 |
+| ocupados | cambiante | serie-abierta | descargar | 30 |
 
 El intervalo de consulta no es la frecuencia de publicación ni acredita una tarea instalada.
 Dependencias: clasificaciones, cambra, cataluna.

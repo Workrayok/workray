@@ -8,6 +8,7 @@ from unittest import mock
 import plataforma_datos.cursos.fuentes.formacion.lector as formacion
 import plataforma_datos.cursos.pruebas.test_formacion as test_formacion
 from plataforma_datos.comun.nucleo import FormatoInesperado, HuellaIncorrecta
+from plataforma_datos.cursos.fuentes.formacion.marco_digcomp import digcomp
 
 
 class PruebaGuardasFormacion(unittest.TestCase):
@@ -85,7 +86,7 @@ class PruebaGuardasFormacion(unittest.TestCase):
 
     def test_digcomp_con_lista_de_tipos_jsonld(self) -> None:
         """Cada tipo JSON-LD se interpreta por separado, sin mezclar área y competencia."""
-        marco = formacion.digcomp(
+        marco = digcomp(
             [
                 {"@type": ["CompetenceArea", "Competence"], "identifier": "1.1"},
                 {"@type": ["Thing", "LearningOutcome"], "identifier": "LO1"},

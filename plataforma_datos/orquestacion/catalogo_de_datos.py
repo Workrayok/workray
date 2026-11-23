@@ -140,10 +140,6 @@ def _cobertura(ruta: str) -> str:
         return "productor-fuera-del-producto-documentado-en-exportacion/metodos.py"
     if ruta.startswith("motores/ocupaciones/modelos/") or ruta.startswith("datos/fuentes/recursos-fijados/"):
         return "recurso-admitido-regeneracion-no-acreditada"
-    if any(
-        ruta.startswith(f"{DATOS_RELATIVOS.as_posix()}/originales/{fuente}/") for fuente in ("epa", "eaes", "ofertas")
-    ):
-        return "entrada-consumida-fuera-del-registro-de-actualizacion"
     return "productor-no-acreditado-por-este-inventario"
 
 

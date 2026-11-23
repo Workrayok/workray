@@ -28,17 +28,21 @@
   }
 }
 
-/* Móvil: la foto mide 510 px de alto (.apertura-imagen), el título empieza a 305 px (.apertura-cuerpo) y la apertura
-   mide 720 px como mínimo (.apertura). Van juntas: el título se monta sobre la parte baja de la foto, donde
-   el degradado móvil la oscurece; quien cambie una de las tres cifras debe revisar las otras. */
+/* Móvil: el título empieza a 305 px (--apertura-titulo) y la foto mide 510 px de alto en una pantalla alta. En una más
+   baja, el título sube para que «Empezar» se vea sin desplazar: debajo de la cabecera (72 px) caben el título y el
+   texto hasta el borde del botón (unos 265 px; hasta 282 px a 320 px de ancho, con los márgenes reducidos de abajo),
+   con margen para los textos que ocupan una línea más. El mínimo de 80 px deja el botón a la vista también en un
+   móvil de 320 px con las barras del navegador (unos 460 px de alto visible). La foto se reduce en la misma proporción, de modo que el título sigue montado sobre la parte baja de la foto, donde el
+   degradado móvil la oscurece; quien cambie una de estas cifras debe revisar las otras. La apertura mide lo que su
+   texto, que siempre es más alto que la foto. */
 @media (max-width: 700px) {
   .apertura {
-    min-height: 720px;
+    --apertura-titulo: clamp(80px, calc(100svh - 400px), 305px);
   }
 
   .apertura-imagen {
     bottom: auto;
-    height: 510px;
+    height: calc(var(--apertura-titulo) * 510 / 305);
   }
 
   .apertura-imagen img {
@@ -54,7 +58,7 @@
   .apertura-cuerpo {
     justify-content: flex-end;
     min-height: 0;
-    padding: 305px 26px 28px;
+    padding: var(--apertura-titulo) 26px 28px;
   }
 
   .apertura-cuerpo h1 {
@@ -148,8 +152,22 @@
   }
 }
 
+/* En los móviles más estrechos el texto ocupa una línea más: los huecos entre bloques se acortan para que «Empezar»
+   siga en la primera pantalla. */
 @media (max-width: 360px) {
   .apertura-cuerpo {
     padding-inline: 20px;
+  }
+
+  .apertura-entradilla {
+    margin-top: 14px;
+  }
+
+  .apertura-hechos {
+    margin-top: 12px;
+  }
+
+  .apertura-acciones {
+    margin-top: 18px;
   }
 }

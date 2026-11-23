@@ -29,12 +29,13 @@ function entorno(contexto: TestContext, conTitulo = true) {
   return { window, document, control, cerrado, abierto, raiz, clases };
 }
 
-test('dos beforeprint conservan el título y los detalles originales', (contexto) => {
+test('dos beforeprint conservan el título original y dejan los desplegables como estén', (contexto) => {
   const e = entorno(contexto);
   e.window.dispatchEvent(new Event('beforeprint'));
   e.window.dispatchEvent(new Event('beforeprint'));
   assert.equal(e.document.title, 'Informe de Faro');
-  assert.equal(e.cerrado.open, true);
+  assert.equal(e.cerrado.open, false);
+  assert.equal(e.abierto.open, true);
   e.window.dispatchEvent(new Event('afterprint'));
   assert.equal(e.document.title, 'Página de origen');
   assert.equal(e.cerrado.open, false);
@@ -67,11 +68,11 @@ test('cada nueva impresión captura el título vigente y afterprint suelto no lo
   e.control.abort();
 });
 
-test('sin título PDF se abren los detalles sin inventar un nombre de documento', (contexto) => {
+test('sin título PDF no se inventa un nombre de documento', (contexto) => {
   const e = entorno(contexto, false);
   e.window.dispatchEvent(new Event('beforeprint'));
   assert.equal(e.document.title, 'Página de origen');
-  assert.equal(e.cerrado.open, true);
+  assert.equal(e.cerrado.open, false);
   e.control.abort();
   assert.equal(e.cerrado.open, false);
 });

@@ -13,7 +13,7 @@ from dataclasses import asdict
 from datetime import datetime
 from http import HTTPStatus
 from pathlib import Path
-from urllib.parse import parse_qs, urlsplit
+from urllib.parse import urlsplit
 
 from plataforma_datos.comun import entrada_salida, perfil_web
 from plataforma_datos.comun.entrada_salida import guardar_json, leer_json
@@ -27,11 +27,12 @@ from plataforma_datos.cursos import (
     registro_vigencia,
     trozos_catalogo,
 )
+from plataforma_datos.cursos.fuentes.cibervoluntarios import bajas as bajas_ciber
+from plataforma_datos.cursos.fuentes.cibervoluntarios import direcciones
 from plataforma_datos.cursos.fuentes.cibervoluntarios import lector as ciber
 from plataforma_datos.cursos.fuentes.claude_academy import lector as academy
-from plataforma_datos.cursos.fuentes.hp_life import adquisicion as adquirir_hp
+from plataforma_datos.cursos.fuentes.hp_life import bajas, censo_indice, extraccion, gratuidad
 from plataforma_datos.cursos.fuentes.hp_life import lector as hp
-from plataforma_datos.cursos.fuentes.hp_life.recepciones import leer_recepcion
 from plataforma_datos.cursos.recepciones_catalogo import (
     MAX_CUERPO,
     MAX_CUERPO_CATALOGO,
@@ -55,8 +56,14 @@ CANALES = {"fundae": "catalogos", "barcelonactiva": "cibernarium"}
 # Fuentes que guardan el conjunto admitido entero de un ciclo no instalado, con sus auxiliares.
 # HP LIFE arrastra sus capturas una a una (`pendientes` de su procedencia).
 PENDIENTES_POR_CONJUNTO = frozenset({"claude_academy", "fundae", "cibervoluntarios", "barcelonactiva"})
+# Fuentes que traen su censo completo propio y dan de alta lo que publica: pueden partir de un almacén recién sembrado.
+# FUNDAE lo trae con el censo de Digitalízate. HP LIFE también da altas y bajas con su índice, pero parte de los cursos
+# ya admitidos: un almacén sin ninguno suyo no se aplica hasta restaurar el almacén conservado.
+CENSO_PROPIO = frozenset({"barcelonactiva", "cibervoluntarios", "claude_academy", "fundae"})
 # Fuentes cuya consulta es una URL por unidad: el fallo de una no anula a las demás.
 FALLOS_POR_UNIDAD = frozenset({"hp_life", "claude_academy"})
+# Fuentes que dicen en su informe de validación qué bajas no han podido confirmar o contradice la evidencia.
+AVISOS = {"hp_life": bajas.avisos, "cibervoluntarios": bajas_ciber.avisos}
 # Respuestas que no contradicen la oferta: el evaluador común las trata como fallo de consulta.
 CODIGOS_FALLO_CONSULTA = frozenset(
     {
@@ -124,17 +131,12 @@ def conocidos(fuente: str, raiz: Path) -> list[ObjetoJson] | ObjetoJson:
     area = raiz / almacen_catalogo.RUTA
     exigir((area / "validacion.json").is_file(), "Catálogo sin inicialización admitida explícita", FormatoInesperado)
     solicitud = almacen_catalogo.solicitud(area)
-    admision_catalogo.exigir_snapshot_admitido(
-        solicitud, sha256_validacion=entrada_salida.sha256(solicitud.validacion_destino)
-    )
+    sha_admision = entrada_salida.sha256(solicitud.validacion_destino)
     if fuente == "fundae":
         from plataforma_datos.cursos.fuentes.fundae import conocidos as identidades
 
-        return identidades.leer(
-            almacen_catalogo.EntradaCatalogo(
-                admision=solicitud, sha256_admision=entrada_salida.sha256(solicitud.validacion_destino)
-            )
-        )
+        return identidades.leer(almacen_catalogo.EntradaCatalogo(admision=solicitud, sha256_admision=sha_admision))
+    admision_catalogo.exigir_snapshot_admitido(solicitud, sha256_validacion=sha_admision)
     with closing(sqlite3.connect(solicitud.snapshot.ruta.as_uri() + "?mode=ro&immutable=1", uri=True)) as conexion:
         conexion.row_factory = sqlite3.Row
         filas = [
@@ -143,11 +145,21 @@ def conocidos(fuente: str, raiz: Path) -> list[ObjetoJson] | ObjetoJson:
         ]
         for fila in filas:
             fila["datos"] = json.loads(fila["datos"])
-    exigir(bool(filas), "Fuente sin identidades conocidas; no se acredita un censo vacío", FormatoInesperado)
+    exigir(
+        bool(filas) or fuente in CENSO_PROPIO,
+        "Fuente sin identidades conocidas: solo vuelve a consultar cursos ya admitidos; restaura el almacén conservado."
+        " Tras una siembra no tiene cursos que consultar",
+        FormatoInesperado,
+    )
     return filas
 
 
-def _ref(ruta: Path, original: Path, sha256: str | None = None) -> ObjetoJson:
+def referencia_conservada(ruta: Path, original: Path, sha256: str | None = None) -> ObjetoJson:
+    """Cita un archivo conservado en los originales de una fuente por su ruta relativa y su huella.
+
+    Returns:
+        El archivo, relativo a `original`, y su SHA-256.
+    """
     # Un cuerpo por trozos se cita por la huella del cuerpo original, nunca por la de su manifiesto.
     exigir(ruta.is_relative_to(original), "Recepción fuera de originales", FormatoInesperado)
     return {"archivo": ruta.relative_to(original).as_posix(), "sha256": sha256 or entrada_salida.sha256(ruta)}
@@ -175,21 +187,6 @@ def leer_conservado(original: Path, referencia: ObjetoJson, *, maximo_bytes: int
         raise FormatoInesperado("Recepción alterada") from error
 
 
-def _url_ciber(url: str) -> None:
-    u = urlsplit(url)
-    qs = parse_qs(u.query, strict_parsing=True)
-    exigir(
-        u.scheme == "https"
-        and u.netloc == "www.cibervoluntarios.org"
-        and u.path == "/api/public/activity_catalogs"
-        and not u.fragment
-        and set(qs) <= {"lang", "page", "itemsPerPage"},
-        "URL ajena al catálogo Ciber",
-        FormatoInesperado,
-    )
-    exigir(all(len(v) == 1 for v in qs.values()), "Consulta Ciber ambigua", FormatoInesperado)
-
-
 def recibir_pagina_de_fuente(fuente: str, url: str, original: Path, id: str | None) -> ObjetoJson:
     """Recibe una página de Cibervoluntarios o Claude Academy tras validar su URL.
 
@@ -197,7 +194,7 @@ def recibir_pagina_de_fuente(fuente: str, url: str, original: Path, id: str | No
         El registro de la recepción, con el perfil y el límite de su fuente.
     """
     if fuente == "cibervoluntarios":
-        _url_ciber(url)
+        direcciones.exigir_pagina_del_censo(url)
     else:
         partes = urlsplit(url)
         exigir(
@@ -227,15 +224,22 @@ def recibir_url(  # noqa: PLR0913 - Negociación explícita sin cambiar la ident
     perfil: perfil_web.Uso,
     maximo_bytes: int = MAX_CUERPO,
     tipo_respuesta: str | None = None,
+    segundos: int | None = None,
+    seguir_redirecciones: bool = True,
 ) -> ObjetoJson:
     """Conserva una URL ya validada por el adaptador; no decide disponibilidad.
+
+    `segundos` acota el plazo de red de esta consulta (una descarga con presupuesto propio no pasa de lo que le queda).
+    Sin `seguir_redirecciones`, una redirección es la respuesta y su destino queda en el recibo.
 
     Returns:
         Referencias del cuerpo, recibo e intento con sus tiempos reales.
     """
     negociacion = {} if tipo_respuesta is None else {"tipo_respuesta": tipo_respuesta}
-    respuesta = consultar(url, **negociacion, perfil=perfil, maximo_bytes=maximo_bytes)
-    dato = asdict(respuesta)
+    plazo = {} if segundos is None else {"segundos": segundos}
+    redirecciones = {} if seguir_redirecciones else {"seguir_redirecciones": False}
+    respuesta = consultar(url, **negociacion, **plazo, **redirecciones, perfil=perfil, maximo_bytes=maximo_bytes)
+    dato = {k: v for k, v in asdict(respuesta).items() if k != "redireccion" or v is not None}
     if tipo_respuesta is not None:
         dato["tipo_solicitado"] = tipo_respuesta
     cuerpo = dato.pop("cuerpo")
@@ -251,11 +255,11 @@ def recibir_url(  # noqa: PLR0913 - Negociación explícita sin cambiar la ident
     cabecera = conservar_bytes(original / "metadatos", estable, ".json")
     meta = conservar_bytes(original / "recepciones", evento, ".json")
     return {
-        "metadatos": _ref(cabecera.ruta, original),
+        "metadatos": referencia_conservada(cabecera.ruta, original),
         "id": id,
-        "cuerpo": _ref(guardado.ruta, original, guardado.sha256) if cuerpo is not None else None,
-        "recibo": _ref(meta.ruta, original),
-        "intento": _ref(meta.ruta, original),
+        "cuerpo": referencia_conservada(guardado.ruta, original, guardado.sha256) if cuerpo is not None else None,
+        "recibo": referencia_conservada(meta.ruta, original),
+        "intento": referencia_conservada(meta.ruta, original),
     }
 
 
@@ -269,49 +273,11 @@ def descargar(fuente: str, aceptar_cambio: bool = False, *, raiz: Path = RAIZ) -
     programas = conocidos(fuente, raiz)
     original.mkdir(parents=True, exist_ok=True)
     anterior = leer_json(original / "procedencia.json") if (original / "procedencia.json").exists() else {}
-    capturas = []
-    if fuente == "barcelonactiva":
-        from plataforma_datos.cursos.fuentes.barcelonactiva import adquisicion
+    # El registro de adquisiciones importa este módulo: se lee al descargar.
+    from plataforma_datos.cursos.adquisicion_por_fuente import ADQUIRIENTES
 
-        adquisicion.descargar(programas, original, anterior)
-        return
-    if fuente == "fundae":
-        from plataforma_datos.cursos.fuentes.fundae import adquisicion
-
-        try:
-            adquisicion.descargar(programas, original, anterior)
-        finally:
-            _enlazar_canal(fuente, raiz)
-        return
-    if fuente == "claude_academy":
-        from plataforma_datos.cursos.fuentes.claude_academy import adquisicion
-
-        adquisicion.descargar(programas, original, anterior)
-        return
-    if fuente == "cibervoluntarios":
-        from plataforma_datos.cursos.fuentes.cibervoluntarios import adquisicion
-
-        adquisicion.descargar(programas, original, anterior)
-        return
-    else:
-        pendientes = _pendientes(fuente, raiz)
-        for programa in programas:
-            if fuente == "hp_life":
-                adquirida = adquirir_hp.recibir(programa["url"], id=programa["id"], area=original / "recepciones")
-                rx = adquirida.recepcion
-                capturas.append(
-                    {
-                        "id": programa["id"],
-                        "cuerpo": _ref(rx.cuerpo.ruta, original, rx.cuerpo.sha256) if rx else None,
-                        "recibo": _ref(rx.recibo.ruta, original) if rx else None,
-                        "intento": _ref(adquirida.intento.ruta, original),
-                    }
-                )
-            else:
-                capturas.append(recibir_pagina_de_fuente(fuente, programa["url"], original, programa["id"]))
-    guardar_capturas_de_fuente(
-        original, fuente, capturas, anterior, pendientes=pendientes, fallos_por_unidad=fuente in FALLOS_POR_UNIDAD
-    )
+    for problema in ADQUIRIENTES[fuente](programas, original, anterior, raiz) or ():
+        print(f"Lectura de {fuente}: {problema}")
 
 
 def _sello(cap: ObjetoJson) -> str:
@@ -343,7 +309,7 @@ def _sellos_registrados(raiz: Path, ids: set[str]) -> set[str]:
     }
 
 
-def _pendientes(fuente: str, raiz: Path) -> list[ObjetoJson]:
+def pendientes_sin_instalar(fuente: str, raiz: Path) -> list[ObjetoJson]:
     """Recupera las recepciones admitidas cuyo catálogo no llegó a instalarse.
 
     Si un ciclo admitió la fuente pero su paquete falló, sus observaciones no entraron
@@ -385,7 +351,7 @@ def _unidades_instaladas(raiz: Path, ids: set[str]) -> set[str]:
         }
 
 
-def _enlazar_canal(fuente: str, raiz: Path) -> None:
+def enlazar_canal(fuente: str, raiz: Path) -> None:
     """Añade referencias del canal sin cambiar hechos ni archivos del índice principal."""
     original, _, _ = rutas_de_la_fuente(fuente, raiz)
     indice = original / "procedencia.json"
@@ -422,6 +388,7 @@ def guardar_capturas_de_fuente(  # noqa: PLR0913 - Cada opción conserva un cont
     *,
     pendientes: list[ObjetoJson] | None = None,
     fallos_por_unidad: bool = False,
+    censo: ObjetoJson | None = None,
 ) -> None:
     """Conserva el índice del intento; un fallo de una unidad no anula a las demás si la fuente lo admite.
 
@@ -433,6 +400,11 @@ def guardar_capturas_de_fuente(  # noqa: PLR0913 - Cada opción conserva un cont
     todas = [*anterior.get("pendientes", []), *anterior.get("capturas", []), *capturas]
     todas.extend(anterior.get("auxiliares", {}).values())
     todas.extend((auxiliares or {}).values())
+    # El censo propio de una fuente (Digitalízate en FUNDAE) conserva también sus capturas en el historial.
+    from plataforma_datos.cursos.fuentes.fundae import censo_digitalizate
+
+    for documento_censo in filter(None, (anterior.get("censo"), censo)):
+        todas.extend(censo_digitalizate.capturas(documento_censo))
     for cap in todas:
         for ref in referencias_de_captura(cap):
             historial[ref["sha256"]] = ref
@@ -447,6 +419,8 @@ def guardar_capturas_de_fuente(  # noqa: PLR0913 - Cada opción conserva un cont
         documento["pendientes"] = pendientes
     if auxiliares is not None:
         documento["auxiliares"] = auxiliares
+    if censo is not None:
+        documento["censo"] = censo
     guardar_json(original / "procedencia.json", documento)
     respondidas = [c["cuerpo"] is not None for c in capturas]
     exigir(
@@ -531,20 +505,9 @@ def _leer_intento_fallido(fuente: str, original: Path, cap: ObjetoJson) -> Objet
             "fallo": meta["error"],
         }
     exigir(cap["recibo"] is None and cap["intento"] is not None, "Intento fallido con recibo", FormatoInesperado)
-    intento = recibos_compartidos.leer_json(leer_conservado(original, cap["intento"]))
-    exigir(
-        intento.get("schema_version") == 1 and intento.get("resultado") == "fallo" and intento.get("id") == cap["id"],
-        "Intento fallido ajeno a la unidad",
-        FormatoInesperado,
+    return extraccion.intento_fallido(
+        recibos_compartidos.leer_json(leer_conservado(original, cap["intento"])), cap["id"]
     )
-    return {
-        "ids": [],
-        "inicio_utc": intento["inicio_utc"],
-        "fin_utc": intento["fin_utc"],
-        "http": intento.get("http_observado"),
-        "completo": False,
-        "fallo": intento["error"],
-    }
 
 
 def extraer(fuente: str, original: Path, cap: ObjetoJson) -> ObjetoJson:
@@ -563,17 +526,7 @@ def extraer(fuente: str, original: Path, cap: ObjetoJson) -> ObjetoJson:
     cuerpo = leer_conservado(original, cap["cuerpo"], maximo_bytes=limite_cuerpo(fuente))
     recibo = leer_conservado(original, cap["recibo"])
     if fuente == "hp_life":
-        rx = leer_recepcion(cuerpo, recibo)
-        if rx.captura.http == HTTPStatus.OK and rx.captura.completo:
-            leida = hp.extraer_ficha(cuerpo, rx.captura)
-            exigir(leida.id == cap["id"], "Identidad HP distinta", FormatoInesperado)
-        return {
-            "ids": [cap["id"]] if rx.captura.http == HTTPStatus.OK and rx.captura.completo else [],
-            "inicio_utc": rx.inicio_utc,
-            "fin_utc": rx.captura.recibido_utc,
-            "http": rx.captura.http,
-            "completo": rx.captura.completo,
-        }
+        return extraccion.extraer(cuerpo, recibo, cap["id"])
     meta = leer_recibo(original, cap)
     exigir(
         meta["cuerpo_sha256"] == hashlib.sha256(cuerpo).hexdigest() and meta["bytes"] == len(cuerpo),
@@ -630,6 +583,27 @@ def _marcar_consulta_parcial(resultado: ObjetoJson, esperadas: int) -> None:
         resultado["consulta_parcial"] = {"unidades_fallidas": fallidas, "unidades_esperadas": esperadas}
 
 
+def _unidades_esperadas(
+    fuente: str, original: Path, documento: ObjetoJson, programas: list[ObjetoJson] | ObjetoJson
+) -> tuple[set[str], ObjetoJson | None, ObjetoJson | None]:
+    """Identidades que la consulta debe cubrir: las conocidas y las que el índice de la fuente acredita.
+
+    Returns:
+        Identidades, auxiliares de Claude Academy ya interpretados e índice de HP LIFE reproducido.
+    """
+    nativos = {p["id"] for p in programas}
+    if fuente == "claude_academy":
+        from plataforma_datos.cursos.fuentes.claude_academy import adquisicion
+
+        auxiliares = adquisicion.interpretar_auxiliares(original, documento.get("auxiliares", {}))
+        urls = set(auxiliares["indice"]["lectura"]["urls"])
+        return nativos | {"claude-academy:" + urlsplit(u).path.rsplit("/", 1)[1] for u in urls}, auxiliares, None
+    if fuente == "hp_life":
+        indice_hp = censo_indice.calcular(documento.get("auxiliares", {}), lambda ref: leer_conservado(original, ref))
+        return nativos | censo_indice.identidades_de_alta(indice_hp), None, indice_hp
+    return nativos, None, None
+
+
 def calcular_recepciones_de_fuente(fuente: str, raiz: Path) -> ObjetoJson:
     """Recalcula las recepciones y la procedencia de una fuente a partir de su carpeta de originales.
 
@@ -670,15 +644,8 @@ def calcular_recepciones_de_fuente(fuente: str, raiz: Path) -> ObjetoJson:
             return adquisicion.calcular(original, documento, programas)
         except ciber.ErrorLecturaCiber as error:
             raise FormatoInesperado(str(error)) from error
-    nativos = {p["id"] for p in programas}
+    nativos, auxiliares, indice_hp = _unidades_esperadas(fuente, original, documento, programas)
     capturas = documento["capturas"]
-    auxiliares = None
-    if fuente == "claude_academy":
-        from plataforma_datos.cursos.fuentes.claude_academy import adquisicion
-
-        auxiliares = adquisicion.interpretar_auxiliares(original, documento.get("auxiliares", {}))
-        urls = set(auxiliares["indice"]["lectura"]["urls"])
-        nativos |= {"claude-academy:" + urlsplit(u).path.rsplit("/", 1)[1] for u in urls}
     esperadas = nativos
     # Cada unidad esperada aporta una observación del intento: respuesta o fallo propio.
     recibidas = [c["id"] for c in capturas]
@@ -687,12 +654,14 @@ def calcular_recepciones_de_fuente(fuente: str, raiz: Path) -> ObjetoJson:
         "Recepciones sin cobertura exacta de las identidades o canales conocidos",
         FormatoInesperado,
     )
-    pendientes = _pendientes_admisibles(documento, nativos)
+    # Una alta admitida antes y sin instalar sigue siendo conocida aunque el índice de hoy no la traiga.
+    admitidas = nativos | censo_indice.altas_pendientes(documento.get("pendientes", []), fuente)
+    pendientes = _pendientes_admisibles(documento, admitidas)
     filas = []
     try:
         for cap in [*pendientes, *capturas]:
             extraida = extraer(fuente, original, cap)
-            exigir(cap["id"] is None or cap["id"] in nativos, "Recepción de identidad no censada", FormatoInesperado)
+            exigir(cap["id"] is None or cap["id"] in admitidas, "Recepción de identidad no censada", FormatoInesperado)
             filas.append({**cap, "lectura": extraida})
     except (hp.ErrorFichaHpLife, ciber.ErrorLecturaCiber, academy.ErrorFichaAcademy) as error:
         raise FormatoInesperado(str(error)) from error
@@ -711,6 +680,11 @@ def calcular_recepciones_de_fuente(fuente: str, raiz: Path) -> ObjetoJson:
     _marcar_consulta_parcial(resultado, len(esperadas))
     if auxiliares is not None:
         resultado["auxiliares"] = auxiliares
+    if indice_hp is not None:
+        resultado["indice"] = indice_hp
+        resultado["bajas"] = bajas.decidir(indice_hp, resultado["recepciones"])
+        ayuda = gratuidad.estado(documento.get("auxiliares", {}).get("ayuda"), lambda r: leer_conservado(original, r))
+        resultado.update({} if ayuda is None else {"gratuidad": ayuda})
     return resultado
 
 
@@ -734,13 +708,17 @@ def _respuestas_interpretables(fuente: str, conjunto: ObjetoJson) -> bool:
             and set(conjunto["cobertura"]) | caidos == {"catalogos", "digitalizate", "subvencionada"}
             and all(type(n) is int and n > 0 for n in conjunto["cobertura"].values())
             and bool({"digitalizate", "subvencionada"} & set(conjunto["cobertura"]))
-            and bool(conjunto["observaciones_catalogo"])
+            # Tras una siembra no hay entidades que observar: entonces bastan las altas del censo completo.
+            and bool(conjunto["observaciones_catalogo"] or conjunto.get("censo", {}).get("altas"))
         )
     # Solo HP tiene un puente revisado para la retirada explícita por 404/410.
     # Una denegación o redirección no es una comprobación válida de ninguna fuente.
     admitidos = (HTTPStatus.OK, HTTPStatus.NOT_FOUND, HTTPStatus.GONE) if fuente == "hp_life" else (HTTPStatus.OK,)
     filas = [*conjunto.get("pendientes", []), *conjunto["recepciones"]]
-    validas = [f["lectura"]["completo"] is True and f["lectura"]["http"] in admitidos for f in filas]
+    validas = [
+        f["lectura"]["completo"] is True and f["lectura"]["http"] in admitidos and "fallo" not in f["lectura"]
+        for f in filas
+    ]
     if fuente in FALLOS_POR_UNIDAD:
         # Un fallo de consulta es la observación de fallo de su unidad, no una lectura inválida.
         fallos = [fallo_de_consulta(f["lectura"]) for f in filas]
@@ -769,6 +747,7 @@ def validar(fuente: str, *, raiz: Path = RAIZ) -> None:
         "estado": "Admitido" if controles.admitido else "Con errores",
         "controles": controles.lista,
         "conjunto_sha256": hashlib.sha256(json_bytes(calculado)).hexdigest(),
+        **({"avisos": avisos(calculado)} if (avisos := AVISOS.get(fuente)) else {}),
     }
     # La CLI se ejecuta desde su copia raíz; la API de prueba no redirige rutas globales de admisión.
     exigir(raiz == RAIZ, "Validación operativa requiere el módulo de esa copia", FormatoInesperado)
@@ -816,17 +795,22 @@ def _capturas_del_conjunto(conjunto: ObjetoJson) -> list[ObjetoJson]:
         *conjunto.get("auxiliares", {}).values(),
         *conjunto.get("paginas_fallidas", []),
         *conjunto.get("fichas", {}).values(),
+        *conjunto.get("fichas_de_ediciones", {}).values(),
     ]
     capturas.extend(c["leccion"] for c in list(capturas) if isinstance(c.get("leccion"), dict))
     return [c for c in capturas if isinstance(c, dict) and c.get("recibo") is not None]
 
 
-def _instalado(conjunto: ObjetoJson, instalados: set[str]) -> bool:
-    """Un ciclo está instalado si el catálogo conserva alguno de sus recibos, únicos por consulta.
+def _instalado(fuente: str, conjunto: ObjetoJson, instalados: set[str]) -> bool | None:
+    """Comprueba si la instalación conserva la consulta propia de la fuente.
 
     Returns:
-        True si el catálogo instalado ya contiene esa consulta.
+        True si se instaló, False si falta, o None si un ciclo histórico no se puede identificar.
     """
+    if fuente == "barcelonactiva":
+        from plataforma_datos.cursos.fuentes.barcelonactiva import adquisicion
+
+        return adquisicion.censo_instalado(conjunto, instalados)
     return any(c["recibo"]["sha256"] in instalados for c in _capturas_del_conjunto(conjunto))
 
 
@@ -834,11 +818,13 @@ def _apartar_anterior(fuente: str, raiz: Path, nuevo: ObjetoJson) -> None:
     """Antes de sustituir la admisión, aparta el conjunto anterior si su catálogo no llegó a instalarse.
 
     Solo se apartan conjuntos admitidos: un ciclo cuya admisión falló nunca llega aquí.
-    Los apartados ya instalados se retiran: sus observaciones constan en el registro.
+    Los apartados ya instalados se retiran: sus observaciones constan en el registro. Los que quedan sin instalar
+    teniendo un conjunto posterior instalado ya no se podrán aplicar: dejan de ser pendientes y pasan, como evidencia,
+    a `superados/`.
     """
     if fuente not in PENDIENTES_POR_CONJUNTO:
         return
-    _, _, validado = rutas_de_la_fuente(fuente, raiz)
+    original, _, validado = rutas_de_la_fuente(fuente, raiz)
     carpeta = validado / "pendientes"
     instalados = _archivos_instalados(raiz)
     try:
@@ -846,15 +832,46 @@ def _apartar_anterior(fuente: str, raiz: Path, nuevo: ObjetoJson) -> None:
     except FormatoInesperado:
         # Una admisión anterior que ya no se reproduce desde sus pruebas no se arrastra como evidencia.
         anterior = None
-    if anterior is not None and anterior != nuevo and not _instalado(anterior, instalados):
+    if anterior is not None and anterior != nuevo and not _instalado(fuente, anterior, instalados):
         contenido = json_bytes(anterior)
         carpeta.mkdir(parents=True, exist_ok=True)
         destino = carpeta / (hashlib.sha256(contenido).hexdigest() + ".json")
         if not destino.exists():
             escribir_atomico(destino, contenido.decode("utf-8"))
-    for ruta in sorted(carpeta.glob("*.json")) if carpeta.is_dir() else []:
-        if _instalado(_leer_apartado(ruta), instalados):
+    apartados = [(ruta, _leer_apartado(ruta)) for ruta in sorted(carpeta.glob("*.json"))] if carpeta.is_dir() else []
+    cortes = [
+        corte
+        for c in (anterior, *(c for _, c in apartados))
+        if c is not None and _instalado(fuente, c, instalados) and (corte := _corte_legible(original, c)) is not None
+    ]
+    for ruta, conjunto in apartados:
+        instalado = _instalado(fuente, conjunto, instalados)
+        if instalado:
             ruta.unlink()
+        elif (
+            instalado is False
+            and cortes
+            and (corte := _corte_legible(original, conjunto)) is not None
+            and corte < max(cortes)
+        ):
+            (validado / "superados").mkdir(exist_ok=True)
+            escribir_atomico(validado / "superados" / ruta.name, ruta.read_text(encoding="utf-8"))
+            ruta.unlink()
+
+
+def _corte_legible(original: Path, conjunto: ObjetoJson) -> datetime | None:
+    """El corte de un conjunto como instante, o None si no se puede saber con certeza.
+
+    Un conjunto sin capturas, o con un recibo ausente, alterado o ilegible, no tiene corte: ni se aparta ni sirve de
+    referencia para apartar otros.
+
+    Returns:
+        El instante UTC de su última captura, o None.
+    """
+    try:
+        return datetime.fromisoformat(_corte_del_conjunto(original, conjunto).replace("Z", "+00:00"))
+    except (FormatoInesperado, KeyError, TypeError, ValueError, OSError):
+        return None
 
 
 def _leer_apartado(ruta: Path) -> ObjetoJson:
@@ -888,9 +905,24 @@ def leer_pendientes(fuente: str, raiz: Path) -> list[tuple[str, ObjetoJson]]:
     pendientes = []
     for ruta in sorted(carpeta.glob("*.json")):
         conjunto = _leer_apartado(ruta)
-        if not _instalado(conjunto, instalados):
+        if _instalado(fuente, conjunto, instalados) is False:
             pendientes.append((_corte_del_conjunto(original, conjunto), conjunto))
     return sorted(pendientes, key=lambda p: (datetime.fromisoformat(p[0].replace("Z", "+00:00")), json_bytes(p[1])))
+
+
+def validado_sin_instalar(fuente: str, raiz: Path) -> ObjetoJson | None:
+    """El último conjunto admitido si su catálogo aún no se instaló.
+
+    Returns:
+        El conjunto, o None si no hay, no se puede leer o ya está instalado.
+    """
+    try:
+        validado = leer_validado(fuente, raiz)
+    except FormatoInesperado:
+        return None
+    return (
+        validado if validado is not None and _instalado(fuente, validado, _archivos_instalados(raiz)) is False else None
+    )
 
 
 def leer_validado(fuente: str, raiz: Path) -> ObjetoJson | None:
@@ -918,13 +950,11 @@ def leer_validado(fuente: str, raiz: Path) -> ObjetoJson | None:
         validado, {"archivo": "procedencia-admitida.json", "sha256": dato["procedencia_sha256"]}
     )
     if fuente == "barcelonactiva":
-        from plataforma_datos.cursos.fuentes.barcelonactiva import adquisicion
+        from plataforma_datos.cursos.fuentes.barcelonactiva import lectura_censo
 
-        reproducido = adquisicion.calcular(
-            original, recibos_compartidos.leer_json(procedencia), conocidos(fuente, raiz)
-        )
-        reproducido["procedencia_sha256"] = dato["procedencia_sha256"]
-        exigir(reproducido == dato, "Censo Cibernàrium admitido distinto de sus pruebas", FormatoInesperado)
+        documento = recibos_compartidos.leer_json(procedencia)
+        coincide = lectura_censo.reproduce(original, documento, conocidos(fuente, raiz), dato)
+        exigir(coincide, "Censo Cibernàrium admitido distinto de sus pruebas", FormatoInesperado)
         return dato
     if fuente == "fundae":
         from plataforma_datos.cursos.fuentes.fundae import adquisicion
@@ -954,6 +984,10 @@ def leer_validado(fuente: str, raiz: Path) -> ObjetoJson | None:
             "Auxiliares admitidos distintos",
             FormatoInesperado,
         )
+    if fuente == "hp_life":
+        propias = recibos_compartidos.leer_json(procedencia).get("auxiliares", {})
+        reproduce = censo_indice.reproduce(propias, lambda ref: leer_conservado(original, ref), dato)
+        exigir(reproduce, "Censo HP admitido distinto de sus pruebas", FormatoInesperado)
     for fila in [*dato.get("pendientes", []), *dato["recepciones"]]:
         exigir(extraer(fuente, original, fila) == fila["lectura"], "Extracción admitida distinta", FormatoInesperado)
     return dato

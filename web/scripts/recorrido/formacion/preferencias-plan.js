@@ -33,15 +33,19 @@ export function preferenciasDelPlan(preferencias, nivelDigital, inicio) {
 
 /** @import { SeleccionFormacion, OpcionPlan } from '../../../../src/seleccion-formacion/contrato.ts' */
 /** @import { PlanElegido, IdiomaPlan } from '../plan-formacion/contrato.js' */
-/** @param {{actual: SeleccionFormacion, ia: OpcionPlan, digital: OpcionPlan, preferencias: PreferenciasSeleccion, nivelDigital: Etapa|null, disponibilidad: {dias:number[],minutosPorDia:number,inicio:string}, objetivo:string, idioma: IdiomaPlan, perfil:string|null}} datos @returns {PlanElegido} */
+/** @param {{actual: SeleccionFormacion, ia: OpcionPlan|null, digital: OpcionPlan|null, preferencias: PreferenciasSeleccion, nivelDigital: Etapa|null, disponibilidad: {dias:number[],minutosPorDia:number,inicio:string}, objetivo:string, idioma: IdiomaPlan, perfil:string|null}} datos @returns {PlanElegido} */
 export function crearPlanValidado(datos) {
   const { actual, ia, digital, preferencias, nivelDigital, disponibilidad, objetivo, idioma, perfil } = datos;
-  if (ia.bloque !== 'ia' || digital.bloque !== 'digital' || ia.oferta.unidad.id === digital.oferta.unidad.id) {
+  if (
+    (ia && ia.bloque !== 'ia') ||
+    (digital && digital.bloque !== 'digital') ||
+    (ia && digital && ia.oferta.unidad.id === digital.oferta.unidad.id)
+  ) {
     throw new TypeError('El plan de formación no es válido');
   }
   return {
     version: 1,
-    elecciones: [ia, digital],
+    elecciones: [ia, digital].filter((opcion) => opcion !== null),
     confirmadoEl: actual.calculado_el,
     fuente: { ruta: REFERENCIA.ruta, sha256: REFERENCIA.sha256, revision: REFERENCIA.revision },
     requisitosConfirmados: [...preferencias.requisitosConfirmados],

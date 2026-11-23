@@ -19,8 +19,10 @@ from plataforma_datos.cursos import registro_vigencia as registro
 from plataforma_datos.cursos.contrato_entrega_catalogo import exigir
 from plataforma_datos.cursos.fuentes.barcelonactiva import (
     adquisicion,
+    contraste_ediciones,
     control_actual,
     identidades_actuales,
+    lectura_censo,
     matricula_actual,
     negocio_actual,
     observaciones_actuales,
@@ -29,12 +31,16 @@ from plataforma_datos.cursos.fuentes.barcelonactiva import robot_cibernarium as 
 
 CODIGO = (
     "actualizacion.py",
+    "lectura_censo.py",
     "adquisicion.py",
     "cabeceras_actuales.py",
+    "contraste_ediciones.py",
     "control_actual.py",
     "declaraciones_actuales.py",
+    "ficha_edicion.py",
     "identidades_actuales.py",
     "idioma_ficha.py",
+    "idiomas_edicion.py",
     "matricula_actual.py",
     "negocio_actual.py",
     "observaciones_actuales.py",
@@ -111,10 +117,10 @@ def _reproducir(conjunto: dict, original: Path, programas: dict) -> None:
         "fichas": {k: quitar(c) for k, c in conjunto["fichas"].items()},
         "historial": [],
     }
-    actual = adquisicion.calcular(original, documento, list(programas.values()))
+    if contraste_ediciones.CAMPO in conjunto:
+        documento[contraste_ediciones.CAMPO] = conjunto[contraste_ediciones.CAMPO]
     exigir(
-        {k: v for k, v in actual.items() if k != "procedencia_sha256"}
-        == {k: v for k, v in conjunto.items() if k != "procedencia_sha256"},
+        lectura_censo.reproduce(original, documento, list(programas.values()), conjunto),
         "Conjunto Cibernàrium no reproducido",
     )
 
@@ -182,9 +188,11 @@ def _registrar_fallos(original: Path, base: Path, ausentes: list[dict], conjunto
 
 
 def _diagnostico(actividad: dict, edicion: dict, obs: dict) -> str | None:
-    _, motivo = observaciones_actuales._edicion_interpretable(actividad["activityId"], actividad, edicion)
+    nativa, motivo = observaciones_actuales._edicion_interpretable(actividad["activityId"], actividad, edicion)
     if motivo is not None:
         return motivo
+    if nativa["datos"]["estado_inscripcion"] == "cerrada" and obs["detalle"]["datos_edicion"] is None:
+        return "inscripcion_cerrada_en_recepcion_historica"
     if not all(k in edicion for k in matricula_actual.REGISTRO):
         return "estado_matricula_incompleto"
     if matricula_actual.CAMPO in obs["detalle"] and not matricula_actual.acreditada(obs["detalle"]):
@@ -192,44 +200,19 @@ def _diagnostico(actividad: dict, edicion: dict, obs: dict) -> str | None:
     return None
 
 
-def _anterior(destino: Path, control: dict, inventario: dict) -> dict:
-    if "control-cibernarium" not in control["procedencia"]:
-        return {"recepciones": [], "contextos": {}}
-    referencias = {
-        sha: admision.ReferenciaArchivo(ruta=almacen.ruta_relativa(destino, nombre), sha256=sha)
-        for nombre, sha in inventario.items()
-    }
-    ref = control["procedencia"]["control-cibernarium"]
-    anterior = almacen.leer_documento_indexado(referencias[ref["sha256"]], referencias)
-    control_actual.validar(anterior)
-    return anterior
+def _lectura_previa_de_cierre(base: Path, id: str, corte: str, cierre: dict) -> dict:
+    """Conserva la interpretación sellada de un recibo ya procesado.
 
-
-def _contexto(api: dict, normas: dict, anterior: dict | None) -> dict:
-    intento = control_actual.referencia(normas)
-    seleccionada = intento if normas["lectura"]["identificada"] else (anterior or {}).get("normas")
-    return {"api": control_actual.referencia(api), "normas": seleccionada, "normas_intento": intento}
-
-
-def _seleccion(destino: Path, control: dict, inventario: dict, nuevas: list[dict], contextos: dict) -> None:
-    anterior = _anterior(destino, control, inventario)
-    filas = {f["id"]: f for f in anterior["recepciones"]}
-    contextos = {**anterior["contextos"], **contextos}
-    filas.update({f["id"]: f for f in nuevas})
-    if not filas:
-        return
-    usados = {f["contexto_sha256"] for f in filas.values()}
-    documento = {
-        "schema_version": 1,
-        "fuente_id": "barcelonactiva",
-        "canal": "cibernarium",
-        "recepciones": [filas[k] for k in sorted(filas)],
-        "contextos": {k: contextos[k] for k in sorted(usados)},
-    }
-    control_actual.validar(documento)
-    control["procedencia"]["control-cibernarium"] = almacen.archivar_documento(
-        comun.json_bytes(documento), destino, inventario, campos_evento=frozenset({"recepciones", "contextos"})
-    )
+    Returns:
+        Observación previa de ese mismo recibo o cierre acreditado por una captura nueva.
+    """
+    for previa in registro.observaciones_hasta(base, tipo="edicion", id=id, corte=corte):
+        if (
+            previa["detalle"].get("datos_edicion") is None
+            and observaciones_actuales.id_lectura_cierre(previa["id"]) == cierre["id"]
+        ):
+            return previa
+    return cierre
 
 
 def _aplicar_edicion(original: Path, fila: dict, actividad: dict, edicion: dict, estado: dict) -> dict:
@@ -239,6 +222,8 @@ def _aplicar_edicion(original: Path, fila: dict, actividad: dict, edicion: dict,
         original, fila, actividad_id=actividad["activityId"], edicion_id=edicion["activityId"]
     )
     actual = estado["ediciones"].get(id)
+    if actual is not None and (obs["detalle"]["datos_edicion"] or {}).get("estado_inscripcion") == "cerrada":
+        obs = _lectura_previa_de_cierre(base, id, estado["corte"], obs)
     motivo = None
     if obs["detalle"]["datos_edicion"] is not None:
         if actual is None:
@@ -281,7 +266,33 @@ def _aplicar_edicion(original: Path, fila: dict, actividad: dict, edicion: dict,
     }
 
 
-def aplicar(entrada: almacen.EntradaCatalogo, *, conjunto: dict, original: Path, destino: Path, corte: str) -> dict:
+def _contrastar_fichas(  # noqa: PLR0913 - Cada conjunto se aplica a su candidata y a su reloj de evaluación.
+    conjunto: dict, original: Path, destino: Path, *, programas: dict, ediciones: dict, inventario: dict, corte: str
+) -> list[dict]:
+    resultados = []
+    for nativo, cap in conjunto.get(contraste_ediciones.CAMPO, {}).items():
+        id = "cibernarium-edicion:" + nativo
+        exigir(id in ediciones, "Contraste individual sin edición ausente identificada")
+        edicion = ediciones[id]
+        _conservar(original, cap, destino, inventario)
+        diagnostico, obs = contraste_ediciones.observar(
+            original, cap, programas[edicion["programa_id"]]["titulo"], edicion
+        )
+        base = destino / "catalogo.sqlite3"
+        evaluacion = _registrar(base, _oferta_conocida(base, edicion), [obs], corte)
+        resultados.append(
+            {
+                "id": id,
+                "pendiente": None,
+                "observacion_id": obs["id"],
+                "diagnostico": diagnostico,
+                "evaluacion": {k: evaluacion[k] for k in ("evaluacion_id", "repetida", "actual")},
+            }
+        )
+    return resultados
+
+
+def aplicar(entrada: almacen.EntradaCatalogo, *, conjunto: dict, original: Path, destino: Path, corte: str) -> dict:  # noqa: PLR0915
     """Aplica pruebas reproducidas a una candidata nueva, nunca al origen.
 
     Returns:
@@ -293,7 +304,7 @@ def aplicar(entrada: almacen.EntradaCatalogo, *, conjunto: dict, original: Path,
     inventario = {p["archivo"]: p["sha256"] for p in control["archivos_conservados"]}
     for cap in [*conjunto["auxiliares"].values(), *conjunto["fichas"].values(), *conjunto.get("paginas_fallidas", [])]:
         _conservar(original, cap, destino, inventario)
-    anterior = _anterior(destino, control, inventario)
+    anterior = control_actual.leer_anterior(destino, control, inventario)
     previas = {f["id"]: anterior["contextos"][f["contexto_sha256"]] for f in anterior["recepciones"]}
     actividades = [a for cap in conjunto["recepciones"] for a in adquisicion.actividades(original, cap)[0]]
     relaciones, retenidas = identidades_actuales.resolver(
@@ -338,15 +349,27 @@ def aplicar(entrada: almacen.EntradaCatalogo, *, conjunto: dict, original: Path,
             }
             for edicion in actividad["listEditions"]:
                 id_edicion = "cibernarium-edicion:" + edicion["activityId"]
-                ctx = _contexto(cap, conjunto["auxiliares"]["normas"], previas.get(id_edicion))
+                ctx = control_actual.contexto(cap, conjunto["auxiliares"]["normas"], previas.get(id_edicion))
                 ctx["identidad"] = identidad
+                ficha_id = identidad["programa_id"].removeprefix("cibernarium:")
+                ficha = conjunto["fichas"].get(ficha_id)
+                if ficha is not None and ficha["lectura"]["identificada"]:
+                    ctx["ficha"] = control_actual.referencia(ficha)
+                else:
+                    anterior_ficha = previas.get(id_edicion) or {}
+                    if anterior_ficha.get("identidad", {}).get("programa_id") == identidad[
+                        "programa_id"
+                    ] and anterior_ficha.get("ficha"):
+                        ctx["ficha"] = anterior_ficha["ficha"]
                 sha = sha256_json(ctx)
                 contextos[sha], estado["contexto_sha256"] = ctx, sha
                 vistas.add(id_edicion)
                 resultados.append(_aplicar_edicion(original, cap, actividad, edicion, estado))
     ausentes = sorted(set(ediciones) - vistas)
     usados = {f["contexto_sha256"] for f in filas}
-    _seleccion(destino, control, inventario, filas, {k: v for k, v in contextos.items() if k in usados})
+    control_actual.guardar_seleccion(
+        destino, control, inventario, filas, {k: v for k, v in contextos.items() if k in usados}
+    )
     # Las ediciones sin noticia por una página caída reciben el aviso del intento, nunca una baja.
     return _cerrar(
         entrada,
@@ -358,6 +381,15 @@ def aplicar(entrada: almacen.EntradaCatalogo, *, conjunto: dict, original: Path,
             inventario,
             [
                 *resultados,
+                *_contrastar_fichas(
+                    conjunto,
+                    original,
+                    destino,
+                    programas=programas,
+                    ediciones=ediciones,
+                    inventario=inventario,
+                    corte=corte,
+                ),
                 *_registrar_fallos(
                     original, destino / "catalogo.sqlite3", [ediciones[i] for i in ausentes], conjunto, corte
                 ),

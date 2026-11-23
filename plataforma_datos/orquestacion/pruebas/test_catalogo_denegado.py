@@ -4,6 +4,7 @@ import hashlib
 import json
 import shutil
 import unittest
+from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 from http import HTTPStatus
 from pathlib import Path
@@ -12,13 +13,72 @@ from unittest.mock import Mock, patch
 from plataforma_datos.comun.nucleo import Carpetas, ValidacionFallida
 from plataforma_datos.cursos import componer_catalogo, operacion_fuente
 from plataforma_datos.cursos import recepciones_catalogo as transporte
+from plataforma_datos.cursos.fuentes.hp_life import gratuidad, indice
+from plataforma_datos.cursos.pruebas import ayuda_indice_hp as indice_hp
 from plataforma_datos.cursos.pruebas import test_componer_catalogo as fixtures
-from plataforma_datos.cursos.pruebas.test_hp_life_observaciones import URL, recepcion
+from plataforma_datos.cursos.pruebas.test_hp_life_observaciones import recepcion
 from plataforma_datos.orquestacion import actualizar, admision, comprobaciones_remotas, modulos
 from plataforma_datos.orquestacion import estado_de_la_actualizacion as estado
 from plataforma_datos.orquestacion.piezas_de_la_actualizacion import CARPETA_DE_INFORMES
 from plataforma_datos.orquestacion.seguimiento_de_comprobaciones import Seguimiento
 from plataforma_datos.orquestacion.sustitucion import cerrojo
+
+
+def _transporte(
+    codigo: int,
+    inicio: datetime,
+    fin: datetime,
+    pedidas: list[transporte.RespuestaCatalogo],
+    ayuda: bytes | None = None,
+) -> Callable[..., transporte.RespuestaCatalogo]:
+    """Responde como el sitio: el día bueno cada página es la suya y el denegado todas reciben lo mismo.
+
+    Returns:
+        Función que sustituye a la consulta y anota cada respuesta dada en `pedidas`.
+    """
+    indice_buena = indice_hp.paginas([431])
+
+    def responder(url: str, **_opciones: object) -> transporte.RespuestaCatalogo:
+        if codigo != HTTPStatus.OK:
+            cuerpo = b"<html>Acceso denegado</html>"
+        elif url == gratuidad.URL_AYUDA:
+            cuerpo = ayuda or indice_hp.cuerpo_de_ayuda()
+        elif url.startswith(indice.INDICE):
+            cuerpo = indice_buena[indice.numero_de_pagina(url)]
+        else:
+            cuerpo = recepcion()[0]
+        pedida = transporte.RespuestaCatalogo(
+            url=url,
+            inicio_utc=inicio.isoformat(),
+            fin_utc=fin.isoformat(),
+            cuerpo=cuerpo,
+            url_final=url,
+            http=codigo,
+            completo=True,
+            content_type="text/html",
+        )
+        pedidas.append(pedida)
+        return pedida
+
+    return responder
+
+
+def _peticion(pedida: transporte.RespuestaCatalogo, inicio: datetime) -> dict:
+    """Describe una petición como la registra el seguimiento.
+
+    Returns:
+        La petición con las huellas de su respuesta.
+    """
+    sha = hashlib.sha256(pedida.cuerpo).hexdigest()
+    return {
+        "recurso_sha256": fixtures.identidad_recurso(pedida.url),
+        "url_final_sha256": hashlib.sha256(pedida.url.encode()).hexdigest(),
+        "respuesta_sha256": sha,
+        "bytes": len(pedida.cuerpo),
+        "completado_utc": (inicio + timedelta(seconds=1)).isoformat(),
+        "original_sha256": sha,
+        "original_bytes": len(pedida.cuerpo),
+    }
 
 
 class CatalogoDenegadoPruebas(unittest.TestCase):
@@ -33,7 +93,7 @@ class CatalogoDenegadoPruebas(unittest.TestCase):
         self.modulo = next(m for m in modulos.MODULOS if m.id == "hp_life")
         (self.raiz / CARPETA_DE_INFORMES).mkdir(parents=True)
 
-    def ciclo(self, codigo: int, comienzo: datetime) -> tuple[dict, dict]:
+    def ciclo(self, codigo: int, comienzo: datetime, ayuda: bytes | None = None) -> tuple[dict, dict]:
         """Invoca el ejecutor común, su observador y el registro v5.
 
         Returns:
@@ -41,36 +101,16 @@ class CatalogoDenegadoPruebas(unittest.TestCase):
         """
         area = self.caso.raiz.parent / f"Candidata {codigo}-{comienzo.hour}"
         shutil.copytree(self.raiz, area)
-        cuerpo = recepcion()[0] if codigo == HTTPStatus.OK else b"<html>Acceso denegado</html>"
         inicio, fin = comienzo + timedelta(seconds=1), comienzo + timedelta(seconds=3)
-        respuesta = transporte.RespuestaCatalogo(
-            url=URL,
-            inicio_utc=inicio.isoformat(),
-            fin_utc=fin.isoformat(),
-            cuerpo=cuerpo,
-            url_final=URL,
-            http=codigo,
-            completo=True,
-            content_type="text/html",
-        )
-        sha = hashlib.sha256(cuerpo).hexdigest()
+        pedidas: list[transporte.RespuestaCatalogo] = []
+        responder = _transporte(codigo, inicio, fin, pedidas, ayuda)
         evidencia = {
             "version": 2,
             "fuente": "hp_life",
             "intento": f"sintetico-{codigo}",
             "comienzo_utc": inicio.isoformat(),
             "fin_utc": (fin + timedelta(seconds=1)).isoformat(),
-            "peticiones": [
-                {
-                    "recurso_sha256": fixtures.identidad_recurso(URL),
-                    "url_final_sha256": hashlib.sha256(URL.encode()).hexdigest(),
-                    "respuesta_sha256": sha,
-                    "bytes": len(cuerpo),
-                    "completado_utc": (inicio + timedelta(seconds=1)).isoformat(),
-                    "original_sha256": sha,
-                    "original_bytes": len(cuerpo),
-                }
-            ],
+            "peticiones": [],
         }
 
         def carpetas(id: str) -> Carpetas:
@@ -85,8 +125,9 @@ class CatalogoDenegadoPruebas(unittest.TestCase):
                     patch.object(admision, "ruta_del_conjunto", lambda id: carpetas(id).validado / f"{id}.json"),
                 ):
                     if etapa == "descargar":
-                        with patch.object(transporte, "consultar", return_value=respuesta):
+                        with patch.object(transporte, "consultar", side_effect=responder):
                             operacion_fuente.descargar("hp_life", raiz=area)
+                        evidencia["peticiones"] = [_peticion(p, inicio) for p in pedidas]
                     elif etapa == "preparar":
                         operacion_fuente.preparar("hp_life", raiz=area)
                     else:
@@ -118,6 +159,15 @@ class CatalogoDenegadoPruebas(unittest.TestCase):
                 aviso=lambda _raiz, _mensaje: None,
             )
         return comprobaciones_remotas.leer_registro(self.raiz), estado.leer_estado(self.raiz)
+
+    def test_un_dia_con_la_declaracion_de_gratuidad_cambiada_no_acredita_la_fuente(self) -> None:
+        """Todo responde 200, pero la ayuda ya no trae la declaración: el registro remoto queda en parcial."""
+        comienzo = datetime(2026, 10, 23, 4, tzinfo=UTC)
+        cambiada = indice_hp.cuerpo_de_ayuda(indice_hp.OTRAS_AYUDAS)
+        remoto, _local = self.ciclo(HTTPStatus.OK, comienzo, cambiada)
+        self.assertEqual(remoto["fuentes"]["hp_life"]["resultado"], "parcial")
+        remoto, _local = self.ciclo(HTTPStatus.OK, comienzo + timedelta(hours=1))
+        self.assertEqual(remoto["fuentes"]["hp_life"]["resultado"], "comprobada")
 
     def _secuencia(self, codigo: int) -> None:
         """La respuesta denegada queda en originales sin reemplazar la admisión 200."""

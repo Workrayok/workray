@@ -22,6 +22,7 @@ from plataforma_datos.comun import perfil_web
 from plataforma_datos.comun.nucleo import FormatoInesperado
 from plataforma_datos.comun.pruebas.test_permisos_publicados import ModoDeLoPublicado
 from plataforma_datos.orquestacion import actualizar
+from plataforma_datos.orquestacion import cuarentena_del_paquete as cuarentena
 from plataforma_datos.orquestacion import informe_de_la_actualizacion as informe_fechado
 from plataforma_datos.orquestacion import piezas_de_la_actualizacion as piezas
 from plataforma_datos.orquestacion.reconstruir import ORDEN
@@ -220,12 +221,196 @@ class PruebaReglaDelVerde(unittest.TestCase):
         self.assertEqual(filas["cambra.json"]["estado"], "cambia")
 
     def test_una_alarma_deja_lo_vigente_intacto(self) -> None:
-        """Un archivo que pierde más del 20 % de sus entradas detiene la sustitución aunque todo pase."""
-        ejecutor = EjecutorSimulado({**PAQUETE_VIGENTE, "cambra.json": {"filas": [1, 2]}})
+        """Un cambio de oit.json (vectores de significado) detiene la sustitución aunque todo pase."""
+        ejecutor = EjecutorSimulado({**PAQUETE_VIGENTE, "oit.json": [1, 2, 3, 4]})
         self.assertEqual(self.actualizar(ejecutor), actualizar.CODIGO_AMBAR)
         self.assertEqual(huellas(self.raiz), self.antes)
         (alarma,) = self.informe()["comparacion"]["alarmas"]
-        self.assertIn("cambra.json pierde más del 20 %", alarma)
+        self.assertIn("oit.json cambia: los vectores", alarma)
+
+    def cuarentena(self) -> dict[str, Any]:
+        """El estado de la cuarentena que dejó la actualización.
+
+        Returns:
+            Los archivos en cuarentena, por nombre.
+        """
+        return cuarentena.leer_cuarentena(self.raiz)
+
+    def test_una_perdida_deja_en_cuarentena_solo_ese_archivo(self) -> None:
+        """Pierde más del 20 %: ese archivo conserva su versión publicada, el resto se publica y queda el aviso."""
+        escribir_paquete(self.raiz / "datos", {**PAQUETE_VIGENTE, "tich.json": [1]})
+        vigente_cambra = (self.raiz / "datos" / "cambra.json").read_bytes()
+        nuevo = {**PAQUETE_VIGENTE, "cambra.json": {"filas": [1, 2]}, "tich.json": [1, 2]}
+        self.assertEqual(self.actualizar(EjecutorSimulado(nuevo)), 0)
+        paquete = self.raiz / "datos"
+        self.assertEqual((paquete / "cambra.json").read_bytes(), vigente_cambra)
+        self.assertEqual(json.loads((paquete / "tich.json").read_text(encoding="utf-8")), [1, 2])
+        manifiesto = json.loads((paquete / "manifiesto.json").read_text(encoding="utf-8"))
+        self.assertEqual(manifiesto["cambra.json"]["sha256"], hashlib.sha256(vigente_cambra).hexdigest())
+        registro = self.cuarentena()["cambra.json"]
+        self.assertEqual(
+            registro["perdidas"], [{"archivo": "cambra.json", "medida": "entradas", "antes": 5, "despues": 2}]
+        )
+        self.assertEqual(registro["grupo"], ["cambra.json"])
+        self.assertIsNone(registro["aceptada_utc"])
+        self.assertEqual(registro["desde_utc"], registro["ultima_utc"])
+        comparacion = self.informe()["comparacion"]
+        self.assertEqual(comparacion["alarmas"], [])
+        self.assertEqual(
+            [(fila["archivo"], fila["grupo"]) for fila in comparacion["cuarentena"]], [("cambra.json", ["cambra.json"])]
+        )
+        exportado = hashlib.sha256(json.dumps({"filas": [1, 2]}).encode()).hexdigest()
+        self.assertEqual(registro["exportado_sha256"], exportado)
+        estado = json.loads((self.raiz / piezas.CARPETA_DE_INFORMES / "estado.json").read_text(encoding="utf-8"))
+        self.assertIn("cuarentena): cambra.json", estado["modulos"]["paquete"]["motivo"])
+        avisos = (self.raiz / piezas.CARPETA_DE_INFORMES / "avisos.log").read_text(encoding="utf-8")
+        self.assertIn("cuarentena · cambra.json pierde más del 20 % de sus entradas (5 → 2)", avisos)
+        self.assertIn("--aceptar-cuarentena cambra.json", avisos)
+        markdown = piezas.informes_fechados(self.raiz)[-1].with_suffix(".md").read_text(encoding="utf-8")
+        self.assertIn(
+            "## Cuarentena\n\n- cambra.json pierde más del 20 % de sus entradas (5 → 2). "
+            "Conservan su versión publicada: cambra.json.",
+            markdown,
+        )
+
+    def test_las_comprobaciones_leen_el_paquete_ya_en_cuarentena(self) -> None:
+        """Las pruebas y el cotejo de la web acreditan el paquete que se publicaría, no el exportado."""
+        vistos: list[bytes] = []
+        simulado = EjecutorSimulado({**PAQUETE_VIGENTE, "cambra.json": {"filas": [1, 2]}})
+
+        def ejecutor(orden: list[str], area: Path) -> actualizar.Resultado:
+            if coincide_paso(orden, "verificar:datos"):
+                vistos.append((area / "datos" / "cambra.json").read_bytes())
+            return simulado(orden, area)
+
+        self.assertEqual(self.actualizar(ejecutor), 0)
+        self.assertEqual(vistos, [(self.raiz / "datos" / "cambra.json").read_bytes()])
+
+    def test_la_cuarentena_se_mantiene_hasta_aceptar_el_cambio(self) -> None:
+        """Sin decisión, conserva la fecha de entrada; aceptado, la siguiente ejecución lo publica y lo anota."""
+        nuevo = {**PAQUETE_VIGENTE, "cambra.json": {"filas": [1, 2]}}
+        self.assertEqual(self.actualizar(EjecutorSimulado(nuevo)), 0)
+        desde = self.cuarentena()["cambra.json"]["desde_utc"]
+        self.assertEqual(self.actualizar(EjecutorSimulado(nuevo)), 0)
+        self.assertEqual(self.cuarentena()["cambra.json"]["desde_utc"], desde)
+        self.assertEqual(huellas(self.raiz)["datos/cambra.json"], self.antes["datos/cambra.json"])
+        with self.assertRaises(cuarentena.NoEnCuarentena):
+            cuarentena.aceptar_cuarentena(self.raiz, ["oit.json"], datetime.now(UTC))
+        cuarentena.aceptar_cuarentena(self.raiz, ["cambra.json"], datetime.now(UTC))
+        self.assertIsNotNone(self.cuarentena()["cambra.json"]["aceptada_utc"])
+        self.assertEqual(self.actualizar(EjecutorSimulado(nuevo)), 0)
+        self.assertEqual(
+            json.loads((self.raiz / "datos" / "cambra.json").read_text(encoding="utf-8")), {"filas": [1, 2]}
+        )
+        self.assertEqual(self.cuarentena(), {})
+        informe = piezas.informes_fechados(self.raiz)[-1]
+        self.assertEqual(json.loads(informe.read_text(encoding="utf-8"))["comparacion"]["aceptados"], ["cambra.json"])
+        estado = json.loads((self.raiz / piezas.CARPETA_DE_INFORMES / "estado.json").read_text(encoding="utf-8"))
+        self.assertIn("cambio aceptado: cambra.json", estado["modulos"]["paquete"]["motivo"])
+
+    def test_la_orden_de_aceptar_no_actualiza_ni_inventa_cuarentenas(self) -> None:
+        """Aceptar un archivo que no está en cuarentena es un error de argumentos; con otras opciones, también."""
+        with contextlib.redirect_stderr(io.StringIO()) as errores:
+            self.assertEqual(cuarentena.aceptar_desde_la_cli(self.raiz, ["cambra.json"]), 2)
+            with self.assertRaises(SystemExit) as salida:
+                actualizar.main(["--aceptar-cuarentena", "cambra.json", "--ensayo"])
+        self.assertEqual(salida.exception.code, 2)
+        self.assertIn("no está en cuarentena: cambra.json", errores.getvalue())
+        self.assertFalse((self.raiz / piezas.CARPETA_DE_INFORMES / cuarentena.ARCHIVO_DE_CUARENTENA).exists())
+
+    def test_un_estado_de_cuarentena_roto_no_publica(self) -> None:
+        """Roto o ilegible, con pérdidas o sin ellas: no se publica, queda la alarma y la ronda cierra su estado."""
+        ejecuciones = self.raiz / piezas.CARPETA_DE_INFORMES
+        ejecuciones.mkdir(parents=True)
+        cambio = {"filas": [1, 2, 3, 4, 5, 6]}
+        for contenido, cambra in (
+            ('{"version": 9}', {"filas": [1, 2]}),
+            ("{no es json", cambio),
+            ('{"version": 9}', cambio),
+        ):
+            with self.subTest(contenido=contenido, cambra=cambra):
+                (ejecuciones / cuarentena.ARCHIVO_DE_CUARENTENA).write_text(contenido, encoding="utf-8")
+                ejecutor = EjecutorSimulado({**PAQUETE_VIGENTE, "cambra.json": cambra})
+                self.assertEqual(self.actualizar(ejecutor), actualizar.CODIGO_AMBAR)
+                self.assertEqual(huellas(self.raiz), self.antes)
+                informe = json.loads(piezas.informes_fechados(self.raiz)[-1].read_text(encoding="utf-8"))
+                (alarma,) = informe["comparacion"]["alarmas"]
+                self.assertIn("no se pudo aplicar la cuarentena", alarma)
+                estado = json.loads((ejecuciones / "estado.json").read_text(encoding="utf-8"))
+                self.assertEqual(estado["modulos"]["paquete"]["veredicto"], actualizar.AMBAR)
+
+    def test_la_orden_de_aceptar_no_acepta_sobre_un_estado_roto(self) -> None:
+        """Con el estado roto o ilegible, aceptar falla con un mensaje y no escribe nada."""
+        ejecuciones = self.raiz / piezas.CARPETA_DE_INFORMES
+        ejecuciones.mkdir(parents=True)
+        for contenido in ('{"version": 9}', "{no es json"):
+            with self.subTest(contenido=contenido):
+                ruta = ejecuciones / cuarentena.ARCHIVO_DE_CUARENTENA
+                ruta.write_text(contenido, encoding="utf-8")
+                with contextlib.redirect_stderr(io.StringIO()) as errores:
+                    codigo = cuarentena.aceptar_desde_la_cli(self.raiz, ["cambra.json"])
+                self.assertEqual(codigo, actualizar.CODIGO_ROJO)
+                self.assertIn("No se acepta", errores.getvalue())
+                self.assertEqual(ruta.read_text(encoding="utf-8"), contenido)
+
+    def test_una_aceptacion_publica_sin_bajar_de_lo_aceptado(self) -> None:
+        """Se aceptó 5 → 2: se publica si llega 5 → 2 con otros bytes o 5 → 3."""
+        for filas in ([7, 8], [1, 2, 3]):
+            with self.subTest(filas=filas):
+                escribir_paquete(self.raiz / "datos", PAQUETE_VIGENTE)
+                (self.raiz / piezas.CARPETA_DE_INFORMES / cuarentena.ARCHIVO_DE_CUARENTENA).unlink(missing_ok=True)
+                self.assertEqual(
+                    self.actualizar(EjecutorSimulado({**PAQUETE_VIGENTE, "cambra.json": {"filas": [1, 2]}})), 0
+                )
+                cuarentena.aceptar_cuarentena(self.raiz, ["cambra.json"], datetime.now(UTC))
+                self.assertEqual(
+                    self.actualizar(EjecutorSimulado({**PAQUETE_VIGENTE, "cambra.json": {"filas": filas}})), 0
+                )
+                publicado = json.loads((self.raiz / "datos" / "cambra.json").read_text(encoding="utf-8"))
+                self.assertEqual(publicado, {"filas": filas})
+                self.assertEqual(self.cuarentena(), {})
+
+    def test_la_orden_de_aceptar_dice_que_cifras_acepta_y_con_que_condiciones(self) -> None:
+        """La salida dice hasta dónde puede bajar el archivo y qué tiene que cumplir la próxima actualización."""
+        self.assertEqual(self.actualizar(EjecutorSimulado({**PAQUETE_VIGENTE, "cambra.json": {"filas": [1, 2]}})), 0)
+        with contextlib.redirect_stdout(io.StringIO()) as salida:
+            self.assertEqual(cuarentena.aceptar_desde_la_cli(self.raiz, ["cambra.json"]), 0)
+        self.assertEqual(
+            salida.getvalue(),
+            "Aceptado: cambra.json puede bajar hasta 5 → 2 entradas. La próxima actualización lo publica si su versión "
+            "publicada sigue siendo la misma, no trae menos ni otra pérdida y el paquete pasa sus comprobaciones.\n",
+        )
+
+    def test_una_aceptacion_no_vale_si_cambia_lo_publicado(self) -> None:
+        """Si entre medias se publica otra versión del archivo, la aceptación anterior no se aplica."""
+        self.assertEqual(self.actualizar(EjecutorSimulado({**PAQUETE_VIGENTE, "cambra.json": {"filas": [1, 2]}})), 0)
+        cuarentena.aceptar_cuarentena(self.raiz, ["cambra.json"], datetime.now(UTC))
+        escribir_paquete(self.raiz / "datos", {**PAQUETE_VIGENTE, "cambra.json": {"filas": [1, 2, 3, 4, 5, 9]}})
+        otra_publicada = (self.raiz / "datos" / "cambra.json").read_bytes()
+        self.assertEqual(self.actualizar(EjecutorSimulado({**PAQUETE_VIGENTE, "cambra.json": {"filas": [1, 2]}})), 0)
+        self.assertEqual((self.raiz / "datos" / "cambra.json").read_bytes(), otra_publicada)
+        self.assertIsNone(self.cuarentena()["cambra.json"]["aceptada_utc"])
+
+    def test_una_aceptacion_no_publica_otro_cambio_que_el_visto(self) -> None:
+        """Se aceptó 5 → 2; si la siguiente trae menos (5 → 1), no se publica y se vuelve a pedir decisión."""
+        self.assertEqual(self.actualizar(EjecutorSimulado({**PAQUETE_VIGENTE, "cambra.json": {"filas": [1, 2]}})), 0)
+        cuarentena.aceptar_cuarentena(self.raiz, ["cambra.json"], datetime.now(UTC))
+        self.assertEqual(self.actualizar(EjecutorSimulado({**PAQUETE_VIGENTE, "cambra.json": {"filas": []}})), 0)
+        self.assertEqual(huellas(self.raiz)["datos/cambra.json"], self.antes["datos/cambra.json"])
+        registro = self.cuarentena()["cambra.json"]
+        self.assertIsNone(registro["aceptada_utc"])
+        self.assertEqual(registro["perdidas"][0]["despues"], 1)
+        avisos = (self.raiz / piezas.CARPETA_DE_INFORMES / "avisos.log").read_text(encoding="utf-8")
+        self.assertIn("se aceptó «cambra.json pierde más del 20 % de sus entradas (5 → 2)»", avisos)
+        self.assertIn("trae «cambra.json pierde más del 20 % de sus entradas (5 → 1)»", avisos)
+
+    def test_el_ensayo_no_registra_cuarentena(self) -> None:
+        """Un ensayo describe la cuarentena en su informe pero no la registra."""
+        ejecutor = EjecutorSimulado({**PAQUETE_VIGENTE, "cambra.json": {"filas": [1, 2]}})
+        self.assertEqual(self.actualizar(ejecutor, ensayo=True), 0)
+        self.assertEqual(huellas(self.raiz), self.antes)
+        self.assertEqual(len(self.informe()["comparacion"]["cuarentena"]), 1)
+        self.assertFalse((self.raiz / piezas.CARPETA_DE_INFORMES / cuarentena.ARCHIVO_DE_CUARENTENA).exists())
 
     def test_en_verde_sustituye_el_paquete_entero(self) -> None:
         """En verde, el paquete nuevo queda en su sitio y no quedan copias intermedias."""

@@ -15,6 +15,8 @@ from plataforma_datos.comun.nucleo import (
     Controles,
     FormatoInesperado,
 )
+from plataforma_datos.cursos.fuentes.formacion import calendario_soc
+from plataforma_datos.cursos.fuentes.formacion.marco_digcomp import digcomp
 
 RAIZ = Path(__file__).resolve().parents[3]
 
@@ -45,8 +47,8 @@ class PruebaFormacion(unittest.TestCase):
 
     def test_fecha_iso(self) -> None:
         """Las fechas del SOC (mes/día/año) pasan a ISO."""
-        self.assertEqual(formacion._fecha_iso_desde_mdy("09/27/2026"), "2026-09-27")
-        self.assertIsNone(formacion._fecha_iso_desde_mdy(""))
+        self.assertEqual(calendario_soc.fecha_iso_desde_mdy("09/27/2026"), "2026-09-27")
+        self.assertIsNone(calendario_soc.fecha_iso_desde_mdy(""))
 
     def test_destinatarios_segun_el_tipo_que_publica_el_soc(self) -> None:
         """La formación ocupacional se dirige sobre todo a quien busca empleo; de un tipo sin ficha no se dice nada."""
@@ -106,7 +108,7 @@ class PruebaFormacion(unittest.TestCase):
                 {"@type": "Learning Outcome", "dc:identifier": "LO1", "text": "Usa IA", "aiLabel": "explicit"},
             ]
         }
-        marco = formacion.digcomp(grafo)
+        marco = digcomp(grafo)
         self.assertEqual(marco["competencias"], [{"id": "1.1", "titulo": "Buscar", "descripcion": None}])
         self.assertEqual(marco["resultados"][0]["ia"], "explicit")
 
@@ -124,7 +126,7 @@ class PruebaFormacion(unittest.TestCase):
                 }
             ]
         }
-        resultado = formacion.digcomp(grafo)["resultados"][0]
+        resultado = digcomp(grafo)["resultados"][0]
         self.assertEqual(resultado["competencia"], "Competence/1.1")
         self.assertEqual(resultado["tipo"], "Attitude")
 
@@ -222,11 +224,11 @@ class PruebaLecturaDeLosOriginales(unittest.TestCase):
 
     def test_digcomp_en_lista_o_rechazado(self) -> None:
         """Un JSON-LD que es directamente la lista de nodos se lee; otro valor se rechaza con su motivo."""
-        marco = formacion.digcomp([{"@type": "Competence", "dc:identifier": "1.1"}])
+        marco = digcomp([{"@type": "Competence", "dc:identifier": "1.1"}])
         self.assertEqual([competencia["id"] for competencia in marco["competencias"]], ["1.1"])
         for grafo in ["texto", {"@graph": ["no es un nodo"]}]:
             with self.subTest(grafo=grafo), self.assertRaises(FormatoInesperado):
-                formacion.digcomp(grafo)
+                digcomp(grafo)
 
 
 class PruebaUmbralCompartidoConElMotor(unittest.TestCase):

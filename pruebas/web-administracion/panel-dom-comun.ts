@@ -9,10 +9,17 @@ export class Campo extends Elemento {
   reportValidity() {
     return true;
   }
+  reset() {
+    this.value = '';
+  }
+  select() {}
 }
 
 export function ventanaDePanel() {
   const reloj = new Map<number, () => void>();
+  // Plazos de una sola vez (setTimeout): la prueba los vence cuando quiere, sin esperar.
+  const plazos = new Map<number, () => void>();
+  let siguientePlazo = 0;
   const confirmaciones: string[] = [];
   let confirmar = (_texto: string) => true;
   const ventana = Object.assign(new EventTarget(), {
@@ -25,6 +32,12 @@ export function ventanaDePanel() {
       return 1;
     },
     clearInterval: (id: number) => reloj.delete(id),
+    setTimeout: (accion: () => void) => {
+      siguientePlazo += 1;
+      plazos.set(siguientePlazo, accion);
+      return siguientePlazo;
+    },
+    clearTimeout: (id: number) => plazos.delete(id),
   });
   return {
     reloj,
@@ -32,6 +45,13 @@ export function ventanaDePanel() {
     ventana,
     alConfirmar: (accion: (texto: string) => boolean) => {
       confirmar = accion;
+    },
+    vencerPlazos: () => {
+      const pendientes = [...plazos.values()];
+      plazos.clear();
+      for (const accion of pendientes) {
+        accion();
+      }
     },
   };
 }

@@ -12,7 +12,7 @@ from plataforma_datos.comun.nucleo import FormatoInesperado
 from plataforma_datos.cursos import operacion_fuente as comun
 from plataforma_datos.cursos.fuentes.claude_academy import acceso_publico as acceso
 from plataforma_datos.cursos.fuentes.claude_academy import condiciones_formacion as condiciones
-from plataforma_datos.cursos.fuentes.claude_academy import lector
+from plataforma_datos.cursos.fuentes.claude_academy import lector, lectura
 from plataforma_datos.cursos.tipos_json import ObjetoJson
 
 
@@ -87,8 +87,13 @@ def interpretar_auxiliares(original: Path, auxiliares: ObjetoJson) -> ObjetoJson
     return salida
 
 
-def descargar(programas: list[ObjetoJson], original: Path, anterior: ObjetoJson) -> None:
+def descargar(programas: list[ObjetoJson], original: Path, anterior: ObjetoJson) -> lectura.Resultado:
     """Recibe en serie y conserva los intentos; no retira por ausencia del índice.
+
+    Al final emite la lectura del índice; si no se puede emitir, el resultado lo dice y nada más cambia.
+
+    Returns:
+        La lectura emitida y los problemas que impidieron emitirla, si los hubo.
 
     Raises:
         FormatoInesperado: Si una captura no conserva el contrato público de Academy.
@@ -119,6 +124,7 @@ def descargar(programas: list[ObjetoJson], original: Path, anterior: ObjetoJson)
         comun.guardar_capturas_de_fuente(
             original, "claude_academy", capturas, anterior, auxiliares, fallos_por_unidad=True
         )
+    return lectura.emitir(original, auxiliares, capturas)
 
 
 def interpretar_leccion(original: Path, cap: ObjetoJson, ficha: lector.FichaAcademy) -> ObjetoJson | None:

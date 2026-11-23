@@ -16,7 +16,9 @@ entero o nada (sustitucion.escribir_atomico), con el cerrojo de la actualizació
 Repetir la última operación (mismo comienzo y ruta única de informe) con resultados ya aplicados no reescribe,
 no cuenta otro fallo ni vuelve a avisar. Un informe distinto identifica otro intento incluso en el mismo segundo.
 El estado v5 distingue huella conservada y payload histórico no conservado. Los formatos anteriores
-solo se aceptan en migrar_estado_actualizacion; ni el lector ni una actualización los convierten implícitamente.
+solo se aceptan en migrar_estado_actualizacion; ni el lector ni una actualización los convierten implícitamente. La
+única excepción es un estado v5 al que solo le faltan módulos dados de alta: la actualización lo amplía sola al
+arrancar, bajo su cerrojo y con respaldo (migrar_estado_actualizacion.ampliar_al_arrancar).
 Un intento histórico sin huella no acredita replay. Una operación real nueva conserva los registros omitidos
 y guarda su propio payload completo. No es un diario de operaciones históricas arbitrarias.
 """
@@ -33,7 +35,7 @@ from typing import NamedTuple
 
 from plataforma_datos.comun.entrada_salida import leer_json
 from plataforma_datos.comun.nucleo import FormatoInesperado, exigir
-from plataforma_datos.orquestacion.modulos import IDS
+from plataforma_datos.orquestacion.modulos import IDS, MODULOS, MODULOS_DE_APOYO, PAQUETE
 from plataforma_datos.orquestacion.piezas_de_la_actualizacion import CARPETA_DE_INFORMES
 from plataforma_datos.orquestacion.procesos import ejecutar_con_plazo
 from plataforma_datos.orquestacion.sustitucion import escribir_atomico
@@ -67,6 +69,41 @@ class ResultadoDelModulo(NamedTuple):
     veredicto: str
     motivo: str = ""
     publicado: str | None = None
+
+
+def hay_rojo_que_bloquea(resultados: Mapping[str, ResultadoDelModulo]) -> bool:
+    """Si algún módulo en rojo impide exportar el paquete: todos, salvo los de apoyo, que solo avisan en el estado.
+
+    Returns:
+        True si hay un rojo que bloquea.
+    """
+    return any(r.veredicto == ROJO and nombre not in MODULOS_DE_APOYO for nombre, r in resultados.items())
+
+
+def bloquear_paquete(raiz: Path, resultados: dict[str, ResultadoDelModulo], interrumpida: bool) -> list[str]:
+    """Anota en `resultados` por qué no se exporta el paquete, sin inventar otro intento de las fuentes omitidas.
+
+    No se exporta tras una ronda interrumpida (el área puede no estar restaurada, sea de quien sea el rojo) ni con un
+    módulo conservado en rojo desde un ciclo anterior que esta selección no ejecuta. Un módulo de apoyo en rojo no
+    bloquea, pero no puede dejar el ciclo en verde.
+
+    Args:
+        raiz: La raíz del repositorio, de donde se lee el estado anterior.
+        resultados: Lo que dejó cada módulo en esta ronda; se completa con el paquete en rojo si no se exporta.
+        interrumpida: Si la ronda se interrumpió.
+
+    Returns:
+        Los módulos de apoyo que quedaron en rojo antes y no se ejecutaron ahora.
+    """
+    previos = leer_estado(raiz)
+    en_rojo = [m.id for m in MODULOS if m.id not in resultados and previos.get(m.id, {}).get("veredicto") == ROJO]
+    if interrumpida:
+        resultados[PAQUETE] = ResultadoDelModulo(ROJO, "no se exporta: la ronda se interrumpió")
+    elif not hay_rojo_que_bloquea(resultados) and (pendientes := [m for m in en_rojo if m not in MODULOS_DE_APOYO]):
+        resultados[PAQUETE] = ResultadoDelModulo(
+            ROJO, "no se exporta: módulos conservados sin compatibilidad acreditada: " + ", ".join(pendientes)
+        )
+    return [m for m in en_rojo if m in MODULOS_DE_APOYO]
 
 
 class Intento(NamedTuple):
@@ -176,7 +213,8 @@ def _leer_estado(raiz: Path) -> tuple[dict, dict[str, dict]]:
     modulos = documento["modulos"]
     exigir(
         isinstance(modulos, dict) and set(modulos) == set(IDS),
-        f"{ruta}: inventario del registro incompleto o desconocido",
+        f"{ruta}: inventario del registro incompleto o desconocido; conviértelo con python -m "
+        "plataforma_datos.orquestacion.migrar_estado_actualizacion --raiz <raíz> --sha256-estado <huella del estado>",
     )
     for nombre, registro in modulos.items():
         contexto = f"{ruta}: {nombre}"

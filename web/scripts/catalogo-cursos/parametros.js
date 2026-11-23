@@ -7,12 +7,15 @@ export const VALORES_FILTRO = {
   tema: TEMAS_CURSOS,
   orden: ['proximos', 'nombre'],
 };
+// «idioma» lo consume la cabecera para elegir la lengua de la interfaz. El idioma del curso tiene su propia clave.
+const PARAMETRO_IDIOMA_CURSO = 'idioma-curso';
 /** @import { FiltrosCatalogo } from '../../recursos/catalogo-cursos/lector.js' */
 /** @param {URL} url @returns {FiltrosCatalogo} */
 export function leerParametros(url) {
   const valores = Object.fromEntries(
     Object.entries(VALORES_FILTRO).map(([campo, opciones]) => {
-      const valor = url.searchParams.get(campo) ?? '';
+      const valor =
+        (campo === 'idioma' ? url.searchParams.get(PARAMETRO_IDIOMA_CURSO) : null) ?? url.searchParams.get(campo) ?? '';
       return [campo, opciones.some((opcion) => opcion === valor) ? valor : ''];
     }),
   );
@@ -34,11 +37,16 @@ export function urlConFiltros(url, filtros) {
     siguiente.searchParams.set('q', filtros.texto);
   }
   for (const campo of Object.keys(VALORES_FILTRO)) {
-    siguiente.searchParams.delete(campo);
+    const parametro = campo === 'idioma' ? PARAMETRO_IDIOMA_CURSO : campo;
+    siguiente.searchParams.delete(parametro);
     const valor = filtros[/** @type {keyof typeof VALORES_FILTRO} */ (campo)];
     if (valor && !(campo === 'orden' && valor === 'proximos')) {
-      siguiente.searchParams.set(campo, valor);
+      siguiente.searchParams.set(parametro, valor);
     }
+  }
+  const anterior = siguiente.searchParams.get('idioma');
+  if (anterior !== null && anterior !== 'ca' && anterior !== 'es') {
+    siguiente.searchParams.delete('idioma');
   }
   return siguiente;
 }

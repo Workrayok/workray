@@ -41,13 +41,14 @@ export const PRESUPUESTOS = Object.freeze({
    */
   modulosAlAbrir: 14,
   /**
-   * Archivos por carpeta, con lo que haya debajo. js/, la de las páginas públicas: 44, que son 17 entradas para 19
-   * páginas (la de cursos lleva la tabla de clasificación del lector del catálogo, que solo usa ella), 25 trozos (uno,
-   * la vigencia del lector, que comparten cursos y paso-informe), la entrada estable de paso-informe y la de etapas,
-   * que se carga con import(). motor/: 19, sus 8 entradas y 11 trozos. El de la carpeta del paquete de cada extensión
-   * lo declara ella (techosDeLasExtensiones).
+   * Archivos por carpeta, con lo que haya debajo. js/, la de las páginas públicas: 52, que son 17 entradas para 19
+   * páginas (la de cursos lleva la tabla de clasificación del lector del catálogo, que solo usa ella), 26 trozos (uno,
+   * la vigencia del lector, que comparten cursos y paso-informe; otro, las cifras comunes de cifras.js, que comparten
+   * el recorrido, el catálogo y el panel), la entrada estable de paso-informe y la de etapas, que se carga con
+   * import(), más los 7 archivos del Keeper (web/scripts/keeper/). motor/: 19, sus 8 entradas y 11 trozos. El de la
+   * carpeta del paquete de cada extensión lo declara ella (techosDeLasExtensiones).
    */
-  archivosPorCarpeta: Object.freeze({ 'js/': 51, 'motor/': 19 }),
+  archivosPorCarpeta: Object.freeze({ 'js/': 52, 'motor/': 19 }),
 });
 
 /**

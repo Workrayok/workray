@@ -15,7 +15,7 @@ import { MOTIVOS_DE_FALLO } from './api/errores.js';
 import { ORIGENES } from './flujo-ocupacion.js';
 import { recortarEnPalabras } from './formato.js';
 
-/** @import { Idioma, LiteralEnIdioma } from '../textos.js' */
+/** @import { Idioma, LiteralEnIdioma, Traducible } from '../textos.js' */
 /** @import { Ocupacion, Tarea } from './estado.js' */
 /** @import { TareaEntrada } from '../../../src/dominio/tipos-entrada.ts' */
 
@@ -43,7 +43,8 @@ export { MAX_OCUPACION_PERSONA as MAX_LETRAS_OCUPACION_PERSONA } from '../protoc
  * llega, sin comprobar, y `CuerpoDeLaApi`, el cuerpo de una respuesta, del que solo se sabe que es un objeto
  * (api/transporte.js lo comprueba). Cada campo se lee como unknown y se convierte o comprueba donde se usa; un
  * elemento de una lista que no es un objeto se lee como uno sin campos. En una pregunta, `opciones` null es una
- * pregunta abierta e `idioma`, el de su texto. `corto` y `texto_es` de una tarea oficial son null si la OIT solo la
+ * pregunta abierta e `idioma`, el de su texto; una pregunta de la propia pantalla lleva su texto traducible, que
+ * sigue el idioma de la página. `corto` y `texto_es` de una tarea oficial son null si la OIT solo la
  * publica en inglés. La `traduccion` de un dato es null si aún no la tiene y undefined si la respuesta no la trae.
  * @typedef {unknown} JsonDeLaApi
  * @typedef {Readonly<Record<string, unknown>>} CuerpoDeLaApi
@@ -52,7 +53,7 @@ export { MAX_OCUPACION_PERSONA as MAX_LETRAS_OCUPACION_PERSONA } from '../protoc
  * @typedef {MarcasDelGrupo & {
  *   isco08: string, titulo: string, cita: string, ocupaciones: OcupacionEsco[] }} GrupoClasificado
  * @typedef {{ texto: string, isco08: string[] }} OpcionDePregunta
- * @typedef {{ texto: string, opciones: OpcionDePregunta[] | null, idioma: Idioma }} Pregunta
+ * @typedef {{ texto: string | Traducible, opciones: OpcionDePregunta[] | null, idioma: Idioma }} Pregunta
  * @typedef {{ esco: string | null, titulo: string, isco08: string, tituloIsco: string }} Candidata
  * @typedef {{ id: string, corto: string | null, texto_es: string | null, texto_en: string, nota: number }} TareaOficial
  *   `nota`, la nota publicada de la OIT: un número finito (leerFichaDeGrupo deja fuera la tarea que no la trae)

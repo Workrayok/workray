@@ -5,6 +5,7 @@ fecha de captura y sus propios auxiliares, sin duplicar, y lo retira una vez ins
 Recorre recepción, admisión, registro de vigencia, entrega pública y panel.
 """
 
+import hashlib
 import shutil
 import unittest
 from unittest.mock import patch
@@ -12,7 +13,10 @@ from unittest.mock import patch
 from plataforma_datos.cursos import componer_catalogo as componer
 from plataforma_datos.cursos import operacion_fuente as fuente
 from plataforma_datos.cursos import recepciones_catalogo as transporte
+from plataforma_datos.cursos.fuentes.barcelonactiva import adquisicion
+from plataforma_datos.cursos.fuentes.barcelonactiva import robot_cibernarium as robot
 from plataforma_datos.cursos.pruebas import test_ciber_paginas_fallidas as ciber
+from plataforma_datos.cursos.pruebas import test_cibernarium_adquisicion as capturas
 from plataforma_datos.cursos.pruebas import test_cibernarium_paginas_fallidas as cibernarium
 
 
@@ -85,6 +89,56 @@ class PendientesCibernariumPruebas(_Pendientes, unittest.TestCase):
     PAGINAS = (0, 1)
     HORAS = ("21:10", "22:00", "23:00", "23:50")
     UNIDADES = (cibernarium.PRIMERA, cibernarium.SEGUNDA)
+
+    def test_la_ficha_reutilizada_no_pierde_el_cierre_de_un_ciclo_sin_instalar(self) -> None:
+        """La segunda consulta cierra una edición y la tercera no alcanza a leerla."""
+        raiz = self.caso.raiz
+        original, _, _ = fuente.rutas_de_la_fuente(self.FUENTE, raiz)
+        ficha = capturas._captura(original, robot.url_ficha("123"), b"Ficha conservada", id="cibernarium:123")
+        adquisicion._guardar(original, [], {}, {"123": ficha}, {})
+        self.assertTrue(self.caso.consultar_fuente("21:10", {0: "normal", 1: "normal"}))
+        self.caso.componer("2026-10-23T21:40:00Z")
+        primero = fuente.leer_validado(self.FUENTE, raiz)
+        self.assertIsNone(fuente.validado_sin_instalar(self.FUENTE, raiz))
+
+        self.assertTrue(self.caso.consultar_fuente("22:00", {0: "normal", 1: "cerrada"}))
+        cierre = fuente.leer_validado(self.FUENTE, raiz)
+        self.assertEqual(primero["fichas"]["123"]["recibo"], cierre["fichas"]["123"]["recibo"])
+        self.assertNotEqual(primero["recepciones"][0]["recibo"], cierre["recepciones"][0]["recibo"])
+        self.assertEqual(fuente.validado_sin_instalar(self.FUENTE, raiz), cierre)
+        solo_primera = {cierre["recepciones"][0]["recibo"]["sha256"]}
+        with patch.object(fuente, "_archivos_instalados", return_value=solo_primera):
+            self.assertEqual(fuente.validado_sin_instalar(self.FUENTE, raiz), cierre)
+
+        self.assertTrue(self.caso.consultar_fuente("23:00", {0: "normal", 1: None}))
+        self.assertEqual([c for _, c in fuente.leer_pendientes(self.FUENTE, raiz)], [cierre])
+        parcial = fuente.leer_validado(self.FUENTE, raiz)
+        recibidos = {parcial["recepciones"][0]["recibo"]["sha256"]}
+        with patch.object(fuente, "_archivos_instalados", return_value=recibidos):
+            self.assertEqual(fuente.validado_sin_instalar(self.FUENTE, raiz), parcial)
+            recibidos.add(parcial["paginas_fallidas"][0]["intento"]["sha256"])
+            self.assertIsNone(fuente.validado_sin_instalar(self.FUENTE, raiz))
+        corte = "2026-10-23T23:30:00Z"
+        self.assertNotIn(cibernarium.SEGUNDA, self.caso.componer(corte))
+        panel = self.caso.panel(corte)[cibernarium.SEGUNDA]
+        self.assertEqual(panel["decision"], "no-disponible-publicamente")
+        self.assertEqual(panel["ultimoIntentoFallidoEl"], "2026-10-23T23:00:01Z")
+        self.assertEqual(fuente.leer_pendientes(self.FUENTE, raiz), [])
+
+    def test_apartado_historico_sin_primera_pagina_conserva_su_evidencia(self) -> None:
+        """Una ficha recibida no acredita ni fecha el censo de un apartado indeterminado."""
+        raiz = self.caso.raiz
+        original, _, validado = fuente.rutas_de_la_fuente(self.FUENTE, raiz)
+        ficha = capturas._captura(original, robot.url_ficha("123"), b"Ficha conservada", id="cibernarium:123")
+        historico = {"fuente_id": self.FUENTE, "canal": "cibernarium", "recepciones": [], "fichas": {"123": ficha}}
+        contenido = fuente.json_bytes(historico)
+        ruta = validado / "pendientes" / (hashlib.sha256(contenido).hexdigest() + ".json")
+        ruta.parent.mkdir(parents=True)
+        ruta.write_bytes(contenido)
+        with patch.object(fuente, "_archivos_instalados", return_value={ficha["recibo"]["sha256"]}):
+            fuente._apartar_anterior(self.FUENTE, raiz, {})
+            self.assertEqual(fuente.leer_pendientes(self.FUENTE, raiz), [])
+        self.assertEqual(ruta.read_bytes(), contenido)
 
 
 class PendientesCiberPruebas(_Pendientes, unittest.TestCase):

@@ -6,23 +6,14 @@ import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { type DefaultTreeAdapterTypes, parse } from 'parse5';
 import { CLASES, VALORES_NEUTROS, valoresDelServicio } from '../../herramientas/web/servicio/servicio-publicado.ts';
-import { EXTENSIONES } from '../../src/plataforma/extensiones.ts';
 import { TEXTOS_RECORRIDO as ca } from '../../web/idiomas/ca/recorrido.js';
 import { TEXTOS_RECORRIDO as es } from '../../web/idiomas/es/recorrido.js';
+import { cuantasPaginasPublicas } from '../ayudas/paginas-de-la-web.ts';
 import { webConstruida } from '../ayudas/web-construida.ts';
 
 const WEB = new URL('../../web/', import.meta.url);
-/** Las páginas de la raíz de web/ que llevan mapa de módulos. */
-const PAGINAS_DE_LA_RAIZ = 19;
-/**
- * Las páginas públicas de la web construida con mapa: las 19 de la raíz y las que trae en su carpeta de web/ cada
- * extensión instalada (con la demostración, 2: su recorrido y su panel).
- */
-const PAGINAS_CON_MAPA =
-  PAGINAS_DE_LA_RAIZ +
-  EXTENSIONES.flatMap(({ entrada }) =>
-    readdirSync(new URL(`${entrada.split('/')[0] ?? ''}/`, WEB), { recursive: true, encoding: 'utf8' }),
-  ).filter((ruta) => ruta.endsWith('.html')).length;
+/** Las páginas públicas de la web construida llevan todas su mapa de módulos. */
+const PAGINAS_CON_MAPA = cuantasPaginasPublicas(WEB);
 const DIGITOS_SHA256 = 64;
 const CARGADORES_RETIRADOS =
   /(?:^|\/)(?:datos-segun-modo|proveedor-ia|interruptor-modo|motor-local\/modo)\.js(?:[?#]|$)/;

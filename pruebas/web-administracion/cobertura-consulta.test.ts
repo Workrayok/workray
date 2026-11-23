@@ -140,13 +140,13 @@ test('Cibernàrium completo no es incidencia y muestra su cobertura limitada; HP
 
   const es = pintado(datos, 'es');
   assert.ok(es.includes(COBERTURA_ES));
-  assert.ok(es.includes('Resultado de esa consulta: Consulta completa; la cobertura de la fuente es limitada.'));
-  assert.ok(es.includes('Resultado de esa consulta: Consulta comprobada dentro de su alcance.'));
+  assert.ok(es.includes('Resultado de esa consulta: Consulta completa; la fuente no lo cubre todo.'));
+  assert.ok(es.includes('Resultado de esa consulta: Consulta correcta.'));
   assert.ok(es.includes('Fallos seguidos: 1.'));
   assert.ok(!es.includes('Consulta parcial:'));
   const ca = pintado(datos, 'ca');
   assert.ok(ca.includes(COBERTURA_CA));
-  assert.ok(ca.includes('Resultat d’aquesta consulta: Consulta completa; la cobertura de la font és limitada.'));
+  assert.ok(ca.includes('Resultat d’aquesta consulta: Consulta completa; la font no ho cobreix tot.'));
   assert.ok(ca.includes('Intents fallits seguits: 1.'));
 });
 
@@ -161,7 +161,7 @@ test('Cibernàrium con una página caída queda parcial e incidencia, con su rec
   assert.deepEqual(ciber?.consultaParcial, { unidadesFallidas: 1, unidadesEsperadas: 4 });
   const es = pintado(datos, 'es');
   assert.ok(es.includes('Consulta parcial: 1 de 4 unidades sin respuesta; se conserva su última comprobación.'));
-  assert.ok(es.includes('Resultado de esa consulta: Resultado parcial.'));
+  assert.ok(es.includes('Resultado de esa consulta: Consulta incompleta.'));
   assert.ok(es.includes(COBERTURA_ES), 'la cobertura sigue siendo información aparte');
   const ca = pintado(datos, 'ca');
   assert.ok(ca.includes('Consulta parcial: 1 de 4 unitats sense resposta; es conserva la seva última comprovació.'));

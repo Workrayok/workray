@@ -12,11 +12,15 @@ export interface Aviso {
 }
 
 /**
- * Una cifra con punto de miles, como se escribe en los avisos: «4.000». No usa Intl.NumberFormat porque el castellano
- * de CLDR no agrupa los números de cuatro cifras (minimumGroupingDigits = 2) y el aviso quiere «4.000».
+ * Un entero con punto de miles, como se escribe en los avisos: «4.000». Es la misma forma que `cifra` (comun/cifras.js),
+ * pero propia: el motor del dispositivo empaqueta este archivo y otra dependencia común le añadiría un trozo, más allá
+ * de su techo de archivos. Solo admite enteros; una prueba la ata a `cifra`.
  */
-function conPuntosDeMiles(cifra: number): string {
-  return String(cifra).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+export function conPuntosDeMiles(entero: number): string {
+  if (!Number.isSafeInteger(entero)) {
+    throw new RangeError('El aviso solo escribe enteros');
+  }
+  return String(entero).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
 }
 
 /** Se han quitado del texto procesado los datos personales que reconoce el filtro. */

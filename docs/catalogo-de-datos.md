@@ -68,8 +68,8 @@ no que Faro produzca el documento externo.
   cobertura distingue documentación editorial, entradas externas, recursos admitidos y huecos.
 
 `sin-productor` no significa automáticamente error u obsolescencia. Una lectura externa puede
-ser legítimamente editorial. Las entradas EPA, EAES u ofertas consumidas fuera del registro son
-un hueco de automatización distinto del origen de un modelo entrenado fuera de la aplicación.
+ser legítimamente editorial. Las entradas fijadas de Métodos, sin consulta periódica, son un hueco de automatización
+distinto del origen de un modelo entrenado fuera de la aplicación.
 
 Las huellas se transcriben del manifiesto: no se recalculan los originales. La existencia de una
 cadencia no acredita un programador instalado. Tampoco se certifican vigencia, ejecución real,

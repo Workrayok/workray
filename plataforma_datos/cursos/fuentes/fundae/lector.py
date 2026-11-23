@@ -2,226 +2,93 @@
 
 FUNDAE (Fundación Estatal para la Formación en el Empleo) publica en su buscador, sin registro, las ediciones de los
 cursos gratuitos que financia el SEPE para toda España: quién los imparte, el plazo de preinscripción y a qué colectivos
-se dirigen. El canal de ediciones conserva las respuestas del 21/10/2026 y sus huellas; su lectura no acredita una
-consulta nueva ni una licencia de reutilización de la API. Faro guarda solo hechos de cada edición, con el enlace
-oficial; nunca los contactos
-(correos, teléfonos, direcciones y CIF) que trae la API, y un control para la validación si alguno se cuela.
+se dirigen. FUNDAE no publica una licencia de reutilización de su API. Faro guarda solo hechos de cada edición, con el
+enlace oficial; nunca los contactos (correos, teléfonos, direcciones y CIF) que trae la API, y un control para la
+validación si alguno se cuela.
 
-Entra una edición por especialidad, las 24 que se comprobaron a mano (EDICIONES): el código de su especialidad del
-catálogo del SEPE, su nombre, horas y nivel digital, la entidad formadora, el plazo de preinscripción, los colectivos
-que admite y el sector de la entidad («INTERSECTORIAL» o el de su convenio). Que el plazo esté abierto no garantiza
-plaza. El canal separado catalogos/ consulta los índices públicos Digitalízate y subvencionada:
-conserva presencia y recibos, sin actualizar estas ediciones ni acreditar disponibilidad individual.
+Las ediciones salen del canal diario: el índice público de formación subvencionada que consulta catalogos/ descubre
+las especialidades en teleformación con la inscripción abierta, y ediciones.py consulta la ficha de cada una y de cada
+edición abierta (fundae/ediciones/). Cada edición publicada lleva en la validación la evidencia de su índice y de sus
+tres fichas (cuerpo, recibo, huella y hora). salida.py aplica las reglas de vigencia: una ausencia o un fallo de
+consulta conservan la edición con su prueba. La retirada requiere un plazo individual que acredite el cierre.
+Un índice caído conserva la salida anterior y consta como consulta parcial. Un plazo abierto permite solicitar plaza.
 
 Uso: python3 -m plataforma_datos.cursos.fuentes.fundae.lector {descargar,preparar,validar,todo}
 """
 
+import hashlib
 import json
-import re
 import sys
+from collections.abc import Callable
+from http import HTTPStatus
 from typing import Any
 
-from plataforma_datos.comun.entrada_salida import (
-    ahora_utc,
-    carpetas,
-    controles_de_huella,
-    guardar_jsonl,
-    leer_json,
-    leer_jsonl,
-    original,
-)
-from plataforma_datos.comun.nucleo import (
-    ADMITIDO,
-    ARCHIVO_DE_PROCEDENCIA,
-    CON_ERRORES,
-    Controles,
-    ErrorFuente,
-    FormatoInesperado,
-    exigir,
-)
+from plataforma_datos.comun.entrada_salida import ahora_utc, carpetas, guardar_json, leer_json
+from plataforma_datos.comun.nucleo import ADMITIDO, CON_ERRORES, RAIZ, Controles, FormatoInesperado, exigir
 from plataforma_datos.cursos import operacion_fuente
+from plataforma_datos.cursos.fuentes.fundae import adquisicion, auditoria_preinscripcion, ediciones, hechos, salida
 from plataforma_datos.orquestacion.admision import cerrar_validacion
 from plataforma_datos.orquestacion.ordenes import principal_fuente_con_descarga
 
 FUENTE = "fundae"
-ORIGINAL, PREPARADO, _ = carpetas(FUENTE)
-PROCEDENCIA = ORIGINAL / ARCHIVO_DE_PROCEDENCIA
-CONSULTA = "2026-10-21"
-# La misma fecha, como la escribe el texto en castellano (DD/MM/AAAA).
-CONSULTA_ES = f"{CONSULTA[8:]}/{CONSULTA[5:7]}/{CONSULTA[:4]}"
+ORIGINAL, PREPARADO, VALIDADO = carpetas(FUENTE)
 # Lo que escribe preparar y lee validar.
-LEIDAS = PREPARADO / "ediciones.jsonl"
+LEIDAS = PREPARADO / "ediciones.json"
+# Motivos de una consulta parcial que escribe este lector (además de los de corte de descarga.py).
+INDICE_CAIDO, FICHAS_FALLIDAS = "indice-caido", "fichas-fallidas"
+MOTIVOS = frozenset({INDICE_CAIDO, FICHAS_FALLIDAS})
 
 BUSCADOR = "https://experienciafundae.es/formacion-subvencionada"
 CONDICIONES = "https://www.fundae.es/trabajadores"
-PROGRAMAS = "https://www.fundae.es/docs/"
-TELEFORMACION = 2
-# La edición de cada especialidad que se comprobó a mano el 21/10/2026, con sus colectivos y el sector de su entidad.
-EDICIONES = {
-    "ADGD0090": 1502,
-    "ADGG020PO": 1518,
-    "ADGG021PO": 3525,
-    "ADGG042PO": 1461,
-    "ADGG052PO": 2083,
-    "ADGG055PO": 3572,
-    "ADGG057PO": 1474,
-    "ADGG10": 217,
-    "ADGG21": 532,
-    "ADGN29": 703,
-    "COMM18": 1550,
-    "IFCD0099": 539,
-    "IFCD0174": 3890,
-    "IFCT0019": 4029,
-    "IFCT0024": 709,
-    "IFCT0049": 3177,
-    "IFCT0138": 115,
-    "IFCT0141": 1521,
-    "IFCT102": 1331,
-    "IFCT103": 313,
-    "IFCT121": 299,
-    "IFCT153": 711,
-    "IFCT161PO": 543,
-    "ITIFC0008": 712,
-}
-# Los colectivos de FUNDAE, con el texto con que los publica: si cambia el texto, la validación se para.
-COLECTIVOS = {
-    1: ("asalariados", "Soy trabajador asalariado"),
-    2: ("autonomos", "Soy autónomo"),
-    3: ("economia-social", "Trabajo/soy socio en una cooperativa. Sociedad laboral, ONG, etc"),
-    4: ("administracion-publica", "Trabajo en la administración pública"),
-    5: ("desempleados", "Desempleado"),
-    6: ("erte", "Situación de ERTE / ERE"),
-}
-FECHA_API = re.compile(r"([0-9]{4}-[0-9]{2}-[0-9]{2})T00:00:00")
-# Lo que nunca sale de la fuente: una arroba o un número de teléfono de España en el conjunto paran la validación.
-CONTACTO = re.compile(r"@|\b[6789][0-9]{8}\b")
-CITA = (
-    "FUNDAE (Fundación Estatal para la Formación en el Empleo): ediciones en teleformación de la oferta de formación "
-    f"subvencionada para personas trabajadoras, consultadas el {CONSULTA_ES}."
+LIMITES = (
+    "Ediciones descubiertas en el índice público de formación subvencionada, cada una con su ficha consultada. Un "
+    "plazo abierto no garantiza plaza, y la fecha de inicio de las clases no se publica. Un curso sectorial es para "
+    "quien trabaja en una empresa de ese sector."
 )
 
 
-def fecha_api(valor: object) -> str:
-    """«2026-10-31T00:00:00» como «2026-10-31».
+def _dia_es(dia: str) -> str:
+    return f"{dia[8:]}/{dia[5:7]}/{dia[:4]}"
+
+
+def cita(desde: str, hasta: str) -> str:
+    """La cita de la fuente, con los días que acredita la evidencia publicada, escritos como en castellano.
+
+    Args:
+        desde: El día (AAAA-MM-DD) de la ficha más antigua de la que sale lo publicado.
+        hasta: El de la más reciente.
 
     Returns:
-        La fecha en formato AAAA-MM-DD.
-
-    Raises:
-        FormatoInesperado: Si la fecha no tiene la forma publicada.
+        La cita: «consultadas el D» si coinciden; «consultadas entre el A y el B» si no.
     """
-    partes = FECHA_API.fullmatch(valor) if isinstance(valor, str) else None
-    if partes is None:
-        raise FormatoInesperado(f"fecha inesperada de FUNDAE: {valor!r}")
-    return partes.group(1)
-
-
-def colectivos(lista: object) -> list[str]:
-    """Los colectivos de una edición, con el nombre de Faro, en el orden de FUNDAE.
-
-    Returns:
-        Los nombres de los colectivos.
-
-    Raises:
-        FormatoInesperado: Si un colectivo no es uno de los conocidos o cambia su texto.
-    """
-    exigir(isinstance(lista, list) and lista, "colectivos de FUNDAE: debe ser una lista no vacía")
-    nombres = []
-    for fila in lista:
-        exigir(isinstance(fila, dict), "colectivo de FUNDAE: debe ser un objeto")
-        conocido = COLECTIVOS.get(fila.get("idColectivo"))
-        if conocido is None or fila.get("descripcionColectivos") != conocido[1]:
-            raise FormatoInesperado(f"colectivo inesperado de FUNDAE: {fila!r}")
-        nombres.append(conocido[0])
-    return nombres
-
-
-def difusion(contenedor: object, edicion: int) -> dict[str, Any]:
-    """La difusión `edicion` de una respuesta de FUNDAE (lista `centrosRFO`).
-
-    Returns:
-        La fila de esa difusión.
-
-    Raises:
-        FormatoInesperado: Si la respuesta no tiene la forma publicada o no trae esa difusión.
-    """
-    exigir(isinstance(contenedor, dict), "respuesta de FUNDAE: debe ser un objeto")
-    filas = contenedor.get("centrosRFO")
-    exigir(isinstance(filas, list), "respuesta de FUNDAE: centrosRFO debe ser una lista")
-    for fila in filas:
-        if isinstance(fila, dict) and fila.get("idDifusionAccionFormativa") == edicion:
-            return fila
-    raise FormatoInesperado(f"la respuesta de FUNDAE no trae la difusión {edicion}")
-
-
-def curso(contenedor: object, codigo: str) -> dict[str, Any]:
-    """La ficha del curso de una respuesta de FUNDAE, comprobando que es de `codigo` y en teleformación.
-
-    Returns:
-        La ficha del curso.
-
-    Raises:
-        FormatoInesperado: Si falta, es de otra especialidad o de otra modalidad.
-    """
-    ficha = contenedor.get("curso") if isinstance(contenedor, dict) else None
-    exigir(isinstance(ficha, dict), f"{codigo}: la respuesta de FUNDAE no trae la ficha del curso")
-    exigir(ficha.get("codigoTitulacion") == codigo, f"{codigo}: la ficha es de {ficha.get('codigoTitulacion')!r}")
-    exigir(ficha.get("idModalidad") == TELEFORMACION, f"{codigo}: la ficha no es de teleformación")
-    for campo in ("denominacion", "descripcionEstructurasSectoriales", "descripcionNivelDigitalizacion"):
-        exigir(isinstance(ficha.get(campo), str), f"{codigo}: {campo} debe ser texto")
-    exigir(isinstance(ficha.get("duracion"), int) and ficha["duracion"] > 0, f"{codigo}: duracion inesperada")
-    return ficha
-
-
-def programa(ficha: dict[str, Any], codigo: str) -> str:
-    """El programa oficial en PDF de la especialidad, en fundae.es.
-
-    Returns:
-        Su dirección.
-
-    Raises:
-        FormatoInesperado: Si la ficha no lo trae o no está en fundae.es.
-    """
-    enlaces = ficha.get("url")
-    exigir(isinstance(enlaces, list) and enlaces and isinstance(enlaces[0], dict), f"{codigo}: sin programa oficial")
-    direccion = enlaces[0].get("item2")
-    exigir(
-        isinstance(direccion, str) and direccion.startswith(PROGRAMAS), f"{codigo}: programa inesperado {direccion!r}"
+    cuando = f"el {_dia_es(desde)}" if desde == hasta else f"entre el {_dia_es(desde)} y el {_dia_es(hasta)}"
+    return (
+        "FUNDAE (Fundación Estatal para la Formación en el Empleo): ediciones en teleformación de la oferta de "
+        f"formación subvencionada para personas trabajadoras, consultadas {cuando}."
     )
-    return direccion
 
 
-def edicion(codigo: str, identificador: int, difusiones: object, centro: object, lista: object) -> dict[str, Any]:
-    """Los hechos de una edición, de sus tres respuestas: difusiones de la especialidad, de su entidad y colectivos.
+def dias_de_la_evidencia(ediciones: list[dict[str, Any]], evidencias: dict[str, Any]) -> list[str]:
+    """Los días civiles de las fichas de las que sale lo publicado (difusiones, entidad y colectivos de cada edición).
 
-    El sector es el de la ficha de su entidad (cambia de una entidad a otra); el resto, de la difusión.
+    Así la cita no rejuvenece lo conservado ni lo que sale de una ficha reutilizada.
 
     Returns:
-        La edición con su especialidad, nombre, horas, nivel, entidad, plazo, colectivos, sector y programa.
+        Los días, ordenados y sin repetir.
     """
-    fila = difusion(difusiones, identificador)
-    exigir(difusion(centro, identificador) is not None, f"{codigo}: la ficha de la entidad no trae la edición")
-    ficha = curso(centro, codigo)
-    exigir(isinstance(fila.get("entidadFormadora"), str), f"{codigo}: entidadFormadora debe ser texto")
-    return {
-        "id": str(identificador),
-        "especialidad": codigo,
-        "nombre": " ".join(ficha["denominacion"].split()),
-        "horas": ficha["duracion"],
-        "nivel_digital": ficha["descripcionNivelDigitalizacion"] or None,
-        "entidad": " ".join(fila["entidadFormadora"].split()),
-        "preinscripcion": {
-            "inicio": fecha_api(fila.get("fechaPreinscripcionInicio")),
-            "fin": fecha_api(fila.get("fechaPreinscripcionFin")),
-        },
-        "colectivos": colectivos(lista),
-        "sector": " ".join(ficha["descripcionEstructurasSectoriales"].split()),
-        "programa": programa(ficha, codigo),
-    }
+    return sorted(
+        {
+            hechos.dia_civil(evidencias[e["id"]][ficha]["consultado_utc"])
+            for e in ediciones
+            for ficha in ("difusiones", "centro", "colectivos")
+        }
+    )
 
 
 def descargar(aceptar_cambio: bool = False) -> None:
-    """Actualiza índices públicos, sin sustituir las respuestas de las ediciones conservadas.
+    """Consulta los índices públicos (catalogos/) y, del índice recibido, las fichas de sus ediciones abiertas.
+
+    El registro común de adquisiciones (`adquisicion_por_fuente`) encadena las dos consultas.
 
     Args:
         aceptar_cambio: Si se acepta un original que ya no coincide con su procedencia (`--aceptar-cambio`).
@@ -229,89 +96,217 @@ def descargar(aceptar_cambio: bool = False) -> None:
     operacion_fuente.descargar(FUENTE, aceptar_cambio)
 
 
-def preparar() -> None:
-    """Lee las tres respuestas de cada edición comprobada y guarda sus hechos.
+def anterior() -> dict[str, Any] | None:
+    """Las ediciones y evidencias de la última salida admitida, para no dar de baja lo que no se ha observado.
+
+    Returns:
+        Conjunto, ediciones y evidencias anteriores, o None si nunca se admitió.
+    """
+    if not (VALIDADO / "validacion.json").is_file():
+        return None
+    informe = leer_json(VALIDADO / "validacion.json")
+    if not str(informe.get("estado", "")).startswith(ADMITIDO):
+        return None
+    conjunto = leer_json(VALIDADO / f"{FUENTE}.json")
+    return {"conjunto": conjunto, "ediciones": conjunto["ediciones"], "evidencias": informe.get("evidencias", {})}
+
+
+def componer_preparado(lectura: dict[str, Any], previa: dict[str, Any] | None) -> dict[str, Any]:
+    """Lo que preparar deja para validar: la salida nueva o, con el índice caído, la anterior tal cual.
+
+    Returns:
+        Conjunto, evidencias, lo conservado y retirado, y la consulta parcial si la hubo.
 
     Raises:
-        FormatoInesperado: Si una respuesta tiene una forma inesperada, indicando su especialidad.
+        FormatoInesperado: Si el índice cayó y no hay una salida anterior que conservar.
     """
-    ediciones = []
-    for codigo, identificador in EDICIONES.items():
-        try:
-            ediciones.append(
-                edicion(
-                    codigo,
-                    identificador,
-                    leer_json(original(FUENTE, f"fundae-difusiones-{codigo}-{CONSULTA}.json")),
-                    leer_json(original(FUENTE, f"fundae-centro-{identificador}-{CONSULTA}.json")),
-                    leer_json(original(FUENTE, f"fundae-colectivos-{identificador}-{CONSULTA}.json")),
-                )
-            )
-        except ErrorFuente as error:
-            raise FormatoInesperado(f"{codigo}, edición {identificador}: {error}") from error
-    guardar_jsonl(LEIDAS, ediciones)
-    print(f"{len(ediciones)} ediciones de FUNDAE")
-    if (ORIGINAL / operacion_fuente.CANALES[FUENTE] / "procedencia.json").exists():
-        operacion_fuente.preparar(FUENTE)
+    if lectura["indice_caido"]:
+        exigir(previa is not None, "Índice FUNDAE caído sin salida anterior que conservar", FormatoInesperado)
+        return {
+            "conjunto": previa["conjunto"],
+            "evidencias": previa["evidencias"],
+            "conservadas": sorted(e["id"] for e in previa["ediciones"]),
+            "retiradas": [],
+            "indice": lectura["indice"],
+            "consulta_parcial": {"motivo": INDICE_CAIDO, "indice": lectura["indice"]},
+        }
+    compuesta = salida.componer(lectura, previa)
+    consulta = hechos.dia_civil(lectura["indice"]["consultado_utc"])
+    dias = dias_de_la_evidencia(compuesta["ediciones"], compuesta["evidencias"])
+    preparado = {
+        "conjunto": {
+            "cita": cita(dias[0], dias[-1]) if dias else cita(consulta, consulta),
+            "consulta": consulta,
+            "buscador": BUSCADOR,
+            "condiciones": CONDICIONES,
+            "ediciones": compuesta["ediciones"],
+        },
+        "evidencias": compuesta["evidencias"],
+        "conservadas": compuesta["conservadas"],
+        "retiradas": compuesta["retiradas"],
+        "indice": lectura["indice"],
+    }
+    parcial = consulta_parcial(lectura)
+    if parcial:
+        preparado["consulta_parcial"] = parcial
+    preparado.update(areas=lectura["areas"], a_revisar=lectura["a_revisar"])
+    if lectura["descartadas"]:
+        preparado["descartadas"] = lectura["descartadas"]
+    return preparado
 
 
-def _controles(controles: Controles, ediciones: list[dict[str, Any]]) -> None:
-    """Las ediciones comprobadas, cada una con plazo, colectivos y programa, y ninguna con un contacto."""
+def consulta_parcial(lectura: dict[str, Any]) -> dict[str, Any] | None:
+    """Por qué una consulta con el índice respondido no cubre todas sus fichas: fallos, corte por tope.
+
+    Returns:
+        Los motivos con su detalle, o None si se leyeron todas.
+    """
+    motivos = {}
+    if lectura["fallidas"]:
+        motivos[FICHAS_FALLIDAS] = lectura["fallidas"]
+    if lectura["corte"]:
+        motivos[lectura["corte"]["motivo"]] = lectura["sin_consultar"]
+    if not motivos:
+        return None
+    return {"motivo": ", ".join(motivos), "fichas": lectura["fallidas"], "sin_consultar": lectura["sin_consultar"]}
+
+
+def preparar() -> None:
+    """Lee el índice y las fichas conservadas y compone las ediciones con la salida anterior."""
+    documento = leer_json(ORIGINAL / ediciones.CARPETA / "procedencia.json")
+    preparado = componer_preparado(ediciones.leer(ORIGINAL, documento), anterior())
+    guardar_json(LEIDAS, preparado)
+    print(f"{len(preparado['conjunto']['ediciones'])} ediciones de FUNDAE")
+    operacion_fuente.preparar(FUENTE)
+
+
+def evidencia_conservada(evidencias: dict[str, Any], identificador: str) -> bool:
+    """Si las cuatro consultas de una edición tienen evidencia y sus cuerpos y recibos siguen conservados intactos.
+
+    Returns:
+        True si la evidencia está completa y cada archivo citado conserva su huella.
+    """
+    if not salida.con_evidencia(evidencias, identificador):
+        return False
+    for nombre, prueba in evidencias[identificador].items():
+        carpeta = ORIGINAL / (operacion_fuente.CANALES[FUENTE] if nombre == "indice" else ediciones.CARPETA)
+        for referencia in (prueba["cuerpo"], prueba["recibo"]):
+            try:
+                operacion_fuente.leer_conservado(carpeta, referencia)
+            except (FormatoInesperado, OSError):
+                return False
+    return True
+
+
+def controlar(
+    controles: Controles,
+    preparado: dict[str, Any],
+    *,
+    conservada: Callable[[dict[str, Any], str], bool] = evidencia_conservada,
+) -> None:
+    """Cada edición única, con plazo abierto el día del índice, colectivos, evidencia de sus fichas y sin contactos.
+
+    Args:
+        controles: Donde se anotan los controles.
+        preparado: Lo que deja `componer_preparado`.
+        conservada: Cómo se comprueba la evidencia de una edición (por omisión, también sus archivos).
+    """
+    publicadas = preparado["conjunto"]["ediciones"]
+    indice_respondido = preparado.get("indice", {}).get("http") == HTTPStatus.OK
+    retiradas = preparado.get("retiradas", [])
+    cierres = retiradas and all(r["motivo"] in ("plazo-vencido", "plazo-no-abierto-en-su-ficha") for r in retiradas)
+    cero_acreditado = indice_respondido and (not preparado.get("consulta_parcial") or cierres)
+    controles.comprobar(bool(publicadas) or cero_acreditado, f"ediciones o cierre verificables ({len(publicadas)})")
     controles.comprobar(
-        sorted(e["especialidad"] for e in ediciones) == sorted(EDICIONES)
-        and len({e["id"] for e in ediciones}) == len(ediciones),
-        f"una edición por especialidad comprobada, cada una con su identificador "
-        f"({len(ediciones)} de {len(EDICIONES)})",
+        len({e["id"] for e in publicadas}) == len(publicadas), "cada edición aparece una vez, con su identificador"
+    )
+    dia = preparado["conjunto"]["consulta"]
+    controles.comprobar(
+        all(e["preinscripcion"]["inicio"] <= e["preinscripcion"]["fin"] for e in publicadas)
+        and all(dia <= e["preinscripcion"]["fin"] for e in publicadas),
+        "el plazo de preinscripción de cada edición está en orden y no había vencido el día de la consulta",
     )
     controles.comprobar(
-        all(e["preinscripcion"]["inicio"] <= e["preinscripcion"]["fin"] for e in ediciones),
-        "el plazo de preinscripción de cada edición no empieza después de acabar",
-    )
-    controles.comprobar(
-        all(e["colectivos"] and len(set(e["colectivos"])) == len(e["colectivos"]) for e in ediciones),
+        all(e["colectivos"] and len(set(e["colectivos"])) == len(e["colectivos"]) for e in publicadas),
         "cada edición dice a qué colectivos se dirige, sin repetirlos",
     )
     controles.comprobar(
-        all(e["horas"] > 0 and e["nombre"] and e["entidad"] and e["sector"] for e in ediciones),
+        all(e["horas"] > 0 and e["nombre"] and e["entidad"] and e["sector"] for e in publicadas),
         "cada edición tiene nombre, horas, entidad formadora y sector",
     )
-    con_contacto = [e["id"] for e in ediciones if CONTACTO.search(json.dumps(e, ensure_ascii=False))]
+    sin_evidencia = [e["id"] for e in publicadas if not conservada(preparado["evidencias"], e["id"])]
+    controles.comprobar(
+        not sin_evidencia, f"cada edición tiene la evidencia conservada de su índice y sus fichas ({sin_evidencia})"
+    )
+    if "areas" in preparado:
+        # Con el índice caído no hay nombres que comprobar: la salida es la anterior.
+        esperadas = {str(id): [nombre] for id, nombre in ediciones.AREAS.items()}
+        publicadas_areas = {str(id): n for id, n in (preparado["areas"] or {}).items()}
+        controles.comprobar(
+            preparado["areas"] is None or publicadas_areas == esperadas,
+            f"las áreas de interés que acotan la consulta conservan su nombre en el índice ({publicadas_areas})",
+        )
+    con_contacto = [e["id"] for e in publicadas if hechos.CONTACTO.search(json.dumps(e, ensure_ascii=False))]
     controles.comprobar(not con_contacto, f"ninguna edición guarda un correo o un teléfono ({con_contacto})")
 
 
-def validar() -> None:
-    """Comprueba las ediciones y guarda el conjunto que lee el motor."""
-    ediciones = leer_jsonl(LEIDAS)
-    controles = Controles()
-    controles_de_huella(controles, ORIGINAL, leer_json(PROCEDENCIA))
-    _controles(controles, ediciones)
-    admiten = {colectivo: sum(colectivo in e["colectivos"] for e in ediciones) for colectivo, _ in COLECTIVOS.values()}
+def informe_de(preparado: dict[str, Any], controles: Controles) -> dict[str, Any]:
+    """El informe de la validación: cobertura, controles, evidencia de cada edición publicada y consulta parcial.
+
+    Returns:
+        El informe que guarda `cerrar_validacion`.
+    """
+    publicadas = preparado["conjunto"]["ediciones"]
     informe = {
         "estado": ADMITIDO if controles.admitido else CON_ERRORES,
+        "conjunto_sha256": hashlib.sha256(operacion_fuente.json_bytes(preparado["conjunto"])).hexdigest(),
         "comprobado_utc": ahora_utc(),
         "cobertura": {
-            "ediciones": len(ediciones),
-            "admiten": admiten,
-            "asalariados_y_autonomos": sum({"asalariados", "autonomos"} <= set(e["colectivos"]) for e in ediciones),
-            "intersectoriales": sum(e["sector"] == "INTERSECTORIAL" for e in ediciones),
+            "ediciones": len(publicadas),
+            "conservadas": len(preparado["conservadas"]),
+            "retiradas": preparado["retiradas"],
+            "admiten": {c: sum(c in e["colectivos"] for e in publicadas) for c, _ in hechos.COLECTIVOS.values()},
+            "asalariados_y_autonomos": sum({"asalariados", "autonomos"} <= set(e["colectivos"]) for e in publicadas),
+            "intersectoriales": sum(e["sector"] == "INTERSECTORIAL" for e in publicadas),
         },
-        "limites": (
-            f"Copia del {CONSULTA_ES}, sin actualización: FUNDAE no publica licencia de reutilización de su API. Un "
-            "plazo abierto no garantiza plaza, y la fecha de inicio de las clases no se publica. Un curso sectorial es "
-            "para quien trabaja en una empresa de ese sector."
-        ),
+        "limites": LIMITES,
         "controles": controles.lista,
+        "evidencias": {e["id"]: preparado["evidencias"].get(e["id"]) for e in publicadas},
     }
-    conjunto = {
-        "cita": CITA,
-        "consulta": CONSULTA,
-        "buscador": BUSCADOR,
-        "condiciones": CONDICIONES,
-        "ediciones": ediciones,
-    }
-    cerrar_validacion(FUENTE, informe, controles, lambda: conjunto)
-    if (ORIGINAL / operacion_fuente.CANALES[FUENTE] / "procedencia.json").exists():
-        operacion_fuente.validar(FUENTE)
+    for clave in ("consulta_parcial", "descartadas", "a_revisar"):
+        if preparado.get(clave):
+            informe[clave] = preparado[clave]
+    return informe
+
+
+def validar() -> None:
+    """Admite el canal diario y, con su índice admitido, las ediciones que lee el motor.
+
+    Raises:
+        FormatoInesperado: Si las fichas no salen del índice que el canal acaba de admitir.
+    """
+    operacion_fuente.validar(FUENTE)
+    admitido = operacion_fuente.leer_validado(FUENTE, RAIZ)
+    preparado = leer_json(LEIDAS)
+    exigir(
+        admitido is not None
+        and admitido["auxiliares"]["subvencionada"]["recibo"]["sha256"] == preparado["indice"]["recibo"]["sha256"],
+        "Ediciones FUNDAE de un índice distinto del admitido por catalogos/",
+        FormatoInesperado,
+    )
+    controles = Controles()
+    controlar(controles, preparado)
+    informe = informe_de(preparado, controles)
+    # Un censo de Digitalízate parcial no da altas ni bajas: el panel lo dice con su motivo.
+    motivo_censo = (admitido.get("censo") or {}).get("motivo")
+    if motivo_censo:
+        informe["avisos"] = [{"id": None, "motivo": motivo_censo}]
+    catalogos, _ = adquisicion.pagina(
+        ORIGINAL / operacion_fuente.CANALES[FUENTE], admitido["auxiliares"]["catalogos"], "catalogos"
+    )
+    if catalogos is not None and not auditoria_preinscripcion.formacion_gratuita(catalogos):
+        informe.setdefault("avisos", []).append({"id": None, "motivo": "catalogo-3-gratuidad-por-revisar"})
+    cerrar_validacion(FUENTE, informe, controles, lambda: preparado["conjunto"])
 
 
 def main(argv: list[str] | None = None) -> int:

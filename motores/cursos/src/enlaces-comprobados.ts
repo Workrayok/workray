@@ -1,13 +1,18 @@
-// Aplica al informe la comprobación de enlaces registrada en el paquete: programas del SEPE, webs de entidades
-// del Consorci y cursos de la copia del SOC. No consulta la red ni garantiza que un enlace siga respondiendo.
+// Aplica al informe las observaciones de enlaces registradas en el paquete: programas del SEPE, webs de entidades
+// del Consorci y fichas de los cursos del SOC. No consulta la red ni garantiza que un enlace siga respondiendo.
 // Solo enlaza el PDF de una especialidad cuando su código figura como comprobado; el catálogo del SEPE sirve de
-// alternativa. Oculta las webs registradas como rotas y los cursos registrados fuera de la oferta del SOC.
+// alternativa. Oculta las webs y los cursos que el paquete trae con la evidencia vigente de que su dirección no existe
+// (un 404 o un 410 observados); en cuanto una observación posterior lo contradice, el paquete deja de traerlos.
+// Un paquete de la forma anterior (sin versión) sigue ocultando lo que ocultaba, hasta que traiga observaciones propias.
 // Las cachés se vinculan a la identidad de cada copia del paquete y de sus listas, que se consumen sin modificarlas.
 
 import { CATALOGO_SEPE } from '../../../compartido/contratos/formacion-del-informe.ts';
 import type {
   DatosConsorci,
   DatosFormacion,
+  EnlaceOculto,
+  EnlacesComprobados,
+  EnlacesComprobadosAnteriores,
   ProgramaOficial,
   ProgramasSepe,
 } from '../../../compartido/contratos/tipos-formacion.ts';
@@ -19,19 +24,34 @@ export { CATALOGO_SEPE };
 export const CARPETA_DE_PROGRAMAS = 'https://sede.sepe.gob.es/es/portaltrabaja/resources/pdf/especialidades/';
 
 /** El conjunto de cada lista de códigos, creado una vez. Dueño: este archivo; vive lo que vive su lista. */
-const conjuntos = new WeakMap<string[], Set<string>>();
-/** Los datos del Consorci sin las webs rotas, depurados una vez por paquete. Dueño: este archivo; vive lo que vive su clave. */
-const consorciDepurado = new WeakMap<DatosConsorci, { rotas: string[]; depurado: DatosConsorci }>();
-/** La formación sin los cursos fuera de la oferta, depurada una vez por paquete. Dueño: este archivo; vive lo que vive su clave. */
-const formacionDepurada = new WeakMap<DatosFormacion, { fuera: string[]; depurada: DatosFormacion }>();
+const conjuntos = new WeakMap<readonly (string | EnlaceOculto)[], Set<string>>();
+/** Los datos del Consorci sin las webs ocultas, depurados una vez por paquete. Dueño: este archivo; vive lo que vive su clave. */
+const consorciDepurado = new WeakMap<
+  DatosConsorci,
+  { ocultas: readonly (string | EnlaceOculto)[]; depurado: DatosConsorci }
+>();
+/** La formación sin los cursos ocultos, depurada una vez por paquete. Dueño: este archivo; vive lo que vive su clave. */
+const formacionDepurada = new WeakMap<
+  DatosFormacion,
+  { ocultos: readonly (string | EnlaceOculto)[]; depurada: DatosFormacion }
+>();
 
-/** El conjunto de una lista de códigos, para preguntar si uno está sin recorrerla; se crea la primera vez. */
-function conjuntoDe(lista: string[]): Set<string> {
+/** La clave de una entrada de una lista de ocultos: la propia dirección o identificador, o el campo de su evidencia. */
+function claveDe(entrada: string | EnlaceOculto, campo: 'url' | 'id'): string[] {
+  if (typeof entrada === 'string') {
+    return [entrada];
+  }
+  const clave = entrada[campo];
+  return clave === undefined ? [] : [clave];
+}
+
+/** El conjunto de una lista de códigos, direcciones o identificadores, para preguntar si uno está sin recorrerla. */
+function conjuntoDe(lista: readonly (string | EnlaceOculto)[], campo: 'url' | 'id' = 'url'): Set<string> {
   const guardado = conjuntos.get(lista);
   if (guardado) {
     return guardado;
   }
-  const conjunto = new Set(lista);
+  const conjunto = new Set(lista.flatMap((entrada) => claveDe(entrada, campo)));
   conjuntos.set(lista, conjunto);
   return conjunto;
 }
@@ -62,13 +82,35 @@ export function programaOficial(codigo: string, programas: ProgramasSepe | undef
   return { enlace: direccionDelPrograma(codigo), comprobado: programas.comprobado };
 }
 
+/** Las observaciones de enlaces de la forma nueva, o null si el paquete trae la forma anterior o ninguna. */
+function observaciones(datos: Datos): EnlacesComprobados | null {
+  const enlaces = datos.enlaces;
+  return enlaces && 'version' in enlaces ? enlaces : null;
+}
+
+/** Lo que oculta la forma anterior del registro: webs rotas y cursos fuera de la oferta, sin evidencia por enlace. */
+function anteriores(datos: Datos): EnlacesComprobadosAnteriores | null {
+  const enlaces = datos.enlaces;
+  return enlaces && !('version' in enlaces) ? enlaces : null;
+}
+
+/** Las webs que el paquete oculta, de cualquiera de sus dos formas. */
+function websOcultas(datos: Datos): readonly (string | EnlaceOculto)[] | undefined {
+  return observaciones(datos)?.webs.ocultas ?? anteriores(datos)?.webs.rotas;
+}
+
+/** Los cursos que el paquete oculta, de cualquiera de sus dos formas. */
+function cursosOcultos(datos: Datos): readonly (string | EnlaceOculto)[] | undefined {
+  return observaciones(datos)?.cursos.ocultos ?? anteriores(datos)?.cursos.fuera_de_la_oferta;
+}
+
 /** Un registro con la web de una entidad, sin ella si está entre las que no responden. */
 function sinWebRota<Registro extends { web: string | null }>(registro: Registro, rotas: Set<string>): Registro {
   return registro.web && rotas.has(registro.web) ? { ...registro, web: null } : registro;
 }
 
 /**
- * Los datos del Consorci del paquete como los enseña el informe: sin las webs registradas como rotas. Null si
+ * Los datos del Consorci del paquete como los enseña el informe: sin las webs que el paquete trae ocultas. Null si
  * el paquete no trae el Consorci.
  *
  * @param datos - El paquete de datos.
@@ -76,15 +118,15 @@ function sinWebRota<Registro extends { web: string | null }>(registro: Registro,
  */
 export function consorciDe(datos: Datos): DatosConsorci | null {
   const consorci = datos.consorci;
-  const rotas = datos.enlaces?.webs.rotas;
-  if (!consorci || !rotas?.length) {
+  const ocultas = websOcultas(datos);
+  if (!consorci || !ocultas?.length) {
     return consorci ?? null;
   }
   const guardado = consorciDepurado.get(consorci);
-  if (guardado?.rotas === rotas) {
+  if (guardado?.ocultas === ocultas) {
     return guardado.depurado;
   }
-  const conjunto = conjuntoDe(rotas);
+  const conjunto = conjuntoDe(ocultas, 'url');
   const entidades = Object.fromEntries(
     Object.entries(consorci.entidades).map(([clave, entidad]) => [clave, sinWebRota(entidad, conjunto)]),
   );
@@ -93,12 +135,12 @@ export function consorciDe(datos: Datos): DatosConsorci | null {
     ediciones: consorci.ediciones.map((edicion) => sinWebRota(edicion, conjunto)),
     entidades,
   };
-  consorciDepurado.set(consorci, { rotas, depurado });
+  consorciDepurado.set(consorci, { ocultas, depurado });
   return depurado;
 }
 
 /**
- * La formación del paquete como la enseña el informe: sin los cursos registrados fuera de la oferta del SOC. Undefined si
+ * La formación del paquete como la enseña el informe: sin los cursos que el paquete trae ocultos. Undefined si
  * el paquete no trae la formación.
  *
  * @param datos - El paquete de datos.
@@ -106,16 +148,16 @@ export function consorciDe(datos: Datos): DatosConsorci | null {
  */
 export function formacionComprobada(datos: Datos): DatosFormacion | undefined {
   const formacion = datos.formacion;
-  const fuera = datos.enlaces?.cursos.fuera_de_la_oferta;
-  if (!formacion || !fuera?.length) {
+  const ocultos = cursosOcultos(datos);
+  if (!formacion || !ocultos?.length) {
     return formacion;
   }
   const guardada = formacionDepurada.get(formacion);
-  if (guardada?.fuera === fuera) {
+  if (guardada?.ocultos === ocultos) {
     return guardada.depurada;
   }
-  const conjunto = conjuntoDe(fuera);
+  const conjunto = conjuntoDe(ocultos, 'id');
   const depurada = { ...formacion, cursos: formacion.cursos.filter((curso) => !conjunto.has(curso.id)) };
-  formacionDepurada.set(formacion, { fuera, depurada });
+  formacionDepurada.set(formacion, { ocultos, depurada });
   return depurada;
 }

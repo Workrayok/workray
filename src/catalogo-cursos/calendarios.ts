@@ -1,4 +1,5 @@
 /** Fechas publicadas por edición: conserva precisión civil, hora local y zona explícita. */
+import { fechaIso, partesEnZona, ZONA_BARCELONA } from '../comun/fechas.js';
 import { esObjeto } from '../comun/json.ts';
 import type { CalendarioCatalogo, OfertaCatalogo, PeriodoCalendario } from './contrato.ts';
 
@@ -11,13 +12,6 @@ const HORAS_DIA = 24;
 const MINUTOS_HORA = 60;
 const MICROS_DIGITOS = 6;
 const LONGITUD_DIA = 10;
-const CIFRAS_ANO = 4;
-const FORMATO_DIA = new Intl.DateTimeFormat('en-CA', {
-  timeZone: 'Europe/Madrid',
-  year: 'numeric',
-  month: '2-digit',
-  day: '2-digit',
-});
 interface FechaPublicada {
   readonly dia: string;
   readonly clase: 'civil' | 'local' | 'instante';
@@ -70,6 +64,9 @@ function fechaPublicada(valor: unknown): FechaPublicada | undefined {
       BigInt(minutosZona) * MICROS_POR_MINUTO,
   };
 }
+export function esDiaCivil(valor: unknown): valor is string {
+  return fechaPublicada(valor)?.clase === 'civil';
+}
 function esPeriodo(valor: unknown): valor is PeriodoCalendario {
   if (!esObjeto(valor) || Object.keys(valor).length !== 2 || !('inicio' in valor) || !('fin' in valor)) {
     return false;
@@ -107,9 +104,11 @@ function periodos(calendario: CalendarioCatalogo): readonly PeriodoCalendario[] 
   return calendario.tipo === 'sesiones' ? calendario.sesiones : [calendario];
 }
 function diaActual(ahora: number): string {
-  const partes = FORMATO_DIA.formatToParts(ahora);
-  const valor = (tipo: string) => partes.find((p) => p.type === tipo)?.value;
-  return `${valor('year')?.padStart(CIFRAS_ANO, '0')}-${valor('month')}-${valor('day')}`;
+  return fechaIso(partesEnZona(ahora, ZONA_BARCELONA));
+}
+export function diaCivilDeInstante(instante: bigint): string {
+  const ajuste = instante < 0n ? MICROS_POR_MILI - 1n : 0n;
+  return diaActual(Number((instante - ajuste) / MICROS_POR_MILI));
 }
 function diaDeFecha(fecha: FechaPublicada | undefined): string | undefined {
   if (!fecha) {
@@ -118,8 +117,7 @@ function diaDeFecha(fecha: FechaPublicada | undefined): string | undefined {
   if (fecha.clase !== 'instante') {
     return fecha.dia;
   }
-  const ajuste = fecha.clave < 0n ? MICROS_POR_MILI - 1n : 0n;
-  return diaActual(Number((fecha.clave - ajuste) / MICROS_POR_MILI));
+  return diaCivilDeInstante(fecha.clave);
 }
 function diaDisponible(periodo: PeriodoCalendario, hoy: string, ahora: number): string | undefined {
   const comienzo = fechaPublicada(periodo.inicio);
@@ -167,7 +165,17 @@ function sonDisjuntos(a: CalendarioCatalogo, b: CalendarioCatalogo): boolean {
   return x.fin.clave < y.inicio.clave || y.fin.clave < x.inicio.clave;
 }
 /** Ordena por día de formación o acceso, nunca matrícula; no decide la visibilidad. */
-export function diaDeCursado(oferta: OfertaCatalogo, ahora: number): string | undefined {
+export function diaDeCursado(
+  oferta: {
+    readonly hechos: Readonly<
+      Record<
+        'calendario_formacion' | 'calendario_aula',
+        Pick<OfertaCatalogo['hechos']['calendario_formacion'], 'valor' | 'motivo'>
+      >
+    >;
+  },
+  ahora: number,
+): string | undefined {
   const formacion = oferta.hechos.calendario_formacion;
   const aula = oferta.hechos.calendario_aula;
   if ([formacion, aula].some((h) => h.motivo === 'declaraciones_contradictorias')) {

@@ -634,6 +634,18 @@ class HechosEntregaCatalogoPruebas(unittest.TestCase):
         """Un importe de edición no se convierte en declaración general por ser objeto."""
         hecho = proyectar_hechos({"coste_formacion": {"importe": 80, "moneda": "EUR"}}, alcance="edicion")
         self.assertEqual(hecho["coste_formacion"]["alcance"], "edicion")
+        datos = {
+            "coste_formacion": {
+                "alcance": "Declaración general del catálogo; admisión individual sin comprobar.",
+                "importe": 0,
+                "moneda": "EUR",
+            },
+            "costes_publicados": {"formacion": "gratis_formacion"},
+        }
+        for fuente, alcance in (("fundae:publicador:catalogo:3", "declaracion_general"), ("otra", "edicion")):
+            hechos = proyectar_hechos(datos, alcance="edicion", proveedor_id=fuente)
+            self.assertEqual(hechos["coste_formacion_tipo"]["alcance"], alcance)
+            self.assertEqual(hechos["coste_formacion"]["alcance"], alcance)
 
     def test_origen_general_explicito_y_alias_exactos(self) -> None:
         """El contexto de proveedor acredita marco general sin reclasificar importes por su forma."""
@@ -769,6 +781,7 @@ class SeleccionYContrato4Pruebas(unittest.TestCase):
             "url": self.URL,
             "hechos": hechos,
             "referencias": [referencia],
+            "evidencia_materia": None,
             "vigencia": vigencia,
         }
         return {
@@ -817,6 +830,166 @@ class SeleccionYContrato4Pruebas(unittest.TestCase):
         self.assertEqual(oferta["comprobado_el"], self.CAPTURA)
         self.assertNotIn("no_encontrado", json.dumps(publico))
 
+    def test_preinscripciones_exigen_centro_plazo_y_deduplican_solo_entre_las_vigentes(self) -> None:
+        """Conserva las identidades privadas y publica el representante vigente de cada convocatoria."""
+        privado = self.privado(cierra_el="2026-11-30T23:00:00Z")
+        programa = privado["unidades"][0]
+        url = "https://experienciafundae.es/ficha-curso/oferta/2/IFCT01"
+        programa.update(id="fundae:oferta:programa:IFCT01", proveedor_id="fundae:publicador:catalogo:3", url=url)
+        privado["proveedores"][0]["id"] = programa["proveedor_id"]
+        ficha = {
+            "inicio": "2026-10-01",
+            "fin": "2026-11-30",
+            "centro": "Centro de muestra",
+            "sector": "Intersectorial",
+            "colectivos": ["autonomos"],
+        }
+        for numero, grupo, fin in (
+            (17, "b", "2026-11-30T23:00:00Z"),
+            (105, "a", "2026-11-30T23:00:00Z"),
+            (6, "a", "2026-10-29T23:00:00Z"),
+            (10, "a", "2026-11-30T23:00:00Z"),
+        ):
+            edicion = {
+                **programa,
+                "id": f"fundae:edicion:{numero}",
+                "programa_id": programa["id"],
+                "preinscripcion": dict(ficha),
+                "equivalencia_difusion": grupo * 64,
+                "gratuidad_subvencionada_acreditada": True,
+                "tramite_preinscripcion_acreditado": True,
+                "vigencia": {**programa["vigencia"], "url_oferta_evaluada": url, "cierra_el": fin},
+            }
+            privado["ediciones"].append(edicion)
+        programa["vigencia"] = None
+        corte = "2026-10-30T08:00:00Z"
+        publico = seleccion.seleccionar(privado, corte)
+        self.assertEqual([o["unidad"]["id"] for o in publico["ofertas"]], ["fundae:edicion:10", "fundae:edicion:17"])
+        self.assertEqual(publico["ofertas"][0]["preinscripcion"], ficha)
+        self.assertEqual(len(privado["ediciones"]), 4)
+        contrato.validar_publico(publico)
+        for campo, motivo in (
+            ("gratuidad_subvencionada_acreditada", "gratuidad_de_preinscripcion_sin_acreditar"),
+            ("tramite_preinscripcion_acreditado", "tramite_de_preinscripcion_sin_acreditar"),
+        ):
+            for valor in (False, None):
+                copia = deepcopy(privado)
+                copia["ediciones"][-1][campo] = valor
+                ofertas = seleccion.seleccionar(copia, corte)["ofertas"]
+                self.assertEqual({o["unidad"]["id"] for o in ofertas}, {"fundae:edicion:105", "fundae:edicion:17"})
+                self.assertIn(
+                    ("fundae:edicion:10", motivo),
+                    [(r["unidad"]["id"], r["motivo"]) for r in copia["retenciones_publicacion"]],
+                )
+        for cambio in (
+            lambda f: f.pop("preinscripcion"),
+            lambda f: f["preinscripcion"].update(colectivos=["cualquiera"]),
+            lambda f: f["preinscripcion"].update(fin="2026-10-31"),
+            lambda f: f["preinscripcion"].update(inicio="2026-11-05"),
+            lambda f: f.update(url="https://example.org/otra"),
+            lambda f: f["preinscripcion"].update(correo="privado"),
+            lambda f: f["preinscripcion"].update(centro="   "),
+            lambda f: f["preinscripcion"].update(sector="   "),
+        ):
+            dato = deepcopy(publico)
+            cambio(dato["ofertas"][0])
+            dato["revision"] = entrega.sha256_json({k: v for k, v in dato.items() if k != "revision"})
+            with self.assertRaises(ValueError):
+                contrato.validar_publico(dato)
+
+    def test_evidencia_materia_v5_y_lectura_estricta_v4(self) -> None:
+        """La evidencia solo pertenece a su edición y cada captura tiene su propio corte."""
+        base = seleccion.seleccionar(self.privado(), "2026-10-30T08:00:00Z")
+        oferta = base["ofertas"][0]
+        oferta["unidad"] = {"tipo": "edicion", "id": "cibernarium-edicion:2", "programa_id": "cibernarium:1"}
+        oferta["proveedor_id"] = "cibernarium"
+        base["proveedores"] = [{"id": "cibernarium", "nombre": "Proveedor"}]
+        base["cobertura"] = {"recurso": 0, "edicion": 1}
+        vinculo = {"url": self.URL, "sha256": "a" * 64, "capturado_utc": self.CAPTURA, "localizador": "activities[0]"}
+        oferta["evidencia_materia"] = {
+            "version": 1,
+            "actividad_id": "3",
+            "programa_id": "cibernarium:1",
+            "edicion_id": "cibernarium-edicion:2",
+            "vinculo": vinculo,
+            "contenido": {**vinculo, "metodo": "cibernarium-descripcion-api-v1", "sha256_captura": "b" * 64},
+            "censo_ia": {**vinculo, "ambito": "ia"},
+            "estado_censo": "parcial",
+        }
+
+        def validar(dato: ObjetoJson) -> None:
+            dato["revision"] = entrega.sha256_json({k: v for k, v in dato.items() if k != "revision"})
+            contrato.validar_publico(dato)
+
+        validar(base)
+        historico = deepcopy(base)
+        historico["schema_version"] = 4
+        del historico["ofertas"][0]["evidencia_materia"]
+        validar(historico)
+        for url in (
+            "http://localhost/captura",
+            "http://192.168.1.2/captura",
+            "http://[::1]/captura",
+            "http://0x7f000001/captura",
+            "https://8.8.8.8/captura",
+            "https://[2001:4860:4860::8888]/captura",
+        ):
+            dato = deepcopy(base)
+            dato["ofertas"][0]["evidencia_materia"]["vinculo"]["url"] = url
+            with self.subTest(url=url), self.assertRaises(ValueError):
+                validar(dato)
+        for cambiar in (
+            lambda d: d["ofertas"][0].update(evidencia_materia=None),
+            lambda d: d["ofertas"][0]["evidencia_materia"].update(estado_censo="completo", censo_ia=None),
+        ):
+            dato = deepcopy(base)
+            cambiar(dato)
+            validar(dato)
+        for cambiar in (
+            lambda d: d["ofertas"][0]["evidencia_materia"].update(programa_id="cibernarium:otro"),
+            lambda d: d["ofertas"][0]["evidencia_materia"].update(edicion_id="cibernarium-edicion:otra"),
+            lambda d: d["ofertas"][0]["evidencia_materia"]["contenido"].update(sha256_captura="z" * 64),
+            lambda d: d["ofertas"][0]["evidencia_materia"]["vinculo"].update(capturado_utc="2026-10-31T00:00:00Z"),
+            lambda d: d["ofertas"][0]["evidencia_materia"]["contenido"].update(capturado_utc="2026-10-31T00:00:00Z"),
+            lambda d: d["ofertas"][0]["evidencia_materia"]["censo_ia"].update(capturado_utc="2026-10-31T00:00:00Z"),
+            lambda d: d["ofertas"][0]["evidencia_materia"]["contenido"].update(metodo="otro"),
+            lambda d: d["ofertas"][0]["evidencia_materia"]["vinculo"].update(url="file:///tmp/privado"),
+            lambda d: d["ofertas"][0]["evidencia_materia"].update(estado_censo="sin-evidencia"),
+            lambda d: d["ofertas"][0]["evidencia_materia"].update(descripcion="no redistribuible"),
+            lambda d: d["ofertas"][0].pop("evidencia_materia"),
+            lambda d: d.update(schema_version=4),
+        ):
+            dato = deepcopy(base)
+            cambiar(dato)
+            with self.subTest(dato=dato), self.assertRaises(ValueError):
+                validar(dato)
+
+    def test_seleccion_proyecta_evidencia_de_la_edicion_y_es_repetible(self) -> None:
+        """La selección conserva exactamente el apoyo admitido, sin prestarlo a otra unidad."""
+        privado = self.privado()
+        programa = privado["unidades"][0]
+        programa.update(id="cibernarium:1", proveedor_id="cibernarium")
+        evidencia = {
+            "version": 1,
+            "actividad_id": "3",
+            "programa_id": "cibernarium:1",
+            "edicion_id": "cibernarium-edicion:2",
+            "vinculo": {"url": self.URL, "sha256": "a" * 64, "capturado_utc": self.CAPTURA, "localizador": "fila"},
+            "contenido": None,
+            "censo_ia": None,
+            "estado_censo": "sin-evidencia",
+        }
+        privado["ediciones"] = [
+            {**programa, "id": "cibernarium-edicion:2", "programa_id": programa["id"], "evidencia_materia": evidencia}
+        ]
+        privado["proveedores"] = [{"id": "cibernarium", "nombre": "Proveedor"}]
+        programa["vigencia"] = None
+        primero = seleccion.seleccionar(deepcopy(privado), "2026-10-30T08:00:00Z")
+        segundo = seleccion.seleccionar(deepcopy(privado), "2026-10-30T08:00:00Z")
+        contrato.validar_publico(primero)
+        self.assertEqual(primero, segundo)
+        self.assertEqual(primero["ofertas"][0]["evidencia_materia"], evidencia)
+
     def test_condicion_secundaria_contradicha_no_retira_la_oferta(self) -> None:
         """Un registro contradicho queda desconocido, sin cerrar ni retirar la oferta."""
         publico = seleccion.seleccionar(self.privado(registro_previo=False), "2026-10-30T08:00:00Z")
@@ -826,10 +999,10 @@ class SeleccionYContrato4Pruebas(unittest.TestCase):
         self.assertEqual((hecho["valor"], hecho["motivo"]), (None, "declaraciones_contradictorias"))
         self.assertNotIn("vigencia", hecho)
 
-    def test_contrato_4_fechas_de_oferta_y_hechos(self) -> None:
+    def test_contrato_fechas_de_oferta_y_hechos(self) -> None:
         """Rechaza `vence_el` y fechas incoherentes; acepta `cierra_el` nulo o futuro."""
         base = seleccion.seleccionar(self.privado(), "2026-10-30T08:00:00Z")
-        self.assertEqual(base["schema_version"], 4)
+        self.assertEqual(base["schema_version"], contrato.VERSION)
         self.assertIsNone(base["ofertas"][0]["cierra_el"])
         contrato.validar_publico(base)
 

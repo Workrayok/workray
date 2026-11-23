@@ -5,9 +5,10 @@ import { test } from 'node:test';
 import { aperturas, etiquetasDe, sinComentariosHtml } from '../../herramientas/web/etiquetas.ts';
 import ca from '../../web/idiomas/ca.js';
 import es from '../../web/idiomas/es.js';
+import { conRutasRelativas } from '../ayudas/paginas-con-rutas-absolutas.ts';
 
 const WEB = new URL('../../web/', import.meta.url);
-const leer = (archivo: string) => readFileSync(new URL(archivo, WEB), 'utf8');
+const leer = (archivo: string) => conRutasRelativas(archivo, readFileSync(new URL(archivo, WEB), 'utf8'));
 const PAGINAS = readdirSync(WEB).filter((archivo) => archivo.endsWith('.html'));
 const etiquetas = (html: string) => aperturas(etiquetasDe(sinComentariosHtml(html)));
 

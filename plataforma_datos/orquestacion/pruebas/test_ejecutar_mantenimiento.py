@@ -11,6 +11,7 @@ from pathlib import Path
 from unittest.mock import Mock, patch
 
 from plataforma_datos.orquestacion import ejecutar_mantenimiento as cli
+from plataforma_datos.orquestacion import ejecutor_operativo
 
 
 class EjecutarMantenimientoTest(unittest.TestCase):
@@ -34,6 +35,7 @@ class EjecutarMantenimientoTest(unittest.TestCase):
             "FARO_SOLICITUD_ID": "11111111-1111-4111-8111-111111111111",
             "FARO_REVISION_RESERVA": "2",
             "FARO_ACCION": "actualizar-datos",
+            "FARO_CLOUDFLARE_VARIANTE": "oficial",
             "FARO_ACTUALIZACION_ORIGEN": "https://administracion.example",
             "ACTIONS_ID_TOKEN_REQUEST_URL": "https://oidc.example/token?api-version=2.0",
             "ACTIONS_ID_TOKEN_REQUEST_TOKEN": "secreto-sintetico",
@@ -47,7 +49,53 @@ class EjecutarMantenimientoTest(unittest.TestCase):
         self.assertEqual(config.solicitud_id, self.entorno["FARO_SOLICITUD_ID"])
         self.assertEqual(config.revision_reserva, 2)
         self.assertEqual(config.run_id, "123")
+        self.assertEqual(config.variante_cloudflare, "oficial")
         comprobar.assert_called_once_with(self.checkout, "a" * 40)
+
+    def test_la_raiz_del_ciclo_es_el_candidato_que_crea_el_ejecutor(self) -> None:
+        """La instalación donde quedan las lecturas es la misma que el ejecutor prepara para el motor."""
+        with patch.object(cli, "_checkout_limpio"):
+            config = cli.configuracion_ejecucion(self.checkout, self.trabajo, self.entorno)
+        directorio = ejecutor_operativo._directorio_job(config)
+        self.assertEqual(cli.raiz_del_ciclo(config), directorio / "candidato")
+
+    def test_diario_solo_autoriza_reenviar_el_recibo_si_se_perdio_su_acuse(self) -> None:
+        """Un fallo anterior al recibo nunca autoriza un segundo arranque del motor."""
+        for fase, codigo in (("confirmar-resultado", 0), ("restaurar-base", 1)):
+            registro = self.trabajo / (fase + ".jsonl")
+
+            def cortar(*_args: object, fase: str = fase) -> None:
+                with cli.diario.paso(fase):
+                    Mock(side_effect=cli.ErrorMantenimiento("respuesta perdida"))()
+
+            with (
+                self.subTest(fase=fase),
+                patch.dict(os.environ, self.entorno, clear=True),
+                patch.object(cli, "_checkout_limpio"),
+                patch.object(cli, "configuracion_privada"),
+                patch.object(cli, "AlmacenS3"),
+                patch.object(cli, "ClienteMantenimientoGitHub"),
+                patch.object(cli.archivo_diario, "archivar") as archivar,
+                patch.object(cli, "_operar", side_effect=cortar) as operar,
+                patch.object(cli, "ejecutar_trabajo", return_value={"resultado": "validado"}) as reanudar,
+                contextlib.redirect_stdout(io.StringIO()),
+                contextlib.redirect_stderr(io.StringIO()),
+            ):
+                self.assertEqual(
+                    cli.main(["ejecutar", str(self.checkout), str(self.trabajo), "--registro", str(registro)]), codigo
+                )
+                operar.assert_called_once()
+                # El diario se archiva con la instalación del ciclo, para que el resumen lleve su parte de salud.
+                archivar.assert_called_once_with(
+                    registro,
+                    cli.AlmacenS3.return_value.__enter__.return_value,
+                    cli.archivo_diario.Ejecucion("123", "1", "ejecutar"),
+                    self.trabajo / "run-123-1" / "candidato",
+                )
+                if codigo == 0:
+                    self.assertEqual(reanudar.call_args.kwargs, {"reanudar": True})
+                else:
+                    reanudar.assert_not_called()
 
     def test_eventos_identidades_y_revisiones_ajenos_se_rechazan_antes_de_red(self) -> None:
         """Un evento ajeno o una reserva mal formada no llega a los clientes privados."""
@@ -61,6 +109,7 @@ class EjecutarMantenimientoTest(unittest.TestCase):
             "FARO_SOLICITUD_ID": ["no-es-uuid"],
             "FARO_REVISION_RESERVA": ["0", "01", "9007199254740992", "1.0"],
             "FARO_ACCION": ["desplegar"],
+            "FARO_CLOUDFLARE_VARIANTE": ["", "unificado", "Oficial"],
         }
         for clave, valores in casos.items():
             for valor in valores:
@@ -134,6 +183,32 @@ class EjecutarMantenimientoTest(unittest.TestCase):
         cliente.return_value.__exit__.assert_called_once()
         almacen.return_value.__exit__.assert_called_once()
 
+    def test_variante_no_declarada_se_explica_sin_abrir_conexiones(self) -> None:
+        """Sin variante no hay valor por omisión: la orden lo dice y no crea clientes ni almacén."""
+        entorno = {k: v for k, v in self.entorno.items() if k != "FARO_CLOUDFLARE_VARIANTE"}
+        for variante in (None, "", "unificado"):
+            salida, error = io.StringIO(), io.StringIO()
+            with (
+                self.subTest(variante=variante),
+                patch.dict(
+                    os.environ,
+                    entorno if variante is None else entorno | {"FARO_CLOUDFLARE_VARIANTE": variante},
+                    clear=True,
+                ),
+                patch.object(cli, "_checkout_limpio") as comprobar,
+                patch.object(cli, "AlmacenS3") as almacen,
+                patch.object(cli, "ClienteMantenimientoGitHub") as cliente,
+                contextlib.redirect_stdout(salida),
+                contextlib.redirect_stderr(error),
+            ):
+                codigo = cli.main(["ejecutar", str(self.checkout), str(self.trabajo)])
+            self.assertEqual(codigo, 1)
+            self.assertEqual(salida.getvalue(), "")
+            self.assertEqual(error.getvalue(), cli.ERROR_VARIANTE + "\n")
+            comprobar.assert_not_called()
+            cliente.assert_not_called()
+            almacen.assert_not_called()
+
     def test_error_ambiguo_no_se_reintenta_y_cierra_los_recursos(self) -> None:
         """El error permanece genérico incluso cuando su causa contiene un secreto."""
         salida = io.StringIO()
@@ -160,6 +235,8 @@ class EjecutarMantenimientoTest(unittest.TestCase):
         """La composición real selecciona el consumidor privado y sus argumentos explícitos."""
         configuracion = self.raiz / "entidad.json"
         configuracion.write_text("{}")
+        cursos = self.raiz / "cursos.json"
+        cursos.write_text("{}")
         for accion in ("activar", "reconciliar"):
             with (
                 patch.dict(os.environ, self.entorno, clear=True),
@@ -178,6 +255,8 @@ class EjecutarMantenimientoTest(unittest.TestCase):
                         str(self.trabajo),
                         "--configuracion-cloudflare",
                         str(configuracion),
+                        "--configuracion-cloudflare-cursos",
+                        str(cursos),
                         "--origen-publico",
                         "https://publico.test",
                     ]
@@ -185,12 +264,20 @@ class EjecutarMantenimientoTest(unittest.TestCase):
             self.assertEqual(codigo, 0)
             self.assertEqual(activar.call_args.kwargs["reconciliar"], accion == "reconciliar")
             self.assertEqual(activar.call_args.args[0].ejecucion.run_id, "123")
+            self.assertEqual(activar.call_args.args[0].configuracion_cloudflare_cursos, cursos)
             motor.assert_not_called()
+
+    def test_abandonar_ya_no_es_una_orden(self) -> None:
+        """El cierre se pide desde el panel y lo cumple la ejecución que despacha; no hay orden para abandonar."""
+        with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+            cli.main(["abandonar", str(self.checkout), str(self.trabajo)])
 
     def test_recuperacion_conserva_intento_actual_real_y_omite_motor(self) -> None:
         """Solo el comando explícito admite intento posterior; no falsifica intento 1."""
         configuracion = self.raiz / "entidad.json"
         configuracion.write_text("{}")
+        cursos = self.raiz / "cursos.json"
+        cursos.write_text("{}")
         for intento in ("2", "3"):
             with (
                 patch.dict(os.environ, {**self.entorno, "GITHUB_RUN_ATTEMPT": intento}, clear=True),
@@ -209,6 +296,8 @@ class EjecutarMantenimientoTest(unittest.TestCase):
                         str(self.trabajo),
                         "--configuracion-cloudflare",
                         str(configuracion),
+                        "--configuracion-cloudflare-cursos",
+                        str(cursos),
                         "--origen-publico",
                         "https://publico.test",
                     ]

@@ -136,7 +136,7 @@ function pedir(url: string, ruta: string, opciones: RequestInit = {}): Promise<R
 }
 
 for (const seleccionManual of [false, true]) {
-  test(`perfil factual apagado conserva datos/informe desde otra carpeta y selección manual=${seleccionManual}`, async (t) => {
+  test(`perfil factual apagado conserva los datos desde otra carpeta, sin el relato, y selección manual=${seleccionManual}`, async (t) => {
     const raiz = copia(t);
     const puerto = await puertoLibre();
     writeFileSync(
@@ -154,7 +154,7 @@ for (const seleccionManual of [false, true]) {
       }
       assert.equal((await pedir(url, '/api/grupos')).status, CORRECTO);
       await comprobarCatalogo(url);
-      await comprobarInforme(url);
+      await comprobarSinRelato(url);
     } finally {
       await parar(proceso);
     }
@@ -170,30 +170,16 @@ async function comprobarCatalogo(url: string): Promise<void> {
   assert.equal((await pedir(url, '/mcp', { method: 'POST', body: '{}' })).status, AUSENTE);
 }
 
-async function comprobarInforme(url: string): Promise<void> {
-  for (const idioma of ['es', 'ca']) {
-    const respuesta = await pedir(url, '/api/informe?formato=html', {
+/** El servidor local no recibe el relato: la clasificación y el informe no existen en él, como cualquier otra ruta. */
+async function comprobarSinRelato(url: string): Promise<void> {
+  for (const ruta of ['/api/clasificar', '/api/informe?formato=html']) {
+    const respuesta = await pedir(url, ruta, {
       method: 'POST',
-      headers: { 'content-type': 'application/json', 'accept-language': idioma },
-      body: JSON.stringify({
-        idioma,
-        isco08: '7512',
-        fecha: '2026-10-13',
-        sinIa: true,
-        tareas: [
-          {
-            id: 'uno',
-            texto: 'Tarea oficial 7512-1',
-            tiempo: 'algo',
-            referencia: { tareaOit: '7512-1', relacion: 'propia' },
-          },
-        ],
-      }),
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ texto: 'recepcionista' }),
     });
-    const contenido = await objetoDe(respuesta);
-    assert.ok(esObjeto(contenido.informe));
-    assert.equal(contenido.informe.idioma ?? 'es', idioma);
-    assert.equal(typeof contenido.html, 'string');
+    assert.equal(respuesta.status, AUSENTE, ruta);
+    assert.equal(respuesta.headers.get('allow'), null, ruta);
   }
 }
 

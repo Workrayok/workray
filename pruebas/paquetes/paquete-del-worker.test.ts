@@ -41,6 +41,10 @@ function fixture(parte: string): unknown {
       ocupaciones: { [errata.esco]: 'Títol anterior' },
     };
   }
+  if (parte === 'tich') {
+    // Con el año de su edición: al cargarlo se exige la forma del dato (dominio/forma-del-dato-tich.ts).
+    return { parte, texto: 'Texto corto compartido', otro: 'Texto corto compartido', anio: '2025' };
+  }
   return { parte, texto: 'Texto corto compartido', otro: 'Texto corto compartido' };
 }
 

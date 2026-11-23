@@ -21,6 +21,7 @@ import {
   probarFormacion,
 } from './formacion.ts';
 import { identidadAlArrancar } from './identidad-al-arrancar.ts';
+import { atenderManifiestoPrivado, type BasicDeManifiesto, peticionesDeManifiesto } from './manifiesto-privado.ts';
 import { type ModoDelEnsayo, modoDelEnsayo } from './modo-del-ensayo.ts';
 import { ensayarEnOrden } from './motores-en-orden.ts';
 import { comprobarObservacion, observar, prepararContexto } from './observacion.ts';
@@ -77,6 +78,22 @@ async function contexto(
   });
 }
 
+async function formacionDelContexto(
+  ctx: BrowserContext,
+  opciones: Omit<Parameters<typeof probarFormacion>[0], 'pagina'> & { motor: Motor; modo: ModoDelEnsayo },
+) {
+  const { fixture, idioma, salida, enElCatalogo, motor, modo } = opciones;
+  const basicAnticipado: BasicDeManifiesto[] = [];
+  if (motor === 'webkit' && process.platform === 'linux') {
+    await ctx.route('**/*.webmanifest', (ruta) =>
+      atenderManifiestoPrivado(ruta, fixture.origen, modo.credenciales, basicAnticipado),
+    );
+  }
+  const pagina = await ctx.newPage();
+  const formacion = await probarFormacion({ pagina, fixture, idioma, salida, enElCatalogo });
+  return { ...formacion, manifiestos: { basicAnticipado, peticiones: peticionesDeManifiesto(fixture.peticiones) } };
+}
+
 async function conContexto(opciones: {
   browser: Browser;
   motor: Motor;
@@ -102,8 +119,7 @@ async function conContexto(opciones: {
     if (panel) {
       resultado = await comprobarPuertaPrivada(fixture.origen);
     } else if (tipo === 'formacion') {
-      const pagina = await ctx.newPage();
-      const formacion = await probarFormacion({ pagina, fixture, idioma, salida, enElCatalogo: opciones.enElCatalogo });
+      const formacion = await formacionDelContexto(ctx, opciones);
       consolaDeFormacion = formacion.consola;
       resultado = formacion;
       if (!formacion.seleccionMaxima.correcto) {
@@ -126,7 +142,7 @@ async function conContexto(opciones: {
       // El recorrido lleva la sonda de Trusted Types de cursos.ts: su violación, y solo ella, es esperada.
       comprobarObservacion(observacion, fixture, tipo === 'recorrido' ? [violacionDeLaSonda(fixture.origen)] : []);
       if (consolaDeFormacion) {
-        comprobarConsolaDeFormacion(consolaDeFormacion, fixture.origen);
+        comprobarConsolaDeFormacion(consolaDeFormacion, fixture.origen, opciones.motor);
       }
     } catch (error) {
       opciones.fallosGuardia.push(`${idioma}/${tipo}: ${String(error)}`);

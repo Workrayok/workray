@@ -7,6 +7,7 @@ import { join } from 'node:path';
 import { cumple, type EsquemaDe } from '../../comun/esquema.ts';
 import { esObjeto } from '../../comun/json.ts';
 import { catalanConErratas, escoConErratas } from '../../dominio/erratas-esco.ts';
+import { comprobarTich } from '../../dominio/forma-del-dato-tich.ts';
 import type { Datos } from '../../dominio/tipos-paquete.ts';
 import { ARCHIVO_DE_CADA_PARTE, esDeCursos, esObligatoria, MANIFIESTO, PARTES } from '../archivos-del-paquete.ts';
 import { anotarDatosDeCursosAveriados } from '../motor-de-cursos.ts';
@@ -99,6 +100,8 @@ export function cargarDatos(carpeta: string): Datos {
   const cargados: Datos = {
     ...leidos,
     esco: escoConErratas(leidos.esco),
+    // La forma del dato de la TIC-H, la misma que exigen el Worker y el navegador (archivos-del-paquete.ts).
+    ...(leidos.tich ? { tich: comprobarTich(leidos.tich) } : {}),
     ...(leidos.catalan ? { catalan: catalanConErratas(leidos.catalan, leidos.esco) } : {}),
   };
   if (fallosDeCursos.length > 0) {

@@ -5,6 +5,7 @@ import { test } from 'node:test';
 import { caminos } from '../../src/dominio/caminos.ts';
 import { hallazgos } from '../../src/dominio/hallazgos.ts';
 import { textosDelInforme } from '../../src/dominio/lengua.ts';
+import { ambArticleFemeni } from '../../src/dominio/textos-informe-ca.ts';
 import type { DatosTich, UsoEnLaEncuesta } from '../../src/dominio/tipos-contexto.ts';
 import type { Competencia, TareaInforme } from '../../src/dominio/tipos-informe.ts';
 import { usoDeclaradoDeLaIa } from '../../src/dominio/uso-declarado-de-la-ia.ts';
@@ -117,10 +118,69 @@ for (const idioma of ['es', 'ca'] as const) {
     const salida = hallazgos([alta, baja], null, escritura);
     assert.equal(salida[0]?.titulo, textos.hallazgos.loQueMasCambia('usar erp'));
     assert.equal(salida[0]?.evidencia, 'estimacion-faro');
-    assert.equal(salida[0]?.detalle, textos.hallazgos.detalleOitYFaro);
-    assert.equal(salida[0]?.texto, textos.hallazgos.loQueMasCambiaTexto(textos.hallazgos.segunOitYFaro));
+    assert.equal(salida[0]?.detalle, textos.hallazgos.detalleFaro);
+    assert.equal(salida[0]?.texto, textos.hallazgos.loQueMasCambiaTexto(textos.hallazgos.segunFaro));
     assert.equal(salida[1]?.titulo, textos.hallazgos.loQueDependeDeTi('cuidar sap'));
     assert.equal(salida[1]?.evidencia, 'estimacion-oit');
+  });
+
+  test(`${idioma}: si el margen de una tarea alta cruza de franja, el título nombra las franjas posibles`, () => {
+    const cruza = tarea('Usar ERP', { franjasPosibles: ['media', 'alta'] });
+    const entera = tarea('Archivar', { franjasPosibles: ['alta'] });
+    const salida = hallazgos([cruza, entera], null, escritura);
+    assert.equal(
+      salida[0]?.titulo,
+      textos.hallazgos.loQueMasCambiaEntreFranjas(
+        `usar erp ${idioma === 'es' ? 'y' : 'i'} archivar`,
+        textos.hallazgos.franjas.media,
+        textos.hallazgos.franjas.alta,
+        true,
+      ),
+    );
+    // Con varias tareas, el margen que cruza puede ser el de una sola; con una, es el suyo.
+    assert.match(
+      salida[0]?.titulo ?? '',
+      idioma === 'es'
+        ? /; el margen de alguna va de la franja media a la alta\.$/u
+        : /; el marge d’alguna va de la franja mitjana a l’alta\.$/u,
+    );
+    assert.match(
+      hallazgos([cruza], null, escritura)[0]?.titulo ?? '',
+      idioma === 'es'
+        ? /: usar erp; su margen va de la franja media a la alta\.$/u
+        : /: usar erp; el seu marge va de la franja mitjana a l’alta\.$/u,
+    );
+    assert.equal(hallazgos([entera], null, escritura)[0]?.titulo, textos.hallazgos.loQueMasCambia('archivar'));
+  });
+
+  if (idioma === 'ca') {
+    test('ca: el artículo femenino se apostrofa ante vocal y hache muda, no ante consonante ni i o u átonas', () => {
+      assert.deepEqual(
+        ['alta', 'hora', 'època', 'índia', 'mitjana', 'baixa', 'universitat', 'humitat'].map(ambArticleFemeni),
+        ['l’alta', 'l’hora', 'l’època', 'l’índia', 'la mitjana', 'la baixa', 'la universitat', 'la humitat'],
+      );
+    });
+  }
+
+  test(`${idioma}: «según quién» y el detalle dicen de quién son las notas: solo OIT, OIT y Faro, o solo Faro`, () => {
+    const oit = tarea('Usar ERP');
+    const faro = tarea('Archivar', { evidencia: 'estimacion-faro' });
+    const de = (tareas: TareaInforme[]) => hallazgos(tareas, null, escritura)[0];
+    const h = textos.hallazgos;
+    assert.deepEqual(
+      [de([oit]), de([oit, faro]), de([faro, tarea('Otra', { evidencia: 'estimacion-faro' })])].map((hallazgo) => [
+        hallazgo?.texto,
+        hallazgo?.detalle,
+      ]),
+      [
+        [h.loQueMasCambiaTexto(h.segunOit), h.detalleOit],
+        [h.loQueMasCambiaTexto(h.segunOitYFaro), h.detalleOitYFaro],
+        [h.loQueMasCambiaTexto(h.segunFaro), h.detalleFaro],
+      ],
+    );
+    // Con todo OIT, el texto es el de siempre.
+    assert.equal(h.segunOit, idioma === 'es' ? 'Según la OIT' : 'Segons l’OIT');
+    assert.doesNotMatch(`${h.segunFaro} ${de([faro])?.texto}`, /Según la OIT|Segons l’OIT/u);
   });
 
   test(`${idioma}: sin tareas bajas usa el texto de todas las tareas con datos`, () => {
@@ -240,7 +300,20 @@ for (const idioma of ['es', 'ca'] as const) {
     assert.equal(salida?.alcance, 'conjunto');
     assert.equal(salida?.pct, PORCENTAJES.bloque);
     assert.equal(salida?.grupo, `Profesionales de TIC ${idioma === 'es' ? 'y' : 'i'} técnicos de TIC`);
+  });
+
+  test(`${idioma}: un bloque sin respuestas suficientes recurre a su gran grupo, y sin él no hay cifra`, () => {
+    const datos = tich();
+    datos.bloque_por_isco2 = { '35': '25+35', '25': '25+35' };
+    datos.espana_bloques['25+35'] = encuesta(PORCENTAJES.bloque, MIN_MUESTRA - 1);
+    const salida = usoDeclaradoDeLaIa({ tich: datos }, '2511', lengua);
+    assert.equal(salida?.codigo, '2');
+    assert.equal(salida?.alcance, 'gran-grupo');
+    assert.equal(salida?.grupo, TITULOS['2']);
+    assert.equal(salida?.pct, PORCENTAJES.granGrupo);
     delete datos.espana_bloques['25+35'];
+    assert.equal(usoDeclaradoDeLaIa({ tich: datos }, '2511', lengua)?.alcance, 'gran-grupo');
+    datos.espana_isco1['2'] = encuesta(PORCENTAJES.granGrupo, MIN_MUESTRA - 1);
     assert.equal(usoDeclaradoDeLaIa({ tich: datos }, '2511', lengua), null);
   });
 

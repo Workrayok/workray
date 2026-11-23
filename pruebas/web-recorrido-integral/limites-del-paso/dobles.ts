@@ -25,6 +25,8 @@ export interface EstadoDeLaPrueba {
   paso4: string[];
   recibos: Promise<string>[];
   pedidosCodigo: number;
+  /** Las opciones con que se pidió cada informe de un código (informeDelCodigo), en orden. */
+  opcionesDelCodigo: ({ relojDelDispositivo?: boolean } | undefined)[];
   cancelarAlRecibir: boolean;
   fallosHoja: number;
   tarjetasHoja: [number, boolean][];
@@ -36,6 +38,10 @@ export interface EstadoDeLaPrueba {
   frases: number;
   /** Lo que recibe avisarDelFallo, en orden. */
   fallos: unknown[];
+  /** Lo que dice Faro (decirFaro), en orden. */
+  dichos: unknown[];
+  /** Si reunir el resultado del recorrido (resultadoDelRecorrido) falla, como con una tarea oficial sin tiempo. */
+  resultadoFalla: boolean;
 }
 function estadoInicial(): EstadoDeLaPrueba {
   return {
@@ -53,6 +59,7 @@ function estadoInicial(): EstadoDeLaPrueba {
     paso4: [],
     recibos: [],
     pedidosCodigo: 0,
+    opcionesDelCodigo: [],
     cancelarAlRecibir: false,
     fallosHoja: 0,
     tarjetasHoja: [],
@@ -61,6 +68,8 @@ function estadoInicial(): EstadoDeLaPrueba {
     terminados: [],
     frases: 0,
     fallos: [],
+    dichos: [],
+    resultadoFalla: false,
   };
 }
 export const prueba = estadoInicial();
@@ -99,6 +108,14 @@ export const escribir = <Elemento extends { textContent: string | null }>(elemen
   elemento.textContent = texto;
   return elemento;
 };
+export const escribirAtributo = <Elemento extends { setAttribute(nombre: string, valor: string): void }>(
+  elemento: Elemento,
+  atributo: string,
+  texto: string,
+) => {
+  elemento.setAttribute(atributo, texto);
+  return elemento;
+};
 export const traducible = (clave: string) => clave;
 export const conVersiones = (textos: { es: string }) => textos.es;
 export const EVENTO_PENSANDO = 'faro-pensando';
@@ -132,7 +149,12 @@ export const versionCambiada = () => false;
 export const pulsaFuera = () => false;
 export const tareasNoAdmitidas = () => [];
 export const codificar = () => 'codigo';
-export const resultadoDelRecorrido = () => ({ idioma: 'es', sinViajar: 0 });
+export const resultadoDelRecorrido = () => {
+  if (prueba.resultadoFalla) {
+    throw new TypeError('Una tarea oficial sin tiempo no puede pasar a otro dispositivo.');
+  }
+  return { idioma: 'es', sinViajar: 0 };
+};
 export const datoEn = <Valor>(valor: Valor) => valor;
 export const datoOficial = <Valor>(valor: Valor) => valor;
 export const tituloDoble = <Valor>(valor: Valor) => valor;
@@ -166,6 +188,7 @@ export const marcarAgente = (valor: string) => {
 export const decirPersona = () => prueba.efectos.push('persona');
 export const decirFaro = (partes: unknown, opciones?: { tipo?: string }) => {
   prueba.efectos.push(opciones?.tipo === 'error' ? 'error' : 'faro');
+  prueba.dichos.push(partes);
   return partes;
 };
 export const ofrecerSugerencias = (lista: Sugerencia[]) => {
@@ -184,8 +207,9 @@ export const informeEnHtml = async () => {
   }
   return { html: await respuesta, avisos: [] };
 };
-export const informeDelCodigo = async () => {
+export const informeDelCodigo = async (_codigo?: string, opciones?: { relojDelDispositivo?: boolean }) => {
   prueba.pedidosCodigo++;
+  prueba.opcionesDelCodigo.push(opciones);
   const html = prueba.recibos.shift();
   if (!html) {
     throw new Error('Sin respuesta de ensayo');

@@ -1,6 +1,6 @@
-"""Adquiere una ficha HP conocida con el transporte común y conserva su recepción real.
+"""Adquiere una ficha HP o una página de su índice público y conserva su recepción real.
 
-No descubre cursos, usa cuentas, evalúa oferta ni modifica SQLite. Los fallos
+No usa cuentas, no evalúa oferta ni modifica SQLite. Los fallos
 sin respuesta no se convierten en un recibo HTTP o en una baja del curso.
 """
 
@@ -14,6 +14,7 @@ from plataforma_datos.comun.observacion_remota import observar_original
 from plataforma_datos.cursos import recepciones_catalogo as recepciones
 from plataforma_datos.cursos import trozos_catalogo
 from plataforma_datos.cursos.admision_catalogo import ReferenciaArchivo
+from plataforma_datos.cursos.fuentes.hp_life import gratuidad, indice
 from plataforma_datos.cursos.fuentes.hp_life.actualizacion import RecepcionEnDisco
 from plataforma_datos.cursos.fuentes.hp_life.lector import CURSO, CapturaHpLife, ErrorFichaHpLife, _url
 from plataforma_datos.cursos.fuentes.hp_life.recepciones import leer_recepcion
@@ -45,6 +46,40 @@ def recibir(
     curso = CURSO.fullmatch(_url(url))
     if curso is None or id != f"hp-life:{int(curso.group(2))}:{curso.group(1)}":
         raise ErrorFichaHpLife("La consulta exige la URL de la identidad HP conocida")
+    return _conservar_consulta(url, id=id, area=area, reloj=reloj)
+
+
+def recibir_indice(
+    pagina: int,
+    *,
+    area: Path,
+    reloj: Callable[[], str] = recepciones.ahora_utc,
+) -> AdquisicionHpLife:
+    """Conserva una página del índice público con el mismo recibo íntegro que una ficha.
+
+    Returns:
+        Intento real y recepción verificable, o solo intento ante error de transporte.
+
+    Raises:
+        ErrorFichaHpLife: Si el número de página no es posible.
+    """
+    return _conservar_consulta(indice.url_pagina(pagina), id=f"hp-life:indice:{pagina}", area=area, reloj=reloj)
+
+
+def recibir_ayuda(
+    *,
+    area: Path,
+    reloj: Callable[[], str] = recepciones.ahora_utc,
+) -> AdquisicionHpLife:
+    """Conserva la página de ayuda en español, donde HP LIFE declara la gratuidad de sus cursos.
+
+    Returns:
+        Intento real y recepción verificable, o solo intento ante error de transporte.
+    """
+    return _conservar_consulta(gratuidad.URL_AYUDA, id="hp-life:ayuda", area=area, reloj=reloj)
+
+
+def _conservar_consulta(url: str, *, id: str, area: Path, reloj: Callable[[], str]) -> AdquisicionHpLife:
     respuesta = recepciones.consultar(url, perfil="pagina", reloj=reloj)
     inicio, fin = respuesta.inicio_utc, respuesta.fin_utc
     if respuesta.cuerpo is None:

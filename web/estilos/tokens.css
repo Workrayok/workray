@@ -1,6 +1,7 @@
 /* Variables de diseño de Faro: color, tipografía, medidas, sombras y degradados. Ninguna otra hoja escribe un color.
    Día y noche con un solo mecanismo: cada color de tema es light-dark(día, noche) y lo resuelve color-scheme.
-   Sin elección, sigue al sistema; con ella, scripts/tema-inicial.js pone data-tema="claro" u "oscuro" en <html>.
+   scripts/tema-inicial.js pone data-tema en <html>: la elección guardada o, sin ella, "oscuro". Sin JavaScript no hay
+   data-tema y se sigue al sistema.
    Los navegadores sin light-dark() (Safari anterior a 17.5) toman los mismos valores del bloque del final. */
 
 :root {

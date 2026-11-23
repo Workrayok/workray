@@ -141,12 +141,14 @@ class AcademyCicloRecepcionesPruebas(unittest.TestCase):
         """Conserva el intento nuevo y la última fuente buena sin publicar una muestra."""
         self.ciclo()
         _, _, validado = fuente.rutas_de_la_fuente("claude_academy", self.raiz)
-        antes = {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in validado.iterdir()}
+        antes = {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in validado.iterdir() if p.is_file()}
         self.leccion_ajena = True
         fuente.descargar("claude_academy", raiz=self.raiz)
         with self.assertRaises(FormatoInesperado):
             fuente.preparar("claude_academy", raiz=self.raiz)
-        self.assertEqual(antes, {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in validado.iterdir()})
+        self.assertEqual(
+            antes, {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in validado.iterdir() if p.is_file()}
+        )
 
 
 if __name__ == "__main__":

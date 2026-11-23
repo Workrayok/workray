@@ -22,9 +22,27 @@ no se presenta como un catálogo vacío ni se sustituye por una selección anter
 ## Camino y condiciones
 
 `seleccionarFormacion` recibe etapa, idiomas, modalidad, aceptación del registro, requisitos confirmados y
-exclusiones, junto con el reloj de la plataforma. Solo considera ofertas vigentes con formación gratuita e idioma
-acreditados. La lectura de una muestra no equivale a un idioma declarado. Los requisitos se confirman mediante
+exclusiones, junto con el reloj de la plataforma. Solo considera ofertas vigentes con formación gratuita
+acreditada: la gratuidad es una promesa y un coste que no consta descarta la oferta. Lo demás que no consta no
+descarta: el curso se propone y la opción lo dice en `porConfirmar` ([`por-confirmar.ts`](por-confirmar.ts)). Solo
+descarta lo que contradice una preferencia expresa de la persona. El idioma lo decide la misma pieza que pinta Cursos
+(`idiomaConOrigen`, en [`idioma-del-plan.ts`](idioma-del-plan.ts)) y cada opción lleva su origen hasta la hoja: un
+idioma declarado por la fuente o una orientación de Faro valen si coinciden con los de la persona, y uno que no
+consta queda por confirmar. Un registro previo solo descarta si consta que el curso lo pide y la persona ha dicho
+que no quiere crear una cuenta; «Prefiero revisarlo antes» no es una negativa. Una modalidad solo descarta si el
+curso la publica y es distinta de la que pide la persona; si no la publica, el curso se propone con `modalidad` por
+confirmar. Dentro de cada bloque van primero los
+cursos de los que consta todo, en el orden de la entrega. Los requisitos se confirman mediante
 identificadores compuestos por programa y afirmación; cumplir el requisito de un curso no confirma el de otro.
+
+No toda afirmación de requisito es una condición. [`requisitos.ts`](requisitos.ts) aplica la revisión editorial de
+[`requisitos-revisados.ts`](requisitos-revisados.ts): cada decisión juzga una frase y vale para su programa y su
+afirmación mientras el texto literal sea el mismo. La huella de la captura sobre la que se revisó queda como
+constancia, sin decidir nada. Una condición revisada se confirma y se enseña con su resumen en castellano o en
+catalán; una descripción del curso o un texto general del proveedor se enseña como información y nunca descarta el
+curso; una afirmación sin decisión, o cuyo texto ya no es el revisado, se confirma con el texto publicado, en el idioma
+de la ficha. Un cambio en la fuente no interrumpe la selección: la decisión deja de aplicarse y `medirRequisitos` la
+cuenta, junto con las decisiones sin afirmación publicada y las aplicadas que se revisaron sobre otra captura.
 
 Las etapas son objetivos propios del recorrido, no niveles oficiales ni una medición del dominio de la persona:
 

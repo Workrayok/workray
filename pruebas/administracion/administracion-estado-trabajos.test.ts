@@ -90,7 +90,8 @@ function producto<T>(dimensiones: readonly (readonly T[])[]): T[][] {
 }
 function resultadoPermitido(resultado: unknown, veredicto: unknown, huella: unknown, error: unknown) {
   if (resultado === 'validado') {
-    return veredicto === 'verde' && huella !== null && error === null;
+    // En ámbar, el paquete publica lo actualizado y lo que falló conserva su última versión buena.
+    return (veredicto === 'verde' || veredicto === 'ámbar') && huella !== null && error === null;
   }
   if (resultado === 'rechazado') {
     return huella === null && error === 'actualizacion_no_completada';

@@ -1,5 +1,6 @@
 /** Tamaños y rutas del protocolo privado del enlace del entorno. */
 import { MAX_OBSERVACION_DATOS_BYTES } from '../../administracion/datos-trabajo.ts';
+import { esRutaEncuestaDurable, MAX_RESPUESTA_ENCUESTA } from '../../encuesta/protocolo-durable.ts';
 import { esRutaAccesosDurable, MAX_RESPUESTA_ACCESOS } from './accesos-durable.ts';
 import {
   esRutaActivacionDurable,
@@ -32,6 +33,9 @@ export function limitesMensajes(ruta: string): { entrada: number; salida: number
   }
   if (esRutaInstitucionesDurable(ruta)) {
     return { entrada: MAX_MENSAJE, salida: MAX_RESPUESTA_INSTITUCIONES };
+  }
+  if (esRutaEncuestaDurable(ruta)) {
+    return { entrada: MAX_MENSAJE, salida: MAX_RESPUESTA_ENCUESTA };
   }
   if (esRutaActivacionDurable(ruta)) {
     return { entrada: MAX_MENSAJE_ACTIVACION_DURABLE, salida: MAX_RESPUESTA_ACTIVACION_DURABLE };

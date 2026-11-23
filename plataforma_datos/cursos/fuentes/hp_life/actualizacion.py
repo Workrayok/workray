@@ -1,7 +1,8 @@
 """Preparación offline de recursos HP en copia V9; admisión común, sin publicación.
 
-Procesa recepciones explícitas de identidades conocidas. No descubre un censo,
-concilia ausencias, descarga, migra una base o interpreta una ficha como edición.
+Procesa recepciones explícitas de identidades conocidas y de altas que una página del
+índice acredita, y las retiradas que el censo completo del índice y la ficha afirman. No descarga, migra una base
+ni interpreta una ficha como edición.
 La promoción de un directorio nuevo solo ocurre tras completar y admitir su copia.
 """
 
@@ -13,21 +14,18 @@ import sqlite3
 import tempfile
 from contextlib import closing
 from dataclasses import dataclass
-from http import HTTPStatus
 from pathlib import Path
 
 from plataforma_datos.comun.huella_json import sha256_json
 from plataforma_datos.cursos import admision_catalogo as admision
-from plataforma_datos.cursos import almacen_catalogo, catalogo, politicas_vigencia, trozos_catalogo
-from plataforma_datos.cursos import registro_vigencia as registro
+from plataforma_datos.cursos import almacen_catalogo, catalogo, trozos_catalogo
 from plataforma_datos.cursos.atribucion_temporal import CanalesAtribuidos, ContratoCanal
-from plataforma_datos.cursos.fuentes.hp_life import lector
+from plataforma_datos.cursos.fuentes.hp_life import altas, evaluacion, gratuidad, lector, pendientes, retiradas
 from plataforma_datos.cursos.fuentes.hp_life import lotes_actualizacion as lotes
 from plataforma_datos.cursos.fuentes.hp_life import observaciones_vigencia as puente
 from plataforma_datos.cursos.fuentes.hp_life.recepciones import (
     MAX_CUERPO,
     MAX_RECIBO,
-    RecepcionHpLife,
     fecha_utc,
     leer_recepcion,
 )
@@ -36,6 +34,12 @@ from plataforma_datos.cursos.tipos_json import ObjetoJson
 RAIZ = Path(__file__).resolve().parents[4]
 ARCHIVOS_CODIGO = (
     "cursos/fuentes/hp_life/lector.py",
+    "cursos/fuentes/hp_life/indice.py",
+    "cursos/fuentes/hp_life/altas.py",
+    "cursos/fuentes/hp_life/evaluacion.py",
+    "cursos/fuentes/hp_life/retiradas.py",
+    "cursos/fuentes/hp_life/gratuidad.py",
+    "cursos/fuentes/hp_life/pendientes.py",
     "cursos/fuentes/hp_life/recepciones.py",
     "cursos/fuentes/hp_life/observaciones_vigencia.py",
     "cursos/fuentes/hp_life/lotes_actualizacion.py",
@@ -72,6 +76,10 @@ class SolicitudHpLife:
     area: Path
     corte_utc: str
     fallos: tuple[IntentoFallidoEnDisco, ...] = ()
+    indice: tuple[altas.PaginaIndiceEnDisco, ...] = ()
+    retiradas: tuple[str, ...] = ()
+    contradicciones: tuple[str, ...] = ()
+    gratuidad_intacta: bool | None = None
 
 
 def _sha(ruta: Path) -> str:
@@ -147,7 +155,11 @@ def _heredar_evidencias(solicitud: SolicitudHpLife, area: Path) -> list[ObjetoJs
             raise lector.ErrorFichaHpLife("Catálogo compartido sin su índice admitido exacto")
         control = json.loads(leer_verificado(compartido, admision.MAX_ENTRADA))
         regenerables = almacen_catalogo.indices_regenerables(control)
-        pruebas = [p for p in control["archivos_conservados"] if p["archivo"] not in regenerables]
+        pruebas = [
+            p
+            for p in control["archivos_conservados"]
+            if p["archivo"] not in regenerables and not pendientes.reemplazable(p["archivo"])
+        ]
         for prueba in pruebas:
             relativa = Path(prueba["archivo"])
             lotes._conservar(raiz / relativa, area / relativa, prueba["sha256"])
@@ -161,7 +173,7 @@ def _heredar_evidencias(solicitud: SolicitudHpLife, area: Path) -> list[ObjetoJs
     if referencia_control is None:
         return []
     control = json.loads(leer_verificado(referencia_control, admision.MAX_ENTRADA))
-    pruebas = control["archivos_conservados"]
+    pruebas = [p for p in control["archivos_conservados"] if not pendientes.reemplazable(p["archivo"])]
     raiz_anterior = referencia_control.ruta.parent
     indice = solicitud.admision.indices_evidencias.get("hp-evidencias")
     if indice is not None and indice != admision.IndiceEvidencias(archivo=referencia_control, raiz=raiz_anterior):
@@ -186,7 +198,7 @@ def solicitud_admision(area: Path) -> admision.SolicitudAdmision:
         "lotes-hp": _referencia(area / "lotes-hp-life.json"),
         "admision-base": _referencia(area / "admision-base.json"),
         "contrato-hp": _referencia(lotes.RUTA_CONTRATO),
-        "politica-hp": _referencia(Path(__file__).with_name("politica_vigencia_v2.json")),
+        "politica-hp": _referencia(Path(__file__).with_name("politica_vigencia_v3.json")),
     }
     for nombre in ARCHIVOS_CODIGO:
         clave = "codigo-" + Path(nombre).stem.replace("_", "-")
@@ -236,7 +248,7 @@ def _entradas(solicitud: SolicitudHpLife) -> ObjetoJson:
         filas.append(fila)
     # Solo la recepción más reciente de cada unidad describe su contenido actual.
     legibles = [(e, r) for e, r in legibles if e.id is not None]
-    sustituidas = {e.recibo.sha256 for e, _r in legibles} - _vigentes(legibles)
+    sustituidas = {e.recibo.sha256 for e, _r in legibles} - evaluacion.vigentes(legibles)
     anteriores = [f for f in filas if f["recibo_sha256"] in sustituidas]
     filas = [f for f in filas if f["recibo_sha256"] not in sustituidas]
     fallos = []
@@ -256,8 +268,22 @@ def _entradas(solicitud: SolicitudHpLife) -> ObjetoJson:
         "recepciones": filas,
         "codigo_sha256": {n: _sha(RAIZ / "plataforma_datos" / n) for n in ARCHIVOS_CODIGO},
         "contrato_sha256": _sha(lotes.RUTA_CONTRATO),
-        "politica_sha256": _sha(Path(__file__).with_name("politica_vigencia_v2.json")),
+        "politica_sha256": _sha(Path(__file__).with_name("politica_vigencia_v3.json")),
     }
+    if solicitud.indice:
+        entradas["indice"] = [
+            {
+                "pagina": p.pagina,
+                "cuerpo_sha256": hashlib.sha256(leer_verificado(p.cuerpo, MAX_CUERPO)).hexdigest(),
+                "recibo_sha256": hashlib.sha256(leer_verificado(p.recibo, MAX_RECIBO)).hexdigest(),
+            }
+            for p in sorted(solicitud.indice, key=lambda p: p.pagina)
+        ]
+    if solicitud.retiradas or solicitud.contradicciones:
+        entradas["bajas"] = {
+            "retiradas": sorted(solicitud.retiradas),
+            "contradicciones": sorted(solicitud.contradicciones),
+        }
     if anteriores:
         entradas["anteriores"] = anteriores
     if fallos:
@@ -299,6 +325,7 @@ def _frontera(solicitud: SolicitudHpLife) -> None:
     entradas.extend(admision.rutas_evidencias_indexadas(solicitud.admision))
     entradas.extend(p.ruta for r in solicitud.recepciones for p in (r.cuerpo, r.recibo))
     entradas.extend(f.intento.ruta for f in solicitud.fallos)
+    entradas.extend(r.ruta for p in solicitud.indice for r in (p.cuerpo, p.recibo))
     if any(p.is_symlink() for p in (area, *area.parents)):
         raise lector.ErrorFichaHpLife("El área propia no admite enlaces")
     for origen in entradas:
@@ -306,82 +333,22 @@ def _frontera(solicitud: SolicitudHpLife) -> None:
             raise lector.ErrorFichaHpLife("El área de preparación invade una entrada o el producto")
 
 
-def _pendiente(entrada: RecepcionEnDisco, cuerpo: bytes, recibo: bytes, area: Path, motivo: str) -> ObjetoJson:
+def _pendiente(
+    entrada: RecepcionEnDisco, cuerpo: bytes, recibo: bytes, area: Path, causa: tuple[str, str]
+) -> ObjetoJson:
     # Conserva entradas no adaptables completas; no fabrica completitud para un recibo histórico.
-    for datos, sha, extension in ((cuerpo, entrada.cuerpo.sha256, ".body"), (recibo, entrada.recibo.sha256, ".json")):
-        destino = area / "pendientes" / (sha + extension)
-        destino.parent.mkdir(parents=True, exist_ok=True)
-        destino.write_bytes(datos)
-    return {
-        "id": entrada.id,
-        "estado": "pendiente",
-        "motivo": motivo,
-        "cuerpo_sha256": entrada.cuerpo.sha256,
-        "recibo_sha256": entrada.recibo.sha256,
-    }
-
-
-def _vigentes(recepciones: list[tuple[RecepcionEnDisco, RecepcionHpLife]]) -> set[str]:
-    """Elige por unidad la ficha completa de captura más reciente, sin depender del orden de llegada.
-
-    Una respuesta que es fallo de consulta (5xx, bloqueo, redirección) o un 404 no describe
-    el contenido actual: aporta su observación, pero no sustituye la última ficha leída.
-
-    Returns:
-        SHA de los recibos que describen y proyectan el contenido actual de su unidad.
-    """
-    elegidas: dict[str, tuple[object, str]] = {}
-    for entrada, recepcion in recepciones:
-        if recepcion.captura.http != HTTPStatus.OK or recepcion.captura.completo is not True:
-            continue
-        clave = (fecha_utc(recepcion.captura.recibido_utc), entrada.recibo.sha256)
-        if entrada.id not in elegidas or clave > elegidas[entrada.id]:
-            elegidas[entrada.id] = clave
-    return {sha for _fecha, sha in elegidas.values()}
-
-
-def _procesar_fallos(solicitud: SolicitudHpLife, area: Path, conexion: sqlite3.Connection) -> list[ObjetoJson]:
-    control = []
-    for fallo in solicitud.fallos:
-        intento = leer_verificado(fallo.intento, MAX_RECIBO)
-        fila = conexion.execute(
-            "SELECT url FROM programas WHERE id=? AND proveedor_id='hp-life'", (fallo.id,)
-        ).fetchone()
-        if fila is None:
-            raise lector.ErrorFichaHpLife("Intento fallido de un recurso HP inexistente")
-        observacion = puente.construir_observacion_fallo(
-            intento, oferta={"id": fallo.id, "fuente_id": "hp_life", "url": fila["url"]}
-        )
-        if fecha_utc(observacion["terminado_el"]) > fecha_utc(solicitud.corte_utc):
-            raise lector.ErrorFichaHpLife("Intento posterior al corte; no se inventa una fecha")
-        relativa = Path("hp-life") / "intentos" / (fallo.intento.sha256 + ".json")
-        destino = area / "evidencias" / relativa
-        destino.parent.mkdir(parents=True, exist_ok=True)
-        if destino.exists() and destino.read_bytes() != intento:
-            raise lector.ErrorFichaHpLife("Colisión de intento HP")
-        destino.write_bytes(intento)
-        evidencia = {
-            "url": fila["url"],
-            "capturado_utc": observacion["terminado_el"],
-            "sha256": fallo.intento.sha256,
-            "archivo": relativa.as_posix(),
-        }
-        control.append(
-            {
-                "id": fallo.id,
-                "estado": "intento-fallido",
-                "observacion": observacion,
-                "evidencias": [evidencia],
-                "metodo": puente.METODO,
-            }
-        )
-    return control
+    motivo, corte = causa
+    return pendientes.registrar(
+        pendientes.Pendiente(entrada.id, cuerpo, entrada.cuerpo.sha256, recibo, entrada.recibo.sha256, motivo, corte),
+        area,
+    )
 
 
 def _procesar(
     solicitud: SolicitudHpLife, area: Path, contrato: ContratoCanal, entradas: ObjetoJson
 ) -> tuple[list[lotes.PlanRecurso], list[ObjetoJson]]:
     planes, control = [], []
+    acreditadas = altas.acreditaciones(solicitud.indice, lambda r: leer_verificado(r, MAX_CUERPO))
     with closing(sqlite3.connect((area / "catalogo.sqlite3").as_uri() + "?mode=ro&immutable=1", uri=True)) as conexion:
         conexion.row_factory = sqlite3.Row
         proyectan = {f["recibo_sha256"] for f in entradas["recepciones"]}
@@ -390,7 +357,7 @@ def _procesar(
             try:
                 recepcion = leer_recepcion(cuerpo, recibo)
             except lector.ErrorFichaHpLife as error:
-                control.append(_pendiente(entrada, cuerpo, recibo, area, str(error)))
+                control.append(_pendiente(entrada, cuerpo, recibo, area, (str(error), solicitud.corte_utc)))
                 continue
             if fecha_utc(recepcion.captura.recibido_utc) > fecha_utc(solicitud.corte_utc):
                 raise lector.ErrorFichaHpLife("Recepción posterior al corte; no se inventa una fecha")
@@ -407,8 +374,27 @@ def _procesar(
                 )
                 continue
             oferta = {"id": entrada.id, "fuente_id": "hp_life", "url": recepcion.captura.url_solicitada}
-            observacion = puente.construir_observacion(recepcion, oferta=oferta)
-            if entrada.recibo.sha256 in proyectan:
+            observacion = gratuidad.condicionar(
+                puente.construir_observacion(recepcion, oferta=oferta), solicitud.gratuidad_intacta
+            )
+            if not altas.conocido(conexion, entrada.id):
+                plan = altas.planificar_alta(recepcion, observacion, acreditadas.get(entrada.id))
+                if entrada.recibo.sha256 in proyectan and plan is None:
+                    control.append(
+                        _pendiente(
+                            entrada,
+                            cuerpo,
+                            recibo,
+                            area,
+                            (gratuidad.motivo_de_alta_pendiente(solicitud.gratuidad_intacta), solicitud.corte_utc),
+                        )
+                    )
+                    continue
+                if plan is not None:
+                    planes.append(plan)
+                    pruebas = [*pruebas, *lotes.conservar_recepcion(plan.acreditacion, area / "evidencias")]
+                programa = {"id": entrada.id}
+            elif entrada.recibo.sha256 in proyectan:
                 plan = lotes.planificar_recurso(conexion, recepcion, contrato, observacion)
                 programa = plan.programa
                 planes.append(plan)
@@ -426,7 +412,8 @@ def _procesar(
                     "metodo": puente.METODO,
                 }
             )
-        control.extend(_procesar_fallos(solicitud, area, conexion))
+        control.extend(retiradas.procesar_fallos(solicitud, lambda r: leer_verificado(r, MAX_RECIBO), conexion, area))
+        control.extend(retiradas.procesar(solicitud, lambda r: leer_verificado(r, MAX_CUERPO), conexion, area))
     return planes, control
 
 
@@ -441,6 +428,7 @@ def _cargar(
         if plan.lote is None:
             continue
         pruebas = lotes.conservar_recepcion(plan.recepcion, area / "evidencias")
+        acreditacion = lotes.conservar_recepcion(plan.acreditacion, area / "evidencias") if plan.acreditacion else []
         anterior = next((c for c in actuales if c["canal"] == contrato.clave), None)
         proyectado = {k: v for k, v in plan.lote["programas"][0].items() if k not in ("evidencias", "etiquetas")}
         if (
@@ -450,10 +438,23 @@ def _cargar(
         ):
             continue
         nuevos = [c for c in actuales if c["canal"] != contrato.clave]
-        nuevos.append(
-            {"entidad": "programa", "id": plan.programa["id"], "canal": contrato.clave, "evidencias": pruebas}
-        )
-        plan.lote["programas"][0]["evidencias"] = [e for c in nuevos for e in c["evidencias"]]
+        if plan.acreditacion is None:
+            nuevos.append(
+                {"entidad": "programa", "id": plan.programa["id"], "canal": contrato.clave, "evidencias": pruebas}
+            )
+            evidencias = [e for c in nuevos for e in c["evidencias"]]
+        else:
+            # Una alta no tiene negocio anterior que anclar: su ficha y su página del índice son su canal de origen.
+            nuevos.append(
+                {
+                    "entidad": "programa",
+                    "id": plan.programa["id"],
+                    "canal": altas.CANAL_ALTA,
+                    "evidencias": [*pruebas, *acreditacion],
+                }
+            )
+            evidencias = [e for c in nuevos for e in c["evidencias"]]
+        plan.lote["programas"][0]["evidencias"] = evidencias
         entradas.append(plan.lote)
         canales.append(tuple(nuevos))
     if entradas:
@@ -478,11 +479,14 @@ def _archivos_conservados(
     Raises:
         ErrorFichaHpLife: Si una misma ruta declara contenidos diferentes.
     """
-    pruebas = [*heredadas, *({"archivo": "evidencias/" + e["archivo"], "sha256": e["sha256"]} for e in antecedentes)]
+    reescritos = {a["archivo"] for fila in filas if fila["estado"] == "pendiente" for a in fila["archivos"]}
+    pruebas = [
+        *(p for p in heredadas if p["archivo"] not in reescritos),
+        *({"archivo": "evidencias/" + e["archivo"], "sha256": e["sha256"]} for e in antecedentes),
+    ]
     for fila in filas:
         if fila["estado"] == "pendiente":
-            for campo, extension in (("cuerpo_sha256", ".body"), ("recibo_sha256", ".json")):
-                pruebas.append({"archivo": "pendientes/" + fila[campo] + extension, "sha256": fila[campo]})
+            pruebas.extend(fila["archivos"])
         else:
             pruebas.extend({"archivo": "evidencias/" + e["archivo"], "sha256": e["sha256"]} for e in fila["evidencias"])
     esperadas = {}
@@ -494,44 +498,6 @@ def _archivos_conservados(
     return [{"archivo": ruta, "sha256": sha} for ruta, sha in sorted(esperadas.items())]
 
 
-def _evaluar(filas: list[ObjetoJson], area: Path, corte: str) -> list[ObjetoJson]:
-    resultados = []
-    politica = politicas_vigencia.leer_politica("hp_life", "2")
-    con_observacion = [f for f in filas if "observacion" in f]
-    for id in dict.fromkeys(f["id"] for f in con_observacion):
-        actual = registro.consultar_unidad(area / "catalogo.sqlite3", tipo="recurso", id=id)
-        anterior = actual["evaluacion"]
-        observaciones = list(anterior["entradas"]["observaciones"]) if anterior is not None else []
-        # Orden de captura real; una misma recepción o intento no se duplica al reevaluarse.
-        nuevas = sorted(
-            (f["observacion"] for f in con_observacion if f["id"] == id),
-            key=lambda o: (fecha_utc(o["terminado_el"]), o["id"]),
-        )
-        for nueva in nuevas:
-            iguales = [o for o in observaciones if o["id"] == nueva["id"]]
-            if iguales and iguales != [nueva]:
-                raise lector.ErrorFichaHpLife("Observación de la misma recepción en conflicto")
-            if not iguales:
-                observaciones.append(nueva)
-        with closing(
-            sqlite3.connect((area / "catalogo.sqlite3").as_uri() + "?mode=ro&immutable=1", uri=True)
-        ) as conexion:
-            huella, url = conexion.execute("SELECT huella,url FROM programas WHERE id=?", (id,)).fetchone()
-        resultados.append(
-            registro.registrar_unidad(
-                area / "catalogo.sqlite3",
-                registro.SolicitudEvaluacionUnidad(
-                    unidad=registro.UnidadEvaluable(tipo="recurso", id=id, huella=huella),
-                    oferta={"id": id, "fuente_id": "hp_life", "url": url},
-                    observaciones=observaciones,
-                    politica=politica,
-                    ahora=corte,
-                ),
-            )
-        )
-    return resultados
-
-
 def _preparar(solicitud: SolicitudHpLife, area: Path, entradas: ObjetoJson) -> ObjetoJson:
     contrato = lotes.leer_contrato()
     shutil.copyfile(solicitud.admision.snapshot.ruta, area / "catalogo.sqlite3")
@@ -540,8 +506,9 @@ def _preparar(solicitud: SolicitudHpLife, area: Path, entradas: ObjetoJson) -> O
     shutil.copyfile(solicitud.admision.validacion_destino, area / "admision-base.json")
     heredadas = _heredar_evidencias(solicitud, area)
     planes, filas = _procesar(solicitud, area, contrato, entradas)
+    heredadas = pendientes.retirar_resueltos(area, filas, heredadas)
     cargados, antecedentes = _cargar(planes, solicitud, area, contrato)
-    evaluaciones = _evaluar(filas, area, solicitud.corte_utc)
+    evaluaciones = evaluacion.evaluar(filas, area, solicitud.corte_utc)
     control = {
         "schema_version": 1,
         "fuente_id": "hp_life",

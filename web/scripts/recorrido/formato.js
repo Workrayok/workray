@@ -1,16 +1,10 @@
 // Cómo se escriben para la persona los números, las notas, los títulos y la fecha del recorrido, y cómo se comparan y
 // se miden sus textos (las letras con que se cuentan los mínimos).
 
+import { cifra } from '../cifras.js';
 import { conVersiones, idiomaActual } from '../textos.js';
 
 /** @import { ConVersiones, Idioma } from '../textos.js' */
-
-/**
- * La región con que se escriben los números en cada idioma de la web: la de España en castellano y en catalán y la de
- * Estados Unidos en inglés, que es la ortografía del inglés de Lightkeeper.
- * @type {Readonly<Record<Idioma, string>>}
- */
-const REGION_DEL_IDIOMA = Object.freeze({ es: 'es-ES', ca: 'ca-ES', en: 'en-US' });
 
 /**
  * Marcas diacríticas combinantes de Unicode (U+0300 a U+036F). Tras la normalización NFD, cada tilde, diéresis o
@@ -23,6 +17,8 @@ const MARCAS_DIACRITICAS = /[\u0300-\u036f]/g;
  * @type {Map<Idioma, Intl.Collator>}
  */
 const ORDEN_ALFABETICO = new Map();
+/** Las notas de la OIT llevan siempre dos decimales. */
+const DECIMALES_DE_LA_NOTA = 2;
 /** Una letra de cualquier alfabeto: no lo son las cifras, los signos, los espacios ni los emojis. */
 const LETRA = /\p{L}/gu;
 /**
@@ -45,24 +41,30 @@ function prefijoDelRecorte(texto, letras) {
 
 /**
  * Una cifra escrita en cada idioma de la web: va como dato con versiones, para que un texto ya pintado la reescriba
- * con la puntuación del idioma nuevo al cambiar de idioma («4.000» y «0,74» en castellano; «4,000» y «0.74» en inglés).
- * @param {(region: string) => string} formatear @returns {ConVersiones}
+ * con la puntuación del idioma nuevo al cambiar de idioma («4.000» y «0,74» en castellano y catalán, con las tablas de
+ * cifras.js; «4,000» y «0.74» en inglés, con la región de Estados Unidos).
+ * @param {number} valor @param {number} decimales @returns {ConVersiones}
  */
-function cifraEnCadaIdioma(formatear) {
+function cifraEnCadaIdioma(valor, decimales) {
+  const propia = cifra(valor, decimales);
   return conVersiones({
-    es: formatear(REGION_DEL_IDIOMA.es),
-    ca: formatear(REGION_DEL_IDIOMA.ca),
-    en: formatear(REGION_DEL_IDIOMA.en),
+    es: propia,
+    ca: propia,
+    en: valor.toLocaleString('en-US', {
+      useGrouping: 'always',
+      minimumFractionDigits: decimales,
+      maximumFractionDigits: decimales,
+    }),
   });
 }
 
 /**
- * Un número con separador de miles: 4.000 (4,000 en inglés). La norma es-ES no lo pone en los números de cuatro cifras
- * («4000»); `useGrouping: 'always'` lo pone siempre, para que el contador diga «1.250 de 4.000» y no «1250 de 4000».
+ * Un número entero con separador de miles también en los de cuatro cifras, para que el contador diga «1.250 de 4.000»
+ * y no «1250 de 4000» (4,000 en inglés).
  * @param {number} valor @returns {ConVersiones}
  */
 export function formatearNumero(valor) {
-  return cifraEnCadaIdioma((region) => valor.toLocaleString(region, { useGrouping: 'always' }));
+  return cifraEnCadaIdioma(valor, 0);
 }
 
 /**
@@ -70,9 +72,7 @@ export function formatearNumero(valor) {
  * @param {number} valor @returns {ConVersiones}
  */
 export function formatearNota(valor) {
-  return cifraEnCadaIdioma((region) =>
-    valor.toLocaleString(region, { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
-  );
+  return cifraEnCadaIdioma(valor, DECIMALES_DE_LA_NOTA);
 }
 
 /**

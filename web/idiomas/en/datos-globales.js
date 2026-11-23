@@ -364,7 +364,7 @@ export const TEXTOS_DATOS_GLOBALES = {
   'datos-globales.opinion.ficha.preguntas':
     'QB5: “To what extent do you have a positive or negative view of the use of robots and artificial intelligence in the workplace?” Sum of “very” and “fairly positive”. QB6.1: “Due to the use of robots and artificial intelligence, more jobs will disappear than new jobs will be created.” Sum of “totally agree” and “tend to agree”.',
   'datos-globales.opinion.ficha.encuesta':
-    'European Commission, Special Eurobarometer 554, “Artificial Intelligence and the future of work” (wave 101.4). Interviews from April 25 to May 22, 2024 with people aged 15 or over: 1,000 in Spain, 1,603 in Germany, 1,002 in France and 1,037 in Italy. Published in 2025.',
+    'European Commission, Special Eurobarometer 554, “Artificial Intelligence and the future of work” (wave 101.4). Interviews with people aged 15 or over (fieldwork: 04/25–05/22/2024): 1,000 in Spain, 1,603 in Germany, 1,002 in France and 1,037 in Italy. Published in 2025.',
   'datos-globales.opinion.ficha.cifras':
     'The Eurobarometer publishes whole-number percentages (volume A, tables QB5 and QB6.1, column for each country and for the EU-27); they are shown without decimals.',
   'datos-globales.opinion.ficha.cataluna':
@@ -427,7 +427,7 @@ export const TEXTOS_DATOS_GLOBALES = {
   'datos-globales.cuadro.formacion.detalle': 'aged 25–64 · last month · {anio}',
   'datos-globales.cuadro.sin-cifra': '¹ No comparable official figure published: we do not estimate it.',
   'datos-globales.cuadro.nota':
-    'Sources: Eurostat (isoc_eb_ai, isoc_r_eb_ain2, isoc_ai_iaiu and trng_lfse_04) and Idescat (ticll25, for people in Catalonia), accessed on {fecha}.',
+    'Sources: Eurostat (isoc_eb_ai, isoc_r_eb_ain2, isoc_ai_iaiu and trng_lfse_04) and Idescat (ticll25, for people in Catalonia). Accessed: {fecha}.',
 
   // ---------- Method ----------
   'datos-globales.metodo.titulo': 'How we compare',

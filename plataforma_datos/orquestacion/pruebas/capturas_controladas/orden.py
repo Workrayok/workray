@@ -4,7 +4,7 @@ Todo es el motor del producto (cerrojo, recuperación, selección, área, órden
 estado, informe, composición del catálogo y sustitución de la entrega) salvo dos cosas:
 - las órdenes de las fuentes reciben en su entorno las respuestas externas controladas (ver `sitecustomize.py`);
 - las órdenes de construcción y verificación del producto completo (exportar el paquete del motor, ensamblar la web,
-  `npm run verificar` y el cotejo de artefactos) devuelven verde sin ejecutarse: son la batería y la construcción
+  `npm run verificar:datos` y el cotejo de artefactos) devuelven verde sin ejecutarse: son la batería y la construcción
   de la versión, no tocan el catálogo de cursos y tardan minutos. La composición del catálogo sí se ejecuta.
 
 Con `--dias-adelante N`, la selección de reintentos pendientes se calcula como si hubieran pasado N días: es la

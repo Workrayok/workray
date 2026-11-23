@@ -42,7 +42,10 @@ def validar(dato: object) -> None:
         _captura({k: v for k, v in contexto.items() if k != "auxiliares"})
         auxiliares = contexto["auxiliares"]
         exigir(
-            isinstance(auxiliares, dict) and set(auxiliares) in (AUXILIARES, AUXILIARES | {"alias"}),
+            isinstance(auxiliares, dict)
+            and set(auxiliares) >= AUXILIARES
+            and len(set(auxiliares) - AUXILIARES) <= 1
+            and all(k == "alias" or re.fullmatch(r"ruta:[1-9][0-9]*", k) for k in set(auxiliares) - AUXILIARES),
             "Apoyos Ciber incompletos",
         )
         for captura in auxiliares.values():
@@ -70,7 +73,7 @@ def validar(dato: object) -> None:
         )
         exigir(
             isinstance(fila["observacion_id"], str)
-            and re.fullmatch(r"ciber-oferta-autoformacion-publicada:1:[a-f0-9]{64}", fila["observacion_id"]),
+            and re.fullmatch(r"ciber-oferta-autoformacion-publicada:[12]:[a-f0-9]{64}", fila["observacion_id"]),
             "Observación Ciber incompatible",
         )
         exigir(
@@ -81,6 +84,8 @@ def validar(dato: object) -> None:
             ("alias" in contextos[fila["contexto_sha256"]]["auxiliares"]) == (id == "fundae:1:3462"),
             "Apoyo de alias incompatible con su consumidor",
         )
+        rutas = set(contextos[fila["contexto_sha256"]]["auxiliares"]) - AUXILIARES - {"alias"}
+        exigir(not rutas or rutas == {"ruta:" + str(material)}, "Prueba de ruta asignada a otro material Ciber")
         vistas.add(id)
         materiales.add(material)
         usados.add(fila["contexto_sha256"])

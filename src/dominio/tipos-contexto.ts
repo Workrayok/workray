@@ -136,6 +136,13 @@ interface MotivosDeNoUso {
 export interface DatosTich {
   fuentes: { tich: string };
   anio: string;
+  /**
+   * Los años de la encuesta que trae el dato, del más antiguo al más reciente. Un paquete que no lo declara trae solo
+   * la edición de `anio`.
+   */
+  anios_medidos?: string[];
+  /** La edición del INE más reciente que el dato y aún sin incorporar, observada en su catálogo (opcional). */
+  edicion_nueva?: EdicionNuevaDeLaTich;
   min_muestra: number;
   espana_isco2: Record<string, UsoEnLaEncuesta>;
   espana_isco1: Record<string, UsoEnLaEncuesta>;
@@ -149,6 +156,23 @@ export interface DatosTich {
   grandes_grupos_enteros: string[];
   motivos_no_uso: MotivosDeNoUso;
   clase_por_isco2: Record<string, ClaseDeOcupacion>;
+  /**
+   * Los grupos ISCO-08 de 2 cifras que en esta edición no tienen clase: el INE clasifica a sus personas unas como
+   * manuales y otras como no manuales. No están en `clase_por_isco2`, así que el informe no da su motivo de no uso
+   * (opcional: un paquete que no lo declara no tiene ninguno).
+   */
+  grupos_sin_clase?: string[];
+}
+
+/**
+ * Una edición de la TIC-H que el INE ya ha publicado y que el dato aún no incorpora: sin microdatos todavía, o con
+ * ellos y pendiente de incorporar. `observado_utc` es la primera vez que Faro vio ese catálogo, no la fecha del INE.
+ */
+export interface EdicionNuevaDeLaTich {
+  estado: 'publicada-sin-microdatos' | 'pendiente-de-incorporar';
+  anio: string;
+  observado_utc: string;
+  sha256_catalogo: string;
 }
 
 /** Los salarios medios brutos anuales de un gran grupo: por estudios, en total y, si los hay, por antigüedad. */

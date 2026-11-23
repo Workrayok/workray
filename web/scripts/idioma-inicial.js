@@ -1,8 +1,9 @@
 // Decide el idioma de la página antes del primer pintado y lo deja en <html data-idioma>, y pide ya su diccionario (el
-// elegido; idiomas/cargar.js espera su carga cuando se necesitan los textos). El idioma es el que eligió la persona o,
-// en su primera visita, el del primer idioma de su navegador: el catalán si empieza por «ca», el castellano si empieza
-// por «es» y el inglés en cualquier otro caso. El HTML está escrito en castellano, así que sin JavaScript se lee en
-// castellano. Con otro idioma, la página no se enseña
+// elegido; idiomas/cargar.js espera su carga cuando se necesitan los textos). El orden es: primero el que pide la
+// dirección (?idioma=ca, ?idioma=es o ?idioma=en, para carteles y códigos QR), que se guarda como elección y se quita
+// de la barra; después el que eligió la persona; después, en su primera visita, el del primer idioma de su navegador:
+// el catalán si empieza por «ca», el castellano si empieza por «es» y el inglés en cualquier otro caso. El HTML está
+// escrito en castellano, así que sin JavaScript se lee en castellano. Con otro idioma, la página no se enseña
 // (data-traduciendo, en base.css) hasta que scripts/idioma.js escribe sus textos, o se retira la marca al ejecutarse el
 // temporizador programado para ESPERA_MAXIMA_MS, aunque el diccionario siga pendiente. Es un script clásico en head,
 // como tema-inicial.js: decide el idioma antes de procesar el cuerpo de la página. El bloque evita que sus nombres
@@ -16,6 +17,8 @@
   /** @type {readonly ('es' | 'ca' | 'en')[]} */
   const IDIOMAS = ['es', 'ca', 'en'];
   const IDIOMA_DE_PARTIDA = 'es';
+  /** El parámetro de la dirección con que un enlace pide un idioma. */
+  const PARAMETRO_IDIOMA = 'idioma';
   /** «ca», «ca-ES», «ca-ES-valencia»…: la etiqueta de idioma BCP 47 del catalán y sus variantes. */
   const CATALAN = /^ca(-|$)/i;
   /** «es», «es-ES», «es-419»…: la etiqueta de idioma BCP 47 del castellano y sus variantes. */
@@ -28,10 +31,39 @@
   const origenDelGuion = document.currentScript?.getAttribute('src');
   const baseWeb = origenDelGuion ? new URL('../', new URL(origenDelGuion, document.baseURI)) : null;
 
+  /** @param {string | null | undefined} valor */
+  const idiomaValido = (valor) => IDIOMAS.find((idioma) => idioma === valor) ?? null;
+
+  /**
+   * El idioma que pide la dirección: queda guardado como elección y la dirección se queda sin el parámetro. Decide solo
+   * la consulta; la dirección completa, con su fragmento, se lee únicamente para retirar un idioma válido, y no se
+   * guarda ni se envía (la encuesta lleva su código en el fragmento: scripts/encuesta-fragmento.js).
+   */
+  const idiomaDelEnlace = () => {
+    const pedido = idiomaValido(new URLSearchParams(location.search).get(PARAMETRO_IDIOMA));
+    if (!pedido) {
+      return null;
+    }
+    const direccion = new URL(location.href);
+    // Cursos antes compartía este nombre con el idioma de las ofertas. Sus antiguos enlaces con filtros
+    // se migran sin perder la elección. Un QR que solo pide un idioma sigue cambiando la interfaz.
+    const filtro = document.currentScript?.getAttribute('data-filtro-idioma');
+    const tieneFiltro = ['q', 'nivel', 'modalidad', 'tema', 'orden'].some((clave) => direccion.searchParams.has(clave));
+    if (filtro && !direccion.searchParams.has(filtro) && tieneFiltro) {
+      direccion.searchParams.set(filtro, pedido);
+    }
+    direccion.searchParams.delete(PARAMETRO_IDIOMA);
+    history.replaceState(history.state, '', direccion.href);
+    try {
+      localStorage.setItem(CLAVE_IDIOMA, pedido);
+    } catch {
+      // Almacenamiento bloqueado: el idioma pedido vale para esta página.
+    }
+    return pedido;
+  };
   const idiomaElegido = () => {
     try {
-      const guardado = localStorage.getItem(CLAVE_IDIOMA);
-      return IDIOMAS.find((idioma) => idioma === guardado) ?? null;
+      return idiomaValido(localStorage.getItem(CLAVE_IDIOMA));
     } catch {
       // Almacenamiento bloqueado (navegación privada estricta): se sigue al navegador.
       return null;
@@ -93,7 +125,7 @@
     }
   };
 
-  const idioma = idiomaElegido() ?? idiomaDelNavegador();
+  const idioma = idiomaDelEnlace() ?? idiomaElegido() ?? idiomaDelNavegador();
   raiz.dataset.idioma = idioma;
   apuntarManifiesto(idioma);
   precargarDiccionario(idioma);

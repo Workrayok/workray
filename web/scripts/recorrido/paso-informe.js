@@ -71,13 +71,16 @@ import { hechoSinAporteInferido, idiomaDeLasRespuestas } from './traduccion-api.
 /** @import { Aviso, EntradaDelInforme } from './traduccion-api.js' */
 /** @import { TareaEntrada } from '../../../src/dominio/tipos-entrada.ts' */
 
-/** El primer estado HTTP de los fallos del servidor (5xx, RFC 9110 §15.6). */
-const PRIMER_ERROR_DEL_SERVIDOR = 500;
+/**
+ * El primer código de los fallos del propio motor al preparar el informe (500 y siguientes: un fallo interno, un
+ * resultado que no ha podido dar o su plazo), que no vienen de lo que se le ha pedido.
+ */
+const PRIMER_FALLO_DEL_MOTOR = 500;
 /** El aviso de datos personales quitados: el informe lo trae también por lo que ya se avisó al escribirlo. */
 const AVISO_DE_DATOS = 'datos-personales';
 /** Lo que dice Faro mientras prepara el informe y las respuestas rápidas del paso. */
 const PREPARANDO = traducible('recorrido.espera.informe');
-const EN_EL_DISPOSITIVO = traducible('recorrido.informe.en-el-dispositivo');
+const SOLO_OFICIALES = traducible('recorrido.informe.solo-oficiales');
 const REINTENTAR = traducible('recorrido.reintentar');
 /** El paso del pensamiento de la entrega mientras el informe se prepara. */
 const PREPARANDO_LA_ENTREGA = traducible('recorrido.agente.entregando');
@@ -381,18 +384,18 @@ function contarNoAdmitidas(tareas, volverAPedirlo) {
 }
 
 /**
- * Si el informe ha fallado en el servidor (un 5xx: caído, sin servicio o sin respuesta a tiempo), no por lo que se le
- * ha pedido: el informe de las tareas oficiales no necesita IA, y el motor de este dispositivo lo puede preparar.
+ * Si el motor no ha podido preparar el informe completo por un fallo suyo, no por lo que se le ha pedido: el informe de
+ * las tareas oficiales no necesita IA y se prepara por otro camino (informeSoloConLasOficiales).
  * @param {unknown} error @returns {boolean}
  */
-function esDelServidor(error) {
-  return error instanceof ErrorFaro && typeof error.codigo === 'number' && error.codigo >= PRIMER_ERROR_DEL_SERVIDOR;
+function esFalloDelMotor(error) {
+  return error instanceof ErrorFaro && typeof error.codigo === 'number' && error.codigo >= PRIMER_FALLO_DEL_MOTOR;
 }
 
 /**
  * Un fallo al preparar el informe: Faro lo cuenta y deja una salida. Si la moderación no admite alguna tarea, cuál y
  * qué hacer con ella (contarNoAdmitidas); con el aviso del 024 y sin tareas que nombrar, volver a las tareas, sin
- * ofrecer repetir lo mismo; si ha fallado el servidor, prepararlo en este dispositivo, sin IA, o volver a intentarlo;
+ * ofrecer repetir lo mismo; si ha fallado el motor, volver a intentarlo o prepararlo solo con las tareas oficiales, sin IA;
  * si no, «Volver a intentarlo», igual que en los pasos 1 y 2, para que un corte de red no deje el paso 4 en nada. Los
  * avisos del rechazo ya los ha dicho quien llama.
  * @param {unknown} error @param {() => void} volverAPedirlo @param {() => void} alBorrar
@@ -403,11 +406,11 @@ function contarFallo(error, volverAPedirlo, alBorrar) {
     contarNoAdmitidas(noAdmitidas, volverAPedirlo);
   } else if (avisosDeModeracion(error).some((aviso) => aviso.tipo === AVISO_DE_AYUDA)) {
     ofrecerSugerencias([VOLVER_A_LAS_TAREAS]);
-  } else if (esDelServidor(error)) {
-    decirFaro(traducible('recorrido.informe.fallo-del-servidor'));
+  } else if (esFalloDelMotor(error)) {
+    decirFaro(traducible('recorrido.informe.fallo-al-prepararlo'));
     ofrecerSugerencias([
       { texto: REINTENTAR, accion: volverAPedirlo },
-      { texto: EN_EL_DISPOSITIVO, accion: () => void informeEnElDispositivo(alBorrar) },
+      { texto: SOLO_OFICIALES, accion: () => void informeSoloConLasOficiales(alBorrar) },
     ]);
   } else {
     avisarDelFallo(error);
@@ -422,29 +425,36 @@ function contarFallo(error, volverAPedirlo, alBorrar) {
  * fuera, y Faro lo dice.
  * @param {() => void} alBorrar
  */
-async function informeEnElDispositivo(alBorrar) {
+async function informeSoloConLasOficiales(alBorrar) {
   const signal = senalDeCancelacion();
   const idioma = idiomaDeLasRespuestas();
-  const resultado = resultadoDeEsteRecorrido(idioma);
-  // Prepararlo o pintarlo puede fallar: Faro lo dice en la conversación, con «Volver a intentarlo» (o «Reparar Faro» si
-  // la copia del motor no es la de esta versión), y la tarjeta del agente también (nada queda en silencio).
+  // Reunir el resultado, prepararlo o pintarlo puede fallar: Faro lo dice en la conversación, con «Volver a
+  // intentarlo» (o «Reparar Faro» si la copia del motor no es la de esta versión), y la tarjeta del agente también
+  // (nada queda en silencio). Por eso el resultado se reúne dentro de la espera, que cuenta sus fallos.
   /** @param {unknown} error */
   const fallar = (error) => {
     marcarAgente('fallo');
     avisarDelFallo(error);
     ofrecerSugerencias(
-      salidasTrasElFallo(error, [{ texto: REINTENTAR, accion: () => void informeEnElDispositivo(alBorrar) }]),
+      salidasTrasElFallo(error, [{ texto: REINTENTAR, accion: () => void informeSoloConLasOficiales(alBorrar) }]),
     );
   };
-  const informe = await enEspera({
+  const preparado = await enEspera({
     boton: null,
     aviso: PREPARANDO,
-    trabajo: () => informeDelCodigo(codificar(resultado), { signal }),
+    trabajo: async () => {
+      const resultado = resultadoDeEsteRecorrido(idioma);
+      return {
+        resultado,
+        informe: await informeDelCodigo(codificar(resultado), { signal, relojDelDispositivo: true }),
+      };
+    },
     alFallar: fallar,
   });
-  if (signal.aborted || !informe) {
+  if (signal.aborted || !preparado) {
     return;
   }
+  const { resultado, informe } = preparado;
   try {
     pintarInformeDelMotor(porId('informe'), { html: informe.html, idioma }, alBorrar);
   } catch (error) {
@@ -456,7 +466,7 @@ async function informeEnElDispositivo(alBorrar) {
   informeEnMarcha = Promise.resolve(true);
   const clave = resultado.sinViajar
     ? 'recorrido.informe.hecho-sin-las-tuyas'
-    : 'recorrido.informe.hecho-en-el-dispositivo';
+    : 'recorrido.informe.hecho-solo-oficiales';
   decirFaro(traducible(clave), { tipo: 'nota' });
   // Entrega el informe recibido y la hoja de formación en una carpeta.
   await entregar(cursosDeLaEntrega, alBorrar);
@@ -605,7 +615,7 @@ async function entregar(cursos, alBorrar) {
   decirFaro(crearPensamiento(pasosDeLaEntrega(yaEstabaListo), { empezado }));
   const ocupacion = estado.ocupacion ? datoOficial(ocupacionElegida().titulo, tituloDoble) : null;
   const alPrepararHoja = () => abrirLaHoja(alBorrar, traducible('recorrido.hoja.preparar'));
-  const hojaLista = cursos !== null && documentoDeLaHojaListo(ocupacion);
+  const hojaLista = cursos !== null && documentoDeLaHojaListo();
   const carpeta = crearCarpeta({ ocupacion, cursos, hojaLista, alPrepararHoja });
   const aqui = cursos === null ? 'recorrido.carpeta.aqui-informe' : 'recorrido.carpeta.aqui-dos';
   const mensaje = decirFaro([traducible(aqui), carpeta]);
@@ -629,11 +639,11 @@ async function entregar(cursos, alBorrar) {
 /**
  * Pinta el documento de la hoja de ruta confirmada (documento-hoja.js) y dice si ha salido. Un fallo no se calla:
  * quien llama lo cuenta en el chat con «Volver a intentarlo»; la pista técnica va a la consola.
- * @param {Parte | null} ocupacion @returns {boolean}
+ * @returns {boolean}
  */
-function documentoDeLaHojaListo(ocupacion) {
+function documentoDeLaHojaListo() {
   try {
-    pintarDocumentoDeLaHoja(ocupacion);
+    pintarDocumentoDeLaHoja();
     return true;
   } catch (error) {
     console.error(error);
@@ -648,7 +658,7 @@ function documentoDeLaHojaListo(ocupacion) {
  */
 function reintentarLaHoja(ocupacion, cursos) {
   decirPersona(REINTENTAR);
-  if (!documentoDeLaHojaListo(ocupacion)) {
+  if (!documentoDeLaHojaListo()) {
     decirFaro(traducible('recorrido.hoja-doc.fallo'), { tipo: 'error' });
     ofrecerSugerencias([{ texto: REINTENTAR, accion: () => reintentarLaHoja(ocupacion, cursos) }, VOLVER_A_LAS_TAREAS]);
     return;

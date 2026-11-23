@@ -30,21 +30,21 @@ const RAIZ = fileURLToPath(new URL('../', import.meta.url));
 const PRUEBAS_DE_EXTENSIONES = EXTENSIONES.map(({ carpetaDePruebas }) => carpetaDePruebas);
 /** Dos minutos por control ordinario; las pruebas son locales y no requieren descargas. */
 const PLAZO_POR_PASO_MS = 120_000;
-/** La suite agrupa archivos con concurrencia limitada; su plazo no es el de un solo archivo. */
-const PLAZO_SUITE_NODE_MS = 600_000;
+/** En el runner, 630 de 794 archivos de unidad terminaron en 10 min con dos procesos. */
+export const PLAZO_SUITE_UNIDAD_MS = 1_080_000;
+export const PLAZO_SUITE_NAVEGADOR_MS = 600_000;
 /**
- * La suite Python incluye E/S real de recuperación (cortes, ciclos y reconstrucciones, y el ensayo del circuito), no
- * esperas (menos de 0,1 s dormido). Medida el 25/10/2026: 574 s con prioridad normal y entre 685 y 780 s en segundo
- * plano (taskpolicy -b) con otros procesos activos, como en la actualización diaria. Veinte minutos dejan más del 50 %
- * de margen sobre la medida más lenta, incluidos el arranque y el cierre, y siguen cortando una suite colgada.
+ * La suite de 4.272 casos, incluidos los cortes y la recuperación del catálogo, tardó 21 min 19 s en el Mac.
+ * En Ubuntu, con la ejecución en serie, completó 3.886 casos en 40 min y alcanzó ese límite durante el ensayo
+ * de varios ciclos. Los 75 min también cubren la ruta de una sola CPU y la variación entre runners.
  */
-const PLAZO_SUITE_PYTHON_MS = 1_200_000;
+export const PLAZO_SUITE_PYTHON_MS = 4_500_000;
 const CODIGO_EXITO = 0;
 const CODIGO_USO_INVALIDO = 2;
 const NODE_MAYOR_MINIMO = 24;
 const NODE_MENOR_MINIMO = 22;
-/** 24.22.1 corrige los avisos de seguridad de Node.js del 21/10/2026; 24.22.0 queda fuera. */
-const NODE_PARCHE_MINIMO = 1;
+/** Node 24.22.3 incorpora SQLite 3.54.1 para el almacén administrativo local. */
+const NODE_PARCHE_MINIMO = 3;
 const NODE_VERSION_MINIMA = `${NODE_MAYOR_MINIMO}.${NODE_MENOR_MINIMO}.${NODE_PARCHE_MINIMO}`;
 
 /**
@@ -139,8 +139,7 @@ export function listarPruebasNavegador(raiz: string): readonly string[] {
 }
 
 /**
- * Exige Node 24 desde 24.22.1: aporta la API de resúmenes por archivo (desde 24.20.0)
- * y las correcciones de seguridad publicadas el 21/10/2026.
+ * Exige Node 24 desde 24.22.3 para usar su SQLite corregido y la API de resúmenes por archivo.
  *
  * @param version - Versión del Node que ejecuta el verificador.
  * @throws {FalloDeComprobacion} Si la versión no es válida o es anterior a la mínima o de otra rama.
@@ -191,7 +190,7 @@ export function pasosDeCodigo(raiz: string): readonly Paso[] {
       '--comprobar',
     ]),
     {
-      nombre: 'Python de la rama y versión admitidas',
+      nombre: 'Python y SQLite con FTS5',
       comando: python,
       argumentos: ['-I', '-B', join(raiz, 'plataforma_datos/comun/entorno_python.py')],
     },
@@ -283,7 +282,7 @@ async function probarNavegador(raiz: string, navegador: readonly string[]): Prom
   }
   // Un fallo de la batería conserva su código; uno de la limpieza se informa aparte y nunca pasa por correcto.
   await conFirefox(tmpdir(), async (entorno) => {
-    const salida = await ejecutarPaso(pasoPruebasNavegador(navegador, entorno), raiz, PLAZO_SUITE_NODE_MS);
+    const salida = await ejecutarPaso(pasoPruebasNavegador(navegador, entorno), raiz, PLAZO_SUITE_NAVEGADOR_MS);
     exigirPruebasNavegadorEjecutadas(salida, navegador);
     console.log(salida.trim());
   });
@@ -312,7 +311,7 @@ export function pruebasNavegadorPedidas(raiz: string, pedidas: readonly string[]
 /** Ambas suites tienen un plazo de grupo; Node limita además cada archivo por separado. */
 async function probar(raiz: string): Promise<void> {
   const archivos = listarPruebas(raiz);
-  const salida = await ejecutarPaso(pasoPruebasDeUnidad(archivos), raiz, PLAZO_SUITE_NODE_MS);
+  const salida = await ejecutarPaso(pasoPruebasDeUnidad(archivos), raiz, PLAZO_SUITE_UNIDAD_MS);
   const admitidas = EXTENSIONES.length ? OMISIONES_DE_LA_GLOBAL : OMISIONES_SIN_EXTENSIONES;
   exigirPruebasEjecutadas(salida, { raiz, archivos, admitidas });
   console.log(salida.trim());

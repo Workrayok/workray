@@ -10,6 +10,7 @@ import json
 import os
 import re
 import stat
+import time
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -45,6 +46,7 @@ class RespuestaCatalogo:
     completo: bool = False
     content_type: str | None = None
     error: str | None = None
+    redireccion: str | None = None
 
 
 def ahora_utc() -> str:
@@ -165,15 +167,19 @@ def conservar_bytes(area: Path, cuerpo: bytes, extension: str, *, maximo_bytes: 
     return ReferenciaArchivo(ruta=destino, sha256=sha)
 
 
-def consultar(
+def consultar(  # noqa: PLR0913 - El plazo de red explícito lo fija quien tiene un presupuesto propio.
     url: str,
     *,
     perfil: perfil_web.Uso,
     reloj: Callable[[], str] = ahora_utc,
     maximo_bytes: int = MAX_CUERPO,
     tipo_respuesta: str | None = None,
+    segundos: int | None = None,
+    seguir_redirecciones: bool = True,
 ) -> RespuestaCatalogo:
     """Consulta un recurso público; el productor valida previamente su identidad/URL.
+
+    Sin `seguir_redirecciones`, una redirección es la respuesta: conserva su código y su destino (`redireccion`).
 
     Los fallos técnicos de lectura conservan su causa y el HTTP observado si
     existe; no acreditan cuerpo completo ni cierre. Errores de programación se propagan.
@@ -184,11 +190,16 @@ def consultar(
     Raises:
         RuntimeError: Si el transporte viola su contrato y no aporta estado HTTP.
         FormatoInesperado: Si se rechaza configuración o contrato local antes de recibir HTTP.
+        PlazoSinEnvio: Si el tiempo se agotó en la espera previa a la petición.
     """
     maximo = _limite(maximo_bytes)
     exigir(tipo_respuesta in (None, "application/ld+json"), "Representación de catálogo no admitida")
     negociacion = {} if tipo_respuesta is None else {"cabeceras": {"Accept": tipo_respuesta}}
-    inicio, status, parcial = reloj(), None, False
+    inicio, status, parcial, destino = reloj(), None, False, None
+    apertura = {} if seguir_redirecciones else {"seguir_redirecciones": False}
+    hasta = None if segundos is None else time.monotonic() + segundos
+    if hasta is not None:
+        apertura["hasta"] = hasta
 
     def cabeceras(codigo: int, _final: str, recibidas: Mapping[str, str]) -> None:
         nonlocal status, parcial
@@ -197,13 +208,20 @@ def consultar(
 
     try:
         descarga = red.descargar_url(
-            url, **negociacion, perfil=perfil, maximo_bytes=maximo, comprobar_cabeceras=cabeceras
+            url,
+            **negociacion,
+            **apertura,
+            segundos=red.SEGUNDOS_DESCARGA if segundos is None else segundos,
+            perfil=perfil,
+            maximo_bytes=maximo,
+            comprobar_cabeceras=cabeceras,
         )
         cuerpo, final, mime = descarga
     except HTTPError as error:
+        destino = None if seguir_redirecciones else error.headers.get("Location")
         try:
             with error:
-                cuerpo = red.leer_respuesta_con_plazo(error, url, red.PLAZO_DESCARGA_S, maximo)
+                cuerpo = red.leer_respuesta_hasta(error, url, hasta, maximo)
                 final, mime, status = error.geturl(), error.headers.get("Content-Type", ""), error.code
                 parcial = any(str(k).lower() == "content-range" for k in error.headers)
                 observar(url, "GET", None, final, cuerpo)
@@ -216,7 +234,10 @@ def consultar(
                 url_final=error.geturl(),
                 http=error.code,
                 error=type(fallo).__name__,
+                redireccion=destino,
             )
+    except red.PlazoSinEnvio:
+        raise
     except FormatoInesperado as error:
         if status is None:
             # Configuración/contrato local rechazado antes de recibir HTTP: no lo atribuye al proveedor.
@@ -239,4 +260,5 @@ def consultar(
         http=status,
         completo=status != HTTPStatus.PARTIAL_CONTENT and not parcial,
         content_type=mime,
+        redireccion=destino,
     )

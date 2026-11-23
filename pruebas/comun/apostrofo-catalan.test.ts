@@ -1,23 +1,26 @@
 // El apóstrofo de los textos catalanes propios de Faro es el tipográfico (’), como fija la decisión «Apóstrofo
 // tipográfico en catalán». Los rectos (') solo quedan en nombres oficiales, citas y licencias que se escriben como lo
 // hace su titular, y en los datos oficiales, que Faro no reescribe. La guardia mira el código fuente de los textos y la
-// salida real: el informe catalán que devuelve /api/informe y el problema de /api/clasificar.
+// salida real: el informe catalán que devuelve /api/informe y el problema de /api/clasificar, en el motor del dispositivo.
 
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { crearApi } from '../../src/api/api.ts';
 import { CABECERA_CONTRATO, CONTRATO_API } from '../../src/api/metadatos-http.ts';
+import { clasificar } from '../../src/api/rutas/clasificar.ts';
+import { motorDeCursos } from '../../src/plataforma/motor-de-cursos.ts';
+import { crearApiLocal } from '../../src/plataforma/navegador/api-local.ts';
 import { cargarDatos } from '../../src/plataforma/node/datos.ts';
 import { moderarAntesDelModelo } from '../../src/seguridad/moderacion.ts';
+import { contextoDelDispositivo } from '../ayudas/contexto-del-dispositivo.ts';
+import { FECHA_DEL_INFORME } from '../ayudas/fecha-del-informe.ts';
 
 const RAIZ = new URL('../../', import.meta.url);
 const CARPETA_DATOS = new URL('datos/', RAIZ);
 const DATOS = cargarDatos(fileURLToPath(CARPETA_DATOS));
 const CORRECTO = 200;
 const NO_DISPONIBLE = 503;
-const FECHA = '2026-10-23';
 /** Caracteres de contexto a cada lado de un apóstrofo recto de la salida para buscarlo en los datos oficiales. */
 const CONTEXTO = 12;
 /** Un apóstrofo recto entre letras: el de «d'», «l'», «s'», «'ns»… */
@@ -146,9 +149,9 @@ function textoDeLosDatos(): string {
     .join('\n');
 }
 
-/** Pide el informe catalán de un grupo con una tarea oficial, por la API, sin red. */
+/** Pide el informe catalán de un grupo con una tarea oficial al motor del dispositivo, sin red. */
 async function informeCatalan(isco08: string): Promise<unknown> {
-  const api = await crearApi({ datos: DATOS, origenesPermitidos: [] });
+  const api = await crearApiLocal({ datos: DATOS, motorDeCursos });
   const tareas = [
     {
       id: 'una',
@@ -161,7 +164,7 @@ async function informeCatalan(isco08: string): Promise<unknown> {
     new Request('https://apostrofo.test/api/informe', {
       method: 'POST',
       headers: { 'content-type': 'application/json', [CABECERA_CONTRATO]: String(CONTRATO_API) },
-      body: JSON.stringify({ isco08, fecha: FECHA, sinIa: true, tareas, idioma: 'ca' }),
+      body: JSON.stringify({ isco08, fecha: FECHA_DEL_INFORME, sinIa: true, tareas, idioma: 'ca' }),
     }),
   );
   assert.equal(respuesta.status, CORRECTO);
@@ -196,21 +199,20 @@ test('el informe catalán de /api/informe escribe con ’ los textos de Faro', a
   ]) {
     assert.ok(json.includes(literal), literal);
   }
-  assert.match(json, /a les pàgines oficials el \d{1,2} (de |d’)\p{L}+ de \d{4}; confirma’ls/u);
+  assert.match(json, /a les pàgines oficials el \d{1,2} (de |d’)\p{L}+ del \d{4}; confirma’ls/u);
   assert.match(JSON.stringify(sinRelacion), /En un punt d’informació i orientació t’expliquen el procediment/u);
   assert.deepEqual(rectosPropios(grupo, datos), []);
   assert.deepEqual(rectosPropios(sinRelacion, datos), []);
 });
 
 test('el problema catalán de la selección desactivada lleva ’', async () => {
-  const api = await crearApi({ datos: DATOS, origenesPermitidos: [], caminoAMano: false });
-  const respuesta = await api(
-    new Request('https://apostrofo.test/api/clasificar', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', [CABECERA_CONTRATO]: String(CONTRATO_API) },
-      body: JSON.stringify({ texto: 'recepcionista', idioma: 'ca' }),
-    }),
-  );
+  const contexto = await contextoDelDispositivo(DATOS, { caminoAMano: false });
+  const solicitud = new Request('https://apostrofo.test/api/clasificar', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', [CABECERA_CONTRATO]: String(CONTRATO_API) },
+    body: JSON.stringify({ texto: 'recepcionista', idioma: 'ca' }),
+  });
+  const respuesta = await clasificar(contexto, solicitud);
   assert.equal(respuesta.status, NO_DISPONIBLE);
   const cuerpo = (await respuesta.json()) as { detail: string };
   assert.equal(cuerpo.detail, 'La selecció d’ocupació no està disponible en aquesta instal·lació.');

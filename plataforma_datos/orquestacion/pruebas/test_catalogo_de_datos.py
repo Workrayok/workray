@@ -168,20 +168,29 @@ class CatalogoDeDatos(unittest.TestCase):
             construir_catalogo()
 
     def test_no_exportar_un_archivo_no_significa_dato_sin_uso(self) -> None:
-        """EAES no sale como archivo propio, pero sus originales alimentan Mercado."""
+        """EAES no sale como archivo propio, pero su entrada declarada alimenta Mercado."""
         catalogo = construir_catalogo()
         ausentes = {fila["archivo"]: fila for fila in catalogo["sin_exportacion_individual"]}
         self.assertIn("datos/eaes.json", ausentes)
         self.assertIn("puede alimentar", ausentes["datos/eaes.json"]["alcance"])
-        self.assertIn(
-            {
-                "entrada": "archivo:var/actualizacion/originales/eaes/ine-eaes-28186.json",
-                "salida": "archivo:datos/mercado.json",
-                "evidencia": "datos/manifiesto.json:origenes",
-                "certeza": "observada",
-            },
-            catalogo["relaciones"],
-        )
+        manifiesto = json.loads((RAIZ / "datos/manifiesto.json").read_bytes())
+        origenes = manifiesto["mercado.json"]["origenes"]
+        entradas_eaes = {
+            ruta
+            for ruta in origenes
+            if ruta.startswith(("var/actualizacion/originales/eaes/", "var/actualizacion/validados/eaes/"))
+        }
+        self.assertTrue(entradas_eaes, "el manifiesto identifica la entrada de EAES")
+        for ruta in entradas_eaes:
+            self.assertIn(
+                {
+                    "entrada": f"archivo:{ruta}",
+                    "salida": "archivo:datos/mercado.json",
+                    "evidencia": "datos/manifiesto.json:origenes",
+                    "certeza": "observada",
+                },
+                catalogo["relaciones"],
+            )
 
     def test_empresas_y_sectores_exportados_conservan_sus_relaciones(self) -> None:
         """La entrega directa conserva la procedencia y el uso de Empresas en Datos globales."""
@@ -252,14 +261,17 @@ class CatalogoDeDatos(unittest.TestCase):
         huerfanos = {
             incidencia["id"] for incidencia in comprobar_catalogo(catalogo) if incidencia["clase"] == "sin-productor"
         }
-        for carpeta in ("epa", "eaes", "ofertas", "metodos"):
-            self.assertTrue(
+        self.assertTrue(any(id_.startswith("archivo:var/actualizacion/originales/metodos/") for id_ in huerfanos))
+        # La EPA, la EAES y las ofertas tienen productor en el registro: sus originales ya no son huérfanos.
+        for carpeta in ("epa", "eaes", "ofertas"):
+            self.assertFalse(
                 any(id_.startswith(f"archivo:var/actualizacion/originales/{carpeta}/") for id_ in huerfanos), carpeta
             )
         self.assertIn("archivo:var/actualizacion/validados/ia-nacional/ia-nacional.json", huerfanos)
         self.assertIn("archivo:var/actualizacion/validados/encuestas-isco4/encuestas-isco4.json", huerfanos)
         recursos = {nodo["id"]: nodo for nodo in catalogo["nodos"]}
-        self.assertEqual(recursos["archivo:datos/enlaces-comprobados.json"]["regeneracion"], "copia-recurso-admitido")
+        self.assertEqual(recursos["archivo:datos/enlaces-comprobados.json"]["regeneracion"], "composicion-local")
+        self.assertEqual(recursos["archivo:datos/vectores-oit.json"]["regeneracion"], "copia-recurso-admitido")
 
     def test_detecta_referencias_rotas_ciclos_y_no_senala_un_diamante(self) -> None:
         """Una dependencia válida compartida no es un ciclo; un productor desconocido sí es un fallo."""

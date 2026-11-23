@@ -91,9 +91,9 @@ colecciones: fichas, públicos y temas. Antes de conservar cada respuesta, contr
 de la consulta impiden admitir esa descarga. Una respuesta recibida íntegramente puede seguir siendo
 un catálogo incompleto: ambas comprobaciones son necesarias.
 
-Las series abiertas `mundo_eurostat`, `ue_eurostat`, `ilostat` y `ocupados` se consultan semanalmente. El motor admite
+Las series abiertas `mundo_eurostat`, `ue_eurostat`, `ilostat` y `ocupados` se consultan cada 30 días. El motor admite
 su captura nueva en el candidato aislado para prepararla y validarla: un año nuevo o una revisión de cifras
-no requiere cambiar el código. La política `mensual` concede esa admisión; la cadencia semanal se define
+no requiere cambiar el código. La política `mensual` concede esa admisión; la cadencia de 30 días se define
 por separado en el planificador. Las definiciones, unidades, bases, rangos, marcas estadísticas, cobertura
 y contrastes siguen siendo obligatorios. Las cifras de la primera captura son referencias de las pruebas,
 no una condición que impida actualizar una serie oficial.
@@ -141,11 +141,19 @@ Las marcas estadísticas, cifras ausentes y cifras poco fiables conservan su sig
 sustituir bytes no autoriza un cambio de metodología ni prescinde de estos controles.
 
 `tich`, `tic_llars` y `salarios` consultan primero sus catálogos oficiales. La sonda de TIC-H distingue
-resultados y microdatos; la de salarios separa la encuesta cuatrienal de la anual. Las tres detienen una
-edición distinta de la admitida antes de sustituir originales, incluso con `--aceptar-cambio`: descubrir
-un año nuevo no acredita que su cuestionario, diseño o consumidores sean compatibles. Los contratos
-actuales son TIC-H e Idescat 2025 y EES 2022. El contraste y la exportación tampoco mezclan TIC-H y motivos
-de no uso de años distintos.
+resultados y microdatos; la de salarios separa la encuesta cuatrienal de la anual. TIC a les llars y
+salarios detienen una edición distinta de la admitida antes de sustituir originales, incluso con
+`--aceptar-cambio`: descubrir un año nuevo no acredita que su cuestionario, diseño o consumidores sean
+compatibles. TIC-H no se detiene ante una edición posterior: la registra como observación con la fecha y
+la huella del catálogo (`edicion_nueva`: «publicada-sin-microdatos» o «pendiente-de-incorporar»), sigue
+consultando y publicando la edición admitida, y la consulta cuenta como buena, sin reintentos. Sí detiene
+un catálogo incoherente (un año anterior al admitido, o microdatos de un año sin sus resultados). Los
+contratos actuales son TIC-H e Idescat 2025 y EES 2022. Cada encuesta declara su año: con la TIC-H de un año y las
+tablas del Idescat del anterior (que las publica después), la validación y la exportación siguen, el contraste con el
+cálculo de Faro espera a la misma edición y unos motivos de no uso posteriores al uso detienen la exportación. TIC a les
+llars no se valida con cifras copiadas a mano: comprueba la coherencia de sus tablas capturadas (el total entre mujeres
+y hombres, y el uso para trabajar no mayor que el total) y, con la misma edición, el contraste con la TIC-H: el uso
+para trabajar y «no sabía cómo» de cada clase, dentro del intervalo del cálculo de Faro con los microdatos.
 
 Su cobertura exige el catálogo y todos los recursos de datos vinculados al intento: cinco respuestas
 para TIC-H, tres para TIC a les llars y cinco para salarios. Se vuelve a extraer la edición del HTML
@@ -169,7 +177,7 @@ el título vigente con el selector de años y el enlace a la tabla H9. Sus contr
 artículo ONS «2023 to 2026», publicado el 20 de julio de 2026, y TIC Empresas 2025. Cada comprobación
 requiere dos respuestas vinculadas: catálogo y datos. Una sucesora detiene la descarga antes de
 sustituir originales; no se cambian automáticamente la pregunta, la población, la figura ni las notas
-estadísticas. Estas sondas, como las anteriores, se consultan semanalmente y no adelantan la admisión
+estadísticas. Estas sondas, como las anteriores, se consultan cada 30 días y no adelantan la admisión
 de una nueva metodología.
 
 Las medidas nacionales de Islandia, Suiza, Israel y Corea conservan revisión explícita. La tabla
@@ -219,6 +227,134 @@ Las políticas de aceptación del motor siguen aplicándose: esta planificación
 incompatible ni elimina sus alarmas o la necesidad de revisar sus correspondencias.
 
 ## Registro privado y recuperación
+
+Desde la versión 2 del inventario, cada copia incluye los originales que acreditan las ediciones de FUNDAE y el índice que permite reutilizar sus consultas. Al restaurar una generación anterior, el supervisor busca cada original ausente por su SHA-256 en el inventario completo. Si también falta allí, consulta el archivo privado asociado al informe admitido. Verifica cada cuerpo y recibo antes de aceptar el candidato. El diario indica cuántos archivos recuperó. Las siguientes generaciones transportan esos archivos en su propio inventario. Para reproducir una base histórica desde una copia local que carezca del archivo, se puede pasar `--apoyo-fundae /ruta/privada/al/archivo.zip` al ensayo.
+
+La versión 3 incluye las páginas, fichas y recibos que acreditan cada censo de materia de Cibernàrium. Al preparar una copia antigua, el supervisor repone cada original ausente a partir de los mismos bytes en otra ruta del sello. El diario registra la cantidad recuperada. Una ficha histórica solo acredita que se consultó la actividad. La pertenencia al ámbito de IA requiere que la actividad figure también en los censos admitidos del ciclo.
+
+Las entradas `etapa-fuente` del diario identifican fuente, etapa, intento, inicio, fin, código de salida y causa reconocida. Cada alta, retirada y cambio de un filtro tiene su propia entrada. Si una ficha del SOC trae una fecha de fin anterior a la de inicio, el diario identifica el curso y ambas fechas quedan por confirmar. El motor conserva el curso y comprueba el resto de la oferta. La siguiente copia con fechas coherentes restablece el calendario. El resultado de activación figura en el diario de la operación `activar`.
+
+
+### Ejecutar un ciclo a demanda
+
+En el panel privado, **Administración → Actualizaciones → Actualizar datos** solicita una actualización
+real a la misma autoridad que atiende el cron. El operador puede consultar el estado de su reserva en ese panel.
+Para ensayar desde GitHub Actions, abre **Actualizar datos → Run workflow** en la rama principal, selecciona
+`ensayo=simular` y `accion=comprobar-programada`. El runner comprueba su identidad contra el servicio,
+descarga la generación vigente y ejecuta el motor en un almacén aislado. El modo `preparar` comprueba
+solo la restauración. Los cambios reales de las fuentes pueden variar entre dos consultas en vivo.
+
+Con una copia de la generación y su sello se pueden lanzar las mismas operaciones desde terminal o cron.
+Usa el entorno del proyecto y un directorio de ensayos privado fuera del repositorio.
+
+```sh
+npm run mantenimiento:ensayar -- preparar --sello "$SELLO" --area "$ENSAYOS"
+npm run mantenimiento:ensayar -- simular --sello "$SELLO" --area "$ENSAYOS" --intencion "$INTENCION"
+npm run mantenimiento:diagnosticar -- "$ENSAYOS/$INTENCION/diario.jsonl"
+```
+
+`INTENCION` es un UUID v4. Repetirlo con los mismos parámetros recupera el resultado confirmado.
+Cada intención nueva permite ensayar otra vez desde la misma base. La preparación usa las capturas
+selladas y se puede ejecutar desconectada. La simulación usa el planificador y consulta los proveedores
+que correspondan a la acción elegida. Para reproducir altas, cierres y una interrupción con respuestas
+fijas, la prueba de integración es ejecutable por separado.
+
+```sh
+.venv/bin/python -m unittest plataforma_datos.orquestacion.pruebas.test_ensayo_circuito.EnsayoCircuitoCompleto.test_circuito_en_ciclos_con_parcial_cierre_y_corte
+```
+
+Cada ejecución de producción registra la fase, la revisión, la reserva y el resultado. El diario incluye
+el estado de los módulos y los cambios de la proyección de cursos por identidad y campo. La activación
+de los servicios tiene su propio diario. El operador con acceso al almacén puede leerlos por número de
+ejecución de Actions, intento y operación. El mismo JSONL está en el log privado del job cuando el almacén falla.
+
+```sh
+npm run --silent mantenimiento:registro -- "$RUN" --intento 1 --operacion ejecutar > candidato.jsonl
+npm run --silent mantenimiento:diagnosticar -- candidato.jsonl
+```
+
+Junto a cada diario se archiva un resumen pequeño para leerlo sin descargar el diario completo, que puede ocupar
+hasta 8 MiB. Lo compone `plataforma_datos/orquestacion/resumen_diario.py` y se guarda en
+`diarios-resumen/<ejecución con 16 cifras>/<intento>/<operación>.json`: las cifras de relleno hacen que el orden de
+las claves sea el de las ejecuciones. Ocupa como mucho 64 KiB (con todas las fuentes de cursos ocupa una pequeña parte) y es un JSON de versión 2 con estos apartados. La versión 2 solo añade `salud` a la 1: los demás apartados conservan su nombre y su forma, de modo que quien lee el resumen debe decidir por la presencia del campo (`salud`), no por el número de versión:
+
+| Apartado | Contenido |
+|---|---|
+| `identidad` | `operacion`, `run`, `intento`, `revisionCodigo` y `reserva` de la ejecución. |
+| `periodo` | Instante del primer y del último hecho del diario (`desde`, `hasta`). |
+| `resultado` | `estado` (`terminado`, `fallido` o `sin-cierre`), el resultado de la operación, su fase final y el resultado del candidato. |
+| `fases` | Cada fase con su `estado`, su `causa` (de la lista cerrada del diario), `inicio`, `fin` y el número de hechos que reúne. |
+| `fuentes` | Cada etapa de cada fuente: `fuente`, `etapa`, `intentoFuente`, `estado`, `inicio`, `fin`, `codigo` y `causa`. |
+| `modulos` | `id`, `veredicto`, `ultimoIntento` y `proximoReintento` de cada módulo del recibo. |
+| `cursos` | Si hubo comparación, el tamaño antes y después, las altas, retiradas y modificaciones, y una muestra de como mucho 50 cursos con su identidad del diario y los campos cambiados. |
+| `respuestasRechazadas` | `servicio` (`oidc` o `autoridad`) y código HTTP de cada respuesta que el servidor no confirmó, por ejemplo `autoridad`, 401. |
+| `identidadOidc` | Lo que el runner observó en su último token: `audienciaEsperada` (sí o no) y si `referenciaDeJob` y `revisionDeJob` coinciden con las del workflow (`coincide`, `distinto` o `ausente`). Es `null` si la ejecución no llegó a pedir el token. Una revisión `distinto` explica un 401 de la autoridad. |
+| `salud` | El parte de salud de la base de datos de ese día (siguiente apartado). |
+| `recorte` | `aplicado` y, por lista, cuántas entradas se omitieron. |
+
+Cada campo se copia solo si tiene la forma que espera el contrato; el resumen no lleva direcciones, rutas,
+credenciales, cuerpos de respuesta ni texto libre. Si no cabe en 64 KiB, se quitan entradas desde el principio de
+la muestra de cursos, de las fuentes, de las fases, de los módulos y de las respuestas, en ese orden, hasta que
+cabe: el mismo diario da siempre el mismo resumen y `recorte` dice cuánto se omitió. El resumen se guarda también
+cuando el ciclo falla o la autoridad rechaza el inicio. Se escribe antes que el diario completo y por separado: si
+no se puede guardar, el diario completo se archiva igual con el hecho `archivo-resumen · pendiente` y su causa, y
+un fallo del diario completo no borra el resumen ya guardado. El diagnóstico lo informa con `resumenNoArchivado` y
+su causa, sin cambiar el estado ni la acción del ciclo. Las causas cerradas, la forma del identificador de curso y
+la clave del resumen están en `plataforma_datos/orquestacion/formas_del_diario.py`.
+
+#### Parte de salud del resumen
+
+El apartado `salud` dice, con lo observado en ese ciclo y nada más, cómo está la base de datos ese día. Lo compone
+`plataforma_datos/orquestacion/salud_del_resumen.py` con las lecturas que cada fuente guardó en el candidato del job
+(`run-<ejecución>-1/candidato`), las decisiones de retirada y la medida del error de retirada. «Este ciclo» son las
+lecturas cuya hora de observación cae entre el primer y el último hecho del diario: no se mira el reloj ni cuántos
+días lleva una fuente fallando. Solo lleva identificadores y recuentos, nunca títulos de cursos. Su forma cerrada está
+en `formas_del_diario.py` (`es_salud_valida`).
+
+Contiene el `veredicto` del día, un `motivo` (solo si no se pudo calcular), una `cuenta` por situación y una fila por
+fuente de cursos. Qué significa cada veredicto:
+
+| Veredicto | Significa |
+|---|---|
+| `sana` | Todas las fuentes de cursos dejaron una lectura sana en este ciclo. |
+| `sana-parcial` | Las fuentes que dejaron lectura están sanas, pero otras aún no registran lecturas o este ciclo no se leyeron: no se da el día por sano. |
+| `anomala` | Alguna lectura no es sana: es anómala (algo no cuadra: la forma, el total declarado, un valor desconocido o salidas sin explicar), incompleta (el censo no llegó entero) o reconstruida. El estado de cada fuente dice cuál. |
+| `sin-lectura` | Alguna fuente se leyó, su adquisición ya registra lecturas y no dejó ninguna. Es lo primero que se mira: pesa más que una lectura anómala. |
+| `sin-observaciones` | Ninguna fuente dejó lectura que valorar (por ejemplo, una orden que no lee fuentes). Ni sano ni enfermo: no hubo nada que observar. |
+| `no-calculado` | El parte no se pudo calcular; `motivo` dice por qué: `sin-almacen` (no se indicó dónde mirar) o `almacen-ilegible` (una lectura o un registro guardados no cumplen su contrato o no se pudieron leer). El resumen se archiva igual y el diario lo anota con el hecho `parte-de-salud · no-calculado`. |
+
+Cada fila de `fuentes` lleva:
+
+- `registro`, la situación de la fuente: `lee` (dejó lectura en este ciclo), `sin-lectura` (se leyó y no dejó
+  lectura), `no-registra-todavia` (se leyó, pero su adquisición aún no emite lecturas) o `no-leida` (este ciclo no se
+  descargó). Ninguna de las dos últimas se da por sana.
+- `descarga`: cómo terminó su etapa de descarga según el diario (estado y causa), que explica por qué falta una lectura.
+- `estado`, el peor de sus ámbitos: `sana` (completa y sin nada extraño), `anomala` (completa, con al menos un motivo:
+  `forma_cambiada`, `total_declarado_distinto`, `valor_desconocido` o `salidas_no_explicadas_en_bloque`), `incompleta`
+  (el censo no llegó entero: `sin_censo`, `consulta_fallida` o `limite_alcanzado`) o `reconstruida`.
+- `lecturas`, una por ámbito: estado y motivos, recuento bruto (lo que trajo la captura), vigente y declarado por la
+  fuente, cursos que entraron, salidas explicadas (`fin_publicado` o `fuente_declara_baja`) y sin explicar, valores nuevos
+  y si cambió la forma.
+- `decisiones`: cuántos registros de decisiones de retirada hay en el ciclo, las retiradas por grupo que las sostuvo
+  (`fuente`, `censo_y_pagina`, `censo_repetido`), los pendientes y los cursos que se mantienen. Sin registros, todo a cero
+  con `registros: 0`: hoy nada del ciclo guarda aún decisiones.
+- `error`, el error de retirada observado en todo el historial: `medido` (con su `cota95`, y la `tasa` solo si algún
+  curso retirado reapareció), `sin-retiradas-comprobables` (ninguna retirada tiene aún una lectura sana posterior: no hay
+  tasa ni cota) o `sin-medida`. Siempre es un límite inferior (`naturaleza`): un curso retirado por error que la fuente
+  nunca vuelve a listar no se ve.
+
+El diario se archiva con la instalación del candidato (`ejecutar_mantenimiento.raiz_del_ciclo`). Una orden que no lee
+fuentes (activar, reconciliar, recuperar o reanudar un recibo ya conservado) no crea ese candidato y su parte sale
+`sin-observaciones`.
+
+Una lectura temporalmente interrumpida se reintenta hasta dos veces. Si se pierde el acuse de un recibo
+ya conservado, el supervisor recupera y verifica sus bytes antes de reenviarlo. Una discrepancia de
+integridad queda registrada y conserva la última publicación confirmada.
+
+El cron extraordinario de recuperación puede sustituir una ejecución del mismo día si GitHub confirma
+su cierre y la base acredita que nunca concedió permiso para arrancar el motor. La reserva de sustitución
+y los identificadores de ambas solicitudes se guardan juntos en `administracion_recuperaciones_sin_inicio`.
+El día admite un solo relevo. Las entregas duplicadas del cron diario conservan la reserva original.
 
 `plataforma_datos/orquestacion/comprobaciones_remotas.py` conserva el último ciclo, el intento de cada fuente y la
 última comprobación admitida de cada conjunto en `var/actualizacion/ejecuciones/comprobaciones.json`.

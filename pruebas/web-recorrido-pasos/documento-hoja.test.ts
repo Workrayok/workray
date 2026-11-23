@@ -2,6 +2,8 @@ import { planDePrueba } from '../fixtures/plan-formacion.ts';
 import './aislar.ts';
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
+import { idiomaConOrigen } from '../../src/catalogo-cursos/proyeccion-listado.ts';
+import { datosPorConfirmar } from '../../src/seleccion-formacion/por-confirmar.ts';
 import type { HojaConfirmada } from '../../web/scripts/recorrido/estado.js';
 import { estado, reiniciarEstado } from '../../web/scripts/recorrido/estado.js';
 import { fijarIdioma } from '../../web/scripts/textos.js';
@@ -9,20 +11,15 @@ import { casoDeFormacion } from '../fixtures/seleccion-formacion.ts';
 import { Nodo, pagina, prepararDom } from './dom.ts';
 import { reiniciarInterfaz } from './interfaz-doble.ts';
 
-const REPETICIONES_OBJETIVO_EXTENSO = 100;
-const {
-  crearDocumentoDeLaHoja,
-  pintarDocumentoDeLaHoja,
-  irALaHoja,
-  recursosDeLaHoja,
-  seleccionVigenteAlImprimir,
-  planVigenteAlImprimir,
-} = await import('../../web/scripts/recorrido/documento-hoja.js');
-// Estado anterior sin plan: ejercita explícitamente el renderer de compatibilidad.
+const { crearDocumentoDeLaHoja, pintarDocumentoDeLaHoja, irALaHoja, planVigenteAlImprimir } = await import(
+  '../../web/scripts/recorrido/documento-hoja.js'
+);
+// Hoja confirmada como la guarda hoja-de-ruta.js: siempre con su plan.
 function hoja(idioma: 'es' | 'ca' = 'es'): HojaConfirmada {
   const caso = casoDeFormacion();
   return {
     seleccion: caso.seleccion,
+    plan: planDePrueba(idioma),
     preferencias: caso.preferencias,
     objetivo: 'Preparar una tarea con privacidad y contraste',
     idioma,
@@ -42,150 +39,73 @@ beforeEach(() => {
   paso.append(host);
   pagina.body.append(paso);
 });
-test('Dos hojas semánticas enlazan objetivo, fundamento, comprobación y siguiente paso', () => {
-  const documento = crearDocumentoDeLaHoja(hoja(), 'Ocupación de prueba') as unknown as Nodo;
-  assert.equal(documento.querySelectorAll('.hd-hoja').length, 2);
-  assert.match(documento.textContent, /Tu camino de aprendizaje/u);
-  assert.match(documento.textContent, /El resultado que comprobarás/u);
-  assert.match(documento.textContent, /Tu siguiente paso/u);
-  assert.match(documento.textContent, /no cubre toda la etapa/u);
-  assert.equal(documento.querySelectorAll('[data-cubierto="true"]').length, 1);
-  assert.equal(documento.querySelectorAll('[data-cubierto="false"]').length, 2);
-});
-test('Las fechas de ficha, oferta y selección permanecen distintas y en UTC', () => {
-  const documento = crearDocumentoDeLaHoja(hoja(), null) as unknown as Nodo;
-  const fuente = documento.querySelector('.hd-fuentes') as Nodo;
-  assert.match(fuente.textContent, /20\/10\/2026.*09:00/u);
-  assert.match(fuente.textContent, /22\/10\/2026.*10:00/u);
-  assert.match(documento.querySelector('.hd-meta')?.textContent ?? '', /22\/10\/2026.*11:00/u);
-  assert.match(fuente.textContent, /UTC/u);
-});
-test('No fabrica calendario, admisión, nivel o certificado; ofrece condiciones y enlaces seguros', () => {
-  const documento = crearDocumentoDeLaHoja(hoja(), null) as unknown as Nodo;
-  assert.match(documento.textContent, /No constan calendarios acreditados/u);
-  assert.match(documento.textContent, /esto no confirma tu admisión personal/u);
-  assert.match(documento.textContent, /costes de certificado y prácticas se comprueban por separado/u);
-  for (const enlace of documento.querySelectorAll('a')) {
-    assert.equal(Reflect.get(enlace, 'rel'), 'noopener noreferrer');
-  }
-  assert.equal(documento.querySelector('.hd-calendario'), null);
-});
-test('CA conserva el idioma pedido aunque cambie el de la página y mantiene literales de la ficha', () => {
-  const c = hoja('ca');
-  fijarIdioma('es');
-  const documento = crearDocumentoDeLaHoja(c, null) as unknown as Nodo;
-  assert.equal(documento.lang, 'ca');
-  assert.match(documento.textContent, /El teu camí d’aprenentatge/u);
-  assert.match(documento.textContent, /El temari sintètic tracta/u);
-  assert.equal(documento.querySelector('.hd-citas')?.lang, 'ca');
-});
-test('Los textos largos y caracteres HTML se conservan como texto, sin recortarlos para fingir ajuste', () => {
-  const objetivo = '<script>texto literal</script> Una tarea extensa. '.repeat(REPETICIONES_OBJETIVO_EXTENSO);
-  const documento = crearDocumentoDeLaHoja({ ...hoja(), objetivo }, null) as unknown as Nodo;
-  assert.ok(documento.textContent.includes(objetivo));
-  assert.equal(documento.querySelector('script'), null);
-  assert.equal(
-    documento.querySelectorAll('.hd-hoja').length,
-    2,
-    'Siguen dos hojas: en papel ocupan las páginas que necesiten (lo mide la batería de navegador)',
-  );
-});
-test('Sin oferta, explica abstención y conserva la práctica sin inventar una ficha', () => {
-  const c = hoja();
-  const documento = crearDocumentoDeLaHoja(
-    {
-      ...c,
-      seleccion: {
-        ...c.seleccion,
-        estado: 'sin_oferta',
-        camino: null,
-        complementarios: [],
-        huecos: ['tarea_sencilla', 'privacidad', 'contraste'],
-      },
-    },
-    null,
-  ) as unknown as Nodo;
-  assert.equal(documento.querySelectorAll('.hd-curso').length, 0);
-  assert.match(documento.textContent, /No hay un recurso que pueda proponerse/u);
-  assert.match(documento.textContent, /No significa que no exista formación fuera de esta entrega/u);
-});
 test('Pintar exige selección confirmada; Leer abre la hoja y lleva el foco a su título', () => {
-  assert.throws(() => pintarDocumentoDeLaHoja(null), /No hay hoja de formación confirmada/u);
+  assert.throws(() => pintarDocumentoDeLaHoja(), /No hay hoja de formación confirmada/u);
   estado.hojaDeRuta = hoja();
-  pintarDocumentoDeLaHoja(null);
+  pintarDocumentoDeLaHoja();
   irALaHoja();
   assert.equal(pagina.getElementById('paso-4')?.dataset.vista, 'hoja');
   assert.equal(pagina.activeElement?.id, 'hd-titulo');
-  assert.equal(recursosDeLaHoja(estado.hojaDeRuta).length, 1);
 });
 
-test('La impresión rechaza reloj anterior, límite publicado alcanzado y complemento con límite alcanzado', () => {
-  const c = hoja();
-  const preparada = Date.parse(c.seleccion.calculado_el);
-  const recurso = c.seleccion.camino?.recursos[0];
-  assert.ok(recurso);
-  const limite = recurso.oferta.cierra_el;
-  assert.ok(limite);
-  assert.equal(seleccionVigenteAlImprimir(c, preparada), true);
-  assert.equal(seleccionVigenteAlImprimir(c, preparada - 1), false);
-  assert.equal(seleccionVigenteAlImprimir(c, Date.parse(limite) - 1), true);
-  assert.equal(seleccionVigenteAlImprimir(c, Date.parse(limite)), false);
-  const cerrado = { ...recurso, oferta: { ...recurso.oferta, cierra_el: c.seleccion.calculado_el } };
-  assert.equal(
-    seleccionVigenteAlImprimir({ ...c, seleccion: { ...c.seleccion, complementarios: [cerrado] } }, preparada),
-    false,
-  );
-  assert.equal(seleccionVigenteAlImprimir(c, Number.NaN), false);
+test('la hoja en catalán conserva su idioma aunque la página esté en castellano', () => {
+  fijarIdioma('es');
+  const documento = crearDocumentoDeLaHoja(hoja('ca')) as unknown as Nodo;
+  assert.equal(documento.lang, 'ca');
+  assert.match(documento.textContent, /El teu pla de formació/u);
+});
+
+test('la hoja impresa dice, en cada idioma, que la modalidad del curso está por confirmar', () => {
+  const avisos = {
+    es: 'No consta si este curso es en línea o presencial. Confírmalo en su ficha oficial antes de inscribirte.',
+    ca: 'No consta si aquest curs és en línia o presencial. Confirma-ho a la seva fitxa oficial abans d’inscriure’t.',
+  };
+  for (const idioma of ['es', 'ca'] as const) {
+    const c = hoja(idioma);
+    const [primera, segunda] = c.plan.elecciones;
+    assert.ok(primera && segunda);
+    const documento = crearDocumentoDeLaHoja({
+      ...c,
+      plan: { ...c.plan, elecciones: [{ ...primera, porConfirmar: ['modalidad'] }, segunda] },
+    }) as unknown as Nodo;
+    const notas = documento.querySelectorAll('.pe-nota').map((nota) => nota.textContent);
+    assert.equal(notas.filter((nota) => nota === avisos[idioma]).length, 1, idioma);
+  }
 });
 
 test('la antigüedad de la comprobación no bloquea la impresión, tampoco sin conexión ni con hechos antiguos', () => {
-  const c = hoja();
-  const recurso = c.seleccion.camino?.recursos[0];
-  assert.ok(recurso);
-  const conCondicion = {
-    ...recurso,
+  const plan = planDePrueba('es');
+  const [primera, ...resto] = plan.elecciones;
+  assert.ok(primera);
+  const antigua = {
+    ...primera,
     oferta: {
-      ...recurso.oferta,
+      ...primera.oferta,
       cierra_el: null,
       hechos: {
-        ...recurso.oferta.hechos,
+        ...primera.oferta.hechos,
         requiere_registro_previo: {
-          ...recurso.oferta.hechos.requiere_registro_previo,
-          vigencia: { comprobado_el: recurso.oferta.comprobado_el },
+          ...primera.oferta.hechos.requiere_registro_previo,
+          vigencia: { comprobado_el: primera.oferta.comprobado_el },
         },
       },
     },
   };
-  const confirmada = { ...c, seleccion: { ...c.seleccion, complementarios: [conCondicion] } };
+  const conAntigua = {
+    ...plan,
+    elecciones: [antigua, ...resto.map((o) => ({ ...o, oferta: { ...o.oferta, cierra_el: null } }))],
+  };
   const red = globalThis.fetch;
   globalThis.fetch = async () => {
     throw new TypeError('Sin conexión');
   };
   try {
-    const semanas = Date.parse('2026-11-30T10:00:00Z');
-    assert.equal(seleccionVigenteAlImprimir(confirmada, semanas), true);
-    assert.equal(seleccionVigenteAlImprimir(confirmada, Date.parse('2027-06-01T10:00:00Z')), false);
-    assert.equal(seleccionVigenteAlImprimir({ ...confirmada, seleccion: { ...c.seleccion } }, semanas), true);
+    assert.equal(planVigenteAlImprimir(conAntigua, Date.parse('2027-06-01T10:00:00Z')), true);
+    assert.equal(planVigenteAlImprimir({ ...plan, elecciones: [] }, Date.parse(plan.confirmadoEl)), true);
+    assert.equal(planVigenteAlImprimir(plan, Number.NaN), false);
   } finally {
     globalThis.fetch = red;
   }
-  const documento = crearDocumentoDeLaHoja(confirmada, null) as unknown as Nodo;
-  assert.doesNotMatch(documento.textContent, /Próxima comprobación/u);
-  assert.match(documento.textContent, /Oferta comprobada el/u);
-});
-
-test('una incidencia del enlace no retira el curso de la hoja: conserva el enlace y avisa en primera persona', () => {
-  const c = hoja();
-  const recurso = c.seleccion.camino?.recursos[0];
-  assert.ok(recurso);
-  const conIncidencia = { ...recurso, oferta: { ...recurso.oferta, incidencia_enlace_el: '2026-10-22T09:00:00Z' } };
-  const confirmada = { ...c, seleccion: { ...c.seleccion, complementarios: [conIncidencia] } };
-  assert.equal(seleccionVigenteAlImprimir(confirmada, Date.parse(c.seleccion.calculado_el)), true);
-  const documento = crearDocumentoDeLaHoja(confirmada, null) as unknown as Nodo;
-  assert.match(documento.textContent, /En mi última revisión, este enlace no respondió como esperaba/u);
-  assert.ok(documento.querySelectorAll('a').some((a) => a.textContent === recurso.oferta.url));
-  const sinIncidencia = crearDocumentoDeLaHoja(c, null) as unknown as Nodo;
-  assert.doesNotMatch(sinIncidencia.textContent, /no respondió como esperaba/u);
 });
 
 const LONGITUD_HUELLA_PRUEBA = 64;
@@ -198,8 +118,15 @@ function comprobarVigenciaDelPlan(plan: import('../../web/scripts/recorrido/plan
   assert.equal(planVigenteAlImprimir(plan, instante), true);
   assert.equal(planVigenteAlImprimir(plan, instante - 1), false);
   const [primera, segunda] = plan.elecciones;
+  assert.ok(primera && segunda);
   const cerrada = { ...segunda, oferta: { ...segunda.oferta, cierra_el: plan.confirmadoEl } };
   assert.equal(planVigenteAlImprimir({ ...plan, elecciones: [primera, cerrada] }, instante), false);
+}
+
+/** El idioma de la oferta y lo que no consta de ella, como los entrega el motor en cada opción. */
+function idiomaComoLoEntregaElMotor(oferta: Parameters<typeof idiomaConOrigen>[0]) {
+  const idioma = idiomaConOrigen(oferta);
+  return { idioma, porConfirmar: datosPorConfirmar(oferta, idioma, 'cualquiera') };
 }
 
 test('el plan confirmado muestra dos elecciones, motivos y agenda en ambos idiomas sin inventar ficha', () => {
@@ -210,9 +137,11 @@ test('el plan confirmado muestra dos elecciones, motivos y agenda en ambos idiom
     const opcion = {
       oferta: recurso.oferta,
       aprendizaje: null,
+      requisitos: [],
       bloque: 'ia' as const,
       proveedor: 'Entidad de prueba',
       motivo: { es: 'Motivo acreditado de la elección', ca: 'Motiu acreditat de la tria', en: 'Accredited reason' },
+      ...idiomaComoLoEntregaElMotor(recurso.oferta),
     };
     const digital = { ...opcion, bloque: 'digital' as const };
     const plan = {
@@ -235,7 +164,7 @@ test('el plan confirmado muestra dos elecciones, motivos y agenda en ambos idiom
       requisitosConfirmados: [],
     };
     comprobarVigenciaDelPlan(plan);
-    const documento = crearDocumentoDeLaHoja({ ...c, plan }, null) as unknown as Nodo;
+    const documento = crearDocumentoDeLaHoja({ ...c, plan }) as unknown as Nodo;
     assert.equal(documento.querySelectorAll('.hd-hoja').length, 2);
     assert.equal(documento.querySelectorAll('.pe-ficha-compacta').length, 2);
     assert.match(
@@ -257,10 +186,9 @@ test('el plan muestra el objetivo elegido como texto literal en ambos idiomas', 
   for (const idioma of ['es', 'ca'] as const) {
     const c = hoja(idioma);
     const plan = { ...planDePrueba(idioma), objetivo: '<tarea> Comparar turnos y anotar incidencias' };
-    const documento = crearDocumentoDeLaHoja(
-      { ...c, plan } as Parameters<typeof crearDocumentoDeLaHoja>[0],
-      null,
-    ) as unknown as Nodo;
+    const documento = crearDocumentoDeLaHoja({ ...c, plan } as Parameters<
+      typeof crearDocumentoDeLaHoja
+    >[0]) as unknown as Nodo;
     assert.ok(documento.textContent.includes(plan.objetivo));
     assert.equal(documento.querySelector('tarea'), null);
   }
@@ -274,19 +202,17 @@ test('el plan conserva la incidencia del enlace y su fecha en ambos idiomas', ()
     assert.ok(primero && segundo);
     const conIncidencia = { ...primero, oferta: { ...primero.oferta, incidencia_enlace_el: '2026-10-22T09:00:00Z' } };
     const seleccion = { ...plan, elecciones: [conIncidencia, segundo] };
-    const documento = crearDocumentoDeLaHoja(
-      { ...c, plan: seleccion } as Parameters<typeof crearDocumentoDeLaHoja>[0],
-      null,
-    ) as unknown as Nodo;
+    const documento = crearDocumentoDeLaHoja({ ...c, plan: seleccion } as Parameters<
+      typeof crearDocumentoDeLaHoja
+    >[0]) as unknown as Nodo;
     assert.match(
       documento.textContent,
       idioma === 'ca' ? /no va respondre com esperava/u : /no respondió como esperaba/u,
     );
-    assert.match(documento.textContent, /22\/10\/2026.*09:00 UTC/u);
-    const sinIncidencia = crearDocumentoDeLaHoja(
-      { ...c, plan } as Parameters<typeof crearDocumentoDeLaHoja>[0],
-      null,
-    ) as unknown as Nodo;
+    assert.match(documento.textContent, idioma === 'ca' ? /\(22 d’oct\. del 2026\)/u : /\(22 oct\. 2026\)/u);
+    const sinIncidencia = crearDocumentoDeLaHoja({ ...c, plan } as Parameters<
+      typeof crearDocumentoDeLaHoja
+    >[0]) as unknown as Nodo;
     assert.doesNotMatch(
       sinIncidencia.textContent,
       idioma === 'ca' ? /no va respondre com esperava/u : /no respondió como esperaba/u,
@@ -297,17 +223,17 @@ test('el plan conserva la incidencia del enlace y su fecha en ambos idiomas', ()
 const ROTULOS_ESPERADOS = {
   es: {
     modalidad: /Modalidad: En línea/u,
-    limite: /Límite publicado aplicable/u,
-    sinModalidad: /Modalidad no indicada/u,
-    sinLimite: /Límite no indicado/u,
-    clasificacion: /Clasificación:/u,
+    limite: /El proveedor indica que la oferta está publicada hasta el 15 de diciembre de 2026 a las 11:00\./u,
+    sinModalidad: /Modalidad: No consta/u,
+    certificado: /Certificado: No consta/u,
+    imparte: /Lo imparte: Proveedor de prueba/u,
   },
   ca: {
     modalidad: /Modalitat: En línia/u,
-    limite: /Límit publicat aplicable/u,
-    sinModalidad: /Modalitat no indicada/u,
-    sinLimite: /Límit no indicat/u,
-    clasificacion: /Classificació:/u,
+    limite: /El proveïdor indica que l’oferta està publicada fins al 15 de desembre del 2026, a les 11:00\./u,
+    sinModalidad: /Modalitat: No consta/u,
+    certificado: /Certificat: No consta/u,
+    imparte: /L’imparteix: Proveedor de prueba/u,
   },
 };
 test('el plan presenta modalidad, límite y comprobación de cada oferta sin inventar matrícula', () => {
@@ -323,20 +249,25 @@ test('el plan presenta modalidad, límite y comprobación de cada oferta sin inv
       ...segundo,
       oferta: { ...segundo.oferta, cierra_el: null, hechos: { ...segundo.oferta.hechos, modalidad: sinModalidad } },
     };
-    const documento = crearDocumentoDeLaHoja(
-      { ...c, plan: { ...plan, elecciones: [ia, digital] } } as Parameters<typeof crearDocumentoDeLaHoja>[0],
-      null,
-    ) as unknown as Nodo;
+    const documento = crearDocumentoDeLaHoja({ ...c, plan: { ...plan, elecciones: [ia, digital] } } as Parameters<
+      typeof crearDocumentoDeLaHoja
+    >[0]) as unknown as Nodo;
     const fichas = documento.querySelectorAll('.pe-ficha-compacta');
     const rotulos = ROTULOS_ESPERADOS[idioma];
     assert.equal(fichas.length, 2);
     assert.match(fichas[0]?.textContent ?? '', rotulos.modalidad);
     assert.match(fichas[0]?.textContent ?? '', rotulos.limite);
-    assert.match(fichas[0]?.textContent ?? '', /22\/10\/2026.*10:00 UTC/u);
+    assert.match(fichas[0]?.textContent ?? '', rotulos.imparte);
+    assert.match(fichas[0]?.textContent ?? '', rotulos.certificado);
     assert.match(fichas[1]?.textContent ?? '', rotulos.sinModalidad);
-    assert.match(fichas[1]?.textContent ?? '', rotulos.sinLimite);
+    assert.doesNotMatch(
+      fichas[1]?.textContent ?? '',
+      /publicada hasta|publicada fins/u,
+      'Sin límite no se inventa uno',
+    );
     assert.doesNotMatch(fichas[0]?.textContent ?? '', /matrícula:|matrícula el/iu);
-    assert.match(fichas[0]?.textContent ?? '', rotulos.clasificacion);
+    assert.doesNotMatch(documento.textContent, /UTC|Clasificación|Classificació|Inicio personal|Inici personal/u);
+    assert.doesNotMatch(documento.textContent, /\d{4}-\d{2}-\d{2}/u, 'Ninguna fecha en formato ISO');
   }
 });
 

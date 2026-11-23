@@ -6,17 +6,7 @@ import {
   type ResultadoAccesosSesion,
   type UsoConectividad,
 } from '../../administracion/accesos.ts';
-import {
-  type AlmacenRecuperacionActivacion,
-  type EstadoActivacionPrivado,
-  type EvidenciaIntentoActivacionCompletado,
-  leerEvidenciaIntentoActivacion,
-  leerRegistroPasoActivacion,
-  leerSolicitudActivacion,
-  type RegistroPasoActivacion,
-  type ResultadoTransicionActivacion,
-  type SolicitudActivacion,
-} from '../../administracion/activacion.ts';
+import type { AlmacenRecuperacionActivacion, EstadoActivacionPrivado } from '../../administracion/activacion.ts';
 import type { CatalogoPrivado } from '../../administracion/catalogo-privado.js';
 import {
   type DocumentoControles,
@@ -26,6 +16,7 @@ import {
 import type { ObservacionDatosTrabajo } from '../../administracion/datos-trabajo.ts';
 import type { ResultadoDespacho } from '../../administracion/ejecutor-github.ts';
 import type { EstadoDatosPanel } from '../../administracion/estado-datos.js';
+import type { FalloProgramado } from '../../administracion/fallo-programado.ts';
 import {
   type AlmacenInstituciones,
   type IdentidadInvitacion,
@@ -45,11 +36,9 @@ import {
   type IdentidadEjecucionGitHub,
   leerConfianzaOidcGitHub,
 } from '../../administracion/oidc-github.ts';
-import {
-  type AlmacenTrabajosProgramados,
-  leerSolicitudTrabajoProgramado,
-  type ResultadoReservaTrabajoProgramado,
-  type SolicitudTrabajoProgramado,
+import type {
+  AlmacenTrabajosProgramados,
+  SolicitudTrabajoProgramado,
 } from '../../administracion/programacion-trabajos.ts';
 import type {
   AlmacenSeccionesPanel,
@@ -100,13 +89,18 @@ import {
   siguienteVencimientoAccesosSqlite,
 } from './accesos-sqlite.ts';
 import {
-  leerActivacionSqlite,
-  prepararActivacionSqlite,
-  recuperarActivacionSqlite,
-  registrarPasoActivacionSqlite,
-  registrarPasoRecuperacionActivacionSqlite,
-  reservarActivacionSqlite,
-} from './activacion-sqlite.ts';
+  type ArgumentosCierre,
+  type ArgumentosPaso,
+  type ArgumentosRecuperacion,
+  type ArgumentosReserva,
+  cerrarSolicitadaEnSqlite,
+  recuperarActivacionEnSqlite,
+  registrarPasoEnSqlite,
+  reservarActivacionEnSqlite,
+  type SolicitudCierreActivacion,
+  solicitarCierreEnSqlite,
+} from './activacion-almacen.ts';
+import { leerActivacionSqlite, prepararActivacionSqlite } from './activacion-sqlite.ts';
 import {
   activarControlesSqlite,
   cambiarControlesSqlite,
@@ -114,6 +108,7 @@ import {
   leerControlesSqlite,
   leerSeccionesSqlite,
 } from './controles-sqlite.ts';
+import { anotarInicioRechazadoSqlite } from './inicio-rechazado-sqlite.ts';
 import {
   activarInvitacionSqlite,
   buscarInstitucionAutorizadaSqlite,
@@ -125,7 +120,8 @@ import {
   retirarClaveInstitucionSqlite,
   retirarInstitucionSqlite,
 } from './instituciones-sqlite.ts';
-import { prepararProgramacionSqlite, reservarProgramacionSqlite } from './programacion-sqlite.ts';
+import { registrarFalloSqlite, reservarProgramadaSqlite } from './programacion-almacen.ts';
+import { prepararProgramacionSqlite } from './programacion-sqlite.ts';
 import type { FilaSql, SqlAccesoPublico } from './sqlite.ts';
 import {
   anotarDespachoSqlite,
@@ -470,7 +466,7 @@ export class AlmacenSesionPanelSqlite
     }));
   }
   /** La preparación y las llamadas de retorno privadas validan también la autoridad, sin exigir una sesión humana viva. */
-  private conTrabajos<T>(accion: (ahora: number) => T): T {
+  protected conTrabajos<T>(accion: (ahora: number) => T): T {
     return this.sql.transaccion(() => {
       exigir(leerControlesSqlite(this.sql) !== null);
       const fila = this.leerFila();
@@ -485,13 +481,11 @@ export class AlmacenSesionPanelSqlite
       prepararProgramacionSqlite(this.sql, ahora);
     });
   }
-  async reservarTrabajoProgramado(
-    entrada: SolicitudTrabajoProgramado,
-    entradaConfianza: ConfianzaOidcGitHub,
-  ): Promise<ResultadoReservaTrabajoProgramado> {
-    const solicitud = leerSolicitudTrabajoProgramado(entrada);
-    const confianza = leerConfianzaOidcGitHub(entradaConfianza);
-    return this.conTrabajos((ahora) => reservarProgramacionSqlite(this.sql, solicitud, confianza, ahora));
+  async reservarTrabajoProgramado(entrada: SolicitudTrabajoProgramado, confianza: ConfianzaOidcGitHub) {
+    return reservarProgramadaSqlite(this.sql, (accion) => this.conTrabajos(accion), entrada, confianza);
+  }
+  async registrarFalloProgramado(fallo: FalloProgramado) {
+    return registrarFalloSqlite(this.sql, (accion) => this.conTrabajos(accion), fallo);
   }
   async prepararActivacion(): Promise<void> {
     this.conTrabajos((ahora) => prepararActivacionSqlite(this.sql, ahora));
@@ -499,37 +493,26 @@ export class AlmacenSesionPanelSqlite
   async leerActivacionPrivada(): Promise<EstadoActivacionPrivado> {
     return this.conTrabajos((ahora) => leerActivacionSqlite(this.sql, ahora));
   }
-  async reservarActivacion(
-    entrada: SolicitudActivacion,
-    identidad: IdentidadEjecucionGitHub,
-  ): Promise<ResultadoTransicionActivacion> {
-    const solicitud = leerSolicitudActivacion(entrada);
-    return this.conTrabajos((ahora) => reservarActivacionSqlite(this.sql, solicitud, identidad, ahora));
+  async reservarActivacion(...argumentos: ArgumentosReserva) {
+    return reservarActivacionEnSqlite(this.activacion(), ...argumentos);
   }
-  async recuperarActivacion(
-    entrada: SolicitudActivacion,
-    identidad: IdentidadEjecucionGitHub,
-    anterior: EvidenciaIntentoActivacionCompletado,
-  ): Promise<ResultadoTransicionActivacion> {
-    const solicitud = leerSolicitudActivacion(entrada);
-    const evidencia = leerEvidenciaIntentoActivacion(anterior);
-    return this.conTrabajos((ahora) =>
-      recuperarActivacionSqlite(this.sql, solicitud, { identidad, anterior: evidencia }, ahora),
-    );
+  async recuperarActivacion(...argumentos: ArgumentosRecuperacion) {
+    return recuperarActivacionEnSqlite(this.activacion(), ...argumentos);
   }
-  async registrarPasoRecuperacionActivacion(
-    entrada: RegistroPasoActivacion,
-    identidad: IdentidadEjecucionGitHub,
-  ): Promise<ResultadoTransicionActivacion> {
-    const registro = leerRegistroPasoActivacion(entrada);
-    return this.conTrabajos((ahora) => registrarPasoRecuperacionActivacionSqlite(this.sql, registro, identidad, ahora));
+  async registrarPasoRecuperacionActivacion(...argumentos: ArgumentosPaso) {
+    return registrarPasoEnSqlite(this.activacion(), true, ...argumentos);
   }
-  async registrarPasoActivacion(
-    entrada: RegistroPasoActivacion,
-    identidad: IdentidadEjecucionGitHub,
-  ): Promise<ResultadoTransicionActivacion> {
-    const registro = leerRegistroPasoActivacion(entrada);
-    return this.conTrabajos((ahora) => registrarPasoActivacionSqlite(this.sql, registro, identidad, ahora));
+  async solicitarCierreActivacion(solicitud: SolicitudCierreActivacion) {
+    return solicitarCierreEnSqlite(this.activacion(), solicitud);
+  }
+  async cerrarActivacionSolicitada(...argumentos: ArgumentosCierre) {
+    return cerrarSolicitadaEnSqlite(this.activacion(), ...argumentos);
+  }
+  async registrarPasoActivacion(...argumentos: ArgumentosPaso) {
+    return registrarPasoEnSqlite(this.activacion(), false, ...argumentos);
+  }
+  private activacion() {
+    return { sql: this.sql, enTransaccion: <T>(accion: (ahora: number) => T) => this.conTrabajos(accion) };
   }
   async leerTrabajoPrivado(): Promise<EstadoTrabajosPrivado> {
     return this.conTrabajos((ahora) => leerTrabajosSqlite(this.sql, ahora));
@@ -556,7 +539,7 @@ export class AlmacenSesionPanelSqlite
     const confianza = leerConfianzaOidcGitHub(entradaConfianza);
     return this.conSesion(acceso, (sesion, ahora) => {
       exigir(leerControlesSqlite(this.sql) !== null);
-      return { ...reservarTrabajoSqlite(this.sql, solicitud, confianza, ahora), sesion };
+      return { ...reservarTrabajoSqlite(this.sql, { ...solicitud, origen: 'panel' }, confianza, ahora), sesion };
     });
   }
   async anotarDespacho(
@@ -595,6 +578,10 @@ export class AlmacenSesionPanelSqlite
   ): Promise<ResultadoTransicionTrabajo> {
     const inicio = leerInicioTrabajo(entrada);
     return this.conTrabajos((ahora) => confirmarInicioSqlite(this.sql, inicio, identidad, ahora));
+  }
+  async anotarInicioRechazado(entrada: InicioTrabajo, identidad: IdentidadEjecucionGitHub) {
+    const inicio = leerInicioTrabajo(entrada);
+    return this.conTrabajos((ahora) => anotarInicioRechazadoSqlite(this.sql, inicio, identidad, ahora));
   }
   async retirarTrabajoDeSesion(acceso: AccesoSesionPanel, entrada: RetiradaTrabajo): Promise<ResultadoRetiradaTrabajo> {
     const retirada = leerRetiradaTrabajo(entrada);

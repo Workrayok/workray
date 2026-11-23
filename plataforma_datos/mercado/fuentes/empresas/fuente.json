@@ -31,6 +31,13 @@
       "descripcion": "isoc_eb_ain2 España e isoc_r_eb_ain2 Cataluña, con marcas y definición conservadas."
     },
     {
+      "id": "calendario-ine",
+      "tipo": "url",
+      "ubicacion": "https://www.ine.es/dynt3/Calendario/calendario.ics",
+      "licencia": "Creative Commons Reconocimiento 4.0 (CC BY 4.0), según el aviso legal del INE (https://www.ine.es/dyngs/AYU/index.htm?cid=125): citar la fuente («Elaboración propia con datos extraídos del sitio web del INE: www.ine.es»), mencionar la fecha de la última actualización y no sugerir que el INE participa, patrocina o apoya la reutilización.",
+      "descripcion": "Calendario de publicaciones del INE (iCalendar): da la fecha de publicación de cada edición de la encuesta y, si ya la trae, la de la siguiente; se captura con los demás originales."
+    },
+    {
       "id": "contratos",
       "tipo": "familia",
       "ubicacion": "plataforma_datos/mercado/fuentes/empresas/contratos/",
@@ -49,7 +56,7 @@
     {
       "id": "oficial",
       "tipo": "remoto",
-      "recursos": ["ine-eticce", "eurostat"],
+      "recursos": ["ine-eticce", "eurostat", "calendario-ine"],
       "autenticacion": "No se configura autenticación de cuenta en el lector.",
       "limites": [
         "Vincula índice, capítulos, tablas y notas INE y recursos Eurostat según el contrato aplicable, con edición, definición y periodos comprobados.",
@@ -82,7 +89,7 @@
       "clase": "cambiante",
       "alcance": "descubre-edicion",
       "operacion": "descargar",
-      "intervalo_dias": 7
+      "intervalo_dias": 30
     }
   ],
   "dependencias": ["sectores"],

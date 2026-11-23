@@ -20,6 +20,7 @@ import sys
 from collections import Counter
 from typing import Any
 
+from plataforma_datos.comun.dia_de_consulta import dia_iso_en_cataluna
 from plataforma_datos.comun.entrada_salida import (
     ahora_utc,
     carpetas,
@@ -373,7 +374,7 @@ def _conjunto(
     return {
         "cita": CITA_ILOSTAT,
         "licencia": LICENCIA_ILOSTAT,
-        "consultado": datetime.datetime.fromisoformat(procedencia["archivos"][0]["descargado_utc"]).date().isoformat(),
+        "consultado": dia_iso_en_cataluna(procedencia["archivos"][0]["descargado_utc"]),
         "paises": {
             _codigo_iso3(codigo, territorios, iso3): {
                 "anio": pais["anio"],

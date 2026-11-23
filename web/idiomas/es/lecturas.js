@@ -11,9 +11,9 @@ export const TEXTOS_LECTURAS = {
   'biblioteca.antetitulo': 'Lecturas e informes',
   'biblioteca.aviso':
     'Selección del equipo de Lightkeeper, revisada el 7/10/2026. Ninguna de estas entidades ha revisado Lightkeeper ni lo respalda. Los resúmenes son nuestros: ante cualquier duda, vale el documento original.',
-  'biblioteca.comprobado': 'Comprobado el {fecha}',
+  'biblioteca.comprobado': 'Comprobado: {fecha}',
   'biblioteca.comprobado-con-incidencia':
-    'Comprobado el {fecha}. En la última revisión, este enlace no respondió como se esperaba. Si no se abre, busca el documento por su título en la web de la fuente.',
+    'Comprobado: {fecha}. En la última revisión, este enlace no respondió como se esperaba. Si no se abre, busca el documento por su título en la web de la fuente.',
   'biblioteca.cuenta': 'Se muestran {vistas} de {total} lecturas.',
   'biblioteca.descripcion':
     'Biblioteca de Lightkeeper: lecturas cortas e informes sobre la IA y el trabajo, cada uno con su fuente, su fecha y un resumen propio.',

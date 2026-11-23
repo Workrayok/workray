@@ -1,18 +1,22 @@
 /** Elección de formación. Las ofertas conservan los hechos del catálogo público;
  * el objetivo y la agenda son una propuesta personal, no una acreditación de aprendizaje. */
 /** @import { OfertaCatalogo } from '../../../../src/catalogo-cursos/contrato.ts' */
-/** @import { FichaAprendizaje } from '../../../../src/seleccion-formacion/contrato.ts' */
+/** @import { FichaAprendizaje, RequisitoRevisado } from '../../../../src/seleccion-formacion/contrato.ts' */
+/** @import { IdiomaConOrigen } from '../../../../src/catalogo-cursos/proyeccion-listado.ts' */
 /** @typedef {'es'|'ca'|'en'} IdiomaPlan */
 /** @typedef {'ia'|'digital'} BloquePlan */
+/** @typedef {'registro_previo'|'idioma'|'modalidad'} DatoPorConfirmar */
 /** Texto propio en los tres idiomas: ninguno puede faltar, así que el inglés no cae en otro idioma por descuido.
  * @typedef {{es:string,ca:string,en:string}} TextoPlan */
 /** @typedef {{nivel:'inicial'|'intermedio'|'avanzado',nivelDigital:'inicial'|'intermedio'|'avanzado',idiomas:string[],modalidad:'cualquiera'|'en-linea'|'presencial',aceptaRegistro:boolean|null,inicio:string}} PreferenciasPlan */
-/** @typedef {{oferta:OfertaCatalogo,aprendizaje:FichaAprendizaje|null,bloque:BloquePlan,proveedor:string,motivo:TextoPlan}} OpcionPlan */
+/** La opción se guarda tal como la entrega el motor, con sus requisitos revisados; el documento del plan no los pinta.
+ * @typedef {{oferta:OfertaCatalogo,aprendizaje:FichaAprendizaje|null,requisitos:readonly RequisitoRevisado[],bloque:BloquePlan,proveedor:string,motivo:TextoPlan,idioma:IdiomaConOrigen,porConfirmar:readonly DatoPorConfirmar[]}} OpcionPlan */
 /** @typedef {{ruta:string,sha256:string,revision:string}} FuentePlan */
 /** @typedef {{fuente:FuentePlan,ia:OpcionPlan[],digital:OpcionPlan[]}} OpcionesPlan */
 /** @typedef {{codigo:string,nombre:string,nivel:1|2|3,relacion:'ocupacion'|'grupo',enlaceBoe:string,ocupacion:string,idioma:IdiomaPlan,tramite:string,fuente:string,comprobado:string,ofertaActualizada:string}} AcreditacionPlan */
 /** @typedef {{dias:number[],minutosPorDia:number}} DisponibilidadPlan */
-/** @typedef {{version:1,fuente:FuentePlan,idioma:IdiomaPlan,perfil:string|null,preferencias:PreferenciasPlan,disponibilidad:DisponibilidadPlan,objetivo:string,elecciones:[OpcionPlan,OpcionPlan],acreditacion?:AcreditacionPlan|null,requisitosConfirmados:string[],confirmadoEl:string}} PlanElegido */
+/** `elecciones` lleva de cero a dos cursos, como mucho uno por bloque y en orden: primero IA y después digital. */
+/** @typedef {{version:1,fuente:FuentePlan,idioma:IdiomaPlan,perfil:string|null,preferencias:PreferenciasPlan,disponibilidad:DisponibilidadPlan,objetivo:string,elecciones:OpcionPlan[],acreditacion?:AcreditacionPlan|null,requisitosConfirmados:string[],confirmadoEl:string}} PlanElegido */
 
 const MINUTOS_MINIMOS = 15;
 const MINUTOS_MAXIMOS = 720;

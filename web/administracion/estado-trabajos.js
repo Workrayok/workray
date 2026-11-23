@@ -1,12 +1,15 @@
 // Generado desde src/administracion/estado-trabajos.js; no editar esta copia.
 /** Contrato público de seguimiento; leer un resultado no activa ninguna generación. */
 /**
- * @typedef {'actualizar-datos'|'reintentar-pendientes'|'comprobar-programada'} AccionActualizacion
+ * @typedef {'actualizar-datos'|'reintentar-pendientes'} AccionManual
+ * @typedef {AccionManual|'comprobar-programada'|'comprobar-vencidas'|'actualizar-cursos'} AccionActualizacion
+ * @typedef {'programada'|'panel'|'demanda'} OrigenTrabajo
  * @typedef {Readonly<{solicitudId:string,revisionReserva:number}>} ReferenciaTrabajo
  * @typedef {'actualizacion_no_completada'|'actualizacion_no_admitida'|'candidato_no_verificable'|null} ErrorTrabajo
  * @typedef {Readonly<{resultado:'validado'|'sin-pendientes'|'rechazado'|'despacho-rechazado'|'retirado'|'ejecucion-sin-recibo',veredicto:'verde'|'ámbar'|'rojo'|null,terminadoEn:string,huellaPaquete:string|null,error:ErrorTrabajo}>} ResultadoTrabajo
  * @typedef {Readonly<ReferenciaTrabajo & {accion:AccionActualizacion,revisionBase:number,creadoEn:number,actualizadoEn:number,estado:'despacho-incierto'|'despachado'|'terminado',runId:string|null,runAttempt:'1',resultado:ResultadoTrabajo|null}>} TrabajoActualizacion
- * @typedef {Readonly<{version:1,revision:number,ultimoTrabajo:TrabajoActualizacion|null}>} EstadoTrabajos
+ * @typedef {Readonly<TrabajoActualizacion & {origen?:OrigenTrabajo,iniciado?:boolean}>} TrabajoPublico
+ * @typedef {Readonly<{version:1,revision:number,ultimoTrabajo:TrabajoPublico|null}>} EstadoTrabajos
  */
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 /** @param {unknown} valor @returns {valor is string} */
@@ -50,13 +53,42 @@ export function objetoTrabajo(entrada, campos) {
   }
   return copia;
 }
-/** @param {unknown} valor @returns {valor is Exclude<AccionActualizacion, 'comprobar-programada'>} */
+/** @param {unknown} valor @returns {valor is AccionManual} */
 export function accionManual(valor) {
   return valor === 'actualizar-datos' || valor === 'reintentar-pendientes';
 }
+/**
+ * Lista cerrada de lo que un trabajo puede pedir. `comprobar-vencidas` y `actualizar-cursos` existen en el contrato
+ * para la reserva a demanda; el panel solo pide acciones manuales y la programada, `comprobar-programada`.
+ */
+export const ACCIONES_TRABAJO = Object.freeze(
+  /** @type {const} */ ([
+    'actualizar-datos',
+    'reintentar-pendientes',
+    'comprobar-programada',
+    'comprobar-vencidas',
+    'actualizar-cursos',
+  ]),
+);
 /** @param {unknown} valor @returns {valor is AccionActualizacion} */
 export function accion(valor) {
-  return accionManual(valor) || valor === 'comprobar-programada';
+  return ACCIONES_TRABAJO.includes(/** @type {AccionActualizacion} */ (valor));
+}
+/** Quién pidió el trabajo: la tarea programada, una persona desde el panel o un lanzamiento a demanda. */
+export const ORIGENES_TRABAJO = Object.freeze(/** @type {const} */ (['programada', 'panel', 'demanda']));
+/** @param {unknown} valor @returns {valor is OrigenTrabajo} */
+export function esOrigenTrabajo(valor) {
+  return ORIGENES_TRABAJO.includes(/** @type {OrigenTrabajo} */ (valor));
+}
+/**
+ * Lista cerrada de claves de un trabajo con sus claves opcionales: cada opcional cuenta solo si está presente, para
+ * leer igual un documento guardado antes de que existiera.
+ * @param {unknown} entrada @param {string} obligatorias @param {readonly string[]} opcionales @returns {string}
+ */
+export function camposDelTrabajo(entrada, obligatorias, opcionales) {
+  const objeto = entrada !== null && typeof entrada === 'object';
+  const presentes = opcionales.filter((clave) => objeto && Object.hasOwn(entrada, clave));
+  return [...obligatorias.split(','), ...presentes].sort().join(',');
 }
 /** @param {unknown} entrada @returns {ReferenciaTrabajo} */
 export function leerReferenciaTrabajo(entrada) {
@@ -91,7 +123,11 @@ export function leerResultado(entrada) {
   );
   exigirTrabajo(ERRORES.includes(/** @type {ErrorTrabajo} */ (o.error)));
   if (o.resultado === 'validado') {
-    exigirTrabajo(o.veredicto === 'verde' && o.huellaPaquete !== null && o.error === null);
+    // En ámbar, el paquete publica lo actualizado y cada módulo que falló conserva su última versión buena.
+    // Este lector solo recibe estos cinco campos, ya validados por el servidor (resultado-actualizacion.ts y
+    // datos-trabajo.ts): allí se exige la versión 4, «conservados» igual al estado, el paquete en verde y ningún
+    // módulo en rojo. Aquí se comprueba todo lo que estos campos permiten: nunca rojo, con huella y sin error.
+    exigirTrabajo((o.veredicto === 'verde' || o.veredicto === 'ámbar') && o.huellaPaquete !== null && o.error === null);
   } else if (
     o.resultado === 'sin-pendientes' ||
     o.resultado === 'despacho-rechazado' ||
@@ -147,13 +183,24 @@ export function leerTrabajoBase(t, revision) {
     resultado,
   });
 }
-/** @param {unknown} entrada @param {number} revision @returns {TrabajoActualizacion} */
+/**
+ * `origen` falta en los trabajos reservados antes de anotarse; `iniciado` dice si el permiso de inicio se concedió.
+ * Los dos son opcionales al leer, como cualquier campo añadido al contrato.
+ * @param {unknown} entrada @param {number} revision @returns {TrabajoPublico}
+ */
 function leerTrabajoPublico(entrada, revision) {
-  const t = objetoTrabajo(
-    entrada,
-    'accion,actualizadoEn,creadoEn,estado,resultado,revisionBase,revisionReserva,runAttempt,runId,solicitudId',
-  );
-  return leerTrabajoBase(t, revision);
+  const obligatorias =
+    'accion,actualizadoEn,creadoEn,estado,resultado,revisionBase,revisionReserva,runAttempt,runId,solicitudId';
+  const t = objetoTrabajo(entrada, camposDelTrabajo(entrada, obligatorias, ['iniciado', 'origen']));
+  const base = leerTrabajoBase(t, revision);
+  exigirTrabajo(!Object.hasOwn(t, 'origen') || esOrigenTrabajo(t.origen));
+  exigirTrabajo(!Object.hasOwn(t, 'iniciado') || typeof t.iniciado === 'boolean');
+  exigirTrabajo(t.iniciado !== true || (base.runId !== null && base.estado !== 'despacho-incierto'));
+  return Object.freeze({
+    ...base,
+    ...(Object.hasOwn(t, 'origen') ? { origen: /** @type {OrigenTrabajo} */ (t.origen) } : {}),
+    ...(Object.hasOwn(t, 'iniciado') ? { iniciado: /** @type {boolean} */ (t.iniciado) } : {}),
+  });
 }
 /** Copia cerrada e inmutable del estado público, sin contratos de autenticación. */
 /** @param {unknown} entrada @returns {EstadoTrabajos} */

@@ -21,6 +21,7 @@ from urllib3.response import HTTPResponse
 
 from plataforma_datos.comun import perfil_web, red
 from plataforma_datos.orquestacion import almacen_s3 as s3
+from plataforma_datos.orquestacion.configuracion_almacen_s3 import AlmacenS3Invalido, ConfiguracionAlmacenS3
 
 AGENTE_PRUEBA = (
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36"
@@ -35,7 +36,7 @@ BUCKET = "privado-prueba"
 PREFIJO = "entidad/ejecutor"
 
 
-def configuracion(**cambios: object) -> s3.ConfiguracionAlmacenS3:
+def configuracion(**cambios: object) -> ConfiguracionAlmacenS3:
     """Configuración fija sintética que no puede identificar una cuenta real.
 
     Returns:
@@ -49,7 +50,7 @@ def configuracion(**cambios: object) -> s3.ConfiguracionAlmacenS3:
         "access_key_id": "AKIDSINTETICA",
         "secret_access_key": "secreto-sintetico-no-real",
     }
-    return s3.ConfiguracionAlmacenS3(**(valores | cambios))
+    return ConfiguracionAlmacenS3(**(valores | cambios))
 
 
 class Cuerpo(io.BytesIO):
@@ -371,7 +372,7 @@ class PruebaAlmacenS3(unittest.TestCase):
     def test_identidad_invalida_no_crea_sdk(self) -> None:
         """Una configuración existente inválida no cae al defecto ni abre transporte."""
         self.identidad.write_text('user-agent = "AgentePrivado"\n')
-        with mock.patch.object(s3, "_cliente") as crear, self.assertRaises(s3.AlmacenS3Invalido):
+        with mock.patch.object(s3, "_cliente") as crear, self.assertRaises(AlmacenS3Invalido):
             s3.AlmacenS3(configuracion())
         crear.assert_not_called()
 
@@ -448,7 +449,7 @@ class PruebaAlmacenS3(unittest.TestCase):
                 else:
                     stub.add_response("put_object", {}, parametros_put())
                 stub.add_response("get_object", respuesta(cuerpo), parametros_get())
-                with self.assertRaises(s3.AlmacenS3Invalido):
+                with self.assertRaises(AlmacenS3Invalido):
                     self.almacen.guardar(CLAVE, self.origen, HUELLA, len(CONTENIDO))
                 stub.assert_no_pending_responses()
             self.assertTrue(cuerpo.closed)
@@ -476,6 +477,18 @@ class PruebaAlmacenS3(unittest.TestCase):
             stub.assert_no_pending_responses()
         self.assertEqual(self.destino.read_bytes(), b"")
 
+    def test_lectura_completa_con_socket_liberado_al_recibir_el_ultimo_byte(self) -> None:
+        """Tras Content-Length urllib3 puede liberar la conexión antes de que se compruebe el fin del stream."""
+        cuerpo = Cuerpo(CONTENIDO)
+
+        def ajustar_plazo(_segundos: float) -> None:
+            self.assertLess(cuerpo.tell(), len(CONTENIDO), "El socket ya se ha liberado")
+
+        with Stubber(self.almacen._cliente) as stub, mock.patch.object(cuerpo, "set_socket_timeout", ajustar_plazo):
+            stub.add_response("get_object", respuesta(cuerpo), parametros_get())
+            self.almacen.recuperar(CLAVE, self.destino, HUELLA, len(CONTENIDO))
+        self.assertEqual(self.destino.read_bytes(), CONTENIDO)
+
     def test_recuperacion_corrupta_excesiva_o_incompleta_no_deja_destino(self) -> None:
         """La longitud declarada no evita leer con cota y comprobar el final del stream."""
         for contenido, longitud, limite in (
@@ -488,7 +501,7 @@ class PruebaAlmacenS3(unittest.TestCase):
             antes = set(self.temporal.iterdir())
             with self.subTest(longitud=longitud, limite=limite), Stubber(self.almacen._cliente) as stub:
                 stub.add_response("get_object", respuesta(cuerpo, longitud), parametros_get())
-                with self.assertRaises(s3.AlmacenS3Invalido):
+                with self.assertRaises(AlmacenS3Invalido):
                     self.almacen.recuperar(CLAVE, self.destino, HUELLA, limite)
             self.assertTrue(cuerpo.closed)
             self.assertEqual(set(self.temporal.iterdir()), antes)
@@ -586,7 +599,7 @@ class PruebaAlmacenS3(unittest.TestCase):
             {"secret_access_key": None},
         ):
             with self.subTest(cambio=cambio), mock.patch.object(s3, "_cliente") as crear:
-                with self.assertRaises(s3.AlmacenS3Invalido):
+                with self.assertRaises(AlmacenS3Invalido):
                     s3.AlmacenS3(configuracion(**cambio))
                 crear.assert_not_called()
         self.assertNotIn("AKIDSINTETICA", repr(configuracion()))
@@ -599,7 +612,7 @@ class PruebaAlmacenS3(unittest.TestCase):
             with (
                 mock.patch.dict(os.environ, {"SSLKEYLOGFILE": str(ruta)}),
                 mock.patch.object(s3.botocore.session, "Session") as sesion,
-                self.assertRaisesRegex(s3.AlmacenS3Invalido, "SSLKEYLOGFILE"),
+                self.assertRaisesRegex(AlmacenS3Invalido, "SSLKEYLOGFILE"),
             ):
                 s3.AlmacenS3(configuracion())
             sesion.assert_not_called()
@@ -715,7 +728,7 @@ class PruebaAlmacenS3(unittest.TestCase):
         self.almacen._cliente.meta.events.register_first("before-send.s3.PutObject", cambiar)
         with (
             mock.patch.object(self.almacen._cliente._endpoint.http_session, "send") as enviar,
-            self.assertRaises(s3.AlmacenS3Invalido),
+            self.assertRaises(AlmacenS3Invalido),
         ):
             self.almacen.guardar(CLAVE, self.origen, HUELLA, len(CONTENIDO))
         enviar.assert_not_called()
@@ -803,6 +816,28 @@ class PruebaAlmacenS3(unittest.TestCase):
         self.assertEqual(peticiones, ["GET", "PUT", "GET"])
         self.assertTrue(all(c.closed for c in cuerpos))
 
+    def test_solo_el_404_de_una_lectura_dice_que_el_objeto_no_existe(self) -> None:
+        """La ausencia sigue siendo AlmacenS3NoDisponible; un 503 o un 404 al escribir no son ausencia."""
+        estados = {"GET": 404}
+
+        def enviar(request: object) -> AWSResponse:
+            return http(request, estados[request.method])
+
+        with mock.patch.object(self.almacen._cliente._endpoint.http_session, "send", side_effect=enviar):
+            with self.assertRaises(s3.AlmacenS3Ausente) as fallo:
+                self.almacen.recuperar(CLAVE, self.destino, HUELLA, 8192)
+            self.assertIsInstance(fallo.exception, s3.AlmacenS3NoDisponible)
+            self.assertIsInstance(fallo.exception, FileNotFoundError)
+            estados.update(GET=503, PUT=404)
+            for operacion in (
+                lambda: self.almacen.recuperar(CLAVE, self.destino, HUELLA, 8192),
+                lambda: self.almacen.guardar_control(s3.REFERENCIA, b"{}", None),
+            ):
+                with self.assertRaises(s3.AlmacenS3NoDisponible) as fallo:
+                    operacion()
+                self.assertNotIsInstance(fallo.exception, s3.AlmacenS3Ausente)
+        self.assertFalse(self.destino.exists())
+
     def test_controles_no_abren_namespace_ni_permiten_indices_mutables(self) -> None:
         """La ampliación no convierte el SDK en un almacén de claves o cuerpos arbitrarios."""
         indice = "trabajos/12345678-1234-4234-8234-123456789abc/1/123.json"
@@ -825,6 +860,122 @@ class PruebaAlmacenS3(unittest.TestCase):
                 with self.subTest(clave=clave), self.assertRaises(ValueError):
                     self.almacen.guardar_control(clave, contenido, etag)
             enviar.assert_not_called()
+
+    def test_resumen_del_diario_admite_su_clave_y_64_kib_y_nada_mas(self) -> None:
+        """Solo la clave exacta del resumen admite hasta 64 KiB; el resto de controles conserva sus 8.192 bytes."""
+        resumen = "diarios-resumen/0000000000000123/1/ejecutar.json"
+        contenido = b"{" + b" " * (64 * 1024 - 2) + b"}"
+        peticiones = []
+
+        def enviar(request: object) -> AWSResponse:
+            peticiones.append(request)
+            if request.method == "PUT":
+                return http(request, 200)
+            respuesta_http = http(request, 200, contenido)
+            respuesta_http.headers["etag"] = '"resumen"'
+            return respuesta_http
+
+        with (
+            mock.patch.object(self.almacen._cliente._endpoint.http_session, "send", side_effect=enviar),
+            mock.patch.object(StreamingBody, "set_socket_timeout"),
+        ):
+            self.assertTrue(self.almacen.guardar_control(resumen, contenido, None))
+            self.assertEqual(self.almacen.leer_control(resumen, 64 * 1024), (contenido, '"resumen"'))
+        self.assertEqual([p.method for p in peticiones], ["PUT", "GET"])
+        self.assertTrue(peticiones[0].url.endswith(resumen))
+        with mock.patch.object(self.almacen._cliente._endpoint.http_session, "send") as rechazado:
+            for clave in (
+                "diarios-resumen/123/1/ejecutar.json",
+                "diarios-resumen/0000000000000123/01/ejecutar.json",
+                "diarios-resumen/0000000000000123/1/otra.json",
+                "diarios-resumenes/0000000000000123/1/ejecutar.json",
+                "diarios-resumen/0000000000000123/1/ejecutar.json.bak",
+            ):
+                with self.subTest(clave=clave), self.assertRaises(ValueError):
+                    self.almacen.guardar_control(clave, b"{}", None)
+            for clave, excesivo in ((resumen, contenido + b" "), (s3.REFERENCIA, b"x" * 8193)):
+                with self.subTest(clave=clave, bytes=len(excesivo)), self.assertRaises(ValueError):
+                    self.almacen.guardar_control(clave, excesivo, None)
+            for clave, maximo in ((resumen, 64 * 1024 + 1), (s3.REFERENCIA, 8193)):
+                with self.subTest(clave=clave, maximo=maximo), self.assertRaises(ValueError):
+                    self.almacen.leer_control(clave, maximo)
+            rechazado.assert_not_called()
+
+    def test_acta_de_desbloqueo_solo_se_crea_y_se_lee(self) -> None:
+        """El acta se crea con If-None-Match, una segunda creación es 412 y nunca admite sustituirse con If-Match."""
+        acta = "desbloqueos/12345678-1234-4234-8234-123456789abc/1/123.json"
+        contenido = b'{"version":1}'
+        peticiones = []
+        existe = False
+
+        def enviar(request: object) -> AWSResponse:
+            nonlocal existe
+            peticiones.append(request)
+            if request.method == "PUT":
+                estado, existe = (412 if existe else 200), True
+                return http(request, estado)
+            respuesta_http = http(request, 200, contenido)
+            respuesta_http.headers["etag"] = '"acta"'
+            return respuesta_http
+
+        with (
+            mock.patch.object(self.almacen._cliente._endpoint.http_session, "send", side_effect=enviar),
+            mock.patch.object(StreamingBody, "set_socket_timeout"),
+        ):
+            self.assertTrue(self.almacen.guardar_control(acta, contenido, None))
+            self.assertFalse(self.almacen.guardar_control(acta, contenido, None))
+            self.assertEqual(self.almacen.leer_control(acta, 8192), (contenido, '"acta"'))
+            with self.assertRaises(ValueError):
+                self.almacen.guardar_control(acta, contenido, '"acta"')
+        self.assertEqual([p.method for p in peticiones], ["PUT", "PUT", "GET"])
+        self.assertTrue(all(p.headers["If-None-Match"] == b"*" for p in peticiones[:2]))
+        self.assertTrue(all("If-Match" not in p.headers for p in peticiones))
+        self.assertTrue(peticiones[0].url.endswith(acta))
+
+    def test_claves_parecidas_al_acta_siguen_rechazadas(self) -> None:
+        """Solo `desbloqueos/` con la tupla exacta del trabajo; otra carpeta o una tupla mal formada no se envían."""
+        acta = "desbloqueos/12345678-1234-4234-8234-123456789abc/1/123.json"
+        with mock.patch.object(self.almacen._cliente._endpoint.http_session, "send") as enviar:
+            for clave in (
+                acta.replace("desbloqueos/", "desbloqueo/"),
+                acta.replace("desbloqueos/", "actas/"),
+                acta.replace("desbloqueos/", "desbloqueos/x/"),
+                acta.replace("-4234-", "-5234-"),
+                acta.replace("/1/", "/01/"),
+                acta.replace("/1/", "/0/"),
+                acta.replace("/123.json", "/123"),
+                acta.replace("/1/", "/9007199254740992/"),
+                acta.replace("/123.json", "/9007199254740992.json"),
+            ):
+                with self.subTest(clave=clave):
+                    with self.assertRaises(ValueError):
+                        self.almacen.leer_control(clave, 8192)
+                    with self.assertRaises(ValueError):
+                        self.almacen.guardar_control(clave, b"{}", None)
+            enviar.assert_not_called()
+
+    def test_asociacion_de_bloques_esta_limitada_al_marcador_y_solo_admite_creacion(self) -> None:
+        """Solo los dos tipos de marcador con SHA completo permiten el control v1."""
+        valor = HUELLA.encode()
+        with Stubber(self.almacen._cliente) as stub:
+            for tipo in ("generaciones", "artefactos"):
+                clave = f"agrupaciones/v1/{tipo}/{HUELLA}.sha256"
+                put = {**parametros_get(clave), "Body": ANY, "ContentLength": len(valor), "IfNoneMatch": "*"}
+                stub.add_response("put_object", {}, put)
+                stub.add_response("get_object", {**respuesta(Cuerpo(valor)), "ETag": '"indice"'}, parametros_get(clave))
+                self.assertTrue(self.almacen.guardar_control(clave, valor, None))
+                self.assertEqual(self.almacen.leer_control(clave, len(valor)), (valor, '"indice"'))
+                with self.assertRaises(ValueError):
+                    self.almacen.guardar_control(clave, valor, '"indice"')
+            for clave in (
+                f"agrupaciones/v2/generaciones/{HUELLA}.sha256",
+                f"agrupaciones/v1/trabajos/{HUELLA}.sha256",
+                "agrupaciones/v1/generaciones/../x.sha256",
+                f"agrupaciones/v1/generaciones/{HUELLA[:-1]}.sha256",
+            ):
+                with self.assertRaises(ValueError):
+                    self.almacen.leer_control(clave, len(valor))
+            stub.assert_no_pending_responses()
 
     def test_control_incompleto_sin_etag_o_excesivo_cierra_stream(self) -> None:
         """No entrega un documento parcial ni un ETag ausente para una CAS posterior."""

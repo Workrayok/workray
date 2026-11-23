@@ -12,9 +12,9 @@ export const TEXTOS_LECTURAS = {
   'biblioteca.antetitulo': 'Readings and reports',
   'biblioteca.aviso':
     'Selected by the Lightkeeper team, reviewed on October 7, 2026. None of these organizations has reviewed Lightkeeper or endorses it. The summaries are our own: if in doubt, the original document prevails.',
-  'biblioteca.comprobado': 'Checked on {fecha}',
+  'biblioteca.comprobado': 'Checked: {fecha}',
   'biblioteca.comprobado-con-incidencia':
-    "Checked on {fecha}. At the last review, this link did not respond as expected. If it does not open, search for the document by its title on the source's website.",
+    'Checked: {fecha}. At the last review, this link did not respond as expected. If it does not open, search for the document by its title on the source’s website.',
   'biblioteca.cuenta': 'Showing {vistas} of {total} readings.',
   'biblioteca.descripcion':
     'Lightkeeper library: short readings and reports on AI and work, each with its source, its date and our own summary.',

@@ -34,3 +34,9 @@ test('las ayudas distinguen carpeta de variante y rechazan variantes inválidas 
   assert.notEqual(invalidoArtefacto.status, 0);
   assert.match(invalidoArtefacto.stderr, /argumentos/iu);
 });
+
+test('la exportación de un artefacto nuevo exige declarar la variante antes de construir', () => {
+  const sinVariante = cli(construir, '--solo-nuevo', '--revision-codigo', 'a'.repeat(LONGITUD_REVISION));
+  assert.notEqual(sinVariante.status, 0);
+  assert.match(sinVariante.stderr, /--solo-nuevo necesita --destino-cloudflare/u);
+});

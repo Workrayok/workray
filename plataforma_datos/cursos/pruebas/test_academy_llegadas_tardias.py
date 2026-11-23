@@ -7,6 +7,7 @@ import unittest
 from dataclasses import replace
 from unittest.mock import patch
 
+from plataforma_datos.comun.huella_json import sha256_json
 from plataforma_datos.cursos import almacen_catalogo, almacen_vigencia
 from plataforma_datos.cursos import registro_vigencia as registro
 from plataforma_datos.cursos.fuentes.claude_academy import actualizacion as academy
@@ -62,6 +63,50 @@ class LlegadasAcademyPruebas(unittest.TestCase):
                 self.assertTrue(all(r["evaluacion"] is None for r in recibo["resultados"]))
                 self.assertNotEqual(control["aplicados_por_fuente"]["claude_academy"], "b" * 64)
             self.assertEqual(cargar.call_count, 2 * len(recibo["resultados"]))
+
+    def test_relectura_de_publico_respeta_historia_y_solo_la_consulta_posterior_confirma(self) -> None:
+        """Dos interpretaciones conservan fecha y recibo; la consulta siguiente puede confirmar la apertura."""
+        caso = flujo.AcademyActualizacionPruebas()
+        caso.setUp()
+        self.addCleanup(caso.doCleanups)
+        caso.rx.condiciones = (
+            "<article><p>This course helps builders develop practical skills.</p></article>"
+            "<h2>Prerequisites</h2><p>No prior experience required.</p>"
+        )
+        caso.rx.ciclo()
+        base = caso.raiz / almacen_catalogo.RUTA / "catalogo.sqlite3"
+        with (
+            patch.object(academy.lector, "_destinatarios_de_descripcion", return_value=None),
+            patch.object(academy.puente, "METODO", "academy-oferta-publicada-continua:5"),
+            patch.object(academy, "firma", side_effect=lambda conjunto: sha256_json(["v5", conjunto])),
+        ):
+            _, dto = caso.componer()
+        self.assertNotIn(flujo.ID, {o["unidad"]["id"] for o in dto["ofertas"]})
+        previa = registro.consultar_unidad(base, tipo="recurso", id=flujo.ID)["evaluacion"]
+        llamadas = list(caso.rx.llamadas)
+        _, dto = caso.componer("2026-10-23T10:06:00Z")
+        releida = registro.consultar_unidad(base, tipo="recurso", id=flujo.ID)["evaluacion"]
+        self.assertIn("fichas_simultaneas_discrepantes", releida["resultado"]["motivos"])
+        self.assertNotIn(flujo.ID, {o["unidad"]["id"] for o in dto["ofertas"]})
+        viejas = previa["entradas"]["observaciones"]
+        actuales = {o["id"]: o for o in releida["entradas"]["observaciones"]}
+        self.assertTrue(all(actuales[o["id"]] == o for o in viejas))
+        nuevas = [o for id, o in actuales.items() if id not in {v["id"] for v in viejas}]
+        self.assertEqual(len(nuevas), 1)
+        anterior = max(viejas, key=lambda o: o["terminado_el"])
+        self.assertEqual(nuevas[0]["terminado_el"], anterior["terminado_el"])
+        self.assertEqual(nuevas[0]["evidencias"][0], anterior["evidencias"][0])
+        self.assertEqual(releida["resultado"]["comprobado_el"], previa["resultado"]["comprobado_el"])
+        repetida = caso.inventario()
+        caso.componer("2026-10-23T10:06:00Z")
+        self.assertEqual(caso.inventario(), repetida)
+        self.assertEqual(caso.rx.llamadas, llamadas)
+        caso.rx.ciclo()
+        _, dto = caso.componer("2026-10-23T10:07:00Z")
+        self.assertIn(flujo.ID, {o["unidad"]["id"] for o in dto["ofertas"]})
+        posterior = registro.consultar_unidad(base, tipo="recurso", id=flujo.ID)["evaluacion"]
+        self.assertGreater(posterior["resultado"]["comprobado_el"], releida["resultado"]["comprobado_el"])
+        self.assertTrue(actuales.keys() < {o["id"] for o in posterior["entradas"]["observaciones"]})
 
 
 class ObservacionesCausalesPruebas(unittest.TestCase):

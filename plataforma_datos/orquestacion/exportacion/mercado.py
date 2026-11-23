@@ -1,20 +1,21 @@
 """Cifras de mercado laboral para el informe breve de cualquier ocupación: empleo, salarios, contratación y comarcas.
 
-Lee originales ya guardados, comprobando su huella con su procedencia, y solo calcula medias, sumas, variaciones y
-reconstrucciones hacia atrás sin redondeos intermedios:
+Lee los conjuntos validados de sus productores y solo calcula medias, sumas, variaciones y reconstrucciones hacia atrás
+sin redondeos intermedios:
 
-- EPA (INE, tabla 65314): personas ocupadas en Cataluña por gran grupo de la CNO-11, media de cuatro trimestres.
-- EAES (INE, tabla 28186): ganancia media anual por trabajador en España por grupo de ocupación A a Q y sexo. La
-  correspondencia de cada grupo con los subgrupos principales de la CNO-11 de dos cifras («cno2») no se escribe a mano:
-  sale de la jerarquía de la variable OCUPACIONES (456) de la API Tempus del INE
-  (https://servicios.ine.es/wstempus/js/ES/VALORES_HIJOS/456/<id del grupo>), guardada en originales/eaes/.
+- EPA (conjunto validado `epa`, INE, tabla 65314): personas ocupadas en Cataluña por gran grupo de la CNO-11, media de
+  los cuatro últimos trimestres frente a la de los mismos cuatro un año antes.
+- EAES (conjunto validado `eaes`, INE, tabla 28186): ganancia media anual por trabajador en España por grupo de
+  ocupación A a Q y sexo, con los subgrupos principales de la CNO-11 de dos cifras («cno2») de cada grupo, que salen
+  de la jerarquía de la variable OCUPACIONES (456) de la API Tempus del INE.
 - Observatori del Treball: variación anual de personas contratadas (C_P2_MES_IND), contratos por periodos de 12 meses
   reconstruidos al mes del corte con la variación interanual de la media móvil de 12 meses (C_P5_EVOL_2) y contratos por
   comarca (C_P8_IND_COMARQUES).
+- Ofertas del SOC y Feina Activa (conjunto validado `ofertas`, Observatori del Treball, Excel mensual): puestos
+  ofertados en el acumulado del año por ocupación de 4 cifras (solo las 50 más ofertadas), por subgrupo de 2 cifras y
+  por gran grupo, frente al mismo periodo del año anterior leído de su propio Excel.
 
-- Ofertas del SOC y Feina Activa (Observatori del Treball, Excel mensual): puestos ofertados en el acumulado del año
-  por ocupación de 4 cifras (solo las 50 más ofertadas), por subgrupo de 2 cifras y por gran grupo, frente al mismo
-  periodo del año anterior leído de su propio Excel.
+La cita de cada uno es la que su productor genera desde el último periodo que ha leído.
 """
 
 import re
@@ -22,37 +23,15 @@ from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
 from typing import Any
 
-from plataforma_datos.comun.entrada_salida import leer_json, original, procedencia, ruta_del_conjunto, ultimo_original
-from plataforma_datos.comun.hojas import filas_xlsx_por_nombre
+from plataforma_datos.comun.entrada_salida import leer_json, ruta_del_conjunto, ultimo_original
 from plataforma_datos.comun.nucleo import exigir
+from plataforma_datos.mercado.fuentes.ofertas.piezas.libro_de_ofertas import MESES
 from plataforma_datos.orquestacion.admision import leer_validado
 from plataforma_datos.orquestacion.exportacion.comun import Paquete
 
-PREFIJO_EPA = "Ocupados. Ambos sexos. Cataluña. "
-SUFIJO_EPA = ". Valor absoluto."
-SUFIJO_EAES = ". Salario medio bruto. Total Nacional. Dato base."
-SEXOS_EAES = {"Ambos sexos": "total", "Mujeres": "mujeres", "Hombres": "hombres"}
-# FK_Periodo de la API Tempus del INE para los trimestres 1 a 4.
-TRIMESTRES = {19: 1, 20: 2, 21: 3, 22: 4}
-MESES = (
-    "enero",
-    "febrero",
-    "marzo",
-    "abril",
-    "mayo",
-    "junio",
-    "julio",
-    "agosto",
-    "septiembre",
-    "octubre",
-    "noviembre",
-    "diciembre",
-)
 MIN_COMARCAS = 100
 ANIOS_DE_LA_SERIE = 6
-# Los grandes grupos de la CNO-11 (0 a 9) y los Excel de ofertas que hacen falta: el del año y el del anterior.
-GRANDES_GRUPOS_CNO = 10
-LIBROS_DE_OFERTAS = 2
+TRIMESTRES_DEL_ANIO = 4
 
 
 def _redondear(valor: float, paso: int = 1) -> int:
@@ -65,51 +44,40 @@ def _redondear(valor: float, paso: int = 1) -> int:
     return int(unidades) * paso
 
 
-def _cita(fuente: str) -> str:
-    cita = procedencia(fuente).get("cita")
-    exigir(isinstance(cita, str) and bool(cita.strip()), f"{fuente}: la procedencia no trae su cita")
-    return cita
-
-
 def _items(ruta: Path) -> list[dict[str, Any]]:
     contenido = leer_json(ruta)
     exigir(isinstance(contenido, dict) and isinstance(contenido.get("items"), list), f"{ruta.name}: sin «items»")
     return contenido["items"]
 
 
-def _empleo(series: list[dict[str, Any]], codigos: list[dict[str, Any]]) -> dict[str, Any]:
+def _trimestre(texto: str) -> tuple[int, int]:
+    anio, numero = texto.split("T")
+    return int(anio), int(numero)
+
+
+def _media(valores: dict[tuple[int, int], float | None], cuales: list[tuple[int, int]]) -> float | None:
+    cifras = [valores.get(periodo) for periodo in cuales]
+    return None if any(cifra is None for cifra in cifras) else sum(cifras) / len(cifras)
+
+
+def _empleo(epa: dict[str, Any]) -> dict[str, Any]:
     """Media de los cuatro últimos trimestres y de los cuatro de un año antes, por gran grupo, en Cataluña.
 
     Returns:
         El bloque «empleo».
     """
-    codigo_de = {valor["Nombre"]: valor.get("Codigo") or "total" for valor in codigos}
-    grupos: dict[str, dict[tuple[int, int], float | None]] = {}
-    nombres: dict[str, str] = {}
-    for serie in series:
-        nombre = serie["Nombre"].strip()
-        if not (nombre.startswith(PREFIJO_EPA) and nombre.endswith(SUFIJO_EPA)):
-            continue
-        literal = nombre.removeprefix(PREFIJO_EPA).removesuffix(SUFIJO_EPA)
-        exigir(literal in codigo_de, f"EPA: grupo sin código en la tabla: {literal!r}")
-        clave = codigo_de[literal]
-        nombres[clave] = literal
-        grupos[clave] = {(dato["Anyo"], TRIMESTRES[dato["FK_Periodo"]]): dato["Valor"] for dato in serie["Data"]}
-    exigir(set(grupos) == set(codigo_de.values()), "EPA: faltan grandes grupos de Cataluña")
-    periodos = sorted(grupos["total"])
-    actuales = periodos[-4:]
+    grupos = {
+        clave: {_trimestre(periodo): cifra for periodo, cifra in grupo["miles"].items()}
+        for clave, grupo in epa["grupos"].items()
+    }
+    actuales = sorted(grupos["total"])[-TRIMESTRES_DEL_ANIO:]
     anteriores = [(anio - 1, trimestre) for anio, trimestre in actuales]
     exigir(all(periodo in grupos["total"] for periodo in anteriores), "EPA: faltan los trimestres de un año antes")
-
-    def media(valores: dict[tuple[int, int], float | None], cuales: list[tuple[int, int]]) -> float | None:
-        cifras = [valores.get(periodo) for periodo in cuales]
-        return None if any(cifra is None for cifra in cifras) else sum(cifras) / len(cifras)
-
     salida = {}
     for clave in sorted(grupos, key=lambda c: (c == "total", c)):
-        actual, anterior = media(grupos[clave], actuales), media(grupos[clave], anteriores)
+        actual, anterior = _media(grupos[clave], actuales), _media(grupos[clave], anteriores)
         salida[clave] = {
-            "nombre": nombres[clave],
+            "nombre": epa["grupos"][clave]["nombre"],
             "personas": None if actual is None else _redondear(actual * 1000, 100),
             "anterior": None if anterior is None else _redondear(anterior * 1000, 100),
             "variacion_pct": None
@@ -123,7 +91,30 @@ def _empleo(series: list[dict[str, Any]], codigos: list[dict[str, Any]]) -> dict
     }
 
 
-def _salarios(series: list[dict[str, Any]], grupos: list[dict[str, Any]], hijos: dict[str, list]) -> dict[str, Any]:
+def _salario_del_grupo(grupo: dict[str, Any], anio: int, anio_anterior: int) -> dict[str, Any]:
+    """Las cifras de un grupo en euros enteros; el sexo con signo «-» en el dato se anota en «gran_variabilidad».
+
+    Returns:
+        La entrada del grupo, con sus campos en el orden publicado.
+    """
+    entrada: dict[str, Any] = {"nombre": grupo["nombre"], "gran_variabilidad": []}
+    if "cno2" in grupo:
+        entrada["cno2"] = grupo["cno2"]
+    for campo, por_anio in grupo["sexos"].items():
+        for clave, cual in ((campo, anio), ("anterior" if campo == "total" else None, anio_anterior)):
+            if clave is None:
+                continue
+            valor = por_anio.get(str(cual))
+            if valor is not None and valor < 0:
+                entrada["gran_variabilidad"].append(clave)
+            entrada[clave] = None if valor is None else _redondear(abs(valor))
+    if not entrada["gran_variabilidad"]:
+        del entrada["gran_variabilidad"]
+    orden = ("nombre", "cno2", "total", "anterior", "mujeres", "hombres", "gran_variabilidad")
+    return {campo: entrada[campo] for campo in orden if campo in entrada}
+
+
+def _salarios(eaes: dict[str, Any]) -> dict[str, Any]:
     """Ganancia media anual del último año y el anterior, por grupo A a Q y sexo, en euros enteros.
 
     Según las notas del INE, un signo «-» delante del dato indica entre 100 y 500 observaciones (gran variabilidad):
@@ -132,39 +123,11 @@ def _salarios(series: list[dict[str, Any]], grupos: list[dict[str, Any]], hijos:
     Returns:
         El bloque «salarios».
     """
-    letra_de = {valor["Nombre"]: valor.get("Codigo") or "" for valor in grupos}
-    anios = sorted({dato["Anyo"] for serie in series for dato in serie["Data"]})
-    anio, anio_anterior = anios[-1], anios[-2]
-    salida: dict[str, dict[str, Any]] = {}
-    for serie in series:
-        nombre = serie["Nombre"].strip()
-        exigir(nombre.endswith(SUFIJO_EAES), f"EAES: serie inesperada {nombre!r}")
-        grupo, sexo = nombre.removesuffix(SUFIJO_EAES).rsplit(". ", 1)
-        exigir(grupo in letra_de and sexo in SEXOS_EAES, f"EAES: grupo o sexo desconocido en {nombre!r}")
-        letra = letra_de[grupo]
-        entrada = salida.setdefault(letra, {"nombre": grupo, "gran_variabilidad": []})
-        por_anio = {dato["Anyo"]: dato["Valor"] for dato in serie["Data"]}
-        campo = SEXOS_EAES[sexo]
-        for clave, cual in ((campo, anio), ("anterior" if campo == "total" else None, anio_anterior)):
-            if clave is None:
-                continue
-            valor = por_anio.get(cual)
-            if valor is not None and valor < 0:
-                entrada["gran_variabilidad"].append(clave)
-            entrada[clave] = None if valor is None else _redondear(abs(valor))
-    exigir(set(salida) == set(letra_de.values()), "EAES: faltan grupos de ocupación")
-    for letra, entrada in salida.items():
-        if letra:
-            codigos = [valor["Codigo"] for valor in hijos[letra]]
-            exigir(all(re.fullmatch(r"\d\d", codigo) for codigo in codigos), f"EAES: subgrupos raros en {letra}")
-            entrada["cno2"] = codigos
-        if not entrada["gran_variabilidad"]:
-            del entrada["gran_variabilidad"]
-    orden = ("nombre", "cno2", "total", "anterior", "mujeres", "hombres", "gran_variabilidad")
-    ordenada = {letra: {campo: e[campo] for campo in orden if campo in e} for letra, e in sorted(salida.items())}
-    todas = ordenada.pop("")
+    anio, anio_anterior = eaes["anios"][-1], eaes["anios"][-2]
+    grupos = {letra: _salario_del_grupo(grupo, anio, anio_anterior) for letra, grupo in sorted(eaes["grupos"].items())}
+    todas = grupos.pop("")
     del todas["nombre"]
-    return {"anio": anio, "anio_anterior": anio_anterior, "grupos": ordenada, "todas": todas}
+    return {"anio": anio, "anio_anterior": anio_anterior, "grupos": grupos, "todas": todas}
 
 
 def _anual(
@@ -249,99 +212,7 @@ def _comarcas(items: list[dict[str, Any]], periodo: str) -> dict[str, Any]:
     return {"periodo": periodo, "cno4": salida}
 
 
-MESES_CATALAN = (
-    "gener",
-    "febrer",
-    "març",
-    "abril",
-    "maig",
-    "juny",
-    "juliol",
-    "agost",
-    "setembre",
-    "octubre",
-    "novembre",
-    "desembre",
-)
-HOJA_OCUPACIONES = "2 OCUPACIONS_ANY"
-HOJA_GRUPOS = "2 GRUPS_OCUPACIÓ"
-HOJA_CARACTERISTICAS = "2 CARACTERÍSTIQUES"
-INICIO_GRANDES_GRUPOS = "GRAN GRUP D'OCUPACIÓ (CCO-2011)"
-OCUPACIONES_PUBLICADAS = 50
-
-
-def _entero(valor: str | None, donde: str) -> int:
-    texto = (valor or "").strip()
-    exigir(re.fullmatch(r"\d+(\.0+)?", texto) is not None, f"Ofertas: cifra inesperada {valor!r} en {donde}")
-    return int(float(texto))
-
-
-def _ofertas_de_un_libro(ruta: Path) -> dict[str, Any]:
-    """Lee de un Excel de ofertas el periodo, el total y los puestos por ocupación, subgrupo y gran grupo (acumulado).
-
-    Returns:
-        «periodo», «total», «cno4» (código → (puestos, puesto en la lista)), «cno2» y «cno1» (código → puestos).
-
-    Raises:
-        FormatoInesperado: Si faltan hojas, filas o las cifras de dos hojas no coinciden.
-    """
-    hojas = filas_xlsx_por_nombre(ruta, (HOJA_OCUPACIONES, HOJA_GRUPOS, HOJA_CARACTERISTICAS))
-    ocupaciones = hojas[HOJA_OCUPACIONES]
-    meses = [
-        coincide
-        for fila in ocupaciones
-        if (coincide := re.fullmatch(rf"({'|'.join(MESES_CATALAN)}) de (\d{{4}})", (fila.get("A") or "").strip()))
-    ]
-    exigir(len(meses) == 1, f"{ruta.name}: no se encuentra el mes de la hoja {HOJA_OCUPACIONES}")
-    mes, anio = MESES_CATALAN.index(meses[0][1]), int(meses[0][2])
-    periodo = f"enero-{MESES[mes]} de {anio}" if mes else f"enero de {anio}"
-    cno4: dict[str, tuple[int, int]] = {}
-    for fila in ocupaciones:
-        codigo = (fila.get("A") or "").strip()
-        if re.fullmatch(r"\d{4}", codigo):
-            exigir(codigo not in cno4, f"{ruta.name}: ocupación repetida {codigo}")
-            cno4[codigo] = (_entero(fila.get("C"), f"{HOJA_OCUPACIONES} {codigo}"), len(cno4) + 1)
-    exigir(len(cno4) == OCUPACIONES_PUBLICADAS, f"{ruta.name}: se esperaban {OCUPACIONES_PUBLICADAS} ocupaciones")
-    cno2: dict[str, int] = {}
-    cno1: dict[str, int] = {}
-    nombres_cno1: dict[str, str] = {}
-    total = None
-    for fila in hojas[HOJA_GRUPOS]:
-        etiqueta = (fila.get("A") or "").strip()
-        if etiqueta == "Total":
-            total = _entero(fila.get("G"), f"{HOJA_GRUPOS} Total")
-        elif coincide := re.fullmatch(r"(\d\d) .+", etiqueta):
-            cno2[coincide[1]] = _entero(fila.get("G"), f"{HOJA_GRUPOS} {etiqueta}")
-        elif coincide := re.fullmatch(r"(\d) (.+)", etiqueta):
-            cno1[coincide[1]] = _entero(fila.get("G"), f"{HOJA_GRUPOS} {etiqueta}")
-            nombres_cno1[coincide[2].strip()] = coincide[1]
-    exigir(
-        total is not None and len(cno1) == GRANDES_GRUPOS_CNO,
-        f"{ruta.name}: faltan el total o grandes grupos en {HOJA_GRUPOS}",
-    )
-    # Los grandes grupos y el total de «2 CARACTERÍSTIQUES» deben ser los mismos que los de «2 GRUPS_OCUPACIÓ».
-    caracteristicas = hojas[HOJA_CARACTERISTICAS]
-    etiquetas = [(fila.get("A") or "").strip() for fila in caracteristicas]
-    exigir(INICIO_GRANDES_GRUPOS in etiquetas, f"{ruta.name}: falta el bloque de grandes grupos")
-    inicio = etiquetas.index(INICIO_GRANDES_GRUPOS) + 1
-    bloque = {
-        etiquetas[i]: _entero(caracteristicas[i].get("G"), f"{HOJA_CARACTERISTICAS} {etiquetas[i]}")
-        for i in range(inicio, inicio + GRANDES_GRUPOS_CNO)
-    }
-    exigir(
-        {nombres_cno1.get(nombre): valor for nombre, valor in bloque.items()} == cno1,
-        f"{ruta.name}: los grandes grupos de {HOJA_CARACTERISTICAS} y {HOJA_GRUPOS} no coinciden",
-    )
-    totales = [
-        _entero(fila.get("G"), "Total")
-        for fila, etiqueta in zip(caracteristicas, etiquetas, strict=True)
-        if etiqueta == "Total"
-    ]
-    exigir(totales == [total], f"{ruta.name}: el total de {HOJA_CARACTERISTICAS} y {HOJA_GRUPOS} no coincide")
-    return {"periodo": periodo, "anio": anio, "mes": mes, "total": total, "cno4": cno4, "cno2": cno2, "cno1": cno1}
-
-
-def _ofertas(actual: Path, anterior: Path) -> dict[str, Any]:
+def _ofertas(ofertas: dict[str, Any]) -> dict[str, Any]:
     """Puestos ofertados del año en curso frente a los del mismo periodo del año anterior, de su propio Excel.
 
     Las variaciones interanuales del Excel nuevo no se usan: la nota CCAE-2025 del libro avisa de una ruptura.
@@ -349,12 +220,7 @@ def _ofertas(actual: Path, anterior: Path) -> dict[str, Any]:
     Returns:
         El bloque «ofertas».
     """
-    hoy, antes = _ofertas_de_un_libro(actual), _ofertas_de_un_libro(anterior)
-    exigir(
-        (antes["anio"], antes["mes"]) == (hoy["anio"] - 1, hoy["mes"]),
-        f"Ofertas: los periodos no son comparables: {hoy['periodo']!r} y {antes['periodo']!r}",
-    )
-    exigir(set(hoy["cno2"]) == set(antes["cno2"]), "Ofertas: los subgrupos de los dos años no coinciden")
+    hoy, antes = ofertas["actual"], ofertas["anterior"]
 
     def grupos(nivel: str) -> dict[str, dict[str, int | None]]:
         return {
@@ -377,13 +243,14 @@ def _ofertas(actual: Path, anterior: Path) -> dict[str, Any]:
 
 
 def paquete_mercado() -> Paquete:
-    """Compone mercado.json con originales comprobados por su huella y el conjunto validado del Observatori.
+    """Compone mercado.json con los conjuntos validados de la EPA, la EAES, las ofertas y el Observatori.
 
     Returns:
         El paquete y los archivos de los que sale, en orden de composición.
 
     Raises:
-        FormatoInesperado: Si un original no trae lo que el contrato necesita o los periodos no cuadran.
+        FormatoInesperado: Si un original del Observatori no trae lo que el contrato necesita o los periodos no
+            cuadran.
     """
     observatori = leer_validado("observatori")
     periodo = observatori.get("periodo")
@@ -393,23 +260,10 @@ def paquete_mercado() -> Paquete:
     corte = f"{fin}-{mes:02d}"
     contratos = {cno4: fila["contratos"] for cno4, fila in observatori["cataluna"]["cno4"].items()}
 
-    epa = original("epa", "ine-epa-65314.json")
-    epa_codigos = original("epa", "ine-epa-65314-ocupaciones.json")
-    eaes = original("eaes", "ine-eaes-28186.json")
-    eaes_grupos = original("eaes", "ine-eaes-28186-grupos.json")
-    letras = [valor["Codigo"] for valor in leer_json(eaes_grupos) if valor.get("Codigo")]
-    eaes_hijos = {letra: original("eaes", f"ine-eaes-cno11-{letra}.json") for letra in letras}
+    epa, eaes, ofertas = leer_validado("epa"), leer_validado("eaes"), leer_validado("ofertas")
     indicadores = ultimo_original("cataluna", rf"observatori-C_P2_MES_IND-{corte}\.json")
     evolucion = ultimo_original("observatori", rf"observatori-C_P5_EVOL_2-{corte}\.json")
     comarcas = ultimo_original("observatori", rf"observatori-C_P8_IND_COMARQUES-{corte}\.json")
-
-    libros = sorted(
-        entrada["archivo"]
-        for entrada in procedencia("ofertas")["archivos"]
-        if re.fullmatch(r"Ofertes_\d{6}\.xlsx", entrada["archivo"])
-    )
-    exigir(len(libros) >= LIBROS_DE_OFERTAS, "Ofertas: hacen falta el Excel del año y el del anterior")
-    ofertas_actual, ofertas_anterior = original("ofertas", libros[-1]), original("ofertas", libros[-2])
     filas_indicadores = _items(indicadores)
     filas_comarcas = _items(comarcas)
     exigir(
@@ -418,15 +272,13 @@ def paquete_mercado() -> Paquete:
     )
     datos = {
         "fuentes": {
-            "epa": _cita("epa"),
-            "eaes": _cita("eaes"),
+            "epa": epa["cita"],
+            "eaes": eaes["cita"],
             "observatori": observatori["fuentes"]["observatori"],
-            "ofertas": _cita("ofertas"),
+            "ofertas": ofertas["cita"],
         },
-        "empleo": _empleo(leer_json(epa), leer_json(epa_codigos)),
-        "salarios": _salarios(
-            leer_json(eaes), leer_json(eaes_grupos), {letra: leer_json(ruta) for letra, ruta in eaes_hijos.items()}
-        ),
+        "empleo": _empleo(epa),
+        "salarios": _salarios(eaes),
         "contratacion": {
             "periodo": periodo,
             "cno4": {
@@ -437,19 +289,15 @@ def paquete_mercado() -> Paquete:
         "anual": _anual(_items(evolucion), contratos, fin, mes, observatori["min_serie"]),
         "comarcas": _comarcas(filas_comarcas, periodo),
         "demandantes": _demandantes(filas_indicadores, periodo),
-        "ofertas": _ofertas(ofertas_actual, ofertas_anterior),
+        "ofertas": _ofertas(ofertas),
     }
     origenes = [
-        epa,
-        epa_codigos,
-        eaes,
-        eaes_grupos,
-        *eaes_hijos.values(),
+        ruta_del_conjunto("epa"),
+        ruta_del_conjunto("eaes"),
         ruta_del_conjunto("observatori"),
         indicadores,
         evolucion,
         comarcas,
-        ofertas_actual,
-        ofertas_anterior,
+        ruta_del_conjunto("ofertas"),
     ]
     return Paquete(datos, origenes)

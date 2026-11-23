@@ -12,15 +12,32 @@ from unittest import mock
 
 from plataforma_datos.comun.nucleo import RAIZ
 from plataforma_datos.orquestacion import ejecutor_operativo as ejecutor
+from plataforma_datos.orquestacion.actualizar import ENTORNO_HEREDADO
 from plataforma_datos.orquestacion.almacen_generaciones import guardar_generacion, recuperar_generacion
-from plataforma_datos.orquestacion.almacen_trabajos import REFERENCIA, inicializar_referencia, leer_referencia
+from plataforma_datos.orquestacion.almacen_trabajos import (
+    REFERENCIA,
+    escribir_confirmado,
+    inicializar_referencia,
+    leer_referencia,
+)
+from plataforma_datos.orquestacion.contrato_de_trabajos import _bytes
 from plataforma_datos.orquestacion.generacion_operativa import ESTADO, exportar_generacion, restaurar_generacion
+from plataforma_datos.orquestacion.levantar_bloqueo import levantar_bloqueo
 from plataforma_datos.orquestacion.pruebas.test_almacen_artefactos import serializar, sha
 from plataforma_datos.orquestacion.pruebas.test_almacen_trabajos import SOLICITUD, Memoria, snapshot
 from plataforma_datos.orquestacion.pruebas.test_aprovisionar_candidato import git
 from plataforma_datos.orquestacion.pruebas.test_generacion_operativa import preparar
 
 REVISION_BASE = "b" * 40
+
+
+def privadas(entorno: dict, prefijos: tuple[str, ...]) -> list[str]:
+    """Las variables de esos prefijos que llegan a una orden sin que el producto las declare heredables.
+
+    Returns:
+        Sus nombres; vacío si solo llegan las de ENTORNO_HEREDADO.
+    """
+    return [nombre for nombre in entorno if nombre.startswith(prefijos) and nombre not in ENTORNO_HEREDADO]
 
 
 class Cliente:
@@ -97,6 +114,7 @@ class PruebaEjecutorOperativo(unittest.TestCase):
             run_id="123",
             run_attempt="1",
             accion="actualizar-datos",
+            variante_cloudflare="oficial",
         )
         self.almacen = Memoria()
         origen = self.raiz / "base original"
@@ -127,7 +145,8 @@ class PruebaEjecutorOperativo(unittest.TestCase):
         if "plataforma_datos.orquestacion.candidato" not in orden:
             return self.proceso_real(orden, cwd, plazo, entorno)
         self.motores.append(cwd)
-        self.assertFalse(any(k.startswith(("FARO_", "AWS_", "ACTIONS_")) for k in entorno))
+        self.assertEqual(plazo, ejecutor.PLAZO_CANDIDATO_S)
+        self.assertEqual(privadas(entorno, ("FARO_", "AWS_", "ACTIONS_")), [])
         self.assertTrue(Path(entorno["HOME"]).is_relative_to(self.config.directorio_trabajo))
         self.assertNotIn("SECRETO-SENTINELA", json.dumps(orden + list(entorno.values())))
         self.assertEqual((cwd / ".venv").resolve(), self.checkout / ".venv")
@@ -169,7 +188,7 @@ class PruebaEjecutorOperativo(unittest.TestCase):
         self.exportaciones.append(cwd)
         self.assertEqual(cwd, self.motores[-1])
         self.assertEqual(plazo, ejecutor.PLAZO_ARTEFACTO_S)
-        self.assertFalse(any(k.startswith(("FARO_", "AWS_", "ACTIONS_", "NODE_")) for k in entorno))
+        self.assertEqual(privadas(entorno, ("FARO_", "AWS_", "ACTIONS_", "NODE_")), [])
         self.assertEqual(orden[1], str(cwd / "herramientas/web/construir.ts"))
         esperado = sha((cwd / "datos/manifiesto.json").read_bytes())[:16]
         self.assertEqual(
@@ -182,6 +201,8 @@ class PruebaEjecutorOperativo(unittest.TestCase):
                 "--huella-paquete",
                 esperado,
                 "--solo-nuevo",
+                "--destino-cloudflare",
+                self.config.variante_cloudflare,
             ],
         )
         self.assertTrue(
@@ -210,6 +231,7 @@ class PruebaEjecutorOperativo(unittest.TestCase):
         )
         descriptor = {
             "version": 1,
+            "destino": orden[-1],
             "revisionCodigo": self.config.revision_codigo,
             "huellaPaquete": paquete,
             "sha256ManifiestoPaquete": sha(manifiesto),
@@ -244,7 +266,9 @@ class PruebaEjecutorOperativo(unittest.TestCase):
 
     def test_validado_conserva_antes_callback_y_entorno_sin_secretos(self) -> None:
         """La composición usa revisiones distintas y confirma contenido, índice y CAS antes de la llamada de retorno."""
-        with mock.patch.dict(os.environ, {"FARO_SECRETO": "SECRETO-SENTINELA", "AWS_SECRET": "oculto"}):
+        # FARO_HUMO_CHROMIUM es heredable a propósito (así se apaga el humo del ciclo); los secretos, no.
+        privado = {"FARO_SECRETO": "SECRETO-SENTINELA", "AWS_SECRET": "oculto", "FARO_HUMO_CHROMIUM": "0"}
+        with mock.patch.dict(os.environ, privado):
             resumen = self.ejecutar()
         referencia = leer_referencia(self.almacen)
         self.assertEqual(resumen["resultado"], "validado")
@@ -448,19 +472,84 @@ class PruebaEjecutorOperativo(unittest.TestCase):
         self.assertEqual(self.cliente.recibos, [])
         self.assertEqual(leer_referencia(self.almacen), self.inicial)
 
-    def test_rechazado_no_exportable_conserva_recibo_y_bloquea_siguiente(self) -> None:
-        """Sin generación completa se conservan ambas bases y el bloqueo impide otro motor."""
+    def test_rechazado_no_exportable_no_bloquea_y_el_siguiente_arranca(self) -> None:
+        """Sin generación completa se conservan ambas bases, sin bloqueo, y el ciclo siguiente arranca solo."""
         self.resultado = "rechazado"
         with mock.patch.object(ejecutor, "exportar_generacion", side_effect=ValueError("no exportable")):
             self.ejecutar()
         referencia = leer_referencia(self.almacen)
-        self.assertTrue(referencia["bloqueoOperativo"])
+        self.assertFalse(referencia["bloqueoOperativo"])
         self.assertEqual(referencia["baseOperativa"], self.base)
+        self.assertEqual(referencia["ultimaValidada"], self.base)
         self.config = replace(self.config, revision_reserva=2, run_id="124")
-        with self.assertRaises(ValueError):
+        self.assertEqual(self.ejecutar()["resultado"], "rechazado")
+        self.assertEqual(len(self.motores), 2)
+        self.assertEqual(self.exportaciones, [])
+
+    def bloquear_por_rechazo(self) -> dict:
+        """Rechazo sin generación conservable y referencia bloqueada por su trabajo, como la que hay en producción.
+
+        Returns:
+            Tupla del trabajo que ha dejado el bloqueo.
+        """
+        self.resultado = "rechazado"
+        with mock.patch.object(ejecutor, "exportar_generacion", side_effect=ValueError("no exportable")):
+            self.ejecutar()
+        bloqueada = {**leer_referencia(self.almacen), "bloqueoOperativo": True}
+        escribir_confirmado(REFERENCIA, _bytes(bloqueada), self.almacen.etags[REFERENCIA], self.almacen)
+        self.config = replace(self.config, revision_reserva=2, run_id="124")
+        return {"solicitudId": SOLICITUD, "revisionReserva": 1, "runId": "123"}
+
+    def test_bloqueo_puesto_y_base_verificable_el_ciclo_lo_levanta_deja_el_acta_y_sigue(self) -> None:
+        """El ciclo verifica la base entera, deja la misma acta que la orden manual y arranca el motor."""
+        trabajo = self.bloquear_por_rechazo()
+        self.assertEqual(self.ejecutar()["resultado"], "rechazado")
+        self.assertEqual(len(self.motores), 2)
+        acta = json.loads(self.almacen.objetos[f"desbloqueos/{SOLICITUD}/1/123.json"])
+        self.assertEqual((acta["trabajo"], acta["generacion"]), (trabajo, self.base))
+        self.assertEqual(acta["transicion"], "levantar-bloqueo")
+        self.assertFalse(leer_referencia(self.almacen)["bloqueoOperativo"])
+
+    def test_bloqueo_levantado_por_la_orden_admite_un_trabajo_nuevo(self) -> None:
+        """Rechazo, bloqueo, negativa, orden y un trabajo nuevo que arranca sobre la misma base operativa."""
+        trabajo = self.bloquear_por_rechazo()
+        self.assertEqual(levantar_bloqueo(trabajo, self.almacen), "levantado")
+        # La orden manual sigue valiendo; después, un rechazo con generación conservable avanza la referencia.
+        self.assertEqual(self.ejecutar()["resultado"], "rechazado")
+        self.assertEqual(len(self.motores), 2)
+        referencia = leer_referencia(self.almacen)
+        self.assertEqual(referencia["revisionReserva"], 2)
+        self.assertFalse(referencia["bloqueoOperativo"])
+        self.assertNotEqual(referencia["baseOperativa"], self.base)
+
+    def test_reenvio_del_trabajo_bloqueado_se_completa_tras_levantar(self) -> None:
+        """Después de la orden, el recibo del rechazo se reenvía sin motor, sin escribir ni volver a bloquear."""
+        trabajo = self.bloquear_por_rechazo()
+        self.assertEqual(levantar_bloqueo(trabajo, self.almacen), "levantado")
+        levantada = self.almacen.objetos[REFERENCIA]
+        self.config = replace(self.config, revision_reserva=1, run_id="123")
+        self.almacen.eventos.clear()
+        self.assertEqual(self.ejecutar(reanudar=True)["resultado"], "rechazado")
+        self.assertEqual(self.cliente.recibos[0], self.cliente.recibos[1])
+        self.assertEqual(len(self.motores), 1)
+        self.assertNotIn(("control", REFERENCIA), self.almacen.eventos)
+        self.assertEqual(self.almacen.objetos[REFERENCIA], levantada)
+
+    def test_base_que_no_verifica_mantiene_el_bloqueo_y_la_negativa(self) -> None:
+        """Con un archivo de la base alterado la orden no levanta y el ejecutor sigue sin arrancar el motor."""
+        trabajo = self.bloquear_por_rechazo()
+        manifiesto = json.loads(self.almacen.objetos[f"generaciones/{self.base['sha256Manifiesto']}.json"])
+        clave = f"blobs/{manifiesto['archivos'][0]['sha256']}"
+        self.almacen.objetos[clave] += b" "
+        self.assertEqual(levantar_bloqueo(trabajo, self.almacen), "no-verificable")
+        self.assertTrue(leer_referencia(self.almacen)["bloqueoOperativo"])
+        self.config = replace(self.config, revision_reserva=3, run_id="125")
+        # El ciclo hace la misma verificación: no arranca, no escribe y dice por qué.
+        with self.assertRaisesRegex(ValueError, "base-no-verificable"):
             self.ejecutar()
         self.assertEqual(len(self.motores), 1)
-        self.assertEqual(self.exportaciones, [])
+        self.assertTrue(leer_referencia(self.almacen)["bloqueoOperativo"])
+        self.assertNotIn(f"desbloqueos/{SOLICITUD}/1/123.json", self.almacen.objetos)
 
     def test_rechazado_exportable_conserva_estado_sin_avanzar_ultima_validada(self) -> None:
         """El intento rechazado recupera sus contadores completos manteniendo la última base verde."""
@@ -548,9 +637,28 @@ class PruebaEjecutorOperativo(unittest.TestCase):
             {"run_id": "01"},
             {"solicitud_id": "../otra"},
             {"accion": "desplegar"},
+            {"variante_cloudflare": "unificado"},
+            {"variante_cloudflare": ""},
+            {"variante_cloudflare": None},
         ):
             with self.subTest(cambio=cambio), self.assertRaises(ValueError):
                 replace(self.config, **cambio)
+
+    def test_variante_de_la_instalacion_sin_valor_por_omision(self) -> None:
+        """Sin la variante declarada no hay configuración: nunca se exporta la privada por omisión."""
+        campos = {campo: getattr(self.config, campo) for campo in self.config.__dataclass_fields__}
+        del campos["variante_cloudflare"]
+        with self.assertRaises(TypeError):
+            ejecutor.ConfiguracionEjecutorOperativo(**campos)
+
+    def test_artefacto_exportado_con_la_variante_de_la_instalacion(self) -> None:
+        """La variante declarada llega al exportador y queda en el descriptor conservado."""
+        self.config = replace(self.config, variante_cloudflare="privado")
+        self.ejecutar()
+        artefacto = json.loads(self.almacen.objetos[f"trabajos/{SOLICITUD}/1/123.json"])["artefacto"]
+        descriptor = json.loads(self.almacen.objetos[f"artefactos/{artefacto['sha256Artefacto']}.json"])
+        self.assertEqual(descriptor["destino"], "privado")
+        self.assertEqual(len(self.exportaciones), 1)
 
 
 if __name__ == "__main__":

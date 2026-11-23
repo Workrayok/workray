@@ -364,3 +364,39 @@
     display: none;
   }
 }
+
+/* Indica que el listado está llegando; el navegador no conoce aún un porcentaje real. La barra se llena una sola vez
+   y se queda quieta antes del final: sigue diciendo «cargando» sin moverse, porque nada se mueve en bucle. */
+.cursos-progreso {
+  height: 0.25rem;
+  max-width: 18rem;
+  overflow: hidden;
+  border-radius: 1rem;
+  background: var(--color-linea);
+}
+.cursos-progreso::before {
+  content: "";
+  display: block;
+  height: 100%;
+  width: 85%;
+  transform-origin: left;
+  background: var(--color-semaforo-bien);
+  animation: llenar-cursos 4s ease-out 1 both;
+}
+@keyframes llenar-cursos {
+  from {
+    transform: scaleX(0);
+  }
+}
+/* Con movimiento reducido, la barra aparece ya en su punto de reposo, sin relleno. */
+@media (prefers-reduced-motion: reduce) {
+  .cursos-progreso::before {
+    animation: none;
+  }
+}
+@media (scripting: none) {
+  [data-cuenta],
+  .cursos-progreso {
+    display: none;
+  }
+}

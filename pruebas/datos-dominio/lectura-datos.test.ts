@@ -29,12 +29,8 @@ const OBLIGATORIAS = {
     tareas: {},
   },
   'clasificaciones.json': { cno11: {}, isco08_es: {}, isco08_a_cno11: {} },
-  'cambra.json': {
+  'exposicion-cambra.json': {
     fuente: 'Cambra',
-    estado: 'Admitido',
-    ocupados_cno3: {},
-    contratacion_cno4: {},
-    variacion_contratacion_total: 0,
     genero: {
       mujeres_exposicion_media_o_alta: 0,
       hombres_exposicion_media_o_alta: 0,

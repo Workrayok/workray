@@ -59,11 +59,7 @@ export async function crearServidorDeSocios(
     },
     limites: {
       // La red solo interviene en este limitador efímero y acotado: no se persiste ni se registra.
-      credencialesPorRed: async (red) =>
-        (await redAdmite(red)) &&
-        consumirPublico(almacen, [
-          { clave: 'credenciales:global', limite: LIMITES_CONECTIVIDAD.credencialesGlobalesHora, ventanaMs: HORA_MS },
-        ]),
+      credencialesPorRed: redAdmite,
     },
     hoy: opciones.hoy ?? hoyUtc,
   };
@@ -104,6 +100,16 @@ export async function consumirConsulta(servidor: ServidorDeSocios, id: string): 
   return consumirPublico(servidor.almacen, [
     { clave: `consultas:cliente:${id}`, limite: socio.consultasPorHora, ventanaMs: HORA_MS },
     { clave: 'consultas:global', limite: LIMITES_CONECTIVIDAD.consultasGlobalesHora, ventanaMs: HORA_MS },
+  ]);
+}
+/**
+ * Gasta un uso del tope global por hora de las peticiones con credenciales. Solo se gasta con una credencial vigente ya
+ * comprobada (la de una institución o la de una invitación): quien no tiene ninguna no puede agotarlo y dejar sin
+ * servicio a las instituciones.
+ */
+export function consumirCredencialGlobal(servidor: ServidorDeSocios): Promise<boolean> {
+  return consumirPublico(servidor.almacen, [
+    { clave: 'credenciales:global', limite: LIMITES_CONECTIVIDAD.credencialesGlobalesHora, ventanaMs: HORA_MS },
   ]);
 }
 export function consumirToken(servidor: ServidorDeSocios, id: string): Promise<boolean> {

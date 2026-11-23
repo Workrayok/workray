@@ -28,10 +28,6 @@ function datosDePrueba(): Datos {
     },
     cambra: {
       fuente: '',
-      estado: '',
-      ocupados_cno3: {},
-      contratacion_cno4: {},
-      variacion_contratacion_total: 0,
       genero: { mujeres_exposicion_media_o_alta: 0, hombres_exposicion_media_o_alta: 0, pagina_impresa: 0 },
     },
     textos: {

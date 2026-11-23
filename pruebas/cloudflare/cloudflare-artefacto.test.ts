@@ -406,7 +406,7 @@ test('el destino del descriptor es explícito y suplantarlo cambia su huella', (
 });
 
 test('la comprobación oficial rechaza artefactos privados y acepta su destino íntegro', async () => {
-  const { comprobarEntregaOficial } = await import('../../herramientas/cloudflare/comprobar-oficial.ts');
+  const { comprobarEntregaOficial } = await import('../ayudas/comprobar-oficial.ts');
   const f = fixture();
   try {
     const archivo = join(f.destino, 'artefacto.json');
@@ -426,7 +426,7 @@ test('la comprobación oficial rechaza artefactos privados y acepta su destino �
 });
 
 test('staging acepta solo un artefacto oficial íntegro y configuración aislada', async () => {
-  const { comprobarEnsayoProduccion } = await import('../../herramientas/cloudflare/comprobar-ensayo-produccion.ts');
+  const { comprobarEnsayoProduccion } = await import('../ayudas/comprobar-ensayo-produccion.ts');
   const f = fixture();
   try {
     const raiz = fileURLToPath(new URL('../../', import.meta.url));

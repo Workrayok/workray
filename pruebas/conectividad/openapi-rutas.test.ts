@@ -5,8 +5,9 @@ import { test } from 'node:test';
 import { ARCHIVO_OPENAPI, OPERACIONES, type Operacion } from '../../herramientas/api/openapi.ts';
 import { RUTAS_API, type Ruta } from '../../src/api/api.ts';
 
-type Publicada = Pick<Operacion, 'metodo' | 'ruta' | 'ejemplo'>;
-type Montada = Pick<Ruta, 'metodo' | 'patron'>;
+// El método se amplía a cualquier texto para que el contraste también pueda recibir uno que la API no monta.
+type Publicada = Pick<Operacion, 'ruta' | 'ejemplo'> & { metodo: string };
+type Montada = Pick<Ruta, 'patron'> & { metodo: string };
 
 function comprobar(operaciones: readonly Publicada[], rutas: readonly Montada[]): void {
   assert.equal(operaciones.length, rutas.length, 'Debe publicarse cada ruta REST ordinaria');

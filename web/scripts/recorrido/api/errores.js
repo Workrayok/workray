@@ -1,10 +1,10 @@
-// Los fallos de las llamadas a la API, en un solo sitio: qué ve la persona y qué decide quien llamó.
+// Los fallos de las peticiones al motor del dispositivo, en un solo sitio: qué ve la persona y qué decide quien llamó.
 //
-// Cada fallo llega como ErrorFaro, con un mensaje claro del diccionario. La persona nunca ve un error técnico. Una
-// respuesta de error se clasifica una sola vez, por su código y el `type` de su cuerpo, que es Problem Details
-// (RFC 9457, application/problem+json: src/api/errores.ts y docs/api/README.md), en RESPUESTAS_DE_ERROR: de ahí
-// salen su explicación, su motivo y lo que los pasos necesitan saber (la posibilidad de reintentar, la parada de la moderación…), así
-// que ningún paso vuelve a mirar códigos HTTP. Quien cuenta un fallo dentro de una frase suya («No he podido…: …») usa
+// Cada fallo llega como ErrorFaro, con un mensaje claro del diccionario. La persona nunca ve un error técnico. El motor
+// responde como la API de Faro, con un código y un cuerpo Problem Details (RFC 9457: src/api/errores.ts), y su
+// respuesta de error se clasifica una sola vez, en RESPUESTAS_DE_ERROR, que recoge solo las que el motor del
+// dispositivo puede dar: de ahí salen su explicación, su motivo y lo que los pasos necesitan saber (la posibilidad de
+// reintentar, la parada de la moderación…), así que ningún paso vuelve a mirar códigos. Quien cuenta un fallo dentro de una frase suya («No he podido…: …») usa
 // su motivo (`motivoDelFallo`), que dice también si tiene sentido volver a intentarlo.
 
 import { RAIZ_DE_LOS_PROBLEMAS } from '../../protocolo-web.js';
@@ -26,9 +26,9 @@ const CANCELADA = 'cancelada';
 export const ERROR_GENERICO = traducible('recorrido.error.generico');
 /** El filtro de datos personales no se ha podido preparar en el dispositivo (minimizar.js). */
 export const ERROR_SIN_LIMPIEZA = 'recorrido.error.sin-limpieza';
-// Las claves del diccionario de los fallos sin respuesta (código 0) que tienen motivo propio. Quien crea el fallo
-// (api/transporte.js) las toma de aquí, para que MOTIVO_SIN_RESPUESTA le reconozca el motivo.
-/** Pasó el plazo de la petición; es también la clave del 504. */
+// Las claves del diccionario de los fallos sin respuesta (código 0). Quien crea el fallo (api/transporte.js) las toma
+// de aquí, y MOTIVO_SIN_RESPUESTA reconoce las que tienen motivo propio.
+/** Pasó el plazo de la petición; es también la clave del 504 del motor. */
 export const ERROR_DE_PLAZO = 'recorrido.error.tarda';
 /** Falló el motor del dispositivo (motor-local/cliente.js). */
 export const ERROR_DEL_MOTOR_LOCAL = 'recorrido.error.motor-local';
@@ -66,16 +66,23 @@ export const ERROR_SIN_DATOS = 'recorrido.error.sin-datos';
  * contrasta con el contrato actual en pruebas/web-recorrido-transporte/.
  */
 export const ERRORES_DEL_MOTOR = Object.freeze({
-  /** 502: el procesamiento local no ha podido producir un resultado válido. */
+  /** 502: el procesamiento del dispositivo no ha podido producir un resultado válido. */
   SALIDA_INVALIDA: 'salida_invalida',
+  /** 400: la fecha del dispositivo es anterior a la de los datos de Faro. */
+  RELOJ_ATRASADO: 'reloj_atrasado',
 });
+/**
+ * La explicación de que el reloj del dispositivo está atrasado. La comparten el informe, el paso de formación del
+ * recorrido y la página de Cursos: quien la recibe la dice entera, sin añadir otro aviso.
+ */
+export const ERROR_RELOJ_ATRASADO = 'recorrido.error.reloj-atrasado';
 
 /**
  * Por qué no ha salido una petición, dicho como el final de una frase de Faro («No he podido estimar la nota de «…»:
  * {motivo}»), con la clave de su frase (recorrido.motivo.*) y lo que dice de volver a pedirla:
- * - `reintentable`: pedirla otra vez ahora puede salir bien. No lo es ante un servicio no disponible, una tarea sin estimación
- *   acreditada, un texto que no se admite ni sin la limpieza de datos personales (el navegador puede guardar el fallo
- *   de su módulo hasta recargar la página, y lo dice la frase), y entonces no se ofrece;
+ * - `reintentable`: pedirla otra vez ahora puede salir bien. No lo es ante una tarea sin estimación acreditada, un texto
+ *   que no se admite ni sin la limpieza de datos personales (el navegador puede guardar el fallo de su módulo hasta
+ *   recargar la página, y lo dice la frase), y entonces no se ofrece;
  * - `delTexto`: lo ha causado el texto (la moderación no lo admite): con el mismo texto saldría lo mismo;
  * - `sinAporteInferido`: el fallo permite acreditar que esta tarea no incorpora una inferencia de Faro
  *   (traduccion-api.js, hechoSinAporteInferido); no describe la disponibilidad de la IA local.
@@ -111,26 +118,8 @@ export const MOTIVOS_DE_FALLO = Object.freeze(
       delTexto: false,
       sinAporteInferido: true,
     },
-    servicioNoDisponible: {
-      clave: 'recorrido.motivo.sin-estimacion-acreditada',
-      reintentable: false,
-      delTexto: false,
-      sinAporteInferido: true,
-    },
-    caida: {
-      clave: 'recorrido.motivo.sin-estimacion-acreditada',
-      reintentable: true,
-      delTexto: false,
-      sinAporteInferido: true,
-    },
     tarda: {
       clave: 'recorrido.motivo.tarda',
-      reintentable: true,
-      delTexto: false,
-      sinAporteInferido: false,
-    },
-    conexion: {
-      clave: 'recorrido.motivo.conexion',
       reintentable: true,
       delTexto: false,
       sinAporteInferido: false,
@@ -180,26 +169,25 @@ export const MOTIVOS_DE_FALLO = Object.freeze(
  */
 
 /**
- * Lo que significa cada respuesta de error de la API, la misma en todas las rutas. Se lee de arriba abajo: la primera
- * fila de su código cuyo problema coincide (o que no lo pide).
- * Un código que no está aquí es un fallo genérico.
+ * Lo que significa cada respuesta de error que puede dar el motor del dispositivo (src/plataforma/navegador/api-local.ts
+ * y src/api/errores.ts), la misma en todas las rutas: una fecha del dispositivo atrasada y unas tareas que no se
+ * pueden leer (400), una página de otra versión que el motor (409), un texto que la moderación no admite (422), un
+ * resultado que el procesamiento no ha podido dar (502) y el plazo del motor (504). Se lee de arriba abajo: la
+ * primera fila de su código cuyo problema coincide (o que no lo pide). Un código que no está aquí, como el fallo
+ * interno (500), es un fallo genérico.
  * @type {readonly RespuestaDeError[]}
  */
 const RESPUESTAS_DE_ERROR = Object.freeze([
+  { codigo: 400, problema: ERRORES_DEL_MOTOR.RELOJ_ATRASADO, clave: ERROR_RELOJ_ATRASADO, motivo: 'otro' },
   { codigo: 400, clave: 'recorrido.error.formato', motivo: 'otro' },
-  // Un 403 no distingue el motivo: la petición no se ha admitido.
-  { codigo: 403, clave: 'recorrido.error.generico', motivo: 'otro' },
   { codigo: 409, clave: 'recorrido.error.actualizar', motivo: 'otro' },
-  { codigo: 415, clave: 'recorrido.error.formato', motivo: 'otro' },
   { codigo: 422, clave: 'recorrido.error.contenido', motivo: 'contenido' },
   {
     codigo: 502,
     problema: ERRORES_DEL_MOTOR.SALIDA_INVALIDA,
-    clave: 'recorrido.error.servicio-no-disponible',
+    clave: 'recorrido.error.sin-resultado',
     motivo: 'salida',
   },
-  { codigo: 502, clave: 'recorrido.error.servicio-no-disponible', motivo: 'caida' },
-  { codigo: 503, clave: 'recorrido.error.servicio-no-disponible', motivo: 'servicioNoDisponible' },
   { codigo: 504, clave: ERROR_DE_PLAZO, motivo: 'tarda' },
 ]);
 
@@ -235,7 +223,7 @@ function respuestaDeError(codigo, datos) {
 }
 
 /**
- * Lo que significa un fallo que llegó con una respuesta de la API, o null.
+ * Lo que significa un fallo que llegó con una respuesta del motor, o null.
  * @param {unknown} error @returns {SignificadoDelError | null}
  */
 function respuestaDelFallo(error) {
@@ -246,8 +234,8 @@ function respuestaDelFallo(error) {
 }
 
 /**
- * El problema de una respuesta de error: el final de su `type` si es uno del motor; si no (un `type` de otro, o una
- * respuesta sin él, como la de Cloudflare Access), cadena vacía, que solo encaja con las filas que no piden problema.
+ * El problema de una respuesta de error: el final de su `type` si es uno del motor; si no (una respuesta sin `type` o
+ * con uno ajeno), cadena vacía, que solo encaja con las filas que no piden problema.
  * @param {CuerpoDeLaApi} datos @returns {string}
  */
 export function problemaDe(datos) {
@@ -258,10 +246,10 @@ export function problemaDe(datos) {
 }
 
 /**
- * Un fallo de una llamada a la API, con lo que ve la persona y lo que necesita quien llamó para decidir qué hacer:
+ * Un fallo de una petición al motor, con lo que ve la persona y lo que necesita quien llamó para decidir qué hacer:
  * - `explicacion`: un traducible del diccionario; `message` es esa explicación en el idioma en que se produjo;
- * - `codigo`: el estado HTTP de la respuesta; 0 si no llegó ninguna (sin conexión,
- *   pasado el plazo o sin el motor del dispositivo), o CANCELADA si la persona anuló la petición (`esCancelacion`);
+ * - `codigo`: el código de la respuesta del motor; 0 si no llegó ninguna (pasado el plazo, sin limpiar el texto o con
+ *   el motor del dispositivo sin responder), o CANCELADA si la persona anuló la petición (`esCancelacion`);
  * - `datos`: el cuerpo de la respuesta de error, con lo que añade cada ruta (sus avisos, las candidatas por palabras…).
  */
 export class ErrorFaro extends Error {
@@ -304,18 +292,14 @@ export function errorDeCancelacion() {
 
 /**
  * Sin ninguna respuesta (código 0), el motivo lo dice la explicación con que se creó el fallo (errorSinRespuesta de
- * transporte.js): pasó el plazo, no se pudo limpiar el texto, falló el motor del dispositivo o no llegó respuesta. El
- * arranque que no termina y los datos que no se han acabado de preparar son fallos del motor del dispositivo, «otro»
- * como ERROR_DEL_MOTOR_LOCAL: pueden venir del almacenamiento o del dispositivo, y no hay evidencia de que sea la
- * conexión. Se pueden reintentar.
+ * transporte.js) si tiene uno propio: pasó el plazo, no se pudo limpiar el texto, el motor no es el de esta versión o
+ * no hay service worker. Las demás (el motor del dispositivo que no responde, el arranque que no termina, los datos
+ * que no se han acabado de preparar y el fallo general) son «otro», que se puede reintentar: ninguna pasa por la red.
  * @type {ReadonlyMap<string, MotivoDeFallo>}
  */
 const MOTIVO_SIN_RESPUESTA = new Map([
   [ERROR_DE_PLAZO, 'tarda'],
   [ERROR_SIN_LIMPIEZA, 'sinLimpieza'],
-  [ERROR_DEL_MOTOR_LOCAL, 'otro'],
-  [ERROR_DE_ARRANQUE, 'otro'],
-  [ERROR_SIN_DATOS, 'otro'],
   [ERROR_MOTOR_QUE_NO_COINCIDE, 'motorQueNoCoincide'],
   [ERROR_INSTALACION_QUE_NO_COINCIDE, 'motorQueNoCoincide'],
   [ERROR_SIN_SERVICE_WORKER, 'sinServiceWorker'],
@@ -332,7 +316,7 @@ export function motivoDelFallo(error) {
   }
   const { explicacion } = error;
   if (error.codigo === 0) {
-    return MOTIVO_SIN_RESPUESTA.get(esTraducible(explicacion) ? explicacion.clave : '') ?? 'conexion';
+    return MOTIVO_SIN_RESPUESTA.get(esTraducible(explicacion) ? explicacion.clave : '') ?? 'otro';
   }
   return respuestaDeError(error.codigo, error.datos).motivo;
 }

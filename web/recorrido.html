@@ -12,12 +12,11 @@
       content="Lightkeeper: cuéntale a Lightkeeper a qué te dedicas, elige tu ocupación, marca tus tareas y recibe tu informe sobre la IA, tarea a tarea."
       data-texto-content="recorrido.descripcion"
     />
-    <meta name="theme-color" content="#f4f6f8" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#0f1820" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#111317" />
     <meta name="apple-mobile-web-app-title" content="Lightkeeper" />
-    <!-- En iPhone y iPad instalada: barra de estado opaca, del color del papel de Lightkeeper (no se puede declarar
-         una por tema; el color oscuro lo ponen los theme-color de arriba donde el sistema los admite). -->
-    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <!-- En iPhone y iPad instalada: barra de estado opaca y negra, como el modo noche con el que abre Lightkeeper (el
+         sistema no admite una por tema; donde lo admite, el color lo pone el theme-color de arriba). -->
+    <meta name="apple-mobile-web-app-status-bar-style" content="black" />
     <title data-texto="recorrido.titulo">Tu recorrido · Lightkeeper</title>
     <link rel="icon" href="imagenes/identidad/faro-editorial-icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="imagenes/identidad/icon-180.png" />
@@ -462,8 +461,8 @@
                     >¿Haces algo más?</h4
                   >
                   <p class="rc-nota" data-texto="recorrido.tareas.algo-mas-nota"
-                    >Pulsa «Añadir otra tarea» y escríbelo con tus palabras. Lightkeeper busca la tarea oficial que le
-                    corresponde o, si no hay ninguna, estima su nota.</p
+                    >Pulsa «Añadir otra tarea» y escríbelo con tus palabras. Si corresponde a una tarea oficial, elígela
+                    en su lista; si no, se conserva en tu informe sin nota.</p
                   >
                   <ol class="rc-tareas" id="lista-tareas"></ol>
                   <button type="button" class="rc-boton-anadir" id="boton-anadir" data-texto="recorrido.tareas.anadir"
@@ -687,7 +686,7 @@
         ></p
       >
       <p class="rc-dialogo-aviso" data-texto="recorrido.dialogo.aviso"
-        >Las notas vienen de la OIT; las estimaciones de Lightkeeper se señalan en el informe.</p
+        >Las notas vienen de la OIT; las tareas sin referencia oficial aparecen sin nota.</p
       >
       <nav
         class="rc-dialogo-enlaces"
@@ -731,8 +730,9 @@
         >
       </div>
       <p data-texto="recorrido.pasar.aviso"
-        >Quien escanee el código o reciba el enlace verá tu informe, y ese dispositivo puede recordarlo en su
-        historial.</p
+        >Quien escanee el código o reciba el enlace podrá ver tu informe con tu ocupación y las tareas oficiales que has
+        elegido: el código no va cifrado. No lleva nada de lo que has escrito con tus palabras. Ese dispositivo puede
+        recordar el enlace en su historial.</p
       >
       <div
         class="rc-pasar-qr"

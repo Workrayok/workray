@@ -24,6 +24,14 @@ y capturas como argumentos; están en [operaciones manuales de datos](../../docs
 - `herramientas/normalizar_investigacion.py`: conversión explícita de investigación
   contrastada; no es otra fuente ni un productor registrado.
 - `esquemas/`: contratos JSON y registro de aprendizaje; son recursos del paquete.
+- `clasificacion/`: contrato del idioma, el nivel y la materia que decide el productor para cada oferta, con sus
+  tipos, sus reglas y la interfaz `clasificar(oferta, evidencias)` de cada fuente. Se describe con ejemplos en
+  [Entrega del catálogo](entrega_catalogo.md#clasificación-de-cada-oferta-versión-7).
+- `exigencias_entrega_catalogo.py`: el error y las exigencias de forma, texto y URL que comparten el contrato de la
+  entrega y el de la clasificación.
+- `lecturas/`: el registro de lo que trae cada lectura del censo de una fuente: su contrato, su almacén en
+  `validados/<fuente>/lecturas/`, la regla de salud que la califica, las aceptaciones de una nueva referencia y la
+  emisión común con la que cada fuente la guarda. Se describe en [Lecturas por fuente](lecturas/README.md).
 - `pruebas/`: datos sintéticos y pruebas sin red. Las capturas reales son entradas externas de ensayo.
 
 ## Destinatarios y procedencia
@@ -152,8 +160,8 @@ no sustituye los recursos ocupacionales ni acredita la activación de una instal
 
 | Fuente | Canal y alcance | Aplicación al catálogo compartido |
 | --- | --- | --- |
-| FUNDAE y Digitalízate | El lector conserva las ediciones ocupacionales; `adquisicion.py` consulta los índices públicos en `catalogos/`. | `actualizacion.py` registra presencia por identidad. La pertenencia a un índice no acredita matrícula, gratuidad ni admisión personal. |
-| Barcelona Activa | El lector conserva las fichas ocupacionales y consulta el censo Cibernàrium en `cibernarium/`. | `actualizacion.py` atribuye campos API y registra observaciones por edición nativa, con controles de matrícula y calendario propios. |
+| FUNDAE y Digitalízate | `adquisicion.py` consulta los índices públicos en `catalogos/`; `ediciones.py` consulta en `ediciones/` las fichas de las ediciones abiertas que descubre el índice de formación subvencionada, y el lector publica `fundae.json` desde ellas con su evidencia (`salida.py`: una ausencia o un fallo no dan de baja; un índice caído conserva la salida anterior). | `actualizacion.py` registra presencia por identidad. La pertenencia a un índice no acredita matrícula, gratuidad ni admisión personal. |
+| Barcelona Activa | El lector conserva las fichas ocupacionales; publica las formaciones de IA desde el censo de su ámbito de IA (`censo_ia.py`, `cibernarium-ia/`) cruzado con el censo completo admitido de `cibernarium/`, y un censo parcial deja la salida anterior. | `actualizacion.py` atribuye campos API y registra observaciones por edición nativa, con controles de matrícula y calendario propios. |
 | HP LIFE | Recepciones de fichas y declaraciones de formación. | `actualizacion.py` conserva recursos nativos y evalúa la oferta continua acreditada. |
 | Cibervoluntarios | Censo, materiales y declaraciones públicas vinculadas a cada recurso. | `actualizacion.py` aplica hechos y vigencia; los alias de otro catálogo necesitan identidad demostrada. |
 | Claude Academy | Índice oficial, FAQ, fichas conocidas y altas enlazadas. | `actualizacion.py` aplica hechos y vigencia, separando formación, certificado y práctica. |
@@ -218,14 +226,79 @@ El mismo directorio conserva su control de inventario, admisión y evidencias hi
 La inicialización requiere una entrada explícitamente admitida y no comprueba fuentes ni renueva fechas.
 Un cambio de los contratos de admisión exige revalidar esos mismos bytes antes de utilizarlos con la revisión nueva.
 
+### Sembrar un almacén nuevo
+
+Si no hay almacén que restaurar, se siembra uno nuevo desde la raíz de la instalación:
+
+```sh
+.venv/bin/python -m plataforma_datos.cursos.sembrar_almacen
+```
+
+La orden crea la SQLite V10 vacía (`crear_catalogo`), la admite con una única procedencia, el acta
+`creacion-almacen` (versión y huella del esquema), y la conserva en su casa bajo el cerrojo común. No importa
+ofertas ni listas escritas a mano. Si ya hay un almacén, termina con código 1 y no lo toca.
+
+Después, el ciclo normal da de alta los cursos con su evidencia. Solo las fuentes con censo completo propio
+(`operacion_fuente.CENSO_PROPIO`: Cibernàrium, Cibervoluntarios, Claude Academy y FUNDAE con el censo de
+Digitalízate) admiten partir de cero identidades conocidas; la primera alta de cada una incorpora también su
+proveedor. FUNDAE solo aplica tras una siembra un conjunto con altas de un censo completo calculado con las identidades
+del almacén; los anteriores sin instalar se conservan sin aplicar y la composición lo dice en `fundae_sin_aplicar`. Un curso de
+Digitalízate solo cuenta como presente por la ficha de un proveedor de la lista activa; se retira con un censo
+completo que lo dé de baja o de otro tipo, o que no lo traiga (proveedor activo, dado de baja o que ya no existe)
+cuando el buscador del catálogo 1 de ese día tampoco lo lista. HP LIFE solo vuelve a consultar cursos ya
+admitidos: sobre un almacén sin identidades suyas su consulta falla (módulo en ámbar en el panel) y
+`componer_catalogo` no aplica sus conjuntos validados ni pendientes anteriores
+(`componer_catalogo.PROVEEDORES_SOBRE_CURSOS_ADMITIDOS`), que se conservan como evidencia. El resultado de la composición lo lista
+en `sin_identidades`.
+
+Lo que se publica tras una siembra es solo lo que esas cuatro fuentes acreditan, y crece ciclo a ciclo:
+
+- Claude Academy y Cibervoluntarios dan de alta en el primer ciclo lo que su censo trae y acredita
+  (Cibervoluntarios, solo con su método confirmado).
+- Cibernàrium da de alta por su censo de la API; cada ciclo descarga como mucho `MAX_FICHAS_NUEVAS` (20) fichas
+  HTML de actividades nuevas, que completan datos pero no condicionan el alta.
+- HP LIFE, FUNDAE y los cursos de otros proveedores importados en lotes anteriores no vuelven: solo regresan
+  restaurando el almacén conservado. Mientras ninguna fuente aporte cursos, el paso falla con `almacen-vacio` y
+  sigue publicada la lista anterior; en cuanto una aporta alguno, se publica ese subconjunto.
+
+Por eso sembrar es el último recurso: si existe una copia conservada del almacén, se restaura.
+
+### Cuando el almacén no sirve
+
+`componer_catalogo` no publica nada y termina con código 1 si el almacén no sirve. Su motivo empieza por un
+código cerrado (`fallos_almacen.py`):
+
+| Código | Cuándo |
+| --- | --- |
+| `almacen-ausente` | No hay almacén en la casa operativa. |
+| `almacen-ilegible` | El directorio existe sin control, o el control, la admisión o la instantánea no se leen con integridad. |
+| `almacen-vacio` | Tras aplicar las fuentes, la instantánea no tiene ningún curso; no se publica un catálogo vacío. |
+
+El paso queda en rojo, el paquete en ámbar y la entrega vigente sigue publicada. La orquestación añade el código
+al motivo del paquete, y `estado_panel` lo expone en la fila `paquete` como `motivoAlmacen` (un código de la
+lista), sin texto libre ni rutas; sin ese fallo la fila conserva su forma anterior.
+
+`almacen-ilegible` cubre lo que falla al abrir el almacén antes de aplicar las fuentes: un directorio sin control,
+un control alterado, un archivo que no es SQLite, otro esquema o una instantánea cuya huella no coincide con la
+admitida. Un fallo posterior, al aplicar una fuente o al proyectar la entrega, también deja el paso en rojo y no
+publica, pero sin código de almacén: su motivo llega al informe.
+
 `hp_life`, `cibervoluntarios`, `claude_academy`, `fundae` y `barcelonactiva`
 son módulos independientes del ciclo común,
 con originales, preparación, controles y salud por fuente. Consultan secuencialmente y sin cuentas.
-HP y Ciber reconsultan sus canales conocidos; Academy une identidades conocidas y enlaces
-nativos del índice oficial. La ausencia en un índice parcial no acredita retirada.
+Ciber reconsulta el censo y, con el censo completo, el destino registrado de cada material conocido que no trae (una
+petición por material, sin seguir redirecciones); Academy une identidades conocidas y enlaces nativos del
+índice oficial; HP LIFE une las suyas con su listado público (altas con ficha íntegra y página del listado, bajas
+solo con el listado completo corroborado por la ficha). La ausencia en un índice parcial no acredita retirada.
+HP LIFE consulta además su ayuda en español, donde declara que sus cursos son gratuitos: si esa declaración falta o cambia,
+es un fallo de método (las comprobaciones de la consulta quedan como fallos, la oferta no se renueva, la fuente no se acredita y el panel lo avisa), y el
+pendiente de un curso ilegible se sustituye en cada consulta en lugar de acumularse.
 El productor HP aplica sus recepciones al registro nativo y evalúa la disponibilidad con las reglas existentes.
 Ciber aplica sus recepciones mediante el contrato por recurso; su mera presencia en el censo
-no concede ofertas públicas. FUNDAE comprueba pertenencia al catálogo sin sustituir la prueba
+no concede ofertas públicas. Retira un material solo con el censo completo: porque lo declara borrado (`erased`) o con un estado distinto de «Disponible» (el motivo y el valor literal quedan en la evidencia), o
+porque no lo trae y su destino responde 404 con la página de error de la plataforma de cursos; con un 303 al inicio de
+sesión lo mantiene y avisa, con cualquier otra respuesta no cambia nada y avisa, y con un censo parcial no retira nada.
+Un retirado que sigue ausente no se vuelve a consultar mientras el registro lo tenga retirado. Un estado que Faro no conoce (distinto de «Disponible», «Descatalogado» y «Pendiente») frena todas las bajas de ese día y el panel lo avisa. Un retirado que sigue ausente cuenta como resuelto, y cada destino pedido cuenta en la cobertura del día. Las consultas a destinos las acota el número de materiales conocidos. Si el material retirado vuelve a un censo completo disponible y sin borrar, se ofrece de nuevo. FUNDAE comprueba pertenencia al catálogo sin sustituir la prueba
 directa de acceso. Cibernàrium conserva la identidad de cada edición, su calendario y matrícula;
 una edición ausente del censo mantiene su historia y no se declara cerrada por ausencia.
 Academy aplica las recepciones admitidas a la misma SQLite: altas sin edición inventada,
@@ -273,7 +346,23 @@ acredita ese destino, no que se hayan recorrido todas las lecciones ni ejecutado
 vídeos, prácticas, quizzes o acreditaciones. No se crean fechas comerciales ni
 se marca acceso sin registro. La próxima revisión interna (TTL técnico) parte
 del apoyo pertinente más antiguo, solo avisa en el panel y no cambia al copiar,
-admitir, componer o restaurar; no retira la oferta.
+admitir, componer o restaurar; no retira la oferta. `revisarEl` es la última
+comprobación más `ttl_ficha_segundos` (o el plazo del catálogo, si llega antes), calculado
+en `vigencia.py`. El aviso que prometen las políticas está en el panel:
+`web/administracion/vista-ocultas.js` (`resumenPublicadas`) compara cada `revisarEl` de las
+unidades publicadas con el reloj y muestra «revisión interna pendiente: N».
+
+Cada política declara en `revision_equipo_faro.estado` la revisión editorial de su criterio.
+`politicas_vigencia.leer_politica` la valida contra una lista cerrada (`ESTADOS_REVISION`) y
+rechaza una política sin ella, con otro estado o con fecha de activación:
+
+| Estado | Significado |
+| --- | --- |
+| `criterio-aprobado-sin-activacion` | El equipo aprobó el criterio. |
+| `criterio-propuesto-sin-activacion` | El criterio está propuesto y pendiente de aprobación (FUNDAE). |
+
+Ningún estado activa ni desactiva ofertas: lo publicado depende solo de estados observados con
+evidencia, y los plazos de la política solo generan avisos en el panel.
 
 Cada aplicación Academy conserva cuerpos y recibos únicos y un recibo compacto
 inmutable con entrada/salida SQLite, conjunto, método, código, contrato, corte

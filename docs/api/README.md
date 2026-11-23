@@ -9,6 +9,10 @@ npm run api:comprobar
 
 La primera orden genera el contrato único `web/openapi.json` y `web/scripts/protocolo-web.js`. La segunda comprueba su contenido sin escribir. Ambas resuelven las rutas desde el producto. Las pruebas propias comprueban también que las publicaciones coincidan con las fuentes; los archivos generados no se editan a mano.
 
+## Lo que atiende el servidor
+
+La API del servidor publica solo consultas factuales de lectura. La clasificación de lo que cuenta la persona (`POST /api/clasificar`) y su informe (`POST /api/informe`) los atiende el motor del dispositivo, en el navegador, con el mismo contrato. El servidor responde a esas dos rutas como a cualquier ruta inexistente y no recibe el relato. OpenAPI no las describe; las secciones sobre el informe que siguen describen la respuesta de ese motor.
+
 ## Versión y compatibilidad
 
 El contrato REST vigente es **8**. Las peticiones a las rutas de la web declaran `x-faro-contrato: 8`; una versión distinta responde 409. Una cabecera ausente sigue interpretándose como versión 1, por lo que también resulta incompatible. La respuesta declara la versión del servidor y el cliente web solicita recargar cuando no coincide.
@@ -20,15 +24,29 @@ Esta versión es independiente de la versión del producto, del formato persisti
 
 El informe serializado tiene **versión 2**. Una tarea cuya estimación interna se descarta por ser inválida conserva su identidad, texto y tiempo, con `valor: null` y `motivoSinNota: "estimacion-no-disponible"`. La presentación dice «Estimación no disponible» o «Estimació no disponible», según su idioma. Las demás tareas sin nota omiten ese motivo. La ausencia de nota no equivale a cero y su tiempo cuenta como `sinDatos`.
 
-La API aplica ese descarte después de validar la forma, comprobar las firmas y moderar los textos, y antes de traducir las frases de IA. Conserva los rechazos de entrada, firma y moderación. El generador local mantiene el error ante una estimación inválida. La web recibe HTML; los informes guardados de versión 1 conservan su presentación al no llevar el nuevo campo. Las seis consultas ocupacionales mantienen sus salidas y versiones.
+El motor del dispositivo aplica ese descarte después de validar la forma, comprobar las firmas y moderar los textos, y antes de traducir las frases de IA. Conserva los rechazos de entrada, firma y moderación. El generador local mantiene el error ante una estimación inválida. La web recibe HTML; los informes guardados de versión 1 conservan su presentación al no llevar el nuevo campo. Las seis consultas ocupacionales mantienen sus salidas y versiones.
+
+## Fecha del informe
+
+`fecha` (AAAA-MM-DD) la pone el dispositivo con su reloj, y con ella el informe decide qué cursos han terminado. Hoy el informe se calcula solo en el dispositivo, así que no hay otra hora con la que contrastarla. Lo único que se puede acreditar con los datos es que una fecha es anterior a la de la copia más reciente de los cursos del paquete (SOC, Consorci, FUNDAE y Citilab): ningún dato existía antes de su día de copia, y un reloj atrasado daría por abiertos cursos ya cerrados. Una fecha anterior, con el margen que sigue, se rechaza con `400` y el problema `reloj_atrasado`; la web dice entonces que corrija la fecha y la hora del dispositivo. Si la copia de una fuente del paquete no es un día real, el informe responde un fallo interno (`error_interno`) en vez de dejar de comprobar.
+
+La fecha de los datos es un día de calendario en España, y el día civil de cualquier lugar del mundo puede ir, como mucho, un día por detrás del de España en ese mismo instante. Por eso `reloj_atrasado` solo se responde cuando la fecha es anterior al día previo al de los datos: dos o más días por detrás es imposible con el reloj bien puesto; uno solo es posible (por ejemplo, en `America/Los_Angeles` en las primeras horas tras la copia) y se acepta, y los cursos se juzgan con esa fecha. No es un umbral: es el desfase máximo entre zonas horarias.
+
+La comprobación se hace donde la fecha es la del reloj del dispositivo o decide qué cursos han terminado: en `formato=html` y en el JSON completo (que llevan la formación) y en `formato=breve` con `reloj=dispositivo`, que es como lo pide el recorrido para un informe nuevo, también para el que se rehace solo con las fuentes oficiales. El breve sin `reloj=dispositivo` no lleva formación y no la comprueba: así se abre un resultado pasado desde otro dispositivo, cuya fecha es la del día en que se hizo y puede ser anterior a los datos con el reloj bien puesto. `reloj` solo admite el valor `dispositivo`; con otro, `400`.
+
+Una fecha posterior no se rechaza. Los datos no pueden acreditar que sea errónea: no tienen constancia de ningún instante posterior a su copia, y fijar un margen («a más de N días») sería un umbral sin evidencia. Las dos fechas se comparan como días, sin zona horaria.
+
+Lo que no se puede detectar: un reloj atrasado pero posterior a la fecha de los datos (por ejemplo, el 01/11 con datos del 21/10, siendo hoy el 15/11) pasa la comprobación, y los cursos cerrados entre esas dos fechas se juzgan con la fecha del dispositivo.
+
+En el catálogo de cursos la comparación es distinta: el reloj y el corte de la entrega son instantes UTC, no días, y no dependen de la zona de la persona. Ahí la comparación es exacta, sin margen: un reloj anterior al corte lanza `RelojAtrasado`.
 
 ## HTML laboral y JSON completo
 
-`POST /api/informe?formato=html` conserva el objeto `informe` completo, su formación y sus marcas de indisponibilidad. Su campo `html` presenta el informe laboral de dos hojas, con la misma procedencia de máquina del objeto, y usa impresión nativa. No ofrece una descarga adicional del antiguo informe largo. La formación imprimible es un documento separado.
+`POST /api/informe?formato=html` conserva el objeto `informe` completo, su formación y sus marcas de indisponibilidad. Su campo `html` presenta el informe laboral de dos hojas, con la misma procedencia de máquina del objeto, y usa impresión nativa. La formación imprimible es un documento separado.
 
 `formato=breve` mantiene sus campos `informe`, `breve` y `html`, y sigue sin solicitar formación al motor. Esta unificación de presentación no cambia el contrato REST 8 ni la versión 2 del informe serializado. Los HTML ya conservados no se reescriben.
 
-El HTML es un fragmento para incrustar: la página receptora carga `estilos/tipografias.css` y `estilos/informe-breve.css`, y llama a `prepararInforme` de `scripts/informe.js`. Ese comportamiento aplica las medidas; al imprimir, el informe sale completo, con sus dos hojas en las páginas A4 que necesite (`web/scripts/pdf/README.md`). No debe combinarse con las antiguas hojas del informe largo. El JSON completo permanece disponible para consumidores de datos; no representa un tercer informe imprimible.
+El HTML es un fragmento para incrustar: la página receptora carga `estilos/tipografias.css` y `estilos/informe-breve.css`, y llama a `prepararInforme` de `scripts/informe.js`. Ese comportamiento aplica las medidas; al imprimir, el informe sale completo, con sus dos hojas en las páginas A4 que necesite (`web/scripts/pdf/README.md`). El JSON completo permanece disponible para consumidores de datos; no representa un tercer informe imprimible.
 
 ## Migración del objeto breve
 
@@ -47,7 +65,7 @@ La versión 1 llamaba `mercado.encuentranContrato` al cociente entre personas co
 
 `mercado.contratacion` conserva sus cifras e incorpora también `gruposCno`. Las tarjetas de Contratación y Búsqueda señalan expresamente la suma de recuentos cuando interviene más de un grupo. No se truncan los cocientes para aparentar una proporción.
 
-Los consumidores del JSON breve deben comprobar su versión, leer la nueva clave y tratar sus valores como comparación de recuentos. No deben convertirlos en porcentajes de personas colocadas ni reconstruir el significado de la clave retirada. El recorrido web consume el HTML de la misma respuesta y no lee esos campos del mercado. Los informes HTML ya guardados conservan sus bytes; esta corrección no los reescribe. OpenAPI describe estos campos, sus nulos y su procedencia; el resto del breve sigue siendo una descripción parcial.
+Los consumidores del JSON breve deben comprobar su versión, leer la nueva clave y tratar sus valores como comparación de recuentos. No deben convertirlos en porcentajes de personas colocadas ni reconstruir el significado de la clave retirada. El recorrido web consume el HTML de la misma respuesta y no lee esos campos del mercado. Los informes HTML ya guardados conservan sus bytes; esta corrección no los reescribe. Esta sección describe esos campos, sus nulos y su procedencia; del resto del breve solo se describen los campos citados aquí.
 
 ## Correspondencias y sugerencias de formación
 
@@ -60,7 +78,7 @@ Cada `EspecialidadRelacionada` incluye `relacion` y `correspondencia`:
 
 `parecido`, cuando existe, es una medida semántica, puede ser negativa y no representa un porcentaje ni una probabilidad. La ausencia de medida no equivale a cero.
 
-El mismo esquema de formación aparece en el informe REST, en la consulta `formacion_oficial` de [socios](socios.md) y en su definición [MCP](../mcp.md). A2A entrega los datos de la misma consulta. Los consumidores deben admitir `null` y no atribuir carácter oficial a una sugerencia.
+El mismo esquema de formación aparece en el informe del motor del dispositivo, en la consulta `formacion_oficial` de [socios](socios.md) y en su definición [MCP](../mcp.md). A2A entrega los datos de la misma consulta. Los consumidores deben admitir `null` y no atribuir carácter oficial a una sugerencia.
 
 Los esquemas de salida usan JSON Schema 2020-12, incluidas alternativas `oneOf`. El validador de entradas de `src/comun/esquema.ts` solo implementa un subconjunto: no sirve para validar estas alternativas. OpenAPI describe los campos principales de las demás salidas; no afirma una descripción exhaustiva de todos los objetos anidados.
 

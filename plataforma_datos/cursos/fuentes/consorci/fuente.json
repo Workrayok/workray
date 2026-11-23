@@ -54,10 +54,10 @@
     }
   ],
   "actualizacion": {
-    "politica": "mensual",
+    "politica": "diaria",
     "red": true,
-    "frecuencia": "diaria (Dades Obertes)",
-    "renovar_dias": null,
+    "frecuencia": "Consulta diaria de Dades Obertes de Catalunya; el panel avisa de revisar la copia con el mismo plazo que la aplicación.",
+    "renovar_dias": 30,
     "originales": "consorci"
   },
   "conjuntos": [

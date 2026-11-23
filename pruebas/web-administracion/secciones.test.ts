@@ -459,15 +459,18 @@ test('al abrir se leen las secciones de la autoridad antes de mostrar sus interr
     f.panel,
     () => false,
     () => f.estados.at(-1) ?? null,
-    async () => {
-      consultasRecorrido += 1;
+    {
+      recorrido: async () => {
+        consultasRecorrido += 1;
+      },
+      actualizacion: false,
     },
   );
   const estado = activa(f.estados.at(-1) as EstadoClientePanel);
   assert.deepEqual(estado.secciones?.secciones, politicaSeccionesInicial());
   assert.deepEqual(
     f.pedidos.map((p) => p.ruta.split('/').slice(-2).join('/')),
-    ['sesion/abrir', 'controles/leer', 'secciones/leer'],
+    ['sesion/abrir', 'controles/leer', 'secciones/leer', 'datos/estado'],
   );
   assert.equal(consultasRecorrido, 1);
 });
@@ -479,7 +482,10 @@ test('la apertura no sustituye un borrador de secciones', async (t) => {
     f.panel,
     () => true,
     () => f.estados.at(-1) ?? null,
-    () => undefined,
+    {
+      recorrido: () => undefined,
+      actualizacion: false,
+    },
   );
   assert.equal(
     f.pedidos.some((p) => p.ruta.endsWith('secciones/leer')),

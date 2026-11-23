@@ -32,6 +32,8 @@ MATERIAL = (
 
 
 FUENTE = "cibervoluntarios"
+# Los estados que trae el catálogo real, con su grafía exacta. Cualquier otro texto es un estado que Faro no conoce.
+ESTADOS_CONOCIDOS = ("Disponible", "Descatalogado", "Pendiente")
 
 
 class ErrorLecturaCiber(ValueError):
@@ -67,6 +69,51 @@ class MaterialCiber:
     material_publicado: ObjetoJson
     captura: CapturaCiber
     localizador: str
+    actividad_borrada: bool = False
+
+    @property
+    def borrado(self) -> bool:
+        """Indica si el proveedor declara borrado el material o la actividad que lo contiene."""
+        return self.actividad_borrada or self.material_publicado.get("erased") is True
+
+    @property
+    def disponible(self) -> bool:
+        """Indica si el proveedor lo publica como disponible y no lo declara borrado; no acredita oferta."""
+        publicado = self.material_publicado
+        return (
+            publicado.get("status") == "Disponible"
+            and publicado.get("erased") is False
+            and not self.actividad_borrada
+            and self.actividad_publicada.get("status", "Disponible") == "Disponible"
+        )
+
+    @property
+    def estado_desconocido(self) -> bool:
+        """Indica si el material o su actividad traen un `status` de texto que Faro no conoce."""
+        estados = (self.material_publicado.get("status"), self.actividad_publicada.get("status"))
+        return any(isinstance(e, str) and e not in ESTADOS_CONOCIDOS for e in estados)
+
+    @property
+    def baja_declarada(self) -> tuple[str, str, str, str] | None:
+        """Dice por qué el proveedor ya no ofrece el material, si lo declara: borrado o un estado que no es Disponible.
+
+        Un campo ausente no es una declaración: solo cuenta un `erased` verdadero o un `status` que es texto.
+
+        Returns:
+            Motivo («borrado», «descatalogado» u «otro-estado»), valor literal del proveedor, campo y objeto
+            («material» o «actividad») que lo dice; None si no declara ninguna baja.
+        """
+        if self.material_publicado.get("erased") is True:
+            return "borrado", "true", "erased", "material"
+        if self.actividad_borrada:
+            return "borrado", "true", "erased", "actividad"
+        for estado, objeto in (
+            (self.material_publicado.get("status"), "material"),
+            (self.actividad_publicada.get("status"), "actividad"),
+        ):
+            if isinstance(estado, str) and estado != "Disponible":
+                return ("descatalogado" if estado == "Descatalogado" else "otro-estado"), estado, "status", objeto
+        return None
 
 
 def _exigir(condicion: object, motivo: str) -> None:
@@ -166,6 +213,7 @@ def extraer_materiales(cuerpo: bytes, captura: CapturaCiber) -> tuple[MaterialCi
                     material_publicado={k: material[k] for k in MATERIAL if k in material},
                     captura=captura,
                     localizador=f"/hydra:member/{i}/activityCatalogMaterials/{j}",
+                    actividad_borrada=actividad.get("erased") is True,
                 )
             )
     return tuple(salida)

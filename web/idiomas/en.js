@@ -3,6 +3,7 @@ import { TEXTOS_CATALOGO_CURSOS } from './en/catalogo-cursos.js';
 import { TEXTOS_CONECTIVIDAD } from './en/conectividad.js';
 import { TEXTOS_FORMACION } from './en/formacion.js';
 import { TEXTOS_PANEL } from './en/panel.js';
+import { TEXTOS_PANEL_ACTIVACION } from './en/panel-activacion.js';
 import { TEXTOS_VIGILANTE } from './en/panel-vigilante.js';
 // Los textos de Lightkeeper en inglés (ortografía americana), traducidos con IA a partir del castellano.
 // Tiene exactamente las mismas claves que es.js y los mismos marcadores: {nombre} es un valor que pone el script y
@@ -13,6 +14,7 @@ import { TEXTOS_VIGILANTE } from './en/panel-vigilante.js';
 import { TEXTOS_CREDITOS } from './en/creditos.js';
 import { TEXTOS_CREDITOS_DATOS_GLOBALES } from './en/creditos-datos-globales.js';
 import { TEXTOS_DATOS_GLOBALES } from './en/datos-globales.js';
+import { TEXTOS_ENCUESTA } from './en/encuesta.js';
 import { TEXTOS_FARO } from './en/faro.js';
 import { TEXTOS_GUIA_IA } from './en/guia-ia.js';
 import { TEXTOS_INSTALACION } from './en/instalacion.js';
@@ -32,6 +34,7 @@ export default {
   ...TEXTOS_CONECTIVIDAD,
   ...TEXTOS_ACTIVACION,
   ...TEXTOS_PANEL,
+  ...TEXTOS_PANEL_ACTIVACION,
   ...TEXTOS_VIGILANTE,
   ...TEXTOS_CATALOGO_CURSOS,
   ...TEXTOS_PAGINAS,
@@ -45,4 +48,5 @@ export default {
   ...TEXTOS_RECORRIDO,
   ...TEXTOS_LECTURAS,
   ...TEXTOS_KEEPER,
+  ...TEXTOS_ENCUESTA,
 };

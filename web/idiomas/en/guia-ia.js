@@ -410,7 +410,7 @@ export const TEXTOS_GUIA_IA = {
   'entender-ia.referencia.3':
     'Gmyrek, P., Berg, J. and Bescond, D. (2023). {0}. ILO Working Paper 96. Geneva: International Labour Organization. {1}',
   'entender-ia.referencia.5':
-    'Regulation (EU) 2024/1689 of the European Parliament and of the Council of 13 June 2024 laying down harmonised rules on artificial intelligence (Artificial Intelligence Act). Official Journal of the European Union, L series, 12 July 2024. Articles 3.1, 4, 14 and 113. {0}',
+    'Regulation (EU) 2024/1689 of the European Parliament and of the Council of 13 June 2024 laying down harmonised rules on artificial intelligence (Artificial Intelligence Act). Official Journal of the European Union, L series, 12 July 2024. Articles 3.1, 4, 14 and 113. {0} Articles 4 and 113 are quoted as worded by Regulation (EU) 2026/1744 of 8 July 2026 (Official Journal of the European Union, L series, 24 July 2026). {1}',
   'entender-ia.referencia.6':
     'University of Helsinki and MinnaLearn. {0} (online course, version for Spain), chapter 1.1. {1}',
   'entender-ia.referencia.7': 'Maldita.es (June 24, 2025). {0}. {1}',

@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
+import { getEventListeners } from 'node:events';
 import { test } from 'node:test';
 import { setImmediate as turno } from 'node:timers/promises';
 import { cargarDiccionario } from '../../web/idiomas/cargar.js';
+import { completarAbortSignal } from '../../web/scripts/compatibilidad.js';
 import { CABECERA_CONTRATO, CONTRATO_API } from '../../web/scripts/protocolo-web.js';
 import { esCancelacion, motivoDelFallo } from '../../web/scripts/recorrido/api/errores.js';
 import { preparar } from './ayudas.ts';
@@ -112,4 +114,15 @@ test('una respuesta ajena al motor local no inventa un límite de red ni bloquea
   assert.deepEqual(await p.transporte.pedir('/grupos?padre='), { hijos: [] });
   assert.equal(p.locales.length, 2);
   assert.deepEqual(p.peticiones, []);
+});
+
+test('con el relleno de AbortSignal.any, cada petición retira sus oyentes de la cancelación al terminar', async (t) => {
+  const relleno = { timeout: AbortSignal.timeout } as unknown as typeof AbortSignal;
+  completarAbortSignal(relleno);
+  t.mock.method(AbortSignal, 'any', relleno.any);
+  const p = await preparar(t);
+  const cancelacion = p.transporte.senalDeCancelacion();
+  await p.transporte.pedir('/informe', { tareas: [{ texto: 'Cobro' }] });
+  await p.transporte.pedir('/grupos?padre=');
+  assert.equal(getEventListeners(cancelacion, 'abort').length, 0);
 });

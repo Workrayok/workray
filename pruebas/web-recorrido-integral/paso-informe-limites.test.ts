@@ -4,12 +4,15 @@ import './limites-del-paso/carga.ts';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { type TestContext, test } from 'node:test';
+import { RAIZ_DE_LOS_PROBLEMAS } from '../../src/api/problemas.ts';
 import { HtmlNoAdmitido } from '../../web/scripts/confianza/informe.js';
-import { ErrorFaro } from '../../web/scripts/recorrido/api/errores.js';
+import { ErrorFaro, errorDeLaRespuesta } from '../../web/scripts/recorrido/api/errores.js';
 import { Nodo, navegador, pagina } from '../web-controles/ayudas.js';
 import { CURSOS_DE_LA_HOJA, prueba, reiniciar } from './limites-del-paso/dobles.ts';
 
-const SERVIDOR_NO_DISPONIBLE = 503;
+/** Un fallo interno del motor al preparar el informe. */
+const FALLO_INTERNO = 500;
+const SOLICITUD_INCORRECTA = 400;
 const BUENO = '<p>Informe de ensayo</p>';
 const MALO = '<p>Informe</p><script>alert(1)</script>';
 /** Lo que exporta el paso real; se importa con una consulta para tener una instancia nueva en cada prueba. */
@@ -69,6 +72,31 @@ test('un HTML rechazado ofrece reintento: dos clics no duplican la petición ni 
   assert.equal(prueba.agentes.at(-1), 'hecho');
 });
 
+test('con el reloj atrasado, la entrega cuenta la explicación una sola vez y el reintento funciona al corregir el reloj', async (t) => {
+  const primera = Promise.withResolvers<string>();
+  const p = await preparar(t, [primera.promise, Promise.resolve(BUENO)]);
+  const trabajo = p.modulo.verMiInforme(evento(), opciones);
+  const solo = prueba.sugerencias.find((s) => s.texto === 'recorrido.agente.solo-informe');
+  assert.ok(solo?.accion);
+  solo.accion();
+  const atrasado = errorDeLaRespuesta(SOLICITUD_INCORRECTA, { type: `${RAIZ_DE_LOS_PROBLEMAS}reloj_atrasado` });
+  primera.reject(atrasado);
+  await trabajo;
+  await asentar();
+  assert.deepEqual(prueba.fallos, [atrasado]);
+  assert.ok(!prueba.dichos.includes('recorrido.informe.fallo-al-prepararlo'));
+  assert.ok(!prueba.efectos.includes('error'));
+  assert.deepEqual(p.informe.escrituras, []);
+  const reintento = prueba.sugerencias.findLast((s) => s.texto === 'recorrido.reintentar');
+  assert.ok(reintento?.accion);
+  reintento.accion();
+  await asentar();
+  assert.equal(prueba.pedidos, 2);
+  assert.deepEqual(p.informe.escrituras, [BUENO]);
+  assert.equal(prueba.agentes.at(-1), 'hecho');
+  assert.equal(prueba.fallos.length, 1);
+});
+
 test('dos envíos mientras se espera el informe producen una petición y una intervención', async (t) => {
   const respuesta = Promise.withResolvers<string>();
   const p = await preparar(t, [respuesta.promise]);
@@ -121,7 +149,45 @@ test('la entrega en espera comunica el fallo una vez y el reintento entrega la c
   assert.ok(prueba.efectos.includes('carpeta'));
 });
 
-test('si falla el servidor, el informe local rechaza HTML y permite volver a pedirlo', async (t) => {
+test('si falla el motor, Faro dice que el informe completo no ha salido y ofrece prepararlo solo con las oficiales', async (t) => {
+  const pendiente = Promise.withResolvers<string>();
+  const p = await preparar(t, [pendiente.promise]);
+  const trabajo = p.modulo.verMiInforme(evento(), opciones);
+  prueba.sugerencias.find((s) => s.texto === 'recorrido.agente.solo-informe')?.accion?.();
+  pendiente.reject(new ErrorFaro('motor', FALLO_INTERNO));
+  await trabajo;
+  await asentar();
+  assert.equal(prueba.dichos.at(-1), 'recorrido.informe.fallo-al-prepararlo');
+  assert.deepEqual(
+    prueba.sugerencias.slice(-2).map((s) => s.texto),
+    ['recorrido.reintentar', 'recorrido.informe.solo-oficiales'],
+  );
+});
+
+test('si no se puede reunir el resultado para el informe solo con las oficiales, Faro lo dice', async (t) => {
+  const pendiente = Promise.withResolvers<string>();
+  const p = await preparar(t, [pendiente.promise]);
+  const trabajo = p.modulo.verMiInforme(evento(), opciones);
+  prueba.sugerencias.find((s) => s.texto === 'recorrido.agente.solo-informe')?.accion?.();
+  pendiente.reject(new ErrorFaro('motor', FALLO_INTERNO));
+  await trabajo;
+  await asentar();
+  prueba.resultadoFalla = true;
+  const rechazos: unknown[] = [];
+  const anotar = (motivo: unknown) => rechazos.push(motivo);
+  process.on('unhandledRejection', anotar);
+  t.after(() => process.off('unhandledRejection', anotar));
+  prueba.sugerencias.findLast((s) => s.texto === 'recorrido.informe.solo-oficiales')?.accion?.();
+  await asentar();
+  await asentar();
+  assert.deepEqual(rechazos, []);
+  assert.ok(prueba.fallos.at(-1) instanceof TypeError);
+  assert.equal(prueba.agentes.at(-1), 'fallo');
+  assert.equal(prueba.pedidosCodigo, 0);
+  assert.deepEqual(p.informe.escrituras, []);
+});
+
+test('si falla el motor, el informe solo con las oficiales rechaza HTML y permite volver a pedirlo', async (t) => {
   const pendiente = Promise.withResolvers<string>();
   const p = await preparar(t, [pendiente.promise]);
   prueba.recibos = [Promise.resolve(MALO), Promise.resolve(BUENO)];
@@ -129,11 +195,11 @@ test('si falla el servidor, el informe local rechaza HTML y permite volver a ped
   const solo = prueba.sugerencias.find((s) => s.texto === 'recorrido.agente.solo-informe');
   assert.ok(solo?.accion);
   solo.accion();
-  const error = new ErrorFaro('servidor', SERVIDOR_NO_DISPONIBLE);
+  const error = new ErrorFaro('motor', FALLO_INTERNO);
   pendiente.reject(error);
   await trabajo;
   await asentar();
-  const local = prueba.sugerencias.findLast((s) => s.texto === 'recorrido.informe.en-el-dispositivo');
+  const local = prueba.sugerencias.findLast((s) => s.texto === 'recorrido.informe.solo-oficiales');
   assert.ok(local?.accion);
   local.accion();
   await asentar();
@@ -152,6 +218,21 @@ test('si falla el servidor, el informe local rechaza HTML y permite volver a ped
   assert.deepEqual(p.informe.escrituras, [BUENO]);
   assert.equal(prueba.agentes.at(-1), 'hecho');
   assert.ok(prueba.efectos.includes('carpeta'));
+});
+
+test('el informe solo con las oficiales es un informe nuevo: pide contrastar la fecha del reloj del dispositivo', async (t) => {
+  const pendiente = Promise.withResolvers<string>();
+  const p = await preparar(t, [pendiente.promise]);
+  prueba.recibos = [Promise.resolve(BUENO)];
+  const trabajo = p.modulo.verMiInforme(evento(), opciones);
+  prueba.sugerencias.find((s) => s.texto === 'recorrido.agente.solo-informe')?.accion?.();
+  pendiente.reject(new ErrorFaro('motor', FALLO_INTERNO));
+  await trabajo;
+  await asentar();
+  prueba.sugerencias.findLast((s) => s.texto === 'recorrido.informe.solo-oficiales')?.accion?.();
+  await asentar();
+  assert.equal(prueba.opcionesDelCodigo.length, 1);
+  assert.equal(prueba.opcionesDelCodigo[0]?.relojDelDispositivo, true);
 });
 
 test('la hoja no pintada ofrece reintento y entrega su tarjeta tras recuperarse', async (t) => {
@@ -187,11 +268,11 @@ test('cancelar mientras llega el informe local evita insertar y entregar el resu
   const solo = prueba.sugerencias.find((s) => s.texto === 'recorrido.agente.solo-informe');
   assert.ok(solo?.accion);
   solo.accion();
-  const error = new ErrorFaro('servidor', SERVIDOR_NO_DISPONIBLE);
+  const error = new ErrorFaro('motor', FALLO_INTERNO);
   fallo.reject(error);
   await trabajo;
   await asentar();
-  const local = prueba.sugerencias.findLast((s) => s.texto === 'recorrido.informe.en-el-dispositivo');
+  const local = prueba.sugerencias.findLast((s) => s.texto === 'recorrido.informe.solo-oficiales');
   assert.ok(local?.accion);
   local.accion();
   assert.equal(prueba.pedidosCodigo, 1);

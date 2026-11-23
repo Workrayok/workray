@@ -64,14 +64,33 @@
   }
 }
 
+/* En papel, cualquier página se imprime sobre blanco y con tinta oscura, sea cual sea el tema de la pantalla. El
+   esquema claro resuelve en día los colores de tema (light-dark) de todo lo impreso. El lienzo (html, body y el
+   contenido principal, #contenido en todas las páginas) se pinta además de blanco: la paleta de noche del recorrido no
+   usa light-dark, y su fondo saldría impreso en el espacio de la página que las hojas no ocupan. Las hojas del informe
+   y del plan declaran su propio papel y su tinta, y no cambian. */
 @media print {
+  :root,
+  :root[data-tema] {
+    color-scheme: light;
+  }
+
+  html,
+  body,
+  #contenido {
+    color: var(--tinta-sobre-claro);
+    background: var(--blanco);
+  }
+
   .aviso-prototipo {
     display: none;
   }
 }
 
-/* Con movimiento reducido no hay transiciones. animation y scroll-behavior son una guarda preventiva: hoy ninguna hoja
-   define animaciones ni desplazamiento suave, y esta regla las apaga si alguna lo hace. */
+/* Con movimiento reducido no hay transiciones ni animaciones. Las hojas definen animaciones de una sola pasada (la
+   entrada de la portada, el relleno de la barra de Cursos y las apariciones del recorrido), y cada hoja ya las reserva
+   para quien no pide movimiento reducido; esta regla las apaga además todas a la vez. scroll-behavior es una guarda
+   preventiva: ninguna hoja define desplazamiento suave, y esta regla lo apaga si alguna lo hace. */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

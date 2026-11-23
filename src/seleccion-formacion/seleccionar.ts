@@ -1,10 +1,10 @@
 /** Selector determinista de formación. La autoridad temporal sigue en el lector del catálogo. */
 
-import { metadatosClasificados } from '../catalogo-cursos/clasificacion.ts';
+import { evaluarClasificacion } from '../catalogo-cursos/clasificacion.ts';
 import { formacionGratuita } from '../catalogo-cursos/consulta.ts';
 import type { EntregaCatalogo, OfertaCatalogo } from '../catalogo-cursos/contrato.ts';
+import { temasParaFiltro } from '../catalogo-cursos/inferir-temas.ts';
 import { ofertasVigentes } from '../catalogo-cursos/lectura.ts';
-import { sinAcentos } from '../comun/texto.ts';
 import { afirmacionUtilizable } from './aprendizaje.ts';
 import {
   AprendizajeNoValido,
@@ -20,55 +20,32 @@ import {
   type RecursoSeleccionado,
   type SeleccionFormacion,
 } from './contrato.ts';
+import { type IdiomaDeOferta, idiomaAceptado, idiomasDeLaEntrega } from './idioma-del-plan.ts';
+import { datosPorConfirmar, modalidadNoCoincide, primeroLoQueConsta, registroNoAceptado } from './por-confirmar.ts';
+import { pideConfirmacion, type Revision, requisitosDeFicha } from './requisitos.ts';
+import { REVISION_REQUISITOS } from './requisitos-revisados.ts';
 
-// Declaraciones completas: alias y subconjunto idioma/script/región, sin identificar el idioma del material.
-// El filtro del catálogo admite formas más amplias; aquí se exige una declaración conocida.
-const IDIOMAS_DECLARADOS = new Map<string, string>([
-  ['espanol', 'es'],
-  ['castellano', 'es'],
-  ['castella', 'es'],
-  ['spanish', 'es'],
-  ['castilian', 'es'],
-  ['catala', 'ca'],
-  ['catalan', 'ca'],
-  ['ingles', 'en'],
-  ['angles', 'en'],
-  ['english', 'en'],
-]);
-function idiomaDeclaradoAceptado(valor: string, preferencias: readonly string[]): boolean {
-  const nombre = sinAcentos(valor.trim()).replace(/\s+/gu, ' ');
-  const codigo =
-    /^(es|ca|en)(?:[-_][a-z]{4})?(?:[-_](?:[a-z]{2}|[0-9]{3}))?$/u.exec(nombre)?.[1] ?? IDIOMAS_DECLARADOS.get(nombre);
-  return codigo !== undefined && preferencias.includes(codigo);
-}
-function comprobarOferta(oferta: OfertaCatalogo, p: PreferenciasSeleccion): MotivoDescarte | null {
+function comprobarOferta(
+  oferta: OfertaCatalogo,
+  p: PreferenciasSeleccion,
+  idiomaDe: IdiomaDeOferta,
+): MotivoDescarte | null {
   if (!formacionGratuita(oferta)) {
     return 'coste_no_acreditado';
   }
-  const idiomas = oferta.hechos.idiomas_declarados;
-  if (
-    idiomas.motivo !== 'conocido' ||
-    idiomas.alcance === 'material_observado' ||
-    !Array.isArray(idiomas.valor) ||
-    !idiomas.valor.some((idioma) => idiomaDeclaradoAceptado(idioma, p.idiomas))
-  ) {
+  if (!idiomaAceptado(idiomaDe(oferta), p.idiomas)) {
     return 'idioma_no_acreditado';
   }
-  const modalidad = oferta.hechos.modalidad;
-  if (p.modalidad !== 'cualquiera' && (modalidad.motivo !== 'conocido' || modalidad.valor !== p.modalidad)) {
-    return 'modalidad_no_acreditada';
+  if (modalidadNoCoincide(oferta, p.modalidad)) {
+    return 'modalidad_no_coincide';
   }
-  const registro = oferta.hechos.requiere_registro_previo;
-  if (
-    registro.motivo !== 'conocido' ||
-    typeof registro.valor !== 'boolean' ||
-    (registro.valor && p.aceptaRegistro !== true)
-  ) {
-    return 'registro_sin_confirmar';
+  if (registroNoAceptado(oferta, p.aceptaRegistro)) {
+    return 'registro_no_aceptado';
   }
   return null;
 }
-function comprobarFicha(ficha: FichaAprendizaje, p: PreferenciasSeleccion): MotivoDescarte | null {
+/** Solo una condición revisada o una afirmación sin revisión vigente pueden dejar el curso a la espera de confirmar. */
+function comprobarFicha(ficha: FichaAprendizaje, p: PreferenciasSeleccion, revision: Revision): MotivoDescarte | null {
   if (!ficha.aprendizaje.contenido_observado) {
     return 'aprendizaje_pendiente';
   }
@@ -79,7 +56,7 @@ function comprobarFicha(ficha: FichaAprendizaje, p: PreferenciasSeleccion): Moti
   if (requisitos.some((a) => !afirmacionUtilizable(a))) {
     return 'requisitos_sin_verificar';
   }
-  if (requisitos.some((a) => !p.requisitosConfirmados.includes(JSON.stringify([ficha.programa_id, a.id])))) {
+  if (requisitosDeFicha(ficha, revision).some((r) => pideConfirmacion(r) && !p.requisitosConfirmados.includes(r.id))) {
     return 'requisito_sin_confirmar';
   }
   return null;
@@ -107,10 +84,10 @@ interface Elegibles {
   readonly recursos: ReadonlyMap<string, RecursoSeleccionado>;
   readonly descartes: readonly { programa_id: string; motivo: MotivoDescarte }[];
 }
-function elegirOferta(ofertas: readonly OfertaCatalogo[], p: PreferenciasSeleccion) {
+function elegirOferta(ofertas: readonly OfertaCatalogo[], p: PreferenciasSeleccion, idiomaDe: IdiomaDeOferta) {
   let motivo: MotivoDescarte = 'sin_oferta_vigente';
-  for (const oferta of ofertas) {
-    const fallo = comprobarOferta(oferta, p);
+  for (const oferta of primeroLoQueConsta(ofertas, (o) => datosPorConfirmar(o, idiomaDe(o), p.modalidad).length)) {
+    const fallo = comprobarOferta(oferta, p, idiomaDe);
     if (fallo === null) {
       return { oferta, motivo: null };
     }
@@ -132,19 +109,24 @@ function ofertasPorPrograma(vigentes: readonly OfertaCatalogo[]): ReadonlyMap<st
   }
   return porPrograma;
 }
-function recursosElegibles(
-  catalogo: EntregaCatalogo,
-  companero: CompaneroAprendizaje,
-  p: PreferenciasSeleccion,
-  ahora: number,
-): Elegibles {
+/** Lo que recibe una selección: las dos entregas, las preferencias, el reloj y la revisión de requisitos. */
+export interface Consulta {
+  readonly catalogo: EntregaCatalogo;
+  readonly companero: CompaneroAprendizaje;
+  readonly p: PreferenciasSeleccion;
+  readonly ahora: number;
+  readonly revision: Revision;
+}
+function recursosElegibles({ catalogo, companero, p, ahora, revision }: Consulta, idiomaDe: IdiomaDeOferta): Elegibles {
   const porPrograma = ofertasPorPrograma(ofertasVigentes(catalogo, ahora));
   const descartes: { programa_id: string; motivo: MotivoDescarte }[] = [];
   const recursos = new Map<string, RecursoSeleccionado>();
   for (const ficha of companero.fichas) {
     const ofertas = porPrograma.get(ficha.programa_id) ?? [];
-    const { oferta, motivo: descarteOferta } = elegirOferta(ofertas, p);
-    const descarteFicha = p.excluidos.includes(ficha.programa_id) ? ('excluido' as const) : comprobarFicha(ficha, p);
+    const { oferta, motivo: descarteOferta } = elegirOferta(ofertas, p, idiomaDe);
+    const descarteFicha = p.excluidos.includes(ficha.programa_id)
+      ? ('excluido' as const)
+      : comprobarFicha(ficha, p, revision);
     const motivo = descarteFicha ?? descarteOferta;
     if (motivo || !oferta) {
       descartes.push({ programa_id: ficha.programa_id, motivo: motivo ?? 'sin_oferta_vigente' });
@@ -173,25 +155,19 @@ function prepararCamino(c: CaminoRevisado, elegibles: ReadonlyMap<string, Recurs
 }
 /** Las identidades de requisitos son compuestas: el mismo ID local no confirma otro programa. */
 function requisitosPendientes(
-  companero: CompaneroAprendizaje,
+  { companero, p, revision }: Consulta,
   descartes: Elegibles['descartes'],
-  p: PreferenciasSeleccion,
 ): SeleccionFormacion['requisitosPendientes'] {
   const ids = new Set(descartes.filter((d) => d.motivo === 'requisito_sin_confirmar').map((d) => d.programa_id));
   return companero.fichas
     .filter((f) => ids.has(f.programa_id))
     .flatMap((f) =>
-      f.aprendizaje.afirmaciones.flatMap((a) => {
-        const id = JSON.stringify([f.programa_id, a.id]);
-        return a.dimension === 'requisito_entrada' && a.descripcion !== null && !p.requisitosConfirmados.includes(id)
-          ? [{ id, programa_id: f.programa_id, descripcion: a.descripcion, idioma: f.idioma_ficha }]
-          : [];
-      }),
+      requisitosDeFicha(f, revision).filter((r) => pideConfirmacion(r) && !p.requisitosConfirmados.includes(r.id)),
     );
 }
 const TEMAS_DIGITALES = new Set(['digital', 'ofimatica', 'datos', 'seguridad', 'sistemas', 'web', 'diseno']);
 function bloqueDeOferta(oferta: OfertaCatalogo): 'ia' | 'digital' | null {
-  const temas = metadatosClasificados(oferta).temas;
+  const temas = temasParaFiltro(oferta, evaluarClasificacion(oferta));
   if (temas.includes('ia')) {
     return 'ia';
   }
@@ -207,10 +183,12 @@ interface ContextoOpciones {
   readonly fichas: ReadonlyMap<string, FichaAprendizaje>;
   readonly proveedores: ReadonlyMap<string, string>;
   readonly preferencias: PreferenciasSeleccion;
+  readonly revision: Revision;
+  readonly idiomaDe: IdiomaDeOferta;
 }
 function opcionDeOferta(oferta: OfertaCatalogo, contexto: ContextoOpciones): OpcionPlan | null {
-  const { preferencias, fichas, proveedores } = contexto;
-  if (preferencias.excluidos.includes(oferta.unidad.programa_id) || comprobarOferta(oferta, preferencias)) {
+  const { preferencias, fichas, proveedores, revision, idiomaDe } = contexto;
+  if (preferencias.excluidos.includes(oferta.unidad.programa_id) || comprobarOferta(oferta, preferencias, idiomaDe)) {
     return null;
   }
   const bloque = bloqueDeOferta(oferta);
@@ -222,7 +200,7 @@ function opcionDeOferta(oferta: OfertaCatalogo, contexto: ContextoOpciones): Opc
     throw new AprendizajeNoValido('Proveedor ausente del catálogo');
   }
   const aprendizaje = fichaDeOferta(fichas, oferta);
-  if (aprendizaje && comprobarFicha(aprendizaje, preferencias)) {
+  if (aprendizaje && comprobarFicha(aprendizaje, preferencias, revision)) {
     return null;
   }
   const motivo =
@@ -237,20 +215,21 @@ function opcionDeOferta(oferta: OfertaCatalogo, contexto: ContextoOpciones): Opc
           ca: 'La matèria està classificada com a eines o competències digitals.',
           en: 'The subject is classified as digital tools or digital skills.',
         };
-  return { bloque, oferta, aprendizaje, proveedor, motivo };
+  const requisitos = aprendizaje ? requisitosDeFicha(aprendizaje, revision) : [];
+  const idioma = idiomaDe(oferta);
+  const porConfirmar = datosPorConfirmar(oferta, idioma, preferencias.modalidad);
+  return { bloque, oferta, aprendizaje, requisitos, proveedor, motivo, idioma, porConfirmar };
 }
-/** Materias revisadas para la navegación: nunca se clasifican ofertas por una palabra del título. */
-function opcionesDelCatalogo(
-  catalogo: EntregaCatalogo,
-  companero: CompaneroAprendizaje,
-  preferencias: PreferenciasSeleccion,
-  ahora: number,
-): OpcionesPlan {
+/** El catálogo y los bloques de navegación comparten materia; el camino personal requiere aprendizaje acreditado. */
+function opcionesDelCatalogo(consulta: Consulta, idiomaDe: IdiomaDeOferta): OpcionesPlan {
+  const { catalogo, companero, p: preferencias, ahora, revision } = consulta;
   const opciones: { ia: OpcionPlan[]; digital: OpcionPlan[] } = { ia: [], digital: [] };
   const contexto = {
     fichas: new Map(companero.fichas.map((f) => [f.programa_id, f])),
     proveedores: new Map(catalogo.proveedores.map((v) => [v.id, v.nombre])),
     preferencias,
+    revision,
+    idiomaDe,
   };
   for (const oferta of ofertasVigentes(catalogo, ahora)) {
     const opcion = opcionDeOferta(oferta, contexto);
@@ -258,19 +237,17 @@ function opcionesDelCatalogo(
       opciones[opcion.bloque].push(opcion);
     }
   }
-  return opciones;
+  const pendientes = (opcion: OpcionPlan) => opcion.porConfirmar.length;
+  return { ia: primeroLoQueConsta(opciones.ia, pendientes), digital: primeroLoQueConsta(opciones.digital, pendientes) };
 }
-/** No interpreta títulos, no inventa fechas, no suma puntuaciones ni convierte un hueco en aprendizaje. */
-export function seleccionarFormacion(
-  catalogo: EntregaCatalogo,
-  companero: CompaneroAprendizaje,
-  p: PreferenciasSeleccion,
-  ahora: number,
-): SeleccionFormacion {
+/** La selección con una revisión de requisitos dada: la publicada con el motor o, en las pruebas, una sintética. */
+export function seleccionarConRevision(consulta: Consulta): SeleccionFormacion {
+  const { catalogo, companero, p, ahora } = consulta;
   if (companero.catalogo.revision !== catalogo.revision) {
     throw new AprendizajeNoValido('El aprendizaje pertenece a otra entrega');
   }
-  const { recursos, descartes } = recursosElegibles(catalogo, companero, p, ahora);
+  const idiomaDe = idiomasDeLaEntrega(catalogo);
+  const { recursos, descartes } = recursosElegibles(consulta, idiomaDe);
   const candidatos = companero.caminos.filter((c) => c.etapa === p.etapa).map((c) => prepararCamino(c, recursos));
   // El orden de los caminos procede de la revisión, no de una nota calculada.
   const camino = candidatos.find((c) => c.completo) ?? candidatos.find((c) => c.recursos.length > 0) ?? null;
@@ -284,14 +261,23 @@ export function seleccionarFormacion(
   }
   return {
     schema_version: 2,
-    opciones: opcionesDelCatalogo(catalogo, companero, p, ahora),
+    opciones: opcionesDelCatalogo(consulta, idiomaDe),
     calculado_el: new Date(ahora).toISOString(),
     etapa: p.etapa,
     estado,
     camino,
     complementarios,
     descartes,
-    requisitosPendientes: requisitosPendientes(companero, descartes, p),
+    requisitosPendientes: requisitosPendientes(consulta, descartes),
     huecos: camino?.huecos ?? [...CRITERIOS[p.etapa]],
   };
+}
+/** No interpreta títulos, no inventa fechas, no suma puntuaciones ni convierte un hueco en aprendizaje. */
+export function seleccionarFormacion(
+  catalogo: EntregaCatalogo,
+  companero: CompaneroAprendizaje,
+  p: PreferenciasSeleccion,
+  ahora: number,
+): SeleccionFormacion {
+  return seleccionarConRevision({ catalogo, companero, p, ahora, revision: REVISION_REQUISITOS });
 }

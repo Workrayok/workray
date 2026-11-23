@@ -1,7 +1,8 @@
 """Estado de los datos para `npm run datos:estado`, en JSON por la salida estándar.
 
 Edad y plazo de cada fuente, la revisión pendiente de la formación abierta y la última actualización mensual,
-con los módulos que conservan su última versión buena (var/actualizacion/ejecuciones/estado.json). Expone los
+con los módulos que conservan su última versión buena (var/actualizacion/ejecuciones/estado.json) y los archivos del
+paquete en cuarentena, que esperan una decisión (ejecuciones/cuarentena.json). Expone los
 hechos para que el administrador o un consumidor de este JSON pueda valorar la necesidad de renovar cada fuente.
 
 Reutiliza las reglas de la actualización mensual (piezas_de_la_actualizacion.py): la política de cada fuente, su plazo
@@ -21,6 +22,7 @@ from typing import Any
 import plataforma_datos.cursos.fuentes.abierta.lector as abierta
 from plataforma_datos.comun.entrada_salida import hoy_utc, leer_json
 from plataforma_datos.comun.nucleo import DATOS_RELATIVOS, RAIZ, exigir
+from plataforma_datos.orquestacion.cuarentena_del_paquete import leer_cuarentena
 from plataforma_datos.orquestacion.estado_de_la_actualizacion import AMBAR, leer_estado
 from plataforma_datos.orquestacion.ordenes import con_motivo
 from plataforma_datos.orquestacion.piezas_de_la_actualizacion import (
@@ -127,6 +129,38 @@ def conservados(raiz: Path) -> list[dict[str, str | None]]:
     ]
 
 
+def en_cuarentena(raiz: Path) -> list[dict[str, Any]]:
+    """Lista los archivos del paquete que conservan su versión publicada porque superaron el umbral de pérdida.
+
+    Cada fila pide una decisión: aceptar el cambio (`actualizar --aceptar-cuarentena ARCHIVO`) o esperar a que la fuente
+    vuelva a dar las cifras anteriores.
+
+    Args:
+        raiz: La raíz del repositorio.
+
+    Returns:
+        Una fila por archivo, en orden de nombre: los que conserva con él, sus cifras de antes y después, desde cuándo,
+        la última vez que se observó y, si ya se aceptó, cuándo.
+
+    Raises:
+        FormatoInesperado: Si el estado de la cuarentena está roto.
+    """
+    return [
+        {
+            "archivo": nombre,
+            "grupo": registro["grupo"],
+            "perdidas": [
+                {"medida": perdida["medida"], "antes": perdida["antes"], "despues": perdida["despues"]}
+                for perdida in registro["perdidas"]
+            ],
+            "desde_utc": registro["desde_utc"],
+            "ultima_utc": registro["ultima_utc"],
+            "aceptada_utc": registro["aceptada_utc"],
+        }
+        for nombre, registro in sorted(leer_cuarentena(raiz).items())
+    ]
+
+
 def ultima_actualizacion(raiz: Path) -> dict[str, Any] | None:
     """Resume la última actualización mensual: veredicto, fecha, informe y módulos conservados.
 
@@ -163,13 +197,14 @@ def estado(raiz: Path, hoy: date) -> dict[str, Any]:
         hoy: El día con que se cuenta la edad.
 
     Returns:
-        El día, las fuentes, la revisión pendiente de la formación abierta y la última actualización.
+        El día, las fuentes, la revisión pendiente de la formación abierta, la última actualización y la cuarentena.
     """
     return {
         "hoy": hoy.isoformat(),
         "fuentes": estado_de_las_fuentes(raiz, hoy),
         "formacion_abierta_revision_pendiente": revision_pendiente_de_la_formacion_abierta(raiz, hoy),
         "ultima_actualizacion": ultima_actualizacion(raiz),
+        "cuarentena": en_cuarentena(raiz),
     }
 
 

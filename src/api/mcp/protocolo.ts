@@ -186,8 +186,12 @@ export function valorDeCabecera(crudo: string): string | null {
   try {
     const bytes = Uint8Array.from(atob(codificado[1] ?? ''), (letra) => letra.charCodeAt(0));
     return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
-  } catch {
-    // Ni Base64 válido ni UTF-8: el valor no vale y la cabecera no coincide con el cuerpo.
+  } catch (error) {
+    // Ni Base64 válido (DOMException de atob) ni UTF-8 (TypeError del descodificador estricto): el valor no vale y la
+    // cabecera no coincide con el cuerpo.
+    if (!(error instanceof DOMException || error instanceof TypeError)) {
+      throw error;
+    }
     return null;
   }
 }

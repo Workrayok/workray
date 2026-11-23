@@ -1,20 +1,20 @@
 """Descargas de la cadena de datos: el agente de usuario, cada original con su huella y su entrada de procedencia."""
 
-import re
 import time
-import zlib
 from collections.abc import Callable, Iterator, Mapping
 from contextlib import contextmanager
 from contextvars import ContextVar
-from http.client import HTTPResponse
+from functools import partial
+from http.client import HTTPConnection, HTTPResponse, HTTPSConnection
 from pathlib import Path
+from ssl import SSLContext
 from threading import RLock
 from typing import Any
 from urllib.parse import urlparse
-from urllib.request import HTTPRedirectHandler, HTTPSHandler, Request, build_opener
+from urllib.request import HTTPHandler, HTTPRedirectHandler, HTTPSHandler, Request, build_opener
 
 from plataforma_datos.comun import perfil_web
-from plataforma_datos.comun.confianza_tls import contexto_tls
+from plataforma_datos.comun.confianza_tls import CIFRADOS_HEREDADOS, contexto_tls
 from plataforma_datos.comun.entrada_salida import (
     ahora_utc,
     carpetas,
@@ -41,6 +41,9 @@ from plataforma_datos.comun.nucleo import (
     exigir,
 )
 from plataforma_datos.comun.observacion_remota import observar, observar_original
+from plataforma_datos.comun.respuesta_http import LimiteDescargaExcedido as LimiteDescargaExcedido
+from plataforma_datos.comun.respuesta_http import conexion_con_plazo as _conexion_acotada
+from plataforma_datos.comun.respuesta_http import leer_cuerpo, vigilar_lectura
 
 # ---------------------------------------------------------------------------------------------------------------------
 # Descargas
@@ -57,11 +60,23 @@ PLAZO_DESCARGA_S = 30 * 60
 # Lo que se pide al socket de cada vez (1 MiB): cada lectura devuelve lo que ya ha llegado, y el plazo se mira entre
 # una y otra.
 TROZO_DE_LECTURA = 1 << 20
-MAX_DIGITOS_LONGITUD_HTTP = 20
 
 
-class LimiteDescargaExcedido(FormatoInesperado):
-    """El límite local de recepción no permite comprobar el documento completo."""
+class PlazoSinEnvio(TimeoutError):
+    """El turno consumió el plazo antes de salir a la red."""
+
+
+def leer_respuesta_hasta(respuesta: HTTPResponse, url: str, hasta: float | None, maximo: int | None) -> bytes:
+    """Lee el cuerpo dentro del plazo de la petición, compartido con las cabeceras y los saltos.
+
+    Returns:
+        Bytes completos antes del límite de la fuente y del límite común de lectura.
+    """
+    if hasta is None:
+        return leer_respuesta_con_plazo(respuesta, url, PLAZO_DESCARGA_S, maximo)
+    limite = min(hasta, time.monotonic() + PLAZO_DESCARGA_S)
+    with vigilar_lectura(respuesta, limite):
+        return leer_respuesta_con_plazo(respuesta, url, limite - time.monotonic(), maximo)
 
 
 def _exigir_web(url: str) -> None:
@@ -198,18 +213,27 @@ def registrar_redireccion(origen: str, destino: str) -> None:
 class _RedireccionSoloWeb(HTTPRedirectHandler):
     """Valida la identidad y espacia también los intentos que siguen una redirección web."""
 
-    def __init__(self) -> None:
+    def __init__(self, hasta: float | None = None) -> None:
         self._anteriores: dict[Request, str] = {}
+        self.hasta = hasta
 
     def http_request(self, req: Request) -> Request:
         """Reserva el salto después de cerrar la respuesta anterior y antes de enviarlo.
 
         Returns:
             La misma petición, sin añadir cabeceras de control.
+
+        Raises:
+            TimeoutError: Si el turno de redirección agota el plazo de una petición ya iniciada.
         """
         anterior = self._anteriores.pop(req, None)
         if anterior is not None:
             registrar_redireccion(anterior, req.full_url)
+            if self.hasta is not None:
+                restante = self.hasta - time.monotonic()
+                if restante <= 0:
+                    raise TimeoutError("Plazo de la petición agotado tras la redirección")
+                req.timeout = min(req.timeout, restante)
         return req
 
     https_request = http_request
@@ -229,6 +253,10 @@ class _RedireccionSoloWeb(HTTPRedirectHandler):
         _exigir_web(str(nueva))
         siguiente = super().redirect_request(req, *resto)
         if siguiente is not None:
+            if self.hasta is not None:
+                # urllib leería entero el cuerpo descartado antes del siguiente salto.
+                # HTTPResponse.read() tras el cierre devuelve EOF y el salto abre su propia conexión.
+                resto[0].close()
             agente = req.get_header("User-agent")
             siguiente.remove_header("User-agent")
             siguiente.add_header("User-Agent", agente_de_usuario() if agente is None else validar_agente(agente))
@@ -236,8 +264,60 @@ class _RedireccionSoloWeb(HTTPRedirectHandler):
         return siguiente
 
 
-def abrir_peticion(peticion: Request, timeout: float) -> HTTPResponse:
-    """Abre una petición con el abridor de urllib que solo sigue redirecciones web.
+class _SinRedirecciones(HTTPRedirectHandler):
+    """No sigue ninguna redirección: la respuesta 3xx llega tal cual, con su cabecera `Location`."""
+
+    def redirect_request(self, *_argumentos: object) -> None:
+        """No genera petición nueva.
+
+        Returns:
+            Siempre None: urllib entrega la redirección como error HTTP.
+        """
+        return
+
+
+class _HTTPConPlazo(HTTPHandler):
+    """Usa el mismo presupuesto para HTTP que para HTTPS."""
+
+    def __init__(self, hasta: float) -> None:
+        super().__init__()
+        self.hasta = hasta
+
+    def http_open(self, req: Request) -> HTTPResponse:
+        """Abre HTTP dentro del plazo de la fuente.
+
+        Returns:
+            La respuesta de urllib.
+        """
+        return self.do_open(partial(_conexion_acotada, HTTPConnection, self.hasta), req)
+
+
+class _HTTPSPorDominio(HTTPSHandler):
+    """Conecta con el contexto de siempre, salvo en los dominios que admiten un cifrado heredado.
+
+    El dominio se mira en cada conexión, así que una redirección a otro dominio vuelve al contexto normal.
+    """
+
+    def __init__(self, *, context: SSLContext, hasta: float | None = None) -> None:
+        super().__init__(context=context)
+        self.hasta = hasta
+
+    def https_open(self, req: Request) -> HTTPResponse:
+        """Abre la conexión con el contexto que corresponde al dominio de la petición.
+
+        Returns:
+            La respuesta de urllib.
+        """
+        dominio = _dominio(req.full_url)
+        contexto = contexto_tls(dominio) if dominio in CIFRADOS_HEREDADOS else self._context
+        tipo = HTTPSConnection if self.hasta is None else partial(_conexion_acotada, HTTPSConnection, self.hasta)
+        return self.do_open(tipo, req, context=contexto)
+
+
+def abrir_peticion(
+    peticion: Request, timeout: float, *, seguir_redirecciones: bool = True, hasta: float | None = None
+) -> HTTPResponse:
+    """Abre una petición con el abridor de urllib, que solo sigue redirecciones web o ninguna.
 
     Es el único punto en que una petición sale a la red: las pruebas lo sustituyen por respuestas controladas y
     conservan así la identidad, los turnos, los límites y la lectura reales.
@@ -245,98 +325,26 @@ def abrir_peticion(peticion: Request, timeout: float) -> HTTPResponse:
     Args:
         peticion: La petición.
         timeout: La espera máxima de cada operación del socket, en segundos.
+        seguir_redirecciones: Si es falso, una redirección se devuelve como respuesta y no se sigue.
+        hasta: Límite monotónico compartido entre saltos de una petición presupuestada.
 
     Returns:
         La respuesta, como gestor de contexto (con http y https, urllib da una HTTPResponse).
     """
-    return build_opener(_RedireccionSoloWeb(), HTTPSHandler(context=contexto_tls())).open(peticion, timeout=timeout)
-
-
-def _longitud_http(respuesta: HTTPResponse, maximo: int | None = None) -> int | None:
-    """Lee Content-Length cuando delimita el cuerpo; el framing chunked prevalece.
-
-    Returns:
-        La longitud declarada, o None si el cuerpo es chunked o termina con el cierre de conexión.
-
-    Raises:
-        FormatoInesperado: Si el framing o la longitud no se pueden verificar.
-        LimiteDescargaExcedido: Si la longitud declarada supera la cota.
-    """
-    maximo = MAX_DESCARGA_BYTES if maximo is None else maximo
-    transferencia = respuesta.headers.get("Transfer-Encoding")
-    if transferencia is not None:
-        # El mismo criterio que HTTPResponse: normalizar espacios aquí podría admitir tramas sin decodificar.
-        if not isinstance(transferencia, str) or transferencia.lower() != "chunked":
-            raise FormatoInesperado("Codificación de transferencia HTTP no verificable.")
-        return None
-    todas = getattr(respuesta.headers, "get_all", None)
-    if callable(todas) and len(todas("Content-Length", [])) > 1:
-        raise FormatoInesperado("Longitud HTTP repetida no verificable.")
-    valor = respuesta.headers.get("Content-Length")
-    if valor is None:
-        return None
-    if (
-        not isinstance(valor, str)
-        or len(valor) > MAX_DIGITOS_LONGITUD_HTTP
-        or re.fullmatch(r"[0-9]+", valor.strip()) is None
-    ):
-        raise FormatoInesperado("Longitud HTTP no verificable.")
-    if int(valor) > maximo:
-        raise LimiteDescargaExcedido("La longitud HTTP supera el límite de recepción.")
-    return int(valor)
+    redireccion = _RedireccionSoloWeb(hasta) if seguir_redirecciones else _SinRedirecciones()
+    http = [] if hasta is None else [_HTTPConPlazo(hasta)]
+    return build_opener(redireccion, _HTTPSPorDominio(context=contexto_tls(), hasta=hasta), *http).open(
+        peticion, timeout=timeout
+    )
 
 
 def leer_respuesta_con_plazo(respuesta: HTTPResponse, url: str, plazo_s: float, maximo: int | None = None) -> bytes:
-    """Lee el cuerpo entero de una respuesta, con tope de tamaño y de tiempo total.
-
-    Args:
-        respuesta: La respuesta abierta.
-        url: La dirección, para el motivo del error.
-        plazo_s: El tiempo total para leerla, en segundos.
-        maximo: Cota de cable y contenido expandido, ya validada por el llamador.
+    """Lee el cuerpo dentro de las cotas comunes de tiempo, tamaño de cable y expansión.
 
     Returns:
-        El cuerpo; como mucho MAX_DESCARGA_BYTES bytes.
-
-    Raises:
-        FormatoInesperado: Si no acaba dentro del plazo o el cuerpo resulta incompleto.
-        LimiteDescargaExcedido: Si el cuerpo recibido supera la cota.
+        Cuerpo completo tras verificar longitud y codificación.
     """
-    maximo = _limite_de_lectura(maximo)
-    longitud = _longitud_http(respuesta, maximo)
-    todas = getattr(respuesta.headers, "get_all", None)
-    if callable(todas) and len(todas("Content-Encoding", [])) > 1:
-        raise FormatoInesperado("Codificación de contenido HTTP repetida.")
-    codificacion = respuesta.headers.get("Content-Encoding", "identity").strip().lower()
-    if codificacion not in {"identity", "gzip", "deflate"}:
-        raise FormatoInesperado("Codificación de contenido HTTP no admitida.")
-    descompresor = (
-        None
-        if codificacion == "identity"
-        else zlib.decompressobj(zlib.MAX_WBITS + 16 if codificacion == "gzip" else zlib.MAX_WBITS)
-    )
-    limite = time.monotonic() + plazo_s
-    trozos: list[bytes] = []
-    leidos = expandidos = 0
-    while trozo := respuesta.read1(min(TROZO_DE_LECTURA, maximo + 1 - leidos)):
-        leidos += len(trozo)
-        if leidos > maximo:
-            raise LimiteDescargaExcedido(f"{url}: la respuesta pasa de {maximo} bytes")
-        try:
-            contenido = descompresor.decompress(trozo, maximo + 1 - expandidos) if descompresor else trozo
-        except zlib.error as error:
-            raise FormatoInesperado("Contenido HTTP comprimido inválido.") from error
-        expandidos += len(contenido)
-        if expandidos > maximo:
-            raise LimiteDescargaExcedido("El contenido HTTP descomprimido supera su límite.")
-        trozos.append(contenido)
-        if time.monotonic() > limite:
-            raise FormatoInesperado(f"{url}: la descarga no acaba en {plazo_s} s")
-    if longitud is not None and leidos != longitud:
-        raise FormatoInesperado("Cuerpo HTTP incompleto respecto a Content-Length.")
-    if descompresor and (not descompresor.eof or descompresor.unused_data or descompresor.unconsumed_tail):
-        raise FormatoInesperado("Contenido HTTP comprimido incompleto o con datos adicionales.")
-    return b"".join(trozos)
+    return leer_cuerpo(respuesta, url, plazo_s, _limite_de_lectura(maximo), TROZO_DE_LECTURA)
 
 
 def validar_agente(agente: object) -> str:
@@ -403,6 +411,8 @@ def descargar_url(  # noqa: PLR0913 - Perfil explícito sin romper la interfaz d
     maximo_bytes: int | None = None,
     comprobar_cabeceras: Callable[[int, str, Mapping[str, str]], None] | None = None,
     perfil: perfil_web.Uso = "datos",
+    seguir_redirecciones: bool = True,
+    hasta: float | None = None,
 ) -> Descarga:
     """Descarga con la identidad genérica configurada y el turno central de su dominio.
 
@@ -419,6 +429,8 @@ def descargar_url(  # noqa: PLR0913 - Perfil explícito sin romper la interfaz d
         maximo_bytes: Activación expresa de una cota inferior de cable y contenido expandido.
         comprobar_cabeceras: Control de status, destino y cabeceras antes de leer; no acredita identidad.
         perfil: Datos por defecto; página HTML solo por elección explícita y sin idioma sensible.
+        seguir_redirecciones: Si es falso, una redirección no se sigue y llega como error HTTP con sus cabeceras.
+        hasta: Límite monotónico opcional que incluye el turno, la apertura y el cuerpo de la respuesta.
 
     Returns:
         La descarga, con sus bytes, su tipo de contenido y la dirección final.
@@ -434,17 +446,25 @@ def descargar_url(  # noqa: PLR0913 - Perfil explícito sin romper la interfaz d
     except perfil_web.PerfilInvalido as error:
         raise FormatoInesperado(str(error)) from error
     peticion = Request(url, data=cuerpo, headers=resueltas)
-    with turno_por_dominio(url), abrir_peticion(peticion, timeout=segundos) as respuesta:
+    apertura = {} if seguir_redirecciones else {"seguir_redirecciones": False}
+    if hasta is not None:
+        apertura["hasta"] = hasta
+
+    def espera_para_abrir() -> float:
+        if hasta is None:
+            return segundos
+        restante = hasta - time.monotonic()
+        if restante <= 0:
+            raise PlazoSinEnvio("El turno agotó el plazo antes de abrir la conexión")
+        return min(segundos, restante)
+
+    with turno_por_dominio(url), abrir_peticion(peticion, timeout=espera_para_abrir(), **apertura) as respuesta:
         if comprobar_cabeceras is not None:
             status = respuesta.status
             if type(status) is not int:
                 raise FormatoInesperado("Estado HTTP no verificable.")
             comprobar_cabeceras(status, respuesta.url, respuesta.headers)
-        datos = (
-            leer_respuesta_con_plazo(respuesta, url, PLAZO_DESCARGA_S)
-            if maximo_bytes is None
-            else leer_respuesta_con_plazo(respuesta, url, PLAZO_DESCARGA_S, maximo)
-        )
+        datos = leer_respuesta_hasta(respuesta, url, hasta, maximo)
         if comprobar is not None:
             cabeceras_logicas = respuesta.headers
             if respuesta.headers.get("Content-Encoding"):
@@ -639,11 +659,13 @@ def descubrir_edicion[E](  # noqa: PLR0913 - Cada diferencia entre fuentes, expl
     comprobar: Callable[[E], None],
     previo: Callable[[], dict[str, Any] | None],
 ) -> tuple[E, Callable[[], EntradaDeDescarga]]:
-    """Consulta el catálogo de ediciones de una fuente y lo conserva solo si anuncia la edición de su contrato.
+    """Consulta el catálogo de ediciones de una fuente y lo conserva solo si su edición pasa la regla de la fuente.
 
-    El catálogo debe llegar de la dirección pedida; `leer` saca su edición y `comprobar` exige la del contrato antes de
-    leer la procedencia anterior o escribir nada. Es una sonda mutable: lo que se valida es su edición, no sus bytes,
-    así que se sustituye sin `--aceptar-cambio`; su fecha de descarga se conserva mientras su huella no cambie.
+    El catálogo debe llegar de la dirección pedida; `leer` saca su edición y `comprobar` aplica la regla de la fuente
+    antes de leer la procedencia anterior o escribir nada: casi todas exigen la edición de su contrato, y TIC-H admite
+    además una edición posterior, que registra como observación. Es una sonda mutable: lo que se valida es su edición,
+    no sus bytes, así que se sustituye sin `--aceptar-cambio`; su fecha de descarga se conserva mientras su huella no
+    cambie.
     La entrada de procedencia se registra cuando la fuente llama a la función devuelta: con huella nueva, su
     `descargado_utc` es ese momento (TIC-H la registra al completar sus originales; las demás, en el acto).
 
@@ -652,7 +674,7 @@ def descubrir_edicion[E](  # noqa: PLR0913 - Cada diferencia entre fuentes, expl
         carpeta: La carpeta de originales de la fuente.
         redireccion: El mensaje de error si la dirección final no es la pedida.
         leer: Lee la edición de los bytes del catálogo; lanza si no la identifica.
-        comprobar: Exige la edición del contrato; lanza si es otra.
+        comprobar: Aplica la regla de edición de la fuente; lanza si la edición leída no la cumple.
         previo: Devuelve la entrada de descubrimiento anterior del catálogo, o None; aplica las guardas de la fuente.
 
     Returns:

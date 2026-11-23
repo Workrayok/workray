@@ -1,5 +1,3 @@
-import { RUTA_ACTIVACION } from '../../administracion/activacion-http.ts';
-
 // Entrada de Cloudflare Workers: sirve ASSETS, datos, catálogo, MCP/A2A y la API de socios con sus cabeceras.
 // FARO_ADMINISTRACION=si monta el panel autenticado y la política durable antes de los archivos estáticos.
 // Las instancias conservan firmas y cuentas; cada petición administrada consulta la autoridad compartida.
@@ -7,11 +5,8 @@ import { RUTA_ACTIVACION } from '../../administracion/activacion-http.ts';
 // El buscador y el índice vectorial común se preparan al montar la API; el resto del paquete se lee al usarlo.
 
 import { descripcionDeLaOferta } from '../../../compartido/contratos/oferta-de-formacion.ts';
-import { configuracionProgramadaDelEntorno } from '../../administracion/configuracion-programada.ts';
-import { PLAZO_PANEL_MS } from '../../administracion/http.ts';
-import { RUTA_INICIO_ACTUALIZACION } from '../../administracion/inicio-actualizacion.ts';
-import { comprobarEventoProgramado } from '../../administracion/programada.ts';
-import { RUTA_RESULTADO_ACTUALIZACION } from '../../administracion/resultado-actualizacion.ts';
+import { enlaceCorreoDelEntorno } from '../../administracion/envio-aviso-correo.ts';
+import type { EnSegundoPlano } from '../../administracion/inicio-actualizacion.ts';
 import { RUTA_A2A, RUTA_TARJETA } from '../../api/a2a/tarjeta.ts';
 import { crearApi, type ResponderApi } from '../../api/api.ts';
 import {
@@ -23,7 +18,7 @@ import { registrarErrorOperativo, respuestaDeError } from '../../api/errores.ts'
 import { RUTA_ESTADO_CONECTIVIDAD, responderEstadoConectividad } from '../../api/estado-conectividad.ts';
 import { problema, respuestaConProblema, respuestaDeProblema } from '../../api/http.ts';
 import { RUTA_MCP } from '../../api/mcp/servidor-mcp.ts';
-import { dentroDelPlazo, plazoDelEntorno } from '../../api/plazo.ts';
+import { plazoDelEntorno } from '../../api/plazo.ts';
 import { esDescubrimientoOAuth } from '../../api/socios/descubrimiento-oauth.ts';
 import { ESTADO_HTTP } from '../../comun/estados-http.ts';
 import { listaDeComas } from '../../comun/texto.ts';
@@ -53,9 +48,11 @@ import { variablesDelServicio } from '../variables-del-servicio.ts';
 import { type AdministracionCloudflare, prepararAdministracionCloudflare } from './administracion.ts';
 import { prepararBuscadorDeLaApi } from './buscador-api.ts';
 import { type Cerrojo, cerrojoDelEntorno } from './cerrojo-access.ts';
-import { crearLectorConstruccionServida, RUTA_CONSTRUCCION_SERVIDA } from './construccion-servida.ts';
 import { respuestaDeRutaCanonica } from './dominio-canonico.ts';
+import { responderMantenimiento } from './mantenimiento-worker.ts';
+import { esDireccionInexistente, respuestaNoExiste } from './pagina-no-existe.ts';
 import { PAQUETE as datos } from './paquete.ts';
+import { atenderEventoProgramado, type EventoProgramadoWorker } from './programada-worker.ts';
 import { crearPuertaDeCursosCloudflare, type EnlaceDeCursos } from './puerta-cursos.ts';
 import { lectorSeccionesDelEntorno, respuestaSeccionesV3 } from './secciones-v3.ts';
 
@@ -96,7 +93,6 @@ interface InstanciaPanel {
 let panelActivo: InstanciaPanel | null = null;
 /** El punto de avisos técnicos del navegador de esta instancia, con su tope de envíos por minuto. */
 const recibirAvisos = crearPuntoDeAvisos();
-const leerConstruccionServida = crearLectorConstruccionServida();
 
 /**
  * Un archivo de la web (web/), con las cabeceras de seguridad. El paquete de datos publicado
@@ -119,7 +115,11 @@ async function recursoPublico(env: Entorno, peticion: Request, url: URL): Promis
   if (cierre) {
     return conCabecerasWeb(cierre);
   }
-  const respuesta = conCabecerasWeb(await env.ASSETS.fetch(peticion), url.pathname);
+  const archivo = await env.ASSETS.fetch(peticion);
+  if (esDireccionInexistente(peticion, url.pathname, archivo)) {
+    return respuestaNoExiste(peticion, env.ASSETS);
+  }
+  const respuesta = conCabecerasWeb(archivo, url.pathname);
   if (respuesta.ok && url.pathname === '/inicio.html') {
     respuesta.headers.set('x-faro-portal', 'publico');
   }
@@ -153,7 +153,11 @@ function panelDelEntorno(env: Entorno): Promise<AdministracionCloudflare> {
   ) {
     return panelActivo.montaje;
   }
-  const montaje = prepararAdministracionCloudflare(variables, env.REGISTRO_SOCIOS);
+  const montaje = prepararAdministracionCloudflare(
+    variables,
+    env.REGISTRO_SOCIOS,
+    enlaceCorreoDelEntorno(env.AVISOS_CORREO),
+  );
   const candidato = { variables, registro: env.REGISTRO_SOCIOS, montaje };
   panelActivo = candidato;
   void montaje.catch(() => {
@@ -202,35 +206,15 @@ async function responderNamespaceAdministrativo(peticion: Request, env: Entorno,
   respuesta.headers.set('strict-transport-security', VALOR_HSTS);
   return respuesta;
 }
-/** Llamada de retorno de máquina, separada de Access humano y de las credenciales de lectura pública. */
-async function responderMantenimiento(peticion: Request, env: Entorno, url: URL): Promise<Response> {
-  if (url.pathname === RUTA_CONSTRUCCION_SERVIDA) {
-    return leerConstruccionServida(peticion, variablesDeTexto(env), env.CF_VERSION_METADATA);
-  }
-  if (
-    !modoAdministrado(env) ||
-    ![RUTA_RESULTADO_ACTUALIZACION, RUTA_INICIO_ACTUALIZACION, RUTA_ACTIVACION].includes(url.pathname)
-  ) {
-    return new Response(null, { status: ESTADO_HTTP.noEncontrado, headers: { 'cache-control': 'no-store' } });
-  }
-  try {
-    const panel = await (await panelDelEntorno(env)).obtenerPanel();
-    let recibir = panel.recibirResultado;
-    if (url.pathname === RUTA_ACTIVACION) {
-      recibir = panel.recibirActivacion;
-    } else if (url.pathname === RUTA_INICIO_ACTUALIZACION) {
-      recibir = panel.recibirInicio;
-    }
-    return recibir
-      ? await recibir(peticion)
-      : new Response(null, { status: ESTADO_HTTP.noEncontrado, headers: { 'cache-control': 'no-store' } });
-  } catch (error) {
-    registrarAdministracionNoDisponible(error);
-    return Response.json(
-      { error: 'no_disponible' },
-      { status: ESTADO_HTTP.noDisponible, headers: { 'cache-control': 'no-store' } },
-    );
-  }
+/** Lo que las llamadas de máquina del mantenimiento necesitan saber de este entorno. */
+function mantenimientoDelEntorno(env: Entorno) {
+  return {
+    administrado: modoAdministrado(env),
+    variables: variablesDeTexto(env),
+    metadatosVersion: env.CF_VERSION_METADATA,
+    obtenerPanel: async () => (await panelDelEntorno(env)).obtenerPanel(),
+    registrarNoDisponible: registrarAdministracionNoDisponible,
+  };
 }
 async function catalogoAdministrado(peticion: Request, env: Entorno): Promise<Response> {
   try {
@@ -504,10 +488,10 @@ async function responderLaApi(peticion: Request, env: Entorno, url: URL): Promis
 }
 
 /** Atiende una petición del Worker con las cabeceras de seguridad de cada ruta. */
-async function responderPeticion(peticion: Request, env: Entorno): Promise<Response> {
+async function responderPeticion(peticion: Request, env: Entorno, segundo?: EnSegundoPlano): Promise<Response> {
   const url = new URL(peticion.url);
   if (esRutaMantenimiento(url.pathname)) {
-    return conCabecerasDeLaApi(await responderMantenimiento(peticion, env, url));
+    return conCabecerasDeLaApi(await responderMantenimiento(peticion, mantenimientoDelEntorno(env), url, segundo));
   }
   const canonica = respuestaDeRutaCanonica(url);
   if (canonica) {
@@ -556,42 +540,20 @@ async function responderPeticion(peticion: Request, env: Entorno): Promise<Respo
  */
 export default {
   /** Entrada exclusiva del runtime; no existe ruta HTTP ni sesión humana equivalente. */
-  async scheduled(
-    evento: { readonly scheduledTime: number; readonly cron: string; readonly noRetry?: () => void },
-    env: Entorno,
-  ): Promise<void> {
-    let fase = 'recepción del evento';
-    try {
-      evento.noRetry?.();
-      await dentroDelPlazo(async (senal) => {
-        fase = 'configuración';
-        const configuracion = configuracionProgramadaDelEntorno(variablesDeTexto(env));
-        if (!configuracion?.habilitada) {
-          return;
-        }
-        fase = 'validación del evento';
-        const solicitud = comprobarEventoProgramado(
-          { eventoEn: evento.scheduledTime, cron: evento.cron },
-          configuracion,
-        );
-        fase = 'preparación del panel';
-        const panel = await (await panelDelEntorno(env)).obtenerPanel();
-        senal.throwIfAborted();
-        if (!panel.ejecutarProgramada) {
-          throw new Error('La programación no está disponible');
-        }
-        fase = 'ejecución de la actualización';
-        await panel.ejecutarProgramada(solicitud, senal);
-      }, PLAZO_PANEL_MS);
-    } catch {
-      // Se conserva la fase, sin registrar mensajes externos que puedan contener credenciales.
-      const causa = { fase };
-      console.error('Lightkeeper: la actualización programada ha fallado.', causa);
-      throw new Error('La actualización programada no está disponible', { cause: causa });
-    }
+  async scheduled(evento: EventoProgramadoWorker, env: Entorno): Promise<void> {
+    await atenderEventoProgramado(evento, variablesDeTexto(env), {
+      obtenerPanel: async () => (await panelDelEntorno(env)).obtenerPanel(),
+      prepararAviso: async () => {
+        const montaje = await panelDelEntorno(env);
+        await montaje.obtenerPanel();
+        return montaje.avisarVigilante;
+      },
+    });
   },
-  async fetch(peticion: Request, env: Entorno): Promise<Response> {
+  /** El contexto mantiene vivo, tras responder, el aviso de un inicio rechazado (`waitUntil`). */
+  async fetch(peticion: Request, env: Entorno, contexto?: { waitUntil: EnSegundoPlano }): Promise<Response> {
     const sinPortal = respuestaSinPortalEn(new URL(peticion.url), peticion.method);
-    return sinPortal ? conCabecerasWeb(sinPortal) : responderPeticion(peticion, env);
+    const segundo = contexto && ((tarea: Promise<unknown>) => contexto.waitUntil(tarea));
+    return sinPortal ? conCabecerasWeb(sinPortal) : responderPeticion(peticion, env, segundo);
   },
 };

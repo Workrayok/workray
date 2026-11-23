@@ -35,7 +35,7 @@
         "clase": "referencia-versionada",
         "alcance": "edicion-conocida",
         "operacion": "descargar",
-        "intervalo_dias": 7
+        "intervalo_dias": 30
       }
     ],
     "dependencias": ["clasificaciones"],
@@ -77,7 +77,7 @@
         "clase": "cambiante",
         "alcance": "descubre-edicion",
         "operacion": "descargar",
-        "intervalo_dias": 7
+        "intervalo_dias": 30
       }
     ],
     "dependencias": ["esco", "oit", "cataluna", "formacion", "textos", "idescat", "catalan"],
@@ -98,7 +98,7 @@
         "clase": "referencia-versionada",
         "alcance": "edicion-conocida",
         "operacion": "descargar",
-        "intervalo_dias": 7
+        "intervalo_dias": 30
       }
     ],
     "dependencias": [],

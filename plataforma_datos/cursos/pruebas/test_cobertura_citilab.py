@@ -17,6 +17,7 @@ from urllib.request import Request
 import plataforma_datos.cursos.fuentes.citilab.lector as citilab
 from plataforma_datos.comun import observacion_remota, red
 from plataforma_datos.comun.nucleo import FormatoInesperado
+from plataforma_datos.cursos.fuentes.citilab import paginacion
 
 DIA = "2026-10-17"
 
@@ -38,40 +39,67 @@ class PruebaContratoWordPress(unittest.TestCase):
 
     def test_lista_completa_y_vacia(self) -> None:
         """Una colección vacía declara cero páginas; una no vacía debe caber entera en una."""
-        citilab.comprobar_coleccion(b"[{}]", cabeceras())
-        citilab.comprobar_coleccion(b"[]", cabeceras("0", "0"))
+        paginacion.totales_de_pagina(b"[{}]", cabeceras(), 1)
+        paginacion.totales_de_pagina(b"[]", cabeceras("0", "0"), 1)
 
     def test_rechaza_pagina_parcial_aunque_contenga_menos_de_cien(self) -> None:
         """Un total mayor que el cuerpo revela registros omitidos aunque la página sea corta."""
         with self.assertRaises(FormatoInesperado):
-            citilab.comprobar_coleccion(b"[{}]", cabeceras("2", "1"))
+            paginacion.totales_de_pagina(b"[{}]", cabeceras("2", "1"), 1)
 
-    def test_rechaza_cien_elementos_y_mas_paginas(self) -> None:
-        """Llegar al límite o declarar más páginas exige implementar paginación antes de aceptar."""
-        for cuerpo, total, paginas in ((b"[{}]", "1", "2"), (json.dumps([{}] * 100).encode(), "100", "1")):
-            with self.subTest(total=total), self.assertRaises(FormatoInesperado):
-                citilab.comprobar_coleccion(cuerpo, cabeceras(total, paginas))
+    def test_rechaza_paginas_que_no_cuadran_con_sus_totales(self) -> None:
+        """El número de páginas y el tamaño de cada una salen de los totales declarados."""
+        cien = json.dumps([{}] * 100).encode()
+        for cuerpo, total, paginas, numero in (
+            (b"[{}]", "1", "2", 1),
+            (cien, "100", "2", 1),
+            (cien, "150", "1", 1),
+            (b"[{}]", "150", "2", 2),
+            (b"[{}]", "1", "1", 2),
+        ):
+            with self.subTest(total=total, paginas=paginas, numero=numero), self.assertRaises(FormatoInesperado):
+                paginacion.totales_de_pagina(cuerpo, cabeceras(total, paginas), numero)
+
+    def test_una_coleccion_de_mas_paginas_que_el_maximo_no_se_pide(self) -> None:
+        """Pasar de MAX_PAGINAS se detiene con un error claro, antes de pedir la página siguiente."""
+        cien = json.dumps([{}] * 100).encode()
+        total = str(paginacion.POR_PAGINA * (paginacion.MAX_PAGINAS + 1))
+        with self.assertRaisesRegex(FormatoInesperado, "máximo admitido"):
+            paginacion.totales_de_pagina(cien, cabeceras(total, str(paginacion.MAX_PAGINAS + 1)), 1)
+        limite = str(paginacion.POR_PAGINA * paginacion.MAX_PAGINAS)
+        self.assertEqual(
+            paginacion.totales_de_pagina(cien, cabeceras(limite, str(paginacion.MAX_PAGINAS)), 1),
+            (int(limite), paginacion.MAX_PAGINAS),
+        )
+
+    def test_admite_cien_fichas_y_cada_pagina_completa(self) -> None:
+        """Llegar a cien fichas ya no impide la copia: cada página trae lo que le toca."""
+        cien = json.dumps([{}] * 100).encode()
+        self.assertEqual(paginacion.totales_de_pagina(cien, cabeceras("100", "1"), 1), (100, 1))
+        self.assertEqual(paginacion.totales_de_pagina(cien, cabeceras("150", "2"), 1), (150, 2))
+        cincuenta = json.dumps([{}] * 50).encode()
+        self.assertEqual(paginacion.totales_de_pagina(cincuenta, cabeceras("150", "2"), 2), (150, 2))
 
     def test_totales_obligatorios_enteros_estrictos_y_no_duplicados(self) -> None:
         """Un total ambiguo o ausente no permite afirmar que se recibió toda la colección."""
         for valor in ("", " 1", "1 ", "+1", "-1", "1.0", "1, 1", "01", "١", "9" * 100):
             with self.subTest(valor=valor), self.assertRaises(FormatoInesperado):
-                citilab.comprobar_coleccion(b"[{}]", cabeceras(valor))
+                paginacion.totales_de_pagina(b"[{}]", cabeceras(valor), 1)
         for nombre in ("X-WP-Total", "X-WP-TotalPages"):
             headers = cabeceras()
             del headers[nombre]
             with self.subTest(ausente=nombre), self.assertRaises(FormatoInesperado):
-                citilab.comprobar_coleccion(b"[{}]", headers)
+                paginacion.totales_de_pagina(b"[{}]", headers, 1)
             headers = cabeceras()
             headers[nombre.lower()] = "1"
             with self.subTest(duplicado=nombre), self.assertRaises(FormatoInesperado):
-                citilab.comprobar_coleccion(b"[{}]", headers)
+                paginacion.totales_de_pagina(b"[{}]", headers, 1)
 
     def test_rechaza_json_roto_y_forma_distinta(self) -> None:
         """Un error HTTP serializado como objeto tampoco representa una colección consultada."""
         for cuerpo in (b"[", b"{}", b"null", b'"texto"', b"\xff"):
             with self.subTest(cuerpo=cuerpo), self.assertRaises(FormatoInesperado):
-                citilab.comprobar_coleccion(cuerpo, cabeceras())
+                paginacion.totales_de_pagina(cuerpo, cabeceras(), 1)
 
 
 class PruebaCoberturaCitilab(unittest.TestCase):
@@ -84,7 +112,7 @@ class PruebaCoberturaCitilab(unittest.TestCase):
         self.raiz = Path(self.temporal.name)
         self.carpeta = self.raiz / "var/actualizacion/originales/citilab"
         self.carpeta.mkdir(parents=True)
-        self.archivos = citilab.archivos_de_la_copia(DIA)
+        self.archivos = paginacion.archivos_de_la_copia(DIA)
         self.registros = []
         self.evidencia = {
             "version": 2,
@@ -252,7 +280,7 @@ class PruebaDescargaConHTTPEnMemoria(unittest.TestCase):
                 mock.patch.object(red, "abrir_peticion", side_effect=abrir),
                 mock.patch.object(citilab, "ORIGINAL", carpeta),
                 mock.patch.object(citilab, "PROCEDENCIA", carpeta / "procedencia.json"),
-                mock.patch.object(citilab.time, "sleep"),
+                mock.patch.object(paginacion.time, "sleep"),
                 observacion_remota.contexto_descarga(),
             ):
                 citilab.descargar(hoy=date.fromisoformat(DIA))
@@ -287,13 +315,131 @@ class PruebaDescargaConHTTPEnMemoria(unittest.TestCase):
                 mock.patch.object(red, "abrir_peticion", side_effect=abrir),
                 mock.patch.object(citilab, "ORIGINAL", carpeta),
                 mock.patch.object(citilab, "PROCEDENCIA", carpeta / "procedencia.json"),
-                mock.patch.object(citilab.time, "sleep"),
+                mock.patch.object(paginacion.time, "sleep"),
                 self.assertRaises(FormatoInesperado),
                 observacion_remota.contexto_descarga(),
             ):
                 citilab.descargar(hoy=date.fromisoformat(DIA))
             self.assertFalse(recibo.exists())
             self.assertFalse(carpeta.exists())
+
+    @staticmethod
+    def _respuesta_paginada(peticion: Request, **_opciones: object) -> HTTPResponse:
+        """Fichas en dos páginas (150) y vocabularios de una; cuerpos y totales sintéticos.
+
+        Returns:
+            La respuesta HTTP en memoria de la página pedida.
+        """
+        segunda = peticion.full_url.endswith("&page=2")
+        if "/formacio?" in peticion.full_url:
+            cuerpo = json.dumps([{"id": n} for n in range(101, 151)] if segunda else [{"id": n} for n in range(1, 101)])
+            total, paginas = "150", "2"
+        else:
+            cuerpo, total, paginas = "[{}]", "1", "1"
+        datos = cuerpo.encode()
+        conexion = mock.Mock()
+        conexion.makefile.return_value = io.BytesIO(
+            f"HTTP/1.1 200 OK\r\nContent-Length: {len(datos)}\r\nX-WP-Total: {total}\r\n"
+            f"X-WP-TotalPages: {paginas}\r\n\r\n".encode()
+            + datos
+        )
+        respuesta = HTTPResponse(conexion)
+        respuesta.begin()
+        respuesta.url = peticion.full_url
+        return respuesta
+
+    def test_coleccion_de_varias_paginas_se_conserva_entera_y_se_acredita(self) -> None:
+        """Al pasar de cien fichas se piden todas las páginas, se registran sus totales y la copia cuadra."""
+        with tempfile.TemporaryDirectory() as temporal:
+            raiz = Path(temporal)
+            carpeta = raiz / "var/actualizacion/originales/citilab"
+            recibo = raiz / "recepcion.json"
+            configuracion = {
+                observacion_remota.VARIABLE_RECEPCION: json.dumps(
+                    {"ruta": str(recibo), "fuente": "citilab", "intento": "intento_1"}
+                )
+            }
+            with (
+                mock.patch.dict(os.environ, configuracion),
+                mock.patch.object(red, "abrir_peticion", side_effect=self._respuesta_paginada),
+                mock.patch.object(citilab, "ORIGINAL", carpeta),
+                mock.patch.object(citilab, "PROCEDENCIA", carpeta / "procedencia.json"),
+                mock.patch.object(paginacion.time, "sleep"),
+                observacion_remota.contexto_descarga(),
+            ):
+                citilab.descargar(hoy=date.fromisoformat(DIA))
+            registrada = json.loads((carpeta / "procedencia.json").read_text())
+            self.assertEqual(registrada["totales"]["formacio"], {"total": 150, "paginas": 2})
+            self.assertEqual(
+                [r["archivo"] for r in registrada["archivos"]],
+                [
+                    f"formacio-{DIA}.json",
+                    f"formacio-{DIA}-pagina-2.json",
+                    f"public-{DIA}.json",
+                    f"tipus-formacio-{DIA}.json",
+                ],
+            )
+            with mock.patch.object(
+                paginacion, "ultimo_original", side_effect=lambda _f, patron: carpeta / patron.replace("\\", "")
+            ):
+                fichas = paginacion.leer_coleccion(registrada, "formacio")
+            self.assertEqual([f["id"] for f in fichas], list(range(1, 151)))
+            evidencia = observacion_remota.leer_recepcion(recibo, "citilab", "intento_1")
+            from plataforma_datos.cursos.fuentes.citilab.cobertura import comprobada
+
+            self.assertTrue(comprobada(raiz, evidencia))
+            evidencia["peticiones"] = [
+                p
+                for p in evidencia["peticiones"]
+                if p["recurso_sha256"]
+                != observacion_remota.identidad_recurso(paginacion.archivos_de_la_copia(DIA, {"formacio": 2})[1]["url"])
+            ]
+            self.assertFalse(comprobada(raiz, evidencia))
+
+    def test_totales_que_cambian_entre_paginas_no_se_admiten(self) -> None:
+        """Si la segunda página declara otro total, la colección cambió durante la descarga: no se registra la copia."""
+
+        def abrir(peticion: Request, **_opciones: object) -> HTTPResponse:
+            segunda = peticion.full_url.endswith("&page=2")
+            filas = [{"id": n} for n in (range(101, 152) if segunda else range(1, 101))]
+            total = "151" if segunda else "150"
+            datos = json.dumps(filas).encode()
+            conexion = mock.Mock()
+            conexion.makefile.return_value = io.BytesIO(
+                f"HTTP/1.1 200 OK\r\nContent-Length: {len(datos)}\r\nX-WP-Total: {total}\r\n"
+                "X-WP-TotalPages: 2\r\n\r\n".encode()
+                + datos
+            )
+            respuesta = HTTPResponse(conexion)
+            respuesta.begin()
+            respuesta.url = peticion.full_url
+            return respuesta
+
+        with tempfile.TemporaryDirectory() as temporal:
+            carpeta = Path(temporal) / "originales"
+            with (
+                mock.patch.object(red, "abrir_peticion", side_effect=abrir),
+                mock.patch.object(citilab, "ORIGINAL", carpeta),
+                mock.patch.object(citilab, "PROCEDENCIA", carpeta / "procedencia.json"),
+                mock.patch.object(paginacion.time, "sleep"),
+                self.assertRaisesRegex(FormatoInesperado, "cambian entre páginas"),
+            ):
+                citilab.descargar(hoy=date.fromisoformat(DIA))
+            self.assertFalse((carpeta / "procedencia.json").exists())
+
+    def test_copia_con_paginas_que_no_suman_el_total_no_se_lee(self) -> None:
+        """Una página que falta o sobra en la procedencia no se lee como colección completa."""
+        with tempfile.TemporaryDirectory() as temporal:
+            carpeta = Path(temporal)
+            (carpeta / f"formacio-{DIA}.json").write_text(json.dumps([{"id": 1}] * 100))
+            registrada = {"copia": DIA, "totales": {"formacio": {"total": 150, "paginas": 1}}}
+            with (
+                mock.patch.object(
+                    paginacion, "ultimo_original", side_effect=lambda _f, patron: carpeta / patron.replace("\\", "")
+                ),
+                self.assertRaisesRegex(FormatoInesperado, "150"),
+            ):
+                paginacion.leer_coleccion(registrada, "formacio")
 
 
 if __name__ == "__main__":

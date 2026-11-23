@@ -3,17 +3,22 @@ import {
   type ActivacionPrivada,
   type AlmacenActivacion,
   admiteRecuperacionActivacion,
+  autoridadActivacion,
   type EvidenciaIntentoActivacionCompletado,
   leerEvidenciaIntentoActivacion,
   leerRegistroPasoActivacion,
   leerResultadoTransicionActivacion,
   leerSolicitudActivacion,
+  leerSolicitudReservaActivacion,
   type PasoActivacion,
+  type ReferenciaActivacion,
   type RegistroPasoActivacion,
   type SolicitudActivacion,
+  type SolicitudReintentoActivacion,
 } from '../../administracion/activacion.ts';
 import type { IdentidadEjecucionGitHub } from '../../administracion/oidc-github.ts';
 import { exigirTrabajo, objetoTrabajo } from '../../administracion/trabajos.ts';
+import { accionCierre, RUTAS_CIERRE } from './cierre-activacion-durable.ts';
 import { leerIdentidadTrabajoDurable } from './trabajos-durable.ts';
 
 export const MAX_MENSAJE_ACTIVACION_DURABLE = 16_384;
@@ -25,6 +30,7 @@ const RUTAS = new Set([
   '/activacion/paso',
   '/activacion/recuperar',
   '/activacion/paso-recuperacion',
+  ...RUTAS_CIERRE,
 ]);
 export function esRutaActivacionDurable(ruta: string): boolean {
   return RUTAS.has(ruta);
@@ -62,9 +68,12 @@ function accionValida(almacen: AlmacenActivacion, ruta: string, cuerpo: unknown)
     if (ruta === '/activacion/recuperar' || ruta === '/activacion/paso-recuperacion') {
       return accionRecuperacion(almacen, ruta, cuerpo);
     }
+    if ((RUTAS_CIERRE as readonly string[]).includes(ruta)) {
+      return accionCierre(almacen, ruta, cuerpo);
+    }
     if (ruta === '/activacion/reservar') {
       const o = objetoTrabajo(cuerpo, 'identidad,solicitud');
-      const solicitud = leerSolicitudActivacion(o.solicitud);
+      const solicitud = leerSolicitudReservaActivacion(o.solicitud);
       const identidad = leerIdentidadTrabajoDurable(o.identidad);
       return () => almacen.reservarActivacion(solicitud, identidad);
     }
@@ -84,15 +93,19 @@ export async function operarActivacionDurable(
   const accion = accionValida(almacen, ruta, cuerpo);
   return accion ? accion() : undefined;
 }
-function leerTransicion(entrada: unknown, solicitud: SolicitudActivacion) {
+function leerTransicion(
+  entrada: unknown,
+  solicitud: ReferenciaActivacion & Pick<SolicitudActivacion, 'revisionEsperada'>,
+) {
   const resultado = leerResultadoTransicionActivacion(entrada);
   if (resultado.estado === 'aplicado' || resultado.estado === 'repetido') {
     const a = resultado.activacion.ultimaActivacion;
+    const autoridad = a === null ? null : autoridadActivacion(a);
     exigirTrabajo(
-      a !== null &&
-        a.trabajo.solicitudId === solicitud.solicitudId &&
-        a.trabajo.revisionReserva === solicitud.revisionReserva &&
-        a.trabajo.runId === solicitud.runId,
+      autoridad !== null &&
+        autoridad.solicitudId === solicitud.solicitudId &&
+        autoridad.revisionReserva === solicitud.revisionReserva &&
+        autoridad.runId === solicitud.runId,
     );
     exigirTrabajo(
       resultado.estado === 'aplicado'
@@ -102,14 +115,49 @@ function leerTransicion(entrada: unknown, solicitud: SolicitudActivacion) {
   }
   return resultado;
 }
-export function leerReservaActivacionDurable(entrada: unknown, solicitud: SolicitudActivacion) {
+export function leerReservaActivacionDurable(
+  entrada: unknown,
+  solicitud: SolicitudActivacion | SolicitudReintentoActivacion,
+) {
+  if ('reintentoDe' in solicitud && solicitud.descartado) {
+    return leerDescarteDurable(entrada, solicitud);
+  }
   const resultado = leerTransicion(entrada, solicitud);
   if (resultado.estado === 'aplicado' || resultado.estado === 'repetido') {
     const a = resultado.activacion.ultimaActivacion;
-    exigirTrabajo(a?.revisionBase === solicitud.revisionEsperada);
+    exigirTrabajo(a?.revisionBase === solicitud.revisionEsperada && reintentoCoincide(a, solicitud));
     exigirTrabajo(resultado.estado !== 'aplicado' || a.fase === 'reservada');
   }
   return resultado;
+}
+/** Un descarte aplicado deja la misma abandonada, con el motivo anotado y la revisión siguiente. */
+function leerDescarteDurable(entrada: unknown, solicitud: SolicitudReintentoActivacion) {
+  const resultado = leerResultadoTransicionActivacion(entrada);
+  if (resultado.estado === 'aplicado') {
+    const a = resultado.activacion.ultimaActivacion;
+    exigirTrabajo(
+      a !== null &&
+        a.reintentoDescartado === solicitud.descartado &&
+        a.trabajo.solicitudId === solicitud.reintentoDe.solicitudId &&
+        a.trabajo.runId === solicitud.reintentoDe.runId &&
+        resultado.activacion.revision === solicitud.revisionEsperada + 1,
+    );
+  }
+  return resultado;
+}
+/** Un reintento aplicado o repetido es una intención nueva sobre el trabajo abandonado exacto que nombra. */
+function reintentoCoincide(a: ActivacionPrivada | null, solicitud: SolicitudActivacion | SolicitudReintentoActivacion) {
+  if (!('reintentoDe' in solicitud)) {
+    return a?.reintento === undefined;
+  }
+  const de = solicitud.reintentoDe;
+  return (
+    a?.reintento !== undefined &&
+    a.trabajo.solicitudId === de.solicitudId &&
+    a.trabajo.revisionReserva === de.revisionReserva &&
+    a.trabajo.runId === de.runId &&
+    a.trabajo.huellaRecibo === de.huellaRecibo
+  );
 }
 function validarPaso(a: ActivacionPrivada, paso: PasoActivacion): void {
   switch (paso.tipo) {
@@ -132,6 +180,13 @@ function validarPaso(a: ActivacionPrivada, paso: PasoActivacion): void {
     case 'rechazar':
       exigirTrabajo(a.fase === 'rechazada');
       exigirTrabajo(a.error === paso.error);
+      break;
+    case 'anotar-rechazo':
+      exigirTrabajo(JSON.stringify(a.detenida) === JSON.stringify({ motivo: paso.motivo, observado: paso.observado }));
+      break;
+    case 'abandonar':
+      exigirTrabajo(a.fase === 'abandonada');
+      exigirTrabajo(JSON.stringify(a.abandono) === JSON.stringify({ motivo: paso.motivo, observado: paso.observado }));
       break;
     default:
       exigirTrabajo(a.fase === paso.tipo);

@@ -94,7 +94,7 @@ async function fixture() {
     contador.jwks++;
     assert.equal(String(url), 'https://token.actions.githubusercontent.com/.well-known/jwks');
     assert.equal(new Headers(init?.headers).get('user-agent'), IDENTIDAD_WEB['User-Agent']);
-    assert.equal(init?.redirect, 'error');
+    assert.equal(init?.redirect, 'manual');
     return Response.json({ keys: [cripto.jwk] });
   };
   return {

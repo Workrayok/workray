@@ -22,8 +22,8 @@ export interface CarpetasFirefox {
 
 /**
  * Variables heredadas que no llegan a los navegadores. CFFIXED_USER_HOME cambia el hogar que ven las bibliotecas de
- * macOS de cada navegador; los controles de referencia arrancan los tres motores sin ella, de modo que una heredada de quien
- * lanza haría depender la batería de su sesión. Se excluye; HOME sí se conserva.
+ * macOS de cada navegador; los controles de navegadores arrancan los tres motores sin ella, de modo que una heredada de
+ * quien lanza haría depender la batería de su sesión. Se excluye; HOME sí se conserva.
  */
 export const VARIABLES_EXCLUIDAS: readonly string[] = ['CFFIXED_USER_HOME'];
 

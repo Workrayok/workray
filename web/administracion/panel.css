@@ -192,12 +192,14 @@
 }
 .salud-global,
 .salud-tema,
-.salud-fuente {
+.salud-fuente,
+.salud-aviso {
   border: 1px solid var(--color-linea);
   padding: 16px;
   border-radius: 8px;
 }
-.salud-global {
+.salud-global,
+.salud-aviso {
   margin-block: 12px;
 }
 .salud-temas {
@@ -206,7 +208,7 @@
   gap: 12px;
   margin-block: 16px;
 }
-:is(.salud-global, .salud-tema, .salud-fuente) h4 {
+:is(.salud-global, .salud-tema, .salud-fuente, .salud-aviso) h4 {
   margin-top: 0;
 }
 .salud-fuentes {
@@ -604,5 +606,70 @@
   .panel-tablero-tarjeta {
     min-height: 96px;
     padding: 18px;
+  }
+}
+
+/* Estado de los datos por tema: la forma y el texto dicen el estado; el color solo lo acompaña. */
+.panel-servicio-filas {
+  display: grid;
+  gap: 0;
+}
+.panel-servicio-fila {
+  padding: 18px 0;
+  border-top: 1px solid var(--color-linea);
+}
+.panel-servicio-fila h4 {
+  margin: 0 0 6px;
+}
+.panel-servicio-indicador {
+  margin: 0 0 10px;
+  font-weight: 700;
+}
+.panel-servicio--verde .panel-servicio-indicador {
+  color: var(--color-semaforo-bien);
+}
+.panel-servicio--ambar .panel-servicio-indicador {
+  color: var(--color-semaforo-atencion);
+}
+.panel-servicio--rojo .panel-servicio-indicador {
+  color: var(--color-semaforo-fallo);
+}
+.panel-servicio--neutro .panel-servicio-indicador {
+  color: var(--color-tenue);
+}
+.panel-servicio-fila dl {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 4px 16px;
+  margin: 0 0 10px;
+}
+.panel-servicio-fila dt {
+  color: var(--color-tenue);
+}
+.panel-servicio-fila dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.panel-servicio-causa,
+.panel-servicio-accion {
+  max-width: 68ch;
+  margin: 0 0 6px;
+}
+.panel-servicio-accion {
+  font-weight: 600;
+}
+.panel-revisiones ul {
+  margin: 0;
+  padding-left: 1.2em;
+}
+.panel-revision-estado {
+  font-weight: 700;
+}
+@media (width <= 560px) {
+  .panel-servicio-fila dl {
+    grid-template-columns: 1fr;
+  }
+  .panel-servicio-fila dd {
+    margin-bottom: 6px;
   }
 }

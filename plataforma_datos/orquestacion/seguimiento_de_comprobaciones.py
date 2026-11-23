@@ -18,6 +18,7 @@ from plataforma_datos.cursos.fuentes.acreditacion.cobertura import comprobada as
 from plataforma_datos.cursos.fuentes.actic.cobertura import comprobada as actic_comprobada
 from plataforma_datos.cursos.fuentes.citilab.cobertura import comprobada as citilab_comprobada
 from plataforma_datos.cursos.fuentes.consorci.cobertura import comprobada as consorci_comprobada
+from plataforma_datos.cursos.fuentes.enlaces.cobertura import comprobada as enlaces_de_la_formacion_comprobados
 from plataforma_datos.cursos.fuentes.formacion.constantes import PATRON_CURSOS
 from plataforma_datos.cursos.fuentes.formacion.lector import MAX_OFERTA_SOC_BYTES, URL_OFERTA_SOC
 from plataforma_datos.orquestacion import comprobaciones_remotas as registro
@@ -44,6 +45,8 @@ COBERTURAS_COMPLETAS = {
     "cibervoluntarios": catalogo_comprobado,
     "claude_academy": catalogo_comprobado,
     "enlaces_lecturas": enlaces_comprobados,
+    # Acredita el turno que consultó el ciclo; el resto de los enlaces espera a los siguientes, por diseño.
+    "enlaces": enlaces_de_la_formacion_comprobados,
     "consorci": consorci_comprobada,
     "citilab": citilab_comprobada,
     "mundo_eurostat": serie_comprobada,
@@ -74,9 +77,10 @@ COBERTURAS_COMPLETAS = {
 # Fuentes cuya consulta, aun completa, no puede acreditar la fuente entera; el motivo es un código cerrado del panel.
 # Su consulta completa queda «completa»: ni incidencia ni comprobación del conjunto.
 COBERTURAS_LIMITADAS = {
-    # El censo de Cibernàrium se renueva; el catálogo ocupacional y las páginas históricas conservan sus fechas.
+    # El censo de Cibernàrium y el de su ámbito de IA se renuevan; el catálogo ocupacional conserva su fecha.
     "barcelonactiva": "censo-con-copias-fijadas",
-    # Los índices públicos registran presencia: no aportan censo ni renuevan las ediciones conservadas.
+    # Los índices públicos no son un censo completo: una ausencia no prueba una baja. Las ediciones se renuevan
+    # desde las fichas que descubre el índice de formación subvencionada.
     "fundae": "indices-sin-censo",
 }
 # Señal propia de consulta sin unidades caídas en el último conjunto admitido de cada fuente de cobertura limitada.
@@ -331,7 +335,7 @@ class Seguimiento:
             self.remotas[fuente] = remota
         with intento_de_fuente(self.raiz, self.ciclo, fuente, etapa) as intento:
             resultado = self.ejecutor(orden, area)
-            intento.terminar(resultado.codigo, resultado.evidencia)
+            intento.terminar(resultado.codigo, resultado.evidencia, resultado.salida)
         self.etapas[fuente][etapa] = resultado
         return resultado
 

@@ -12,10 +12,14 @@ import {
   MOTIVOS_HECHO,
   type OfertaCatalogo,
   type ReferenciaEntregaCatalogo,
+  VERSION_CATALOGO,
+  VERSION_CATALOGO_ANTERIOR,
+  VERSION_CATALOGO_CON_MATERIA,
 } from '../../src/catalogo-cursos/contrato.ts';
 import { compararTextos, esEntregaCatalogo, esSha } from '../../src/catalogo-cursos/forma.ts';
 import { leerCatalogo, ofertasVigentes } from '../../src/catalogo-cursos/lectura.ts';
 import { instanteCatalogo, relojCatalogo, sePuedeOfrecer } from '../../src/catalogo-cursos/vigencia.ts';
+import { RelojAtrasado } from '../../src/comun/reloj-atrasado.ts';
 import { objeto } from '../ayudas/objeto-json.ts';
 
 const CIFRAS_SHA = 64;
@@ -60,6 +64,61 @@ function ofertaLeida(): OfertaCatalogo {
 }
 const CORTE = Date.parse('2026-10-22T11:00:00Z');
 
+test('la preinscripción de FUNDAE exige la misma edición, el centro y un plazo abierto de Madrid', () => {
+  const dto = mutable();
+  dto.schema_version = VERSION_CATALOGO;
+  dto.proveedores = [{ id: 'fundae:publicador:catalogo:3', nombre: 'FUNDAE' }];
+  dto.cobertura = { recurso: 0, edicion: 1 };
+  const oferta = primera(dto);
+  Object.assign(oferta, {
+    unidad: { tipo: 'edicion', id: 'fundae:edicion:3177', programa_id: 'fundae:oferta:programa:IFCD1' },
+    proveedor_id: 'fundae:publicador:catalogo:3',
+    url: 'https://experienciafundae.es/ficha-curso/oferta/2/IFCD1',
+    evidencia_materia: null,
+    cierra_el: '2026-10-25T23:00:00Z',
+    preinscripcion: {
+      inicio: '2026-10-01',
+      fin: '2026-10-25',
+      centro: 'Centro A',
+      colectivos: ['autonomos'],
+      sector: 'INTERSECTORIAL',
+    },
+  });
+  const leido = leerCatalogo(...empaquetar(dto));
+  assert.equal(ofertasVigentes(leido, Date.parse('2026-10-25T22:59:59.999Z')).length, 1);
+  assert.equal(ofertasVigentes(leido, Date.parse('2026-10-25T23:00:00Z')).length, 0);
+  for (const cambio of [
+    { proveedor_id: 'ajeno' },
+    { url: 'https://experienciafundae.es/ficha-curso/oferta/2/OTRA' },
+    { cierra_el: null },
+    { cierra_el: '2026-10-25T23:00:00.000001Z' },
+    { preinscripcion: undefined },
+    { unidad: { ...objeto(oferta.unidad), id: 'fundae:edicion:0' } },
+    { unidad: { ...objeto(oferta.unidad), programa_id: 'cibernarium:1' } },
+    ...[
+      { inicio: '2026-10-24' },
+      { fin: '2026-09-31' },
+      { centro: '' },
+      { centro: '    ' },
+      { centro: 'Usuario <ejemplo@invalido.test>' },
+      { sector: 'Contacto 612345678' },
+      { fin: '9999-12-31' },
+      { colectivos: [] },
+      { colectivos: ['autonomos', 'autonomos'] },
+      { colectivos: ['todos'] },
+      { sector: null },
+    ].map((claves) => ({ preinscripcion: { ...objeto(oferta.preinscripcion), ...claves } })),
+  ]) {
+    assert.throws(() => leerCatalogo(...empaquetar({ ...dto, ofertas: [{ ...oferta, ...cambio }] })), CatalogoNoValido);
+  }
+  assert.doesNotThrow(() =>
+    leerCatalogo(...empaquetar({ ...dto, ofertas: [{ ...oferta, cierra_el: '2026-10-24T12:00:00Z' }] })),
+  );
+  for (const version of [VERSION_CATALOGO_ANTERIOR, VERSION_CATALOGO_CON_MATERIA]) {
+    assert.throws(() => leerCatalogo(...empaquetar({ ...dto, schema_version: version })), CatalogoNoValido);
+  }
+});
+
 test('Lee el DTO público reducido emitido por Python sin recalcular su revisión como JCS', () => {
   const dato = leerCatalogo(BYTES, REFERENCIA);
   assert.equal(dato.ofertas.length, 1);
@@ -68,6 +127,117 @@ test('Lee el DTO público reducido emitido por Python sin recalcular su revisió
   assert.notEqual(createHash('sha256').update(JSON.stringify(dato)).digest('hex'), REFERENCIA.sha256);
   assert.equal(dato.revision, REFERENCIA.revision);
   assert.equal(dato.ofertas[0]?.hechos.horas_publicadas.valor, HORAS_DECIMAL_PYTHON);
+});
+
+function catalogoConMateria(): Record<string, unknown> {
+  const dato = mutable();
+  dato.schema_version = VERSION_CATALOGO;
+  const oferta = primera(dato);
+  oferta.unidad = { tipo: 'edicion', id: 'cibernarium-edicion:2', programa_id: 'cibernarium:1' };
+  oferta.proveedor_id = 'cibernarium';
+  dato.proveedores = [{ id: 'cibernarium', nombre: 'Proveedor' }];
+  dato.cobertura = { recurso: 0, edicion: 1 };
+  const soporte = {
+    url: 'https://example.org/captura',
+    sha256: 'a'.repeat(CIFRAS_SHA),
+    capturado_utc: '2026-10-22T08:00:00Z',
+    localizador: 'activities[0]',
+  };
+  oferta.evidencia_materia = {
+    version: 1,
+    actividad_id: '3',
+    programa_id: 'cibernarium:1',
+    edicion_id: 'cibernarium-edicion:2',
+    vinculo: soporte,
+    contenido: { ...soporte, metodo: 'cibernarium-descripcion-api-v1', sha256_captura: 'b'.repeat(CIFRAS_SHA) },
+    censo_ia: { ...soporte, ambito: 'ia' },
+    estado_censo: 'parcial',
+  };
+  return dato;
+}
+
+type CambioDeMateria = (dato: Record<string, unknown>, oferta: Record<string, unknown>) => void;
+
+function cambiarMateria(dato: Record<string, unknown>, cambiar: CambioDeMateria): Record<string, unknown> {
+  const copia = objeto(structuredClone(dato));
+  cambiar(copia, primera(copia));
+  return copia;
+}
+
+const CAMBIOS_INCOMPATIBLES: readonly CambioDeMateria[] = [
+  (_d: Record<string, unknown>, o: Record<string, unknown>) => {
+    objeto(o.evidencia_materia).programa_id = 'cibernarium:otro';
+  },
+  (_d: Record<string, unknown>, o: Record<string, unknown>) => {
+    objeto(o.evidencia_materia).edicion_id = 'cibernarium-edicion:otra';
+  },
+  (_d: Record<string, unknown>, o: Record<string, unknown>) => {
+    objeto(objeto(o.evidencia_materia).contenido).sha256_captura = 'z'.repeat(CIFRAS_SHA);
+  },
+  (_d: Record<string, unknown>, o: Record<string, unknown>) => {
+    objeto(objeto(o.evidencia_materia).vinculo).capturado_utc = '2026-10-23T00:00:00Z';
+  },
+  (_d: Record<string, unknown>, o: Record<string, unknown>) => {
+    objeto(objeto(o.evidencia_materia).contenido).capturado_utc = '2026-10-23T00:00:00Z';
+  },
+  (_d: Record<string, unknown>, o: Record<string, unknown>) => {
+    objeto(objeto(o.evidencia_materia).censo_ia).capturado_utc = '2026-10-23T00:00:00Z';
+  },
+  (_d: Record<string, unknown>, o: Record<string, unknown>) => {
+    objeto(objeto(o.evidencia_materia).contenido).metodo = 'otro';
+  },
+  (_d: Record<string, unknown>, o: Record<string, unknown>) => {
+    objeto(objeto(o.evidencia_materia).vinculo).url = 'file:///tmp/privado';
+  },
+  (_d: Record<string, unknown>, o: Record<string, unknown>) => {
+    objeto(objeto(o.evidencia_materia).vinculo).url = 'http://localhost/captura';
+  },
+  (_d: Record<string, unknown>, o: Record<string, unknown>) => {
+    objeto(objeto(o.evidencia_materia).contenido).url = 'http://192.168.1.2/captura';
+  },
+  (_d: Record<string, unknown>, o: Record<string, unknown>) => {
+    objeto(objeto(o.evidencia_materia).censo_ia).url = 'http://[::1]/captura';
+  },
+  (_d: Record<string, unknown>, o: Record<string, unknown>) => {
+    objeto(objeto(o.evidencia_materia).vinculo).url = 'http://0x7f000001/captura';
+  },
+  (_d: Record<string, unknown>, o: Record<string, unknown>) => {
+    objeto(o.evidencia_materia).estado_censo = 'sin-evidencia';
+  },
+  (_d: Record<string, unknown>, o: Record<string, unknown>) => {
+    objeto(o.evidencia_materia).descripcion = 'no redistribuible';
+  },
+  (_d: Record<string, unknown>, o: Record<string, unknown>) => {
+    delete o.evidencia_materia;
+  },
+  (d: Record<string, unknown>) => {
+    d.schema_version = VERSION_CATALOGO_ANTERIOR;
+  },
+];
+
+test('contratos 4 y 5 separan evidencia de materia, identidad y corte', () => {
+  const dato = catalogoConMateria();
+  assert.equal(leerCatalogo(...empaquetar(dato)).ofertas[0]?.evidencia_materia?.actividad_id, '3');
+  assert.doesNotThrow(() => leerCatalogo(...empaquetar({ ...dato, schema_version: VERSION_CATALOGO_CON_MATERIA })));
+  const completoSinCoincidencia = cambiarMateria(dato, (_d, o) => {
+    Object.assign(objeto(o.evidencia_materia), { estado_censo: 'completo', censo_ia: null });
+  });
+  assert.doesNotThrow(() => leerCatalogo(...empaquetar(completoSinCoincidencia)));
+  const ipPublica = cambiarMateria(dato, (_d, o) => {
+    objeto(objeto(o.evidencia_materia).vinculo).url = 'https://8.8.8.8/captura';
+  });
+  assert.throws(() => leerCatalogo(...empaquetar(ipPublica)), CatalogoNoValido);
+  for (const cambiar of CAMBIOS_INCOMPATIBLES) {
+    assert.throws(() => leerCatalogo(...empaquetar(cambiarMateria(dato, cambiar))), CatalogoNoValido);
+  }
+  const historico = cambiarMateria(dato, (d, o) => {
+    d.schema_version = VERSION_CATALOGO_ANTERIOR;
+    delete o.evidencia_materia;
+  });
+  assert.equal(leerCatalogo(...empaquetar(historico)).schema_version, VERSION_CATALOGO_ANTERIOR);
+  const historicoConDireccionLocal = mutable();
+  primera(historicoConDireccionLocal).url = 'http://127.0.0.1/curso';
+  assert.doesNotThrow(() => leerCatalogo(...empaquetar(historicoConDireccionLocal)));
 });
 
 test('La integridad se comprueba sobre bytes externos, truncamiento y límites antes de interpretar', () => {
@@ -397,7 +567,7 @@ test('El borde de un microsegundo conserva el intervalo sin igualdad falsa', () 
   assert.equal(sePuedeOfrecer({ ...oferta, cierra_el: null }, corte, instanteCatalogo(oferta.cierra_el)), true);
 });
 
-test('El reloj es de plataforma y uno inválido/anterior no simula cero ofertas', () => {
+test('El reloj es de plataforma: uno inválido es un catálogo no válido, uno anterior al corte es un reloj atrasado y ninguno simula cero ofertas', () => {
   const dato = leerCatalogo(BYTES, REFERENCIA);
   for (const reloj of [
     Number.NaN,
@@ -407,7 +577,7 @@ test('El reloj es de plataforma y uno inválido/anterior no simula cero ofertas'
   ]) {
     assert.throws(() => ofertasVigentes(dato, reloj), CatalogoNoValido);
   }
-  assert.throws(() => ofertasVigentes(dato, Date.parse('2026-10-21T10:00:00Z')), CatalogoNoValido);
+  assert.throws(() => ofertasVigentes(dato, Date.parse('2026-10-21T10:00:00Z')), RelojAtrasado);
   assert.equal(relojCatalogo(CORTE), BigInt(CORTE) * MICROS_POR_MILISEGUNDO);
 });
 

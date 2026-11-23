@@ -129,6 +129,6 @@ NOTA_RUTA: Final[str] = (
     "prohíbe la lectura automática, no se consulta."
 )
 CALENDARIO: Final[str] = (
-    "El Observatori no publica calendario. El visor se actualiza cada trimestre: los datos a septiembre se esperan "
-    "hacia octubre (deducción por las ediciones anteriores, no una fecha oficial)."
+    "El Observatori no publica calendario de publicación. Faro consulta su visor cada semana e incorpora el periodo "
+    "nuevo cuando lo ve publicado."
 )

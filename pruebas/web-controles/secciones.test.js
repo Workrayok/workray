@@ -16,7 +16,7 @@ const TARJETAS_INICIO = ['entender-ia.html', 'que-es-faro.html', 'que-es-faro.ht
 const PLAZO_SECCIONES = 3000;
 const BASE = new URL('../../web/', import.meta.url);
 const POLITICA = new URL('secciones-v3.json', BASE).href;
-const UNIDADES = '.menu-lista > li, .buscador-resultados > li, .historia';
+const UNIDADES = '.menu-lista > li, .buscador-resultados > li, .historia, .apertura-acciones';
 const documento = (revision = 0, biblioteca = true) => ({
   version: 3,
   autoridad: '11111111-1111-4111-8111-111111111111',
@@ -155,6 +155,30 @@ test('el permiso de recorrido gobierna el enlace al recorrido también tras camb
   respuesta(async () => Response.json(documento(2)));
   await modulo.actualizarSecciones();
   assert.equal(real.hidden, false);
+});
+
+test('cerrar el recorrido oculta entero el grupo de acciones de la apertura, sin dejar un hueco', async (t) => {
+  const entorno = await preparar(t);
+  const grupo = Object.assign(new Nodo(), { hidden: false });
+  grupo.consultas.set(UNIDADES, []);
+  const empezar = enlaceA('recorrido.html');
+  const ejemplo = enlaceA('informe-ejemplo.html');
+  grupo.append(empezar, ejemplo);
+  // Los enlaces de la página: los de cada sección, con «Empezar» dentro del grupo en lugar del suelto, y el ejemplo.
+  const sueltos = entorno.enlaces.filter((enlace) => !enlace.href.endsWith('/recorrido.html'));
+  entorno.consultas.set('a[href]', [...sueltos, empezar, ejemplo]);
+  await entorno.modulo.iniciarSecciones();
+  assert.equal(grupo.hidden, false);
+  entorno.respuesta(async () =>
+    Response.json({ ...documento(1), secciones: { ...politicaSeccionesInicial(), recorrido: false } }),
+  );
+  await entorno.modulo.actualizarSecciones();
+  assert.equal(grupo.hidden, true);
+  assert.equal(empezar.hidden, false, 'se oculta el grupo, no cada enlace por separado');
+  assert.equal(ejemplo.hidden, false);
+  entorno.respuesta(async () => Response.json(documento(2)));
+  await entorno.modulo.actualizarSecciones();
+  assert.equal(grupo.hidden, false);
 });
 
 test('secciones: fallo de red sin política cierra y una retirada aprendida persiste entre páginas', async (t) => {

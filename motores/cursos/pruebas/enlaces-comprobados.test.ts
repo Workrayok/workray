@@ -6,7 +6,9 @@ import { test } from 'node:test';
 import type {
   DatosConsorci,
   DatosFormacion,
+  EnlaceOculto,
   EnlacesComprobados,
+  EnlacesComprobadosAnteriores,
 } from '../../../compartido/contratos/tipos-formacion.ts';
 import type { Datos } from '../../../src/dominio/tipos-paquete.ts';
 import {
@@ -19,15 +21,32 @@ import {
 } from '../src/enlaces-comprobados.ts';
 
 const FECHA = '2026-10-06';
+const NO_ENCONTRADO = 404;
 const ROTA = 'https://entidad.example/rota';
 const SANA = 'https://entidad.example/sana';
 const PROGRAMAS = { comprobado: FECHA, candidatas: 3, codigos: ['TMVI14', 'SEAD0058'] };
 
-function enlacesCon(rotas: string[] = [], fuera: string[] = []): EnlacesComprobados {
+/** La evidencia de una dirección que dio un 404 el día de la maqueta. */
+function oculto(url: string, id?: string): EnlaceOculto {
   return {
+    url,
+    codigo_http: 404,
+    observado_el: `${FECHA}T08:00:00+00:00`,
+    url_final: url,
+    ...(id === undefined ? {} : { id }),
+  };
+}
+
+function enlacesCon(ocultas: string[] = [], cursosOcultos: string[] = []): EnlacesComprobados {
+  return {
+    version: 2,
     programas: { ...PROGRAMAS, codigos: [...PROGRAMAS.codigos] },
-    webs: { comprobado: FECHA, candidatas: 3, rotas, sin_respuesta: [SANA] },
-    cursos: { comprobado: FECHA, candidatos: 3, fuera_de_la_oferta: fuera },
+    webs: { comprobado: FECHA, candidatas: 3, ocultas: ocultas.map((url) => oculto(url)) },
+    cursos: {
+      comprobado: FECHA,
+      candidatos: 3,
+      ocultos: cursosOcultos.map((id) => oculto(`https://soc.example/${id}`, id)),
+    },
   };
 }
 
@@ -97,10 +116,6 @@ function datosCon(partes: Pick<Datos, 'consorci' | 'formacion' | 'enlaces'> = {}
     clasificaciones: { cno11: {}, isco08_es: {}, isco08_a_cno11: {} },
     cambra: {
       fuente: '',
-      estado: '',
-      ocupados_cno3: {},
-      contratacion_cno4: {},
-      variacion_contratacion_total: 0,
       genero: { mujeres_exposicion_media_o_alta: 0, hombres_exposicion_media_o_alta: 0, pagina_impresa: 0 },
     },
     textos: { tareas: {}, competencias_por_ocupacion: {}, aviso_traduccion: '' },
@@ -227,4 +242,47 @@ test('las consultas preservan entradas congeladas y sus listas, sin requerir con
   assert.ok(formacionComprobada(copia));
   assert.ok(programaOficial('TMVI14', copia.enlaces?.programas));
   assert.deepEqual(copia, antes);
+});
+
+test('una web oculta con su 404 vuelve a enseñarse cuando el paquete ya no la trae oculta', () => {
+  const original = consorci();
+  const oculta = datosCon({ consorci: original, enlaces: enlacesCon([ROTA]) });
+  assert.equal(consorciDe(oculta)?.ediciones[0]?.web, null);
+  const enlaces = oculta.enlaces as EnlacesComprobados;
+  assert.equal(enlaces.webs.ocultas[0]?.codigo_http, NO_ENCONTRADO);
+  const recuperada = { ...oculta, enlaces: enlacesCon() };
+  assert.equal(consorciDe(recuperada), original);
+  assert.equal(consorciDe(recuperada)?.ediciones[0]?.web, ROTA);
+});
+
+function enlacesAnteriores(rotas: string[], fuera: string[]): EnlacesComprobadosAnteriores {
+  return {
+    programas: { ...PROGRAMAS, codigos: [...PROGRAMAS.codigos] },
+    webs: { comprobado: FECHA, candidatas: 3, rotas, sin_respuesta: [SANA] },
+    cursos: { comprobado: FECHA, candidatos: 3, fuera_de_la_oferta: fuera },
+  };
+}
+
+test('un paquete de la forma anterior sigue ocultando lo que ocultaba, sin reaparecer antes de la primera observación', () => {
+  const original = consorci();
+  const copia = datosCon({
+    consorci: original,
+    formacion: formacion(),
+    enlaces: enlacesAnteriores([ROTA], ['primero']),
+  });
+  assert.equal(consorciDe(copia)?.ediciones[0]?.web, null);
+  assert.equal(consorciDe(copia)?.entidades.rota?.web, null);
+  assert.equal(consorciDe(copia)?.ediciones[1]?.web, SANA);
+  assert.deepEqual(
+    formacionComprobada(copia)?.cursos.map((curso) => curso.id),
+    ['segundo', 'segundo'],
+  );
+  assert.equal(consorciDe(copia), consorciDe({ ...copia }));
+});
+
+test('con la forma nueva se aplica la regla nueva: lo que el paquete ya no trae oculto vuelve a enseñarse', () => {
+  const original = consorci();
+  const copia = datosCon({ consorci: original, formacion: formacion(), enlaces: enlacesCon([], []) });
+  assert.equal(consorciDe(copia), original);
+  assert.equal(formacionComprobada(copia)?.cursos.length, copia.formacion?.cursos.length);
 });

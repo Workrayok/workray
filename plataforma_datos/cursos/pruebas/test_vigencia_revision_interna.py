@@ -365,6 +365,14 @@ class RevisionInternaPruebas(unittest.TestCase):
             with self.subTest(vigente=fuente):
                 self.assertEqual(politicas_vigencia.leer_politica(fuente, version)["plazo_tecnico"], "revision_interna")
 
+    def test_revision_interna_es_la_ultima_comprobacion_mas_el_plazo_de_ficha(self) -> None:
+        """`revisar_el`, que el panel compara con su reloj, es la comprobación más `ttl_ficha_segundos`."""
+        for segundos, esperado in ((3600, "2026-10-22T09:00:00Z"), (86400, REVISION)):
+            with self.subTest(segundos=segundos):
+                regla = {**politica(), "ttl_ficha_segundos": segundos, "requiere_catalogo": False}
+                resultado = evaluar([ficha()], "2026-10-22T08:30:00Z", regla)
+                self.assertEqual((resultado["comprobado_el"], resultado["revisar_el"]), (COMPROBADO, esperado))
+
     def test_guardia_el_ttl_no_vuelve_a_ser_filtro(self) -> None:
         """Ninguna rama produce comprobacion-caducada y el TTL solo se lee para revisar_el."""
         fuente = inspect.getsource(vigencia)

@@ -5,15 +5,17 @@ Los esquemas y metadatos de esta carpeta describen las entradas y el contrato p�
 Los componentes siguientes separan el transporte HTTP de las reglas del dominio y de los motores locales.
 
 `api.ts` compone una función `Request → Promise<Response>` mediante `crearApi`. Recibe el paquete ya cargado,
-los orígenes permitidos y las opciones de seguridad. Las rutas del recorrido viven en
-`rutas/`; `mcp/servidor-mcp.ts`, `a2a/servidor-a2a.ts` y `socios/api-de-socios.ts` adaptan los protocolos externos.
+los orígenes permitidos y las opciones de seguridad. Sus rutas REST son consultas factuales de lectura. Los
+manejadores viven en `rutas/`; `mcp/servidor-mcp.ts`, `a2a/servidor-a2a.ts` y `socios/api-de-socios.ts` adaptan los protocolos externos.
 Esta composición no inicia un servidor ni depende de una ruta fija del equipo.
 
 Las ocho consultas de MCP, A2A y socios usan datos y cálculos locales. OAuth emite `faro.lectura`;
 la revocación y la introspección comprueban las firmas y la autoridad vigente de cada token.
 
-`rutas/informe.ts` valida las tareas, comprueba sus firmas cuando hay estimaciones y construye el informe con el
-dominio. Con `?formato=html` incluye [HTML laboral de dos hojas](../presentacion/README.md), manteniendo el JSON completo y su formación. Aplica la limpieza local del texto
+`rutas/clasificar.ts` y `rutas/informe.ts` reciben lo que escribe la persona. Solo los monta el motor del dispositivo
+(`../plataforma/navegador/api-local.ts`); la API del servidor no los expone y responde a esas rutas como a cualquier
+ruta inexistente. `rutas/informe.ts` valida las tareas, comprueba sus firmas cuando hay estimaciones y construye el
+informe con el dominio. Con `?formato=html` incluye [HTML laboral de dos hojas](../presentacion/README.md), manteniendo el JSON completo y su formación. Aplica la limpieza local del texto
 y conserva las traducciones oficiales disponibles en el paquete.
 
 `http.ts` reúne las comprobaciones de origen, tipo de contenido, versión e idioma, y construye las cabeceras de

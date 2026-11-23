@@ -12,10 +12,11 @@ from html.parser import HTMLParser
 from http import HTTPStatus
 from urllib.parse import urljoin
 
+from plataforma_datos.cursos import retirada_proveedor
 from plataforma_datos.cursos.contrato_fichas import normalizar_datos_edicion
 from plataforma_datos.cursos.fallo_de_consulta import observacion_de_fallo
-from plataforma_datos.cursos.fuentes.hp_life import lector
-from plataforma_datos.cursos.fuentes.hp_life.recepciones import RecepcionHpLife, leer_recepcion
+from plataforma_datos.cursos.fuentes.hp_life import indice, lector
+from plataforma_datos.cursos.fuentes.hp_life.recepciones import RecepcionHpLife, fecha_utc, leer_recepcion
 from plataforma_datos.cursos.tipos_json import ObjetoJson
 
 METODO = "hp-life:inscripcion-publica-inferida-js:1"
@@ -186,3 +187,53 @@ def construir_observacion(recepcion: RecepcionHpLife, *, oferta: ObjetoJson) -> 
         ]
     )
     return observacion
+
+
+def construir_observacion_retirada(paginas: list[tuple[int, RecepcionHpLife]], *, oferta: ObjetoJson) -> ObjetoJson:
+    """Observa que la lectura completa del listado público ya no incluye la oferta.
+
+    Solo la emite quien haya comprobado el censo completo y la ficha que lo corrobora (`bajas.decidir`). Cada
+    página del listado es una evidencia con su huella y su hora, localizada por su número de página.
+
+    Returns:
+        Entrada de catálogo del evaluador común, con la lectura completa y la presencia en falso.
+
+    Raises:
+        ErrorFichaHpLife: Si no hay páginas o alguna no corresponde al listado público.
+    """
+    if not paginas or oferta.get("fuente_id") != "hp_life":
+        raise lector.ErrorFichaHpLife("La retirada exige las páginas del listado y una oferta de HP LIFE")
+    for numero, recepcion in paginas:
+        if numero != indice.numero_de_pagina(recepcion.captura.url_solicitada):
+            raise lector.ErrorFichaHpLife("Página del listado distinta de la declarada")
+    inicio = min((r.inicio_utc for _n, r in paginas), key=fecha_utc)
+    fin = max((r.captura.recibido_utc for _n, r in paginas), key=fecha_utc)
+    identidad = "\n".join(
+        (retirada_proveedor.METODO, oferta["id"], *(r.captura.sha256_cuerpo + r.sha256_recibo for _n, r in paginas))
+    )
+    return {
+        "id": "hp-life-retirada-v1:" + hashlib.sha256(identidad.encode()).hexdigest(),
+        "tipo": "catalogo",
+        "intentado_el": inicio,
+        "terminado_el": fin,
+        "resultado": "correcta",
+        "url_consultada": indice.INDICE,
+        "detalle": {
+            "url_final": indice.INDICE,
+            "codigo_http": int(HTTPStatus.OK),
+            "tipo_destino": "catalogo",
+            "identidad_buscada": oferta["id"],
+            "lectura_completa": True,
+            "presente": False,
+        },
+        "evidencias": [
+            {
+                "alcance": "catalogo",
+                "url": indice.INDICE,
+                "capturado_utc": r.captura.recibido_utc,
+                "sha256": r.captura.sha256_cuerpo,
+                "localizador": {"tipo": "pagina", "valor": f"page={n}"},
+            }
+            for n, r in sorted(paginas, key=lambda p: p[0])
+        ],
+    }

@@ -140,7 +140,10 @@ export function clavesDeFirmaDe(configuracion: string | undefined): ClaveDeFirma
   let leidas: unknown;
   try {
     leidas = JSON.parse(configuracion);
-  } catch {
+  } catch (error) {
+    if (!(error instanceof SyntaxError)) {
+      throw error;
+    }
     throw new ClavesDeFirmaInvalidas('FARO_FIRMA_MCP_CLAVES no es un JSON válido');
   }
   if (!Array.isArray(leidas) || !leidas.every(esClaveDeFirma)) {

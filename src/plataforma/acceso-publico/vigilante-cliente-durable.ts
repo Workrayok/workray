@@ -1,4 +1,12 @@
 import {
+  type AvisoPreparado,
+  type EstadoAvisoVigilante,
+  leerAvisoPreparado,
+  leerEstadoAvisoVigilante,
+} from '../../administracion/aviso-vigilante.ts';
+import { leerResultadoEnvioAviso, type ResultadoEnvioAviso } from '../../administracion/envio-aviso.ts';
+import { type EnvioPorCanal, leerEnviosPorCanal } from '../../administracion/envio-por-canal.ts';
+import {
   ConfiguracionVigilanteInvalida,
   ConflictoVigilante,
   VigilanteNoDisponible,
@@ -56,6 +64,31 @@ export class AlmacenVigilanteDurable extends AlmacenRecorridoDurable {
       return salida.estado !== 'activa' || salida.vigilante !== undefined
         ? (salida as ReturnType<typeof import('../../administracion/vigilante-proyeccion.ts').proyectarComprobacion>)
         : undefined;
+    });
+  }
+  /** Evaluación del evento programado, sin sesión: devuelve el aviso que toca enviar, si lo hay. */
+  async prepararAvisoVigilante(panel: string): Promise<AvisoPreparado | null> {
+    return this.enviar('/vigilante/aviso/preparar', { panel }, (valor) => {
+      rechazarError(valor);
+      const o = objetoTrabajo(valor, 'aviso');
+      return { aviso: o.aviso === null ? null : leerAvisoPreparado(o.aviso) };
+    }).then((r) => r.aviso);
+  }
+  async registrarEnvioAviso(
+    entrada: Readonly<{
+      envio: ResultadoEnvioAviso;
+      siguiente: EstadoAvisoVigilante;
+      canales?: readonly EnvioPorCanal[];
+    }>,
+  ) {
+    const cuerpo = {
+      envio: leerResultadoEnvioAviso(entrada.envio),
+      siguiente: leerEstadoAvisoVigilante(entrada.siguiente),
+      ...(entrada.canales ? { canales: leerEnviosPorCanal(entrada.canales) } : {}),
+    };
+    return this.enviar('/vigilante/aviso/registrar', cuerpo, (valor) => {
+      rechazarError(valor);
+      return objetoTrabajo(valor, 'avisado,ultimoIntento');
     });
   }
   async historialVigilanteDeSesion(

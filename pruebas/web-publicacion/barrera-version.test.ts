@@ -18,6 +18,8 @@ type Opciones = {
   dosGuiones?: boolean;
   preload?: boolean;
   almacenamientoBloqueado?: boolean;
+  /** El sessionStorage de la pestaña: compartirlo entre dos ensayos es recargar la misma pestaña. */
+  sesion?: Map<string, string>;
   instalacionRetrasada?: boolean;
   instalacionFallida?: boolean;
   consultasDeEspera?: number;
@@ -227,11 +229,23 @@ function crearCuerpo(opciones: Opciones) {
   };
   return { aviso, contenido, contenidoOculto, creados, cuerpo, body, getElementById, crear };
 }
+/** Un botón del aviso: su rótulo y lo que hace al pulsarlo, que se guarda con `alEscuchar`. */
+type BotonDoble = { type: string; textContent: string; addEventListener(tipo: string, fn: () => void): void };
+function botonDoble(alEscuchar: (fn: () => void) => void): BotonDoble {
+  return {
+    type: '',
+    textContent: '',
+    addEventListener(_tipo: string, fn: () => void) {
+      alEscuchar(fn);
+    },
+  };
+}
 function entorno(opciones: Opciones, acciones: string[]) {
   const { mapa, elementoMapa } = crearMapa();
   let iniciar: (() => void) | undefined;
   let pulsar: (() => void) | undefined;
   let botones = 0;
+  let ultimoBoton: BotonDoble | undefined;
   const pagina = crearCuerpo(opciones);
   const consultarPlantillas = crearPlantillas(opciones, acciones);
   const sw = crearServiceWorker(opciones, acciones);
@@ -253,13 +267,10 @@ function entorno(opciones: Opciones, acciones: string[]) {
         return pagina.crear(etiqueta);
       }
       botones++;
-      return {
-        type: '',
-        textContent: '',
-        addEventListener(_tipo: string, fn: () => void) {
-          pulsar = fn;
-        },
-      };
+      ultimoBoton = botonDoble((fn) => {
+        pulsar = fn;
+      });
+      return ultimoBoton;
     },
     addEventListener(_nombre: string, fn: () => void) {
       iniciar = fn;
@@ -274,24 +285,28 @@ function entorno(opciones: Opciones, acciones: string[]) {
     iniciar: () => iniciar?.(),
     pulsar: () => pulsar?.(),
     contarBotones: () => botones,
+    rotulo: () => ultimoBoton?.textContent,
   };
 }
 function almacenamiento(opciones: Opciones) {
+  const sesion = opciones.sesion ?? new Map<string, string>();
   const comprobar = () => {
     if (opciones.almacenamientoBloqueado) {
       throw new Error('sin almacenamiento');
     }
   };
   return {
-    getItem() {
+    getItem(clave: string) {
       comprobar();
-      return null;
+      return sesion.get(clave) ?? null;
     },
-    setItem() {
+    setItem(clave: string, valor: string) {
       comprobar();
+      sesion.set(clave, valor);
     },
-    removeItem() {
+    removeItem(clave: string) {
       comprobar();
+      sesion.delete(clave);
     },
   };
 }
@@ -402,6 +417,7 @@ async function ensayar(opciones: Opciones) {
     ventana,
     pulsar: e.pulsar,
     contarBotones: e.contarBotones,
+    rotulo: e.rotulo,
     cambiarControlador: e.sw.cambiarControlador,
     mapa: e.mapa,
     cambiarFragmento,
@@ -526,6 +542,65 @@ test('si no puede guardar la guarda de recarga, no recarga en bucle', async () =
   assert.equal(r.acciones.includes('reload'), false);
   assert.equal(r.aviso.hidden, false);
 });
+test('sin almacenamiento para la guarda, el aviso no culpa a la conexión y su botón vuelve a cargar la página', async () => {
+  for (const [idioma, anterior, conexion] of [
+    ['es', /no coincide con la versión instalada de Lightkeeper/, /conexión/],
+    ['ca', /no coincideix amb la versió instal·lada de Lightkeeper/, /connexió/],
+  ] as const) {
+    const r = await ensayar({
+      controlador: true,
+      version: 'aaaaaaaaaaaaaaaa',
+      red: 'aaaaaaaaaaaaaaaa',
+      almacenamientoBloqueado: true,
+      idioma,
+    });
+    assert.match(r.aviso.textContent, anterior);
+    assert.doesNotMatch(r.aviso.textContent, conexion);
+    r.pulsar();
+    await dejarTerminar();
+    assert.deepEqual(r.acciones, ['reload']);
+  }
+});
+test('con la página antigua recarga sola una vez y anota la guarda en la sesión', async () => {
+  const sesion = new Map<string, string>();
+  const r = await ensayar({ controlador: true, version: 'aaaaaaaaaaaaaaaa', red: 'aaaaaaaaaaaaaaaa', sesion });
+  assert.deepEqual(r.acciones, ['reload']);
+  assert.deepEqual([...sesion.values()], [marca]);
+});
+test('si tras recargar la página sigue antigua, no recarga sola: pide volver a cargarla y su botón lo hace', async () => {
+  for (const [idioma, texto, rotulo] of [
+    ['es', /no coincide con la versión instalada de Lightkeeper/, 'Volver a cargar'],
+    ['ca', /no coincideix amb la versió instal·lada de Lightkeeper/, 'Torna a carregar'],
+  ] as const) {
+    const sesion = new Map<string, string>();
+    const opciones: Opciones = {
+      controlador: true,
+      version: 'aaaaaaaaaaaaaaaa',
+      red: 'aaaaaaaaaaaaaaaa',
+      sesion,
+      idioma,
+    };
+    const primera = await ensayar(opciones);
+    assert.deepEqual(primera.acciones, ['reload']);
+    const segunda = await ensayar(opciones);
+    assert.deepEqual(segunda.acciones, []);
+    assert.equal(segunda.aviso.hidden, false);
+    assert.match(segunda.aviso.textContent, texto);
+    assert.equal(segunda.rotulo(), rotulo);
+    segunda.pulsar();
+    await dejarTerminar();
+    assert.deepEqual(segunda.acciones, ['reload']);
+  }
+});
+test('el aviso de un guion que no ha terminado de cargar ofrece volver a cargar la página', async () => {
+  const r = await ensayar({ controlador: false, dosGuiones: true, fallarGuion: 2, idioma: 'ca' });
+  assert.equal(r.rotulo(), 'Torna a carregar');
+});
+test('el fallo al cargar un guion ya empezado tiene su propio texto, distinto del fallo de la comprobación', async () => {
+  const r = await ensayar({ controlador: false, dosGuiones: true, fallarGuion: 2 });
+  assert.match(r.aviso.textContent, /terminar de cargar esta página/);
+  assert.doesNotMatch(r.aviso.textContent, /conexión/);
+});
 test('avisa de pestaña ocupada y canal ausente en castellano, catalán e inglés', async () => {
   const ocupada = await ensayar({ controlador: true, version: 'aaaaaaaaaaaaaaaa', canal: 'ocupado', idioma: 'es' });
   const sinCanal = await ensayar({ controlador: true, version: 'aaaaaaaaaaaaaaaa', idioma: 'ca' });
@@ -642,7 +717,7 @@ const CASOS_SIN_AVISO = [
   [
     { controlador: false, dosGuiones: true, fallarGuion: 2, sinAviso: true },
     ['guion', 'guion'],
-    'No se ha podido preparar esta página. Comprueba la conexión y vuelve a intentarlo.',
+    'No se ha podido terminar de cargar esta página. Vuelve a cargarla para seguir.',
   ],
 ] as const satisfies readonly (readonly [Opciones, readonly string[], string])[];
 

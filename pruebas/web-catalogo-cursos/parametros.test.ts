@@ -15,7 +15,11 @@ test('la URL restaura búsqueda y todas las elecciones, incluida la ordenación'
     tema: 'empresa',
     orden: 'nombre',
   });
-  assert.deepEqual(leerParametros(urlConFiltros(original, filtros)), filtros);
+  const enlace = urlConFiltros(original, filtros);
+  assert.equal(enlace.searchParams.get('idioma-curso'), 'ca');
+  assert.deepEqual(leerParametros(enlace), filtros);
+  enlace.searchParams.set('idioma', 'es');
+  assert.equal(leerParametros(enlace).idioma, 'ca');
 });
 test('elecciones desconocidas se ignoran sin crear opciones y limpiar conserva parámetros ajenos', () => {
   const original = new URL(

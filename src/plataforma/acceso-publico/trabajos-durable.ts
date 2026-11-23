@@ -1,11 +1,20 @@
 /** Protocolo del enlace privado del entorno. La frontera autentica Access/OIDC antes; aquí no hay credenciales del navegador. */
+
+import { ACCIONES_DEMANDA, type AccionDemanda } from '../../administracion/configuracion-demanda.ts';
 import {
   leerCatalogoDeRecibo,
   leerDatosDeRecibo,
   MAX_OBSERVACION_DATOS_BYTES,
 } from '../../administracion/datos-trabajo.ts';
 import type { ResultadoDespacho } from '../../administracion/ejecutor-github.ts';
-import { type IdentidadEjecucionGitHub, leerConfianzaOidcGitHub } from '../../administracion/oidc-github.ts';
+import { leerFalloProgramado } from '../../administracion/fallo-programado.ts';
+import { esNombreDeActorGitHub, type IdentidadDemandaGitHub } from '../../administracion/oidc-demanda.ts';
+import {
+  type ConfianzaOidcGitHub,
+  esIdentificadorGitHub,
+  type IdentidadEjecucionGitHub,
+  leerConfianzaOidcGitHub,
+} from '../../administracion/oidc-github.ts';
 import {
   type AlmacenTrabajosProgramados,
   leerSolicitudTrabajoProgramado,
@@ -33,6 +42,7 @@ import {
   type RetiradaTrabajo,
   type SolicitudTrabajo,
 } from '../../administracion/trabajos.ts';
+import type { MotivoSolicitud } from './solicitudes-sqlite.ts';
 
 export const MAX_MENSAJE_TRABAJO_DURABLE = 8192;
 export const MAX_RESPUESTA_TRABAJO_DURABLE = 8192;
@@ -40,9 +50,11 @@ export const MAX_MENSAJE_RECIBO_DURABLE = MAX_OBSERVACION_DATOS_BYTES + MAX_MENS
 const MAX_CAMPO_IDENTIDAD = 512;
 const MAX_JTI = 128;
 const MS_SEGUNDO = 1000;
+export const RUTA_DEMANDA = '/trabajos/demanda';
 const RUTAS = new Set([
   '/trabajos/preparar',
   '/trabajos/programada',
+  '/trabajos/programada/fallo',
   '/trabajos/leer',
   '/trabajos/reservar',
   '/trabajos/privado',
@@ -50,8 +62,10 @@ const RUTAS = new Set([
   '/trabajos/despacho',
   '/trabajos/recibo',
   '/trabajos/inicio',
+  '/trabajos/inicio-rechazado',
   '/trabajos/retirar',
   '/trabajos/sin-recibo',
+  RUTA_DEMANDA,
 ]);
 export function esRutaTrabajosDurable(ruta: string): boolean {
   return RUTAS.has(ruta);
@@ -105,6 +119,52 @@ export function leerDespachoTrabajoDurable(entrada: unknown): ResultadoDespacho 
   exigirTrabajo(o.estado === 'rechazada' || o.estado === 'incierta');
   return { estado: o.estado };
 }
+/** El run verificado pide o consulta su reserva; la configuración va como texto, y la autoridad la vuelve a leer. */
+export type PeticionDemanda =
+  | {
+      readonly operacion: 'reservar';
+      readonly accion: AccionDemanda;
+      readonly identidad: IdentidadDemandaGitHub;
+      readonly confianza: ConfianzaOidcGitHub;
+      readonly configuracion: string | null;
+    }
+  | { readonly operacion: 'consultar'; readonly runId: string };
+/** Las guardias comunes de la reserva y los topes: todos los motivos del registro menos los de la programada. */
+export type MotivoRechazoDemanda = Exclude<MotivoSolicitud, 'requiere_atencion' | 'fuera_de_ventana'>;
+/** Nunca lleva al actor: la respuesta solo dice qué reserva tiene el run y con qué revisión pedirá su inicio. */
+export type ResultadoDemanda =
+  | { readonly estado: 'reservada' | 'repetida'; readonly solicitudId: string; readonly revisionReserva: number }
+  | { readonly estado: 'rechazada'; readonly motivo: MotivoRechazoDemanda }
+  | { readonly estado: 'cerrada' | 'sin_reserva' };
+export interface AlmacenTrabajosDemanda {
+  operarDemanda(peticion: PeticionDemanda): Promise<ResultadoDemanda>;
+}
+function leerIdentidadDemanda(entrada: unknown): IdentidadDemandaGitHub {
+  const o = objetoTrabajo(entrada, 'actor,ejecucion');
+  const actor = objetoTrabajo(o.actor, 'id,nombre');
+  exigirTrabajo(esIdentificadorGitHub(actor.id) && esNombreDeActorGitHub(actor.nombre));
+  const ejecucion = leerIdentidadTrabajoDurable(o.ejecucion);
+  return Object.freeze({ ejecucion, actor: Object.freeze({ id: actor.id, nombre: actor.nombre }) });
+}
+export function leerPeticionDemanda(entrada: unknown): PeticionDemanda {
+  exigirTrabajo(entrada !== null && typeof entrada === 'object');
+  if (Object.getOwnPropertyDescriptor(entrada, 'operacion')?.value === 'consultar') {
+    const o = objetoTrabajo(entrada, 'operacion,runId');
+    exigirTrabajo(esIdEjecucion(o.runId));
+    return Object.freeze({ operacion: 'consultar', runId: o.runId });
+  }
+  const o = objetoTrabajo(entrada, 'accion,confianza,configuracion,identidad,operacion');
+  const accion = ACCIONES_DEMANDA.find((a) => a === o.accion);
+  exigirTrabajo(o.operacion === 'reservar' && accion !== undefined);
+  exigirTrabajo(o.configuracion === null || typeof o.configuracion === 'string');
+  return Object.freeze({
+    operacion: 'reservar',
+    accion,
+    identidad: leerIdentidadDemanda(o.identidad),
+    confianza: leerConfianzaOidcGitHub(o.confianza),
+    configuracion: o.configuracion,
+  });
+}
 function sesion(almacen: AlmacenTrabajosActualizacion, ruta: string, cuerpo: unknown) {
   if (ruta === '/trabajos/retirar') {
     const o = objetoTrabajo(cuerpo, 'acceso,retirada');
@@ -123,12 +183,24 @@ function sesion(almacen: AlmacenTrabajosActualizacion, ruta: string, cuerpo: unk
   const confianza = leerConfianzaOidcGitHub(o.confianza);
   return () => almacen.reservarTrabajoDeSesion(acceso, solicitud, confianza);
 }
+/** Sin la capacidad, la ruta no existe para ese almacén, igual que la programada. */
+function demanda(almacen: Partial<AlmacenTrabajosDemanda>, cuerpo: unknown) {
+  const peticion = leerPeticionDemanda(cuerpo);
+  const operar = almacen.operarDemanda?.bind(almacen);
+  return operar ? () => operar(peticion) : undefined;
+}
 function privada(almacen: AlmacenTrabajosActualizacion, ruta: string, cuerpo: unknown): () => Promise<unknown> {
   if (ruta === '/trabajos/inicio') {
     const o = objetoTrabajo(cuerpo, 'identidad,inicio');
     const inicio = leerInicioTrabajo(o.inicio);
     const identidad = leerIdentidadTrabajoDurable(o.identidad);
     return () => almacen.confirmarInicio(inicio, identidad);
+  }
+  if (ruta === '/trabajos/inicio-rechazado') {
+    const o = objetoTrabajo(cuerpo, 'identidad,inicio');
+    const inicio = leerInicioTrabajo(o.inicio);
+    const identidad = leerIdentidadTrabajoDurable(o.identidad);
+    return () => almacen.anotarInicioRechazado(inicio, identidad);
   }
   if (ruta === '/trabajos/sin-recibo') {
     const o = objetoTrabajo(cuerpo, 'evidencia,referencia');
@@ -156,8 +228,24 @@ function privada(almacen: AlmacenTrabajosActualizacion, ruta: string, cuerpo: un
   exigirTrabajo(catalogo == null || estado != null);
   return () => almacen.registrarRecibo(recibo, huella, identidad, estado, catalogo);
 }
+/** El reloj diario: reserva de su evento o registro de un fallo del manejador. */
+function programada(almacen: Partial<AlmacenTrabajosProgramados>, ruta: string, cuerpo: unknown) {
+  if (ruta === '/trabajos/programada/fallo') {
+    const fallo = leerFalloProgramado(objetoTrabajo(cuerpo, 'fallo').fallo);
+    const registrar = almacen.registrarFalloProgramado?.bind(almacen);
+    return registrar ? () => registrar(fallo) : undefined;
+  }
+  const o = objetoTrabajo(cuerpo, 'confianza,solicitud');
+  const solicitud = leerSolicitudTrabajoProgramado(o.solicitud);
+  const confianza = leerConfianzaOidcGitHub(o.confianza);
+  const reservar = almacen.reservarTrabajoProgramado?.bind(almacen);
+  return reservar ? () => reservar(solicitud, confianza) : undefined;
+}
+type AlmacenTrabajosDurable = AlmacenTrabajosActualizacion &
+  Partial<AlmacenTrabajosProgramados> &
+  Partial<AlmacenTrabajosDemanda>;
 function accionValida(
-  almacen: AlmacenTrabajosActualizacion & Partial<AlmacenTrabajosProgramados>,
+  almacen: AlmacenTrabajosDurable,
   ruta: string,
   cuerpo: unknown,
 ): (() => Promise<unknown>) | undefined {
@@ -169,12 +257,11 @@ function accionValida(
       objetoTrabajo(cuerpo, '');
       return () => almacen.leerDatosDelUltimoTrabajo();
     }
-    if (ruta === '/trabajos/programada') {
-      const o = objetoTrabajo(cuerpo, 'confianza,solicitud');
-      const solicitud = leerSolicitudTrabajoProgramado(o.solicitud);
-      const confianza = leerConfianzaOidcGitHub(o.confianza);
-      const reservar = almacen.reservarTrabajoProgramado?.bind(almacen);
-      return reservar ? () => reservar(solicitud, confianza) : undefined;
+    if (ruta === '/trabajos/programada' || ruta === '/trabajos/programada/fallo') {
+      return programada(almacen, ruta, cuerpo);
+    }
+    if (ruta === RUTA_DEMANDA) {
+      return demanda(almacen, cuerpo);
     }
     if (ruta === '/trabajos/preparar' || ruta === '/trabajos/privado') {
       objetoTrabajo(cuerpo, '');
@@ -194,7 +281,7 @@ function accionValida(
 }
 /** La captura solo cubre la forma de entrada; los fallos SQL se propagan al adaptador y conservan su clasificación. */
 export async function operarTrabajosDurable(
-  almacen: AlmacenTrabajosActualizacion & Partial<AlmacenTrabajosProgramados>,
+  almacen: AlmacenTrabajosDurable,
   ruta: string,
   cuerpo: unknown,
 ): Promise<unknown> {
@@ -266,6 +353,14 @@ export function leerTransicionInicioDurable(
   if (resultado.estado !== 'conflicto') {
     const t = resultado.trabajos.ultimoTrabajo;
     exigirTrabajo(t?.runId === identidad.runId && t.accion === inicio.accion && t.estado === 'despachado');
+  }
+  return resultado;
+}
+/** El rechazo no inicia nada: la reserva sigue sin run confirmado y con la misma acción. */
+export function leerTransicionInicioRechazadoDurable(entrada: unknown, inicio: InicioTrabajo) {
+  const resultado = leerTransicionDurable(entrada, inicio);
+  if (resultado.estado !== 'conflicto') {
+    exigirTrabajo(resultado.trabajos.ultimoTrabajo?.accion === inicio.accion);
   }
   return resultado;
 }

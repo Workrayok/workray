@@ -1,12 +1,12 @@
 // Referencia generada desde una exportación admitida. No editar.
 export const REFERENCIA = Object.freeze({
-  ruta: 'datos/catalogo-cursos/2c5c0efdbaf46d4eb147d52061707079268ab1a98eef0f8af2f0083b09d0df5e.json',
-  sha256: '2c5c0efdbaf46d4eb147d52061707079268ab1a98eef0f8af2f0083b09d0df5e',
-  bytes: 5372871,
-  revision: '25fcb83ee7067c059bb8f81332090997d44254e43779799fc8a883488bc21b42',
+  ruta: 'datos/catalogo-cursos/7bc6f1d393a90aca7dd3f46156c533e32a47a46c8f216041c3e0a5a97bc8a018.json',
+  sha256: '7bc6f1d393a90aca7dd3f46156c533e32a47a46c8f216041c3e0a5a97bc8a018',
+  bytes: 8856443,
+  revision: 'bcd86c90e499a2513c5a2e622d42161c91e5f461029060f6367a4abd6a42883b',
 });
 export const APRENDIZAJE = Object.freeze({
-  ruta: 'datos/catalogo-aprendizaje/a2d0a76053bea290cdc61ab59db4b66d384cadc2b8d82ee1002c019f5438c4dd.json',
-  sha256: 'a2d0a76053bea290cdc61ab59db4b66d384cadc2b8d82ee1002c019f5438c4dd',
-  bytes: 141036,
+  ruta: 'datos/catalogo-aprendizaje/2c233b40280b499525ba6f1b33d6a8b049cc7321634bd52ac8df57d57c60a2f2.json',
+  sha256: '2c233b40280b499525ba6f1b33d6a8b049cc7321634bd52ac8df57d57c60a2f2',
+  bytes: 128869,
 });

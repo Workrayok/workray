@@ -1,6 +1,8 @@
 """Sondas de las ediciones oficiales GBR/BRA, sin autorizar cambios de método."""
 
+import tempfile
 import unittest
+from pathlib import Path
 from unittest.mock import patch
 
 import plataforma_datos.ia_y_trabajo.fuentes.ia_nacional_bra.lector as bra
@@ -22,6 +24,17 @@ CETIC = """<h2 class="page-title">ICT Enterprises - 2025</h2>
 
 class Ediciones(unittest.TestCase):
     """Una sucesora o un catálogo ambiguo se detienen antes de tocar los originales."""
+
+    def setUp(self) -> None:
+        """Cada fuente consulta su procedencia y sus originales en una carpeta temporal."""
+        temporal = tempfile.TemporaryDirectory()
+        self.addCleanup(temporal.cleanup)
+        for modulo in (gbr, bra):
+            original = Path(temporal.name) / modulo.FUENTE
+            for nombre, ruta in (("ORIGINAL", original), ("PROCEDENCIA", original / "procedencia.json")):
+                parche = patch.object(modulo, nombre, ruta)
+                parche.start()
+                self.addCleanup(parche.stop)
 
     def test_actuales(self) -> None:
         """La edición vigente conserva identificador y fecha explícitos del catálogo."""

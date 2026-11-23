@@ -1,7 +1,8 @@
 // La lista nunca contiene secretos. Solo invitar/renovar permite entregar un enlace efímero.
 import { enlaceDeCorreo } from '../scripts/contacto.js';
 import { crear, porId } from '../scripts/dom.js';
-import { idiomaActual, texto } from '../scripts/textos.js';
+import { texto } from '../scripts/textos.js';
+import { fechaPanel } from './fechas-panel.js';
 import { direccionDeInvitacion } from './instituciones-contrato.js';
 import { tarjetaInstitucion } from './tarjetas-instituciones.js';
 
@@ -46,12 +47,7 @@ function fecha(valor) {
   if (valor === null) {
     return texto('panel.instituciones.sin-conexion');
   }
-  const legible = new Intl.DateTimeFormat(idiomaActual(), {
-    dateStyle: 'medium',
-    timeStyle: 'short',
-    timeZone: 'UTC',
-  }).format(new Date(valor));
-  return `${legible} (UTC)`;
+  return fechaPanel(valor);
 }
 /** @param {string} clave @param {string} valor */
 function dato(clave, valor) {

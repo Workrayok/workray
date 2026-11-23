@@ -5,19 +5,24 @@ import { readFileSync } from 'node:fs';
 import { after, before, mock, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import * as motor from '../../motores/cursos/src/index.ts';
+import { LIMITES_CONECTIVIDAD } from '../../src/administracion/instituciones.ts';
 import { VERSION_A2A } from '../../src/api/a2a/tarjeta.ts';
 import { crearApi, type OpcionesApi, type ResponderApi } from '../../src/api/api.ts';
 import { HERRAMIENTAS, llamarHerramienta } from '../../src/api/mcp/herramientas.ts';
 import { CODIGO } from '../../src/api/mcp/protocolo.ts';
 import { CABECERA_CONTRATO, CONTRATO_API } from '../../src/api/metadatos-http.ts';
+import { RAIZ_DE_LOS_PROBLEMAS } from '../../src/api/problemas.ts';
 import { huellaDelSecreto } from '../../src/api/socios/registro.ts';
 import { aBase64Url, deBase64Url } from '../../src/comun/base64url.js';
 import { leerDatosGlobales } from '../../src/datos-globales/datos.ts';
 import { construirInformeBreve } from '../../src/dominio/informe-breve.ts';
 import type { Entrada } from '../../src/dominio/tipos-entrada.ts';
+import { motorDeCursos } from '../../src/plataforma/motor-de-cursos.ts';
+import { crearApiLocal } from '../../src/plataforma/navegador/api-local.ts';
 import { cargarDatos } from '../../src/plataforma/node/datos.ts';
 import { renderizarInformeBreve } from '../../src/presentacion/informe-breve.ts';
 import { subclaveDe } from '../../src/seguridad/firma.ts';
+import { FECHA_DEL_INFORME } from '../ayudas/fecha-del-informe.ts';
 import { construirInformeConFormacion as construirInforme } from '../ayudas/informe-con-formacion.ts';
 import { objeto } from '../ayudas/objeto-json.ts';
 import { SociosDePrueba } from '../ayudas/socios-api.ts';
@@ -41,7 +46,7 @@ const GLOBALES = leerDatosGlobales(
 const CON_MOTOR = { disponible: true, motor } as const;
 const ENTRADA: Entrada = {
   isco08: '7512',
-  fecha: HOY,
+  fecha: FECHA_DEL_INFORME,
   sinIa: true,
   tareas: [
     {
@@ -74,8 +79,7 @@ before(() => mock.method(globalThis, 'fetch', () => assert.fail('La prueba no pe
 after(() => mock.restoreAll());
 
 /** Cada API conserva cuentas y cuotas independientes; el registro contiene solo una credencial sintética. */
-function opciones(): OpcionesApi {
-  const socios = new SociosDePrueba();
+function opciones(socios = new SociosDePrueba()): OpcionesApi {
   socios.socios.set(CLIENTE, { id: CLIENTE, huellas: [huellaDelSecreto(SECRETO)], consultasPorHora: CUOTA_DE_PRUEBA });
   return {
     datos: DATOS,
@@ -98,6 +102,10 @@ function opciones(): OpcionesApi {
 function crear() {
   return crearApi(opciones());
 }
+/** La API del motor del dispositivo, la única que atiende la clasificación y el informe. */
+function crearLocal() {
+  return crearApiLocal({ datos: DATOS, datosGlobales: GLOBALES, secretoFirma: SECRETO, motorDeCursos });
+}
 
 function post(api: ResponderApi, ruta: string, cuerpo: unknown, extras: Record<string, string> = {}) {
   return api(
@@ -109,18 +117,22 @@ function post(api: ResponderApi, ruta: string, cuerpo: unknown, extras: Record<s
   );
 }
 
-async function token(api: ResponderApi): Promise<string> {
-  const formulario = new URLSearchParams({ grant_type: 'client_credentials' });
-  const respuesta = await api(
+/** Pide un token con el secreto dado; por defecto, el de la credencial sintética. */
+function pedirToken(api: ResponderApi, secreto = SECRETO): Promise<Response> {
+  return api(
     new Request(`${ORIGEN}/api/socios/v1/token`, {
       method: 'POST',
       headers: {
         'content-type': 'application/x-www-form-urlencoded',
-        authorization: `Basic ${btoa(`${CLIENTE}:${SECRETO}`)}`,
+        authorization: `Basic ${btoa(`${CLIENTE}:${secreto}`)}`,
       },
-      body: formulario,
+      body: new URLSearchParams({ grant_type: 'client_credentials' }),
     }),
   );
+}
+
+async function token(api: ResponderApi): Promise<string> {
+  const respuesta = await pedirToken(api);
   assert.equal(respuesta.status, CORRECTO, await respuesta.clone().text());
   const credencial = objeto(await respuesta.json()).access_token;
   assert.equal(typeof credencial, 'string');
@@ -203,12 +215,25 @@ for (const canal of ['mcp', 'a2a', 'api'] as const) {
   });
 }
 
-test('la API sirve salud y clasificación local sin atribuir autoría generativa; entender sigue retirado', async () => {
+test('la API del servidor sirve salud y no atiende el relato: clasificar, informe y entender no existen', async () => {
   const api = await crear();
   assert.equal(
     (await api(new Request(`${ORIGEN}/api/salud`, { headers: { [CABECERA_CONTRATO]: String(CONTRATO_API) } }))).status,
     CORRECTO,
   );
+  for (const [ruta, cuerpo] of [
+    ['/api/clasificar', { texto: 'recepcionista' }],
+    ['/api/informe?formato=html', ENTRADA],
+    ['/api/entender', ARGUMENTOS.entender_tareas],
+  ] as const) {
+    const respuesta = await post(api, ruta, cuerpo);
+    assert.equal(respuesta.status, NO_ENCONTRADO, ruta);
+    assert.equal(objeto(await respuesta.json()).type, `${RAIZ_DE_LOS_PROBLEMAS}ruta_desconocida`, ruta);
+  }
+});
+
+test('el motor del dispositivo clasifica sin atribuir autoría generativa', async () => {
+  const api = await crearLocal();
   const clasificada = await post(api, '/api/clasificar', { texto: 'recepcionista' });
   assert.equal(clasificada.status, CORRECTO);
   const cuerpo = objeto(await clasificada.json());
@@ -217,6 +242,62 @@ test('la API sirve salud y clasificación local sin atribuir autoría generativa
   const marca = objeto(cuerpo.marcaIa);
   assert.deepEqual([marca.modo, marca.modelo, marca.conIa], ['sin-ia', null, []]);
   assert.equal((await post(api, '/api/entender', ARGUMENTOS.entender_tareas)).status, NO_ENCONTRADO);
+});
+
+test('el tope global de credenciales solo lo gasta una credencial vigente', async () => {
+  const socios = new SociosDePrueba();
+  const api = await crearApi(opciones(socios));
+  const NO_AUTENTICADO = 401;
+  const DEMASIADAS = 429;
+  const INTENTOS_FALLIDOS = 3;
+  for (let intento = 0; intento < INTENTOS_FALLIDOS; intento++) {
+    assert.equal((await pedirToken(api, `${SECRETO}-falso`)).status, NO_AUTENTICADO);
+  }
+  assert.equal(socios.cuentas.get('credenciales:global'), undefined);
+  await token(api);
+  assert.equal(socios.cuentas.get('credenciales:global'), 1);
+  socios.cuentas.set('credenciales:global', LIMITES_CONECTIVIDAD.credencialesGlobalesHora);
+  assert.equal((await pedirToken(api, `${SECRETO}-falso`)).status, NO_AUTENTICADO);
+  assert.equal((await pedirToken(api)).status, DEMASIADAS);
+});
+
+test('unas credenciales Basic ilegibles son un 401; otro fallo al leerlas no se oculta tras un 401', async (t) => {
+  const api = await crear();
+  const NO_AUTENTICADO = 401;
+  const ERROR_INTERNO = 500;
+  const conCabecera = (authorization: string) =>
+    api(
+      new Request(`${ORIGEN}/api/socios/v1/token`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/x-www-form-urlencoded', authorization },
+        body: new URLSearchParams({ grant_type: 'client_credentials' }),
+      }),
+    );
+  assert.equal((await conCabecera('Basic A')).status, NO_AUTENTICADO);
+  assert.equal((await conCabecera(`Basic ${btoa('%zz:%zz')}`)).status, NO_AUTENTICADO);
+  t.mock.method(console, 'error', () => {});
+  const credenciales = `Basic ${btoa(`${CLIENTE}:${SECRETO}`)}`;
+  const ajeno = () => {
+    throw new RangeError('fallo ajeno a las credenciales');
+  };
+  const descodificar = t.mock.method(globalThis, 'decodeURIComponent', ajeno);
+  assert.equal((await conCabecera(credenciales)).status, ERROR_INTERNO);
+  descodificar.mock.restore();
+  t.mock.method(globalThis, 'atob', ajeno);
+  assert.equal((await conCabecera(credenciales)).status, ERROR_INTERNO);
+});
+
+test('la comprobación previa de CORS de la API REST solo ofrece GET', async () => {
+  const otro = 'https://socio.test';
+  const api = await crearApi({ ...opciones(), origenesPermitidos: [otro] });
+  const respuesta = await api(
+    new Request(`${ORIGEN}/api/salud`, {
+      method: 'OPTIONS',
+      headers: { origin: otro, 'access-control-request-method': 'GET' },
+    }),
+  );
+  assert.equal(respuesta.headers.get('access-control-allow-origin'), otro);
+  assert.equal(respuesta.headers.get('access-control-allow-methods'), 'GET');
 });
 
 for (const canal of ['mcp', 'a2a', 'api'] as const) {
@@ -254,8 +335,8 @@ for (const canal of ['mcp', 'a2a', 'api'] as const) {
 }
 
 for (const idioma of ['es', 'ca'] as const) {
-  test(`informe HTML ${idioma}: JSON completo intacto y HTML laboral coinciden con el dominio y renderizador locales`, async () => {
-    const api = await crear();
+  test(`informe HTML ${idioma} del dispositivo: JSON completo intacto y HTML laboral coinciden con el dominio y renderizador`, async () => {
+    const api = await crearLocal();
     const respuesta = await post(api, '/api/informe?formato=html', { ...ENTRADA, idioma });
     assert.equal(respuesta.status, CORRECTO, await respuesta.clone().text());
     const cuerpo = objeto(await respuesta.json());
@@ -271,6 +352,7 @@ for (const idioma of ['es', 'ca'] as const) {
 
 test('la composición actual conserva datos e informes ES/CA y rechaza las operaciones retiradas', async () => {
   const api = await crear();
+  const local = await crearLocal();
   const datos = await llamar(api, 'mcp', { nombre: 'explorar_grupos', argumentos: { padre: '4' } });
   assert.equal(datos.status, CORRECTO);
   assert.deepEqual(
@@ -281,7 +363,7 @@ test('la composición actual conserva datos e informes ES/CA y rechaza las opera
     ),
   );
   for (const idioma of ['es', 'ca'] as const) {
-    const respuesta = await post(api, '/api/informe?formato=html', { ...ENTRADA, idioma });
+    const respuesta = await post(local, '/api/informe?formato=html', { ...ENTRADA, idioma });
     assert.equal(respuesta.status, CORRECTO, await respuesta.clone().text());
     const esperado = construirInforme(ENTRADA, DATOS, { idioma });
     const cuerpo = objeto(await respuesta.json());

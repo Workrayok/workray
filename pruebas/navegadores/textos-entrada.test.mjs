@@ -1,5 +1,5 @@
 /**
- * Transcripción de la portada y de la pantalla de acceso, en catalán, inglés y castellano, servidas con su política de
+ * Transcripción de la portada y de la pantalla de acceso, en catalán y en castellano, servidas con su política de
  * seguridad real: título de la pestaña, textos visibles y los aria-label, title y alt, en el orden del documento; en el
  * acceso, también los dos pasos del formulario, cada aviso de error, el aviso mientras se entra, la página sin
  * JavaScript y la página cuyo guion bloquea la política de seguridad. La tabla de abajo es la única copia de los textos
@@ -25,81 +25,96 @@ const PLAZO_DE_PRUEBA_MS = 300;
 
 const CABECERA_PORTADA = {
   ca: [
-    'aria-label: Lightkeeper',
-    'texto: LIGHTKEEPER',
-    'aria-label: Canvia l’idioma a l’anglès',
-    'title: Canvia l’idioma a l’anglès',
-    'aria-label: Canvia al tema clar',
-    'texto: ☀',
-  ],
-  en: [
-    'aria-label: Lightkeeper',
-    'texto: LIGHTKEEPER',
-    'aria-label: Switch the language to Spanish',
-    'title: Switch the language to Spanish',
-    'aria-label: Switch to the light theme',
-    'texto: ☀',
+    'aria-label: Faro',
+    'texto: FARO',
+    'aria-label: Canvia l’idioma al castellà',
+    'title: Canvia l’idioma al castellà',
   ],
   es: [
-    'aria-label: Lightkeeper',
-    'texto: LIGHTKEEPER',
+    'aria-label: Faro',
+    'texto: FARO',
     'aria-label: Cambiar el idioma al catalán',
     'title: Cambiar el idioma al catalán',
-    'aria-label: Cambiar al tema claro',
-    'texto: ☀',
   ],
 };
 const CABECERA_ACCESO = {
-  ca: ['aria-label: Lightkeeper, torna a la portada', 'texto: LIGHTKEEPER', ...CABECERA_PORTADA.ca.slice(2)],
-  en: ['aria-label: Lightkeeper, back to the home page', 'texto: LIGHTKEEPER', ...CABECERA_PORTADA.en.slice(2)],
-  es: ['aria-label: Lightkeeper, volver a la portada', 'texto: LIGHTKEEPER', ...CABECERA_PORTADA.es.slice(2)],
+  ca: ['aria-label: Faro, torna a la portada', 'texto: FARO', ...CABECERA_PORTADA.ca.slice(2)],
+  es: ['aria-label: Faro, volver a la portada', 'texto: FARO', ...CABECERA_PORTADA.es.slice(2)],
 };
+
+const ANUNCIOS = [
+  {
+    instante: '2026-11-30T22:59:58Z',
+    ca: [
+      'texto: La demo privada comença d’aquí a',
+      'aria-label: La demo privada comença d’aquí a',
+      'texto: 00',
+      'texto: dies',
+      'texto: 00',
+      'texto: hores',
+      'texto: 00',
+      'texto: minuts',
+      'texto: 02',
+      'texto: segons',
+      'texto: 1 de desembre de 2026 · 00:00 Madrid',
+    ],
+    es: [
+      'texto: La demo privada comienza en',
+      'aria-label: La demo privada comienza en',
+      'texto: 00',
+      'texto: días',
+      'texto: 00',
+      'texto: horas',
+      'texto: 00',
+      'texto: minutos',
+      'texto: 02',
+      'texto: segundos',
+      'texto: 1 de diciembre de 2026 · 00:00 Madrid',
+    ],
+  },
+  {
+    instante: '2026-11-30T23:00:00Z',
+    ca: ['texto: La demo privada ha començat'],
+    es: ['texto: La demo privada ha comenzado'],
+  },
+];
 
 /** Tabla de textos aprobada para las dos pantallas. */
 const ESPERADO = {
   portada: {
-    ca: [
-      'pestaña: Lightkeeper',
+    ca: (anuncio) => [
+      'pestaña: Faro',
       ...CABECERA_PORTADA.ca,
       'alt: Far de Trwyn Du a Penmon, Gal·les, envoltat pel mar en calma.',
-      'texto: LIGHTKEEPER',
+      'texto: FARO',
       'texto: Descobreix com la IA pot canviar la feina i decideix en què et vols formar.',
+      ...anuncio,
       'texto: Entra',
-      'texto: © 2026 Lightkeeper',
-      'tema alternativo: Canvia al tema fosc',
+      'texto: Accés privat',
+      'texto: © 2026 Faro',
     ],
-    en: [
-      'pestaña: Lightkeeper',
-      ...CABECERA_PORTADA.en,
-      'alt: Trwyn Du Lighthouse in Penmon, Wales, surrounded by a calm sea.',
-      'texto: LIGHTKEEPER',
-      'texto: Discover how AI can change work and decide what training you want.',
-      'texto: Enter',
-      'texto: © 2026 Lightkeeper',
-      'tema alternativo: Switch to the dark theme',
-    ],
-    es: [
-      'pestaña: Lightkeeper',
+    es: (anuncio) => [
+      'pestaña: Faro',
       ...CABECERA_PORTADA.es,
       'alt: Faro de Trwyn Du en Penmon, Gales, rodeado por el mar en calma.',
-      'texto: LIGHTKEEPER',
+      'texto: FARO',
       'texto: Descubre cómo la IA puede cambiar el trabajo y decide en qué quieres formarte.',
+      ...anuncio,
       'texto: Entrar',
-      'texto: © 2026 Lightkeeper',
-      'tema alternativo: Cambiar al tema oscuro',
+      'texto: Acceso privado',
+      'texto: © 2026 Faro',
     ],
   },
   acceso: {
     ca: [
-      'pestaña: Lightkeeper · Accés privat',
+      'pestaña: Faro · Accés privat',
       ...CABECERA_ACCESO.ca,
       'texto: Accés privat',
       'texto: Escriu el teu usuari i la contrasenya per entrar.',
       'texto: Usuari',
       'texto: Continua',
-      'tema alternativo: Canvia al tema fosc',
       'paso 2',
-      'pestaña: Lightkeeper · Accés privat',
+      'pestaña: Faro · Accés privat',
       ...CABECERA_ACCESO.ca,
       'texto: Accés privat',
       'texto: Escriu el teu usuari i la contrasenya per entrar.',
@@ -108,40 +123,18 @@ const ESPERADO = {
       'texto: Canvia d’usuari',
       'error 403: L’usuari o la contrasenya no són correctes. Comprova’ls i torna-ho a provar.',
       'error 429: Has fet molts intents seguits. Espera un quart d’hora i torna-ho a provar.',
-      'error 503: Ara no es pot entrar a Lightkeeper. Torna-ho a provar d’aquí a una estona.',
-      'error red cortada: Ara no es pot entrar a Lightkeeper. Torna-ho a provar d’aquí a una estona.',
-    ],
-    en: [
-      'pestaña: Lightkeeper · Private access',
-      ...CABECERA_ACCESO.en,
-      'texto: Private access',
-      'texto: Enter your username and password to sign in.',
-      'texto: Username',
-      'texto: Continue',
-      'tema alternativo: Switch to the dark theme',
-      'paso 2',
-      'pestaña: Lightkeeper · Private access',
-      ...CABECERA_ACCESO.en,
-      'texto: Private access',
-      'texto: Enter your username and password to sign in.',
-      'texto: Password',
-      'texto: Sign in',
-      'texto: Change user',
-      'error 403: The username or password is not correct. Check them and try again.',
-      'error 429: You have made many attempts in a row. Wait a quarter of an hour and try again.',
-      'error 503: You cannot sign in to Lightkeeper right now. Try again in a while.',
-      'error red cortada: You cannot sign in to Lightkeeper right now. Try again in a while.',
+      'error 503: Ara no es pot entrar a Faro. Torna-ho a provar d’aquí a una estona.',
+      'error red cortada: Ara no es pot entrar a Faro. Torna-ho a provar d’aquí a una estona.',
     ],
     es: [
-      'pestaña: Lightkeeper · Acceso privado',
+      'pestaña: Faro · Acceso privado',
       ...CABECERA_ACCESO.es,
       'texto: Acceso privado',
       'texto: Escribe tu usuario y tu contraseña para entrar.',
       'texto: Usuario',
       'texto: Continuar',
-      'tema alternativo: Cambiar al tema oscuro',
       'paso 2',
-      'pestaña: Lightkeeper · Acceso privado',
+      'pestaña: Faro · Acceso privado',
       ...CABECERA_ACCESO.es,
       'texto: Acceso privado',
       'texto: Escribe tu usuario y tu contraseña para entrar.',
@@ -150,12 +143,12 @@ const ESPERADO = {
       'texto: Cambiar de usuario',
       'error 403: El usuario o la contraseña no son correctos. Compruébalos y vuelve a intentarlo.',
       'error 429: Has hecho muchos intentos seguidos. Espera un cuarto de hora y vuelve a intentarlo.',
-      'error 503: Ahora no se puede entrar en Lightkeeper. Vuelve a intentarlo dentro de un rato.',
-      'error red cortada: Ahora no se puede entrar en Lightkeeper. Vuelve a intentarlo dentro de un rato.',
+      'error 503: Ahora no se puede entrar en Faro. Vuelve a intentarlo dentro de un rato.',
+      'error red cortada: Ahora no se puede entrar en Faro. Vuelve a intentarlo dentro de un rato.',
     ],
   },
   sinJavaScript: [
-    'pestaña: Lightkeeper · Accés privat',
+    'pestaña: Faro · Accés privat',
     ...CABECERA_ACCESO.ca,
     'texto: Accés privat',
     'texto: Escriu el teu usuari i la contrasenya per entrar.',
@@ -163,10 +156,9 @@ const ESPERADO = {
     'texto: Continua',
     'texto: Per entrar, activa el JavaScript al navegador.',
     'texto: Para entrar, activa JavaScript en tu navegador.',
-    'texto: To sign in, turn on JavaScript in your browser.',
   ],
   guionBloqueado: [
-    'pestaña: Lightkeeper · Accés privat',
+    'pestaña: Faro · Accés privat',
     ...CABECERA_ACCESO.ca,
     'texto: Accés privat',
     'texto: Escriu el teu usuari i la contrasenya per entrar.',
@@ -174,13 +166,10 @@ const ESPERADO = {
     'texto: Continua',
     'texto: L’accés no s’ha pogut carregar. Torna a carregar la pàgina per tornar-ho a provar.',
     'texto: El acceso no se ha podido cargar. Recarga la página para volver a intentarlo.',
-    'texto: The access page could not load. Reload the page to try again.',
   ],
-  progreso: { ca: 'Entrant…', en: 'Signing in…', es: 'Entrando…' },
-  servicio: { ca: 'Ara no es pot entrar a Lightkeeper. Torna-ho a provar d’aquí a una estona.' },
+  progreso: { ca: 'Entrant…', es: 'Entrando…' },
+  servicio: { ca: 'Ara no es pot entrar a Faro. Torna-ho a provar d’aquí a una estona.' },
 };
-/** El ciclo del botón de idioma desde el catalán: catalán, inglés, castellano. */
-const CICLO = ['ca', 'en', 'es'];
 
 /** Respuesta de prueba a partir de una respuesta del servidor real, con sus cabeceras (CSP incluida). */
 async function cumplir(route, respuesta) {
@@ -221,7 +210,7 @@ function transcribir(page) {
         return;
       }
       salida.push(...atributos(elemento));
-      if (conTexto(elemento)) {
+      if (conTexto(elemento) || elemento.matches('[role="timer"] strong')) {
         salida.push(`texto: ${elemento.textContent.replace(/\s+/g, ' ').trim()}`);
         return;
       }
@@ -234,17 +223,9 @@ function transcribir(page) {
   });
 }
 
-/** Etiqueta del botón de tema tras cambiarlo, devolviendo después el tema de partida. */
-async function temaAlternativo(page) {
-  await page.locator('#tema-entrada').click();
-  const etiqueta = await page.locator('#tema-entrada').getAttribute('aria-label');
-  await page.locator('#tema-entrada').click();
-  return `tema alternativo: ${etiqueta}`;
-}
-
 /** Los dos pasos del formulario y el aviso de cada causa de rechazo, en el idioma que se muestra. */
 async function transcribirAcceso(page) {
-  const salida = [...(await transcribir(page)), await temaAlternativo(page)];
+  const salida = await transcribir(page);
   await page.locator('#campo-usuario').fill('Faro');
   await page.locator('#campo-usuario').press('Enter');
   salida.push('paso 2', ...(await transcribir(page)));
@@ -260,49 +241,44 @@ async function transcribirAcceso(page) {
   return salida;
 }
 
-test('la portada dice los textos aprobados en catalán, inglés y castellano', async (t) => {
+test('la portada dice los textos aprobados antes y después del estreno en catalán y en castellano', async (t) => {
   const recursos = recursosDelCaso(t);
   const navegador = await lanzarConPlazo(chromium, { headless: true }, t.name, { recursos });
   try {
-    // Sin elección guardada manda el idioma del navegador: con «ca» la portada empieza en catalán.
-    const page = await navegador.newPage({ reducedMotion: 'reduce', locale: 'ca-ES' });
+    const page = await navegador.newPage({ locale: 'es-ES', reducedMotion: 'reduce' });
     await servir(page);
-    await page.goto(`${ORIGEN}/`);
-    for (const [indice, idioma] of CICLO.entries()) {
-      if (indice > 0) {
-        await page.locator('#idioma-entrada').click();
-      }
-      assert.deepEqual([...(await transcribir(page)), await temaAlternativo(page)], ESPERADO.portada[idioma], idioma);
+    for (const anuncio of ANUNCIOS) {
+      await page.clock.setFixedTime(new Date(anuncio.instante));
+      await page.goto(`${ORIGEN}/`);
+      assert.deepEqual(await transcribir(page), ESPERADO.portada.ca(anuncio.ca));
+      await page.locator('#idioma-entrada').click();
+      assert.deepEqual(await transcribir(page), ESPERADO.portada.es(anuncio.es));
     }
   } finally {
     await cerrarSinSustituir(() => recursos.cerrar(navegador), 'el navegador no se cerró');
   }
 });
 
-test('el acceso dice los textos aprobados en los dos pasos y en cada aviso, en catalán, inglés y castellano', async (t) => {
+test('el acceso dice los textos aprobados en los dos pasos y en cada aviso, en catalán y en castellano', async (t) => {
   const recursos = recursosDelCaso(t);
   const navegador = await lanzarConPlazo(chromium, { headless: true }, t.name, { recursos });
   try {
-    const page = await navegador.newPage({ reducedMotion: 'reduce', locale: 'ca-ES' });
+    const page = await navegador.newPage({ locale: 'ca-ES', reducedMotion: 'reduce' });
     await servir(page);
     await page.goto(`${ORIGEN}/acceso-web`);
-    for (const [indice, idioma] of CICLO.entries()) {
-      if (indice > 0) {
-        await page.locator('#idioma-entrada').click();
-      }
-      assert.deepEqual(await transcribirAcceso(page), ESPERADO.acceso[idioma], idioma);
-    }
+    assert.deepEqual(await transcribirAcceso(page), ESPERADO.acceso.ca);
+    await page.locator('#idioma-entrada').click();
+    assert.deepEqual(await transcribirAcceso(page), ESPERADO.acceso.es);
   } finally {
     await cerrarSinSustituir(() => recursos.cerrar(navegador), 'el navegador no se cerró');
   }
 });
 
-test('sin JavaScript, el acceso muestra el catalán del HTML inicial y el aviso en los tres idiomas', async (t) => {
+test('sin JavaScript, el acceso muestra el catalán inicial y el aviso en los dos idiomas', async (t) => {
   const recursos = recursosDelCaso(t);
   const navegador = await lanzarConPlazo(chromium, { headless: true }, t.name, { recursos });
   try {
-    // Sin guion no se lee el idioma del navegador: aunque sea el inglés, queda el HTML inicial.
-    const contexto = await navegador.newContext({ javaScriptEnabled: false, locale: 'en-US' });
+    const contexto = await navegador.newContext({ javaScriptEnabled: false });
     const page = await contexto.newPage();
     await servir(page);
     await page.goto(`${ORIGEN}/acceso-web`);
@@ -405,7 +381,7 @@ test('mientras se entra, el acceso lo anuncia en una región de estado y marca e
   const recursos = recursosDelCaso(t);
   const navegador = await lanzarConPlazo(chromium, { headless: true }, t.name, { recursos });
   try {
-    const page = await navegador.newPage({ reducedMotion: 'reduce', locale: 'ca-ES' });
+    const page = await navegador.newPage({ locale: 'ca-ES', reducedMotion: 'reduce' });
     let soltar = () => undefined;
     let avisarLlegada = () => undefined;
     const llegada = new Promise((resolver) => {
@@ -426,10 +402,8 @@ test('mientras se entra, el acceso lo anuncia en una región de estado y marca e
     await llegada;
     const enviando = { ocupado: 'true', desactivado: true, volverDesactivado: true };
     assert.deepEqual(await estadoDelEnvio(page), { papel, vivo, ...enviando, progreso: ESPERADO.progreso.ca });
-    for (const idioma of CICLO.slice(1)) {
-      await page.locator('#idioma-entrada').click();
-      assert.deepEqual(await estadoDelEnvio(page), { papel, vivo, ...enviando, progreso: ESPERADO.progreso[idioma] });
-    }
+    await page.locator('#idioma-entrada').click();
+    assert.deepEqual(await estadoDelEnvio(page), { papel, vivo, ...enviando, progreso: ESPERADO.progreso.es });
     soltar();
     await page.waitForFunction(() => !document.getElementById('error-acceso').hidden);
     assert.deepEqual(await estadoDelEnvio(page), { papel, vivo, ...LIBRE });
@@ -443,7 +417,7 @@ test('si el servidor no contesta en su plazo, avisa del servicio y reactiva el b
   const recursos = recursosDelCaso(t);
   const navegador = await lanzarConPlazo(chromium, { headless: true }, t.name, { recursos });
   try {
-    const page = await navegador.newPage({ reducedMotion: 'reduce', locale: 'ca-ES' });
+    const page = await navegador.newPage({ locale: 'ca-ES', reducedMotion: 'reduce' });
     const plazos = await acortarPlazo(page);
     let envios = 0;
     await servirAcceso(page, () => {
@@ -468,12 +442,11 @@ test('si el servidor no contesta en su plazo, avisa del servicio y reactiva el b
   }
 });
 
-test('si la política de seguridad bloquea el guion, el acceso avisa en los tres idiomas de que no ha cargado', async (t) => {
+test('si la política de seguridad bloquea el guion, el acceso avisa en los dos idiomas de que no ha cargado', async (t) => {
   const recursos = recursosDelCaso(t);
   const navegador = await lanzarConPlazo(chromium, { headless: true }, t.name, { recursos });
   try {
-    // Con el guion bloqueado tampoco se lee el idioma del navegador: queda el HTML inicial, en catalán.
-    const page = await navegador.newPage({ reducedMotion: 'reduce', locale: 'en-US' });
+    const page = await navegador.newPage({ locale: 'ca-ES', reducedMotion: 'reduce' });
     const bloqueos = [];
     page.on('console', (mensaje) => {
       if (/Content Security Policy/i.test(mensaje.text())) {
@@ -499,7 +472,7 @@ test('con el guion sano, el aviso de carga fallida no llega a pintarse', async (
   const recursos = recursosDelCaso(t);
   const navegador = await lanzarConPlazo(chromium, { headless: true }, t.name, { recursos });
   try {
-    const page = await navegador.newPage({ reducedMotion: 'reduce' });
+    const page = await navegador.newPage({ locale: 'ca-ES', reducedMotion: 'reduce' });
     await page.addInitScript(() => {
       window.avisoAlInsertarse = [];
       new MutationObserver((cambios) => {
@@ -562,7 +535,7 @@ test('un 200 que llega antes del plazo entra aunque su cuerpo tarde más: el pla
   const servidor = await recursos.abrir('el servidor de ensayo', servidorConCuerpoLento, cerrarServidor);
   const navegador = await lanzarConPlazo(chromium, { headless: true }, t.name, { recursos });
   try {
-    const page = await navegador.newPage({ reducedMotion: 'reduce' });
+    const page = await navegador.newPage({ locale: 'ca-ES', reducedMotion: 'reduce' });
     const plazos = await acortarPlazo(page);
     const { port } = servidor.address();
     await page.goto(`http://127.0.0.1:${port}/acceso-web`);

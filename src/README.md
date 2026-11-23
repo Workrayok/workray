@@ -16,6 +16,8 @@ navegador, Node y Cloudflare. La adquisición y actualización de fuentes perten
 | [seleccion-formacion](seleccion-formacion/README.md) | Caminos de aprendizaje con oferta vigente, requisitos y cobertura acreditada. |
 | [biblioteca](biblioteca/), [datos-globales](datos-globales/) | Proyección de información y sus comprobaciones. |
 | [comun](comun/README.md) | Utilidades de la aplicación, con contratos compartidos dentro de esta capa. |
+| [ia](ia/README.md) | Reglas lingüísticas de las tareas que usa el motor local de ocupaciones, en castellano y catalán. |
+| [service-worker](service-worker/) | Fuentes del service worker: copia de la web sin conexión, paquete de datos del dispositivo y reglas de servicio; la [construcción de la web](../docs/construccion-web.md) lo empaqueta. |
 
 Los motores independientes están en [motores](../motores/README.md). Los tipos que cruzan esa frontera se
 sitúan en [compartido](../compartido/README.md); no se duplican en cada motor. Las carpetas de utilidades de

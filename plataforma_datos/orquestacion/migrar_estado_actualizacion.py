@@ -13,7 +13,7 @@ import sys
 from pathlib import Path
 
 from plataforma_datos.comun.entrada_salida import retirar_temporales
-from plataforma_datos.comun.nucleo import exigir
+from plataforma_datos.comun.nucleo import FormatoInesperado, exigir
 from plataforma_datos.orquestacion import estado_de_la_actualizacion as estado
 from plataforma_datos.orquestacion import estado_panel as panel
 from plataforma_datos.orquestacion.modulos import IDS
@@ -122,21 +122,28 @@ def _convertir(documento: dict, huella: str) -> dict:
 
 IDS_CURSOS = frozenset({"hp_life", "cibervoluntarios", "claude_academy"})
 IDS_EDITORIALES = frozenset({"hechos_informe"})
-IDS_ALTAS_V5 = IDS_CURSOS | IDS_EDITORIALES
+# Los productores del mercado laboral que antes leía a mano la exportación de mercado.
+IDS_PRODUCTORES_MERCADO = frozenset({"epa", "eaes", "ofertas"})
+# La comprobación periódica de los enlaces de la formación.
+IDS_ENLACES = frozenset({"enlaces"})
+IDS_ALTAS_V5 = IDS_CURSOS | IDS_EDITORIALES | IDS_PRODUCTORES_MERCADO | IDS_ENLACES
 IDS_V5_CON_CURSOS = IDS_REGISTRO_V3_V4 | IDS_CURSOS
+IDS_V5_CON_EDITORIALES = IDS_V5_CON_CURSOS | IDS_EDITORIALES
+IDS_V5_CON_MERCADO = IDS_V5_CON_EDITORIALES | IDS_PRODUCTORES_MERCADO
+# Los inventarios v5 revisados que una ampliación completa sin inventar intentos: solo le faltan altas.
+INVENTARIOS_V5_ANTERIORES = (IDS_REGISTRO_V3_V4, IDS_V5_CON_CURSOS, IDS_V5_CON_EDITORIALES, IDS_V5_CON_MERCADO)
 
 
 def ampliar_inventario_v5(documento: dict) -> dict:
-    """Amplía solo los inventarios v5 revisados de 49 o 52 registros, sin inventar intentos.
+    """Amplía solo los inventarios v5 revisados de 49, 52, 53 o 56 registros, sin inventar intentos.
 
     Returns:
         Mismos hechos, fechas, huellas, errores y origen; solo amplía el inventario.
     """
     estado.comprobar_cabecera_estado(documento)
-    exigir(set(IDS) == IDS_V5_CON_CURSOS | IDS_EDITORIALES, "inventario de destino distinto del alta revisada")
+    exigir(set(IDS) == IDS_V5_CON_MERCADO | IDS_ENLACES, "inventario de destino distinto del alta revisada")
     exigir(
-        isinstance(documento["modulos"], dict)
-        and frozenset(documento["modulos"]) in (IDS_REGISTRO_V3_V4, IDS_V5_CON_CURSOS),
+        isinstance(documento["modulos"], dict) and frozenset(documento["modulos"]) in INVENTARIOS_V5_ANTERIORES,
         "inventario v5 anterior incompleto o desconocido",
     )
     resultado = {
@@ -214,14 +221,87 @@ def migrar(raiz: Path, *, sha256_estado: str) -> Path:
         else:
             exigir(huella == sha256_estado, "estado distinto del esperado")
             nuevo = _convertir(documento, huella)
-        respaldo = _respaldo(raiz, huella)
-        if respaldo.exists():
-            exigir(not respaldo.is_symlink() and respaldo.read_bytes() == contenido, "respaldo anterior alterado")
-        else:
-            _guardar(respaldo, contenido.decode("utf-8"))
-        exigir(ruta.read_bytes() == contenido, "el estado cambió durante la migración")
-        _guardar(ruta, json.dumps(nuevo, ensure_ascii=False, indent=2, allow_nan=False) + "\n")
-        return ruta
+        return _sustituir_con_respaldo(raiz, contenido, nuevo)
+
+
+def _sustituir_con_respaldo(raiz: Path, contenido: bytes, nuevo: dict) -> Path:
+    """Guarda el estado anterior en su respaldo por SHA y escribe el nuevo; se llama con el cerrojo común tomado.
+
+    Returns:
+        Ruta del estado vigente.
+    """
+    ruta = raiz / CARPETA_DE_INFORMES / estado.ARCHIVO
+    huella = hashlib.sha256(contenido).hexdigest()
+    respaldo = _respaldo(raiz, huella)
+    if respaldo.exists():
+        exigir(not respaldo.is_symlink() and respaldo.read_bytes() == contenido, "respaldo anterior alterado")
+    else:
+        _guardar(respaldo, contenido.decode("utf-8"))
+    exigir(ruta.read_bytes() == contenido, "el estado cambió durante la migración")
+    _guardar(ruta, json.dumps(nuevo, ensure_ascii=False, indent=2, allow_nan=False) + "\n")
+    return ruta
+
+
+def ampliar_al_arrancar(raiz: Path) -> bool:
+    """Aplica sola, con el cerrojo de la actualización ya tomado, una ampliación v5 que solo añade módulos.
+
+    Solo si el estado es v5 y su inventario es exactamente uno de INVENTARIOS_V5_ANTERIORES: los módulos nuevos
+    empiezan sin intento y el estado anterior queda en su respaldo. Cualquier otro inventario se deja como está, y la
+    lectura del estado detiene la actualización nombrando la orden de migración.
+
+    Returns:
+        True si ha ampliado el estado.
+    """
+    contenido = panel.leer_bytes_registro_panel(raiz)
+    if contenido is None or not _solo_faltan_altas(contenido):
+        return False
+    retirar_temporales(raiz / CARPETA_DE_INFORMES / estado.ARCHIVO, ".tmp")
+    _sustituir_con_respaldo(raiz, contenido, ampliar_inventario_v5(panel.documento_registro_panel(contenido)))
+    return True
+
+
+def por_ampliar(raiz: Path) -> bool:
+    """Si el estado es un v5 al que solo le faltan altas: el que una actualización real ampliaría al arrancar.
+
+    No escribe nada; lo usa el ensayo, que no modifica el estado.
+
+    Returns:
+        True si la actualización real lo ampliaría.
+    """
+    contenido = panel.leer_bytes_registro_panel(raiz)
+    return contenido is not None and _solo_faltan_altas(contenido)
+
+
+def aviso_del_estado(raiz: Path, *, ensayo: bool) -> str | None:
+    """Lo que impide actualizar o ensayar con el estado actual, en una línea con la orden que lo resuelve.
+
+    La actualización real ya ha ampliado sola un estado al que solo le faltaban altas. Un ensayo no escribe el estado:
+    con uno así, avisa de que la real lo ampliará. Con otro inventario, la lectura del estado dice qué orden lo
+    convierte.
+
+    Returns:
+        El aviso, o None si el estado se puede leer tal como está.
+    """
+    if ensayo and por_ampliar(raiz):
+        return (
+            "No se ensaya: el estado no tiene aún los módulos nuevos del registro; la actualización real lo ampliará "
+            "sola al arrancar."
+        )
+    try:
+        estado.leer_estado(raiz)
+    except FormatoInesperado as error:
+        return f"No se {'ensaya' if ensayo else 'actualiza'}: {error}."
+    return None
+
+
+def _solo_faltan_altas(contenido: bytes) -> bool:
+    documento = panel.documento_registro_panel(contenido)
+    modulos = documento.get("modulos")
+    return (
+        documento.get("version") == estado.VERSION_REGISTRO
+        and isinstance(modulos, dict)
+        and frozenset(modulos) in INVENTARIOS_V5_ANTERIORES
+    )
 
 
 def main(argv: list[str] | None = None) -> int:

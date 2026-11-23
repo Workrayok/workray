@@ -24,8 +24,17 @@ from plataforma_datos.comun import red
 from plataforma_datos.comun.nucleo import Controles, Descarga, FormatoInesperado
 from plataforma_datos.comun.pruebas.test_observacion_remota import respuesta_http
 from plataforma_datos.comun.pruebas.test_red_pausas import RelojVirtual
+from plataforma_datos.mercado.fuentes.empresas.piezas import calendario_ine
+from plataforma_datos.mercado.pruebas import ayuda_calendario
 from plataforma_datos.mercado.pruebas.test_correspondencia_cnae import filas_de_prueba
 from plataforma_datos.orquestacion import cobertura_empresas
+
+
+def setUpModule() -> None:
+    """Las fechas de cada edición, del recorte real del calendario del INE; ninguna prueba lo descarga de la red."""
+    parche = ayuda_calendario.fechas_del_recorte()
+    parche.start()
+    unittest.addModuleCleanup(parche.stop)
 
 
 class PruebaPeriodosEmpresas(unittest.TestCase):
@@ -265,6 +274,7 @@ def cuerpos_del_transporte() -> dict[str, bytes]:
     for regional in (False, True):
         tabla = tabla_eurostat("ES51", (2023, 2024, 2025)) if regional else tabla_eurostat()
         cuerpos[empresas.archivo_de_eurostat_disponible(regional)["url"]] = json.dumps(tabla).encode()
+    cuerpos[calendario_ine.URL] = ayuda_calendario.CUERPO
     return cuerpos
 
 
@@ -285,7 +295,7 @@ class PruebaTransporteContratoRevisado(unittest.TestCase):
         parche.start()
         self.addCleanup(parche.stop)
 
-    def test_quince_get_vinculados_y_cada_recurso_necesario(self) -> None:
+    def test_dieciseis_get_vinculados_y_cada_recurso_necesario(self) -> None:
         """La regresión usa el transporte y el verificador reales con respuestas propias de tamaño pequeño."""
         cuerpos = cuerpos_del_transporte()
         reloj = RelojVirtual()
@@ -296,9 +306,12 @@ class PruebaTransporteContratoRevisado(unittest.TestCase):
             self.assertEqual(peticion.get_method(), "GET")
             self.assertEqual(peticion.get_header("User-agent"), self.agente)
             cuerpo = cuerpos[peticion.full_url]
-            respuesta = respuesta_http(
-                f"Content-Length: {len(cuerpo)}\r\nContent-Type: application/json\r\n".encode(), cuerpo
+            tipo = (
+                ayuda_calendario.CABECERA
+                if peticion.full_url == calendario_ine.URL
+                else "Content-Type: application/json\r\n"
             )
+            respuesta = respuesta_http(f"Content-Length: {len(cuerpo)}\r\n{tipo}".encode(), cuerpo)
             respuesta.url = peticion.full_url.replace("/js/", "/jsCache/", 1)
             return respuesta
 
@@ -319,9 +332,9 @@ class PruebaTransporteContratoRevisado(unittest.TestCase):
             ):
                 empresas.descargar(True)
             evidencia = observacion.leer_recepcion(recibo, "empresas", "quince")
-            self.assertEqual(len(evidencia["peticiones"]), 15)
-            # Índice/capítulos del INE, tablas/notas alternas y las dos consultas Eurostat.
-            turnos = [0, 1, 2, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9]
+            self.assertEqual(len(evidencia["peticiones"]), 16)
+            # Índice/capítulos del INE, tablas/notas alternas, las dos consultas Eurostat y el calendario del INE.
+            turnos = [0, 1, 2, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9]
             self.assertEqual(inicios, [turno * red.PAUSA_ENTRE_PETICIONES_S for turno in turnos])
             self.assertEqual(reloj.esperas, [red.PAUSA_ENTRE_PETICIONES_S] * turnos[-1])
             self.assertTrue(all(p["original_sha256"] == p["respuesta_sha256"] for p in evidencia["peticiones"]))

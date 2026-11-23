@@ -9,14 +9,27 @@ export const TEXTOS_BREVES_CA = {
   'Ejemplo ficticio · {0}': 'Exemple fictici · {0}',
   Nota: 'Nota',
   'Detalle de todas las tareas': 'Detall de totes les tasques',
-  'Mismo orden y números que la síntesis impresa. Las notas y los márgenes se expresan de 0 a 100; un margen no es una probabilidad.':
-    'Mateix ordre i números que la síntesi impresa. Les notes i els marges s’expressen de 0 a 100; un marge no és una probabilitat.',
+  'En esta hoja caben {0} de tus {1} tareas.': 'En aquest full hi caben {0} de les teves {1} tasques.',
+  'En esta hoja cabe 1 de tus {0} tareas.': 'En aquest full hi cap 1 de les teves {0} tasques.',
+  'Las demás están en el informe en pantalla, en «{0}».': 'La resta són a l’informe en pantalla, a «{0}».',
+  'La que falta está en el informe en pantalla, en «{0}».': 'La que falta és a l’informe en pantalla, a «{0}».',
+  'Tu tarea está en el informe en pantalla, en «{0}».': 'La teva tasca és a l’informe en pantalla, a «{0}».',
+  'Tu tarea menos expuesta está en el informe en pantalla, en «{0}».':
+    'La teva tasca menys exposada és a l’informe en pantalla, a «{0}».',
+  'Tus {0} tareas están en el informe en pantalla, en «{1}».':
+    'Les teves {0} tasques són a l’informe en pantalla, a «{1}».',
+  'Tus {0} tareas menos expuestas están en el informe en pantalla, en «{1}».':
+    'Les teves {0} tasques menys exposades són a l’informe en pantalla, a «{1}».',
+  'En esta hoja cabe 1 de tus {0} tareas menos expuestas. La otra está en el informe en pantalla, en «{1}».':
+    'En aquest full hi cap 1 de les teves {0} tasques menys exposades. L’altra és a l’informe en pantalla, a «{1}».',
+  'Todas tus tareas, en el mismo orden y con los mismos números que «Tus tareas, una a una». Las notas y los márgenes se expresan de 0 a 100; un margen no es una probabilidad.':
+    'Totes les teves tasques, en el mateix ordre i amb els mateixos números que «Les teves tasques, una a una». Les notes i els marges s’expressen de 0 a 100; un marge no és una probabilitat.',
   Margen: 'Marge',
   Incierta: 'Incerta',
 
   'Tabla oficial': 'Taula oficial',
   'Notas metodológicas': 'Notes metodològiques',
-  'Copia del {0}': 'Còpia del {0}',
+  'Copia: {0}': 'Còpia: {0}',
   'Contexto censal del grupo ({0})': 'Context censal del grup ({0})',
   'La fuente remite del grupo {0} al grupo {1}.': 'La font remet del grup {0} al grup {1}.',
   'Grupo CNO-11 {0}: {1} personas ocupadas de 16 o más años, por lugar de trabajo del establecimiento.':
@@ -98,14 +111,25 @@ export const TEXTOS_BREVES_CA = {
   'personas ocupadas': 'persones ocupades',
   'parte de tu tiempo va a tareas sin nota.': 'una part del teu temps es dedica a tasques sense nota.',
   'los dos modelos de la OIT se separan mucho.': 'els dos models de l’OIT s’allunyen molt.',
+  'el margen de las estimaciones de la OIT y de Lightkeeper es muy ancho.':
+    'el marge de les estimacions de l’OIT i de Lightkeeper és molt ample.',
+  'el margen de las estimaciones de Lightkeeper es muy ancho.':
+    'el marge de les estimacions de Lightkeeper és molt ample.',
   '{0} de {1} métodos coinciden.': '{0} de {1} mètodes coincideixen.',
   'estimación de la OIT; sus dos modelos dan entre {0} y {1}.':
     'estimació de l’OIT; els seus dos models donen entre {0} i {1}.',
+  'estimación de la OIT y de Lightkeeper; su margen va de {0} a {1}.':
+    'estimació de l’OIT i de Lightkeeper; el seu marge va de {0} a {1}.',
+  'estimación de Lightkeeper; su margen va de {0} a {1}.': 'estimació de Lightkeeper; el seu marge va de {0} a {1}.',
   'entre las más expuestas': 'entre les més exposades',
   'en la zona media': 'a la zona mitjana',
   'entre las menos expuestas': 'entre les menys exposades',
   'Los {0} métodos de medida que Lightkeeper ha comprobado sitúan tu ocupación {1}.':
     'Els {0} mètodes de mesura que Lightkeeper ha comprovat situen la teva ocupació {1}.',
+  'Los {0} métodos de medida que Lightkeeper ha comprobado, entre ellos el índice de la OIT, sitúan tu ocupación {1}.':
+    'Els {0} mètodes de mesura que Lightkeeper ha comprovat, entre els quals l’índex de l’OIT, situen la teva ocupació {1}.',
+  'Lightkeeper estima cada tarea con los criterios de puntuación de la OIT, de 0 (la IA no puede hacerla) a 100 (podría hacerla entera). La media de tus tareas, según el tiempo que dedicas a cada una, es <b>{0}</b>.':
+    'Lightkeeper estima cada tasca amb els criteris de puntuació de l’OIT, de 0 (la IA no la pot fer) a 100 (la podria fer sencera). La mitjana de les teves tasques, segons el temps que dediques a cadascuna, és <b>{0}</b>.',
   '{0} de los {1} métodos de medida que Lightkeeper ha comprobado sitúan tu ocupación {2}, como la OIT.':
     '{0} dels {1} mètodes de mesura que Lightkeeper ha comprovat situen la teva ocupació {2}, com l’OIT.',
   'es un grupo amplio': 'és un grup ampli',
@@ -147,6 +171,10 @@ export const TEXTOS_BREVES_CA = {
     'Les teves tasques no tenen nota a l’índex de l’OIT, de manera que aquest informe no pot dir quina part en podria fer la IA.',
   'Las tareas de tu ocupación tienen una exposición {0} a la IA generativa: {1} sobre 100 según el índice de la OIT, ponderado por el tiempo que dedicas a cada una.':
     'Les tasques de la teva ocupació tenen una exposició {0} a la IA generativa: {1} sobre 100 segons l’índex de l’OIT, ponderat pel temps que dediques a cadascuna.',
+  'Las tareas de tu ocupación tienen una exposición {0} a la IA generativa: {1} sobre 100 según la OIT y la estimación de Lightkeeper, ponderado por el tiempo que dedicas a cada una.':
+    'Les tasques de la teva ocupació tenen una exposició {0} a la IA generativa: {1} sobre 100 segons l’OIT i l’estimació de Lightkeeper, ponderat pel temps que dediques a cadascuna.',
+  'Las tareas de tu ocupación tienen una exposición {0} a la IA generativa: {1} sobre 100 según la estimación de Lightkeeper, ponderado por el tiempo que dedicas a cada una.':
+    'Les tasques de la teva ocupació tenen una exposició {0} a la IA generativa: {1} sobre 100 segons l’estimació de Lightkeeper, ponderat pel temps que dediques a cadascuna.',
   'En Cataluña': 'A Catalunya',
   'En España': 'A Espanya',
   '{0}, {1} de cada 100 {2} la usaron para trabajar en {3}.':
@@ -200,8 +228,8 @@ export const TEXTOS_BREVES_CA = {
   'de cada 100': 'de cada 100',
   'Margen de la encuesta: de {0} a {1}': 'Marge de l’enquesta: de {0} a {1}',
   'Aún completa pocos trabajos largos': 'Encara completa poques feines llargues',
-  'En una prueba de {0}, el mejor sistema de IA hizo trabajos de ordenador que a una persona le llevan una hora y media. Solo terminó bien <b>{1} de cada 100</b>. Además puede equivocarse o inventar datos, así que su trabajo hay que revisarlo.':
-    'En una prova del {0}, el millor sistema d’IA va fer feines d’ordinador que a una persona li ocupen una hora i mitja. Només en va acabar bé <b>{1} de cada 100</b>. A més, es pot equivocar o inventar dades, de manera que cal revisar-ne la feina.',
+  'La mejor IA resolvió el <b>{0} %</b> de las tareas largas de ordenador. Solo contaba el resultado final.':
+    'La millor IA va resoldre el <b>{0} %</b> de les tasques llargues d’ordinador. Puntuava el resultat final.',
   'pruebas de laboratorio, no tu puesto de trabajo.': 'proves de laboratori, no el teu lloc de treball.',
   '{0} de cada 100 trabajos completados': '{0} de cada 100 feines completades',
   'Trabajos largos completados': 'Feines llargues completades',
@@ -219,6 +247,10 @@ export const TEXTOS_BREVES_CA = {
   'Tus tareas menos expuestas': 'Les teves tasques menys exposades',
   'Según la OIT, son las que la IA podría hacer en menor parte.':
     'Segons l’OIT, són les que la IA podria fer en menor part.',
+  'Según la OIT y la estimación de Lightkeeper, son las que la IA podría hacer en menor parte.':
+    'Segons l’OIT i l’estimació de Lightkeeper, són les que la IA podria fer en menor part.',
+  'Según la estimación de Lightkeeper, son las que la IA podría hacer en menor parte.':
+    'Segons l’estimació de Lightkeeper, són les que la IA podria fer en menor part.',
   'Lo que la IA no hace por ti': 'El que la IA no fa per tu',
   'redactado con IA': 'redactat amb IA',
   Conclusiones: 'Conclusions',
@@ -247,11 +279,14 @@ export const TEXTOS_BREVES_CA = {
   'por demandante': 'per demandant',
   '{0}{1} personas contratadas y {2} demandantes de empleo no ocupados ({3}). Son recuentos de poblaciones distintas, no una tasa de colocación.{4}':
     '{0}{1} persones contractades i {2} demandants d’ocupació no ocupats ({3}). Són recomptes de poblacions diferents, no una taxa de col·locació.{4}',
-  'personas {0} en Cataluña{1}.': 'persones {0} a Catalunya{1}.',
-  'hace un año': 'fa un any',
+  'personas {0} en Cataluña de media en los cuatro últimos trimestres, {1} que en los cuatro anteriores ({2}). Son estimaciones de una encuesta por muestreo y la diferencia puede deberse en parte a la muestra: con estas cifras no se puede asegurar si el empleo ha subido o bajado.':
+    'persones {0} a Catalunya de mitjana en els quatre darrers trimestres, {1} que en els quatre anteriors ({2}). Són estimacions d’una enquesta per mostratge i la diferència pot deure’s en part a la mostra: amb aquestes xifres no es pot assegurar si l’ocupació ha pujat o baixat.',
+  'personas {0} en Cataluña de media en los cuatro últimos trimestres.':
+    'persones {0} a Catalunya de mitjana en els quatre darrers trimestres.',
+  'No concluyente': 'No concloent',
   'un año antes': 'un any abans',
   'personas en el grupo «{0}» en Cataluña (a 1 de enero de {1}){2}.':
-    'persones del grup «{0}» a Catalunya (a 1 de gener de {1}){2}.',
+    'persones del grup «{0}» a Catalunya (a 1 de gener del {1}){2}.',
   Empleo: 'Ocupació',
   ' Las mujeres cobran un {0} menos.': ' Les dones cobren un {0} menys.',
   ' Las mujeres cobran un {0} más.': ' Les dones cobren un {0} més.',
@@ -287,19 +322,27 @@ export const TEXTOS_BREVES_CA = {
   'Cataluña.': 'Catalunya.',
   'Idescat e INE, {0}': 'Idescat i INE, {0}',
   'Sin fecha fija': 'Sense data fixa',
-  'En aplicación desde {0}': 'En aplicació des del {0}',
+  'En aplicación {0}': 'En aplicació {0}',
   'Fecha prevista: {0}': 'Data prevista: {0}',
+  'Fecha por confirmar': 'Data per confirmar',
+  'Publicada la de {0}': 'Publicada la del {0}',
+  'El INE publicó la edición de {0}; Lightkeeper lo comprobó {1}. La incorporará cuando el INE publique los datos detallados de la encuesta.':
+    'L’INE va publicar l’edició del {0}; Lightkeeper ho va comprovar {1}. La incorporarà quan l’INE en publiqui les dades detallades.',
+  'El INE publicó la edición de {0}; Lightkeeper lo comprobó {1}. La incorporará cuando haya comprobado que se puede comparar con la anterior.':
+    'L’INE va publicar l’edició del {0}; Lightkeeper ho va comprovar {1}. La incorporarà quan hagi comprovat que es pot comparar amb l’anterior.',
   'Empresas catalanas que usan IA': 'Empreses catalanes que fan servir IA',
   'Sube ({0} en 2023, {1} en 2024)': 'Puja ({0} el 2023, {1} el 2024)',
   ', en España': ', a Espanya',
   'Personas de tu grupo ({0}) que usan IA para trabajar{1}':
     'Persones del teu grup ({0}) que fan servir IA per treballar{1}',
   'Primer año que se mide': 'Primer any que es mesura',
+  'Se mide desde {0}': 'Es mesura des del {0}',
   'Ofertas de empleo que mencionan la IA, en España': 'Ofertes d’ocupació que esmenten la IA, a Espanya',
   'Normas europeas para la IA que selecciona, evalúa o despide personas<small>Antes, la empresa deberá avisar a la plantilla.</small>':
     'Normes europees per a la IA que selecciona, avalua o acomiada persones<small>Abans, l’empresa haurà d’avisar la plantilla.</small>',
   'Aprobadas, aún sin aplicar': 'Aprovades, encara sense aplicar',
-  'Aplazadas: iban a aplicarse en agosto de 2026': 'Ajornades: s’havien d’aplicar l’agost del 2026',
+  'Aprobadas y en aplicación': 'Aprovades i en aplicació',
+  'Aplazadas: iban a aplicarse en {0}': 'Ajornades: s’havien d’aplicar {0}',
   'Qué mirar': 'Què cal mirar',
   'Situación hoy': 'Situació avui',
   'Cómo ha ido': 'Com ha anat',
@@ -367,6 +410,16 @@ const TABLAS: Readonly<Record<Exclude<Idioma, 'es'>, Readonly<Record<ClaveBreve,
   ca: TEXTOS_BREVES_CA,
   en: TEXTOS_BREVES_EN,
 });
+/**
+ * Un texto que viene de un registro (una cita de fuente) en el idioma del informe. Solo se admite si el catálogo lo
+ * traduce: si el registro cambia, el informe falla en vez de enseñarlo sin traducir.
+ */
+export function textoRegistrado(idioma: Idioma, registrado: string): string {
+  if (!Object.hasOwn(TEXTOS_BREVES_CA, registrado)) {
+    throw new Error(`El informe breve no tiene traducción para el texto registrado «${registrado}»`);
+  }
+  return texto(idioma, registrado as ClaveBreve);
+}
 
 /** Selección explícita del idioma de un texto propio. Los nombres oficiales no son claves de este catálogo. */
 export function texto(idioma: Idioma, clave: ClaveBreve, ...valores: readonly (string | number)[]): string {

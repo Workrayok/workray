@@ -378,3 +378,56 @@
 .rc-hoja .rc-ficha-curso li {
   overflow-wrap: anywhere;
 }
+
+/* Fila compacta de la elección: lo esencial a la vista y el resto en «Ver detalles». */
+.rc-curso-resumen {
+  margin: 0;
+  color: var(--rc-tenue);
+  overflow-wrap: anywhere;
+}
+.rc-ficha-curso[open] > summary {
+  margin-bottom: 8px;
+}
+.rc-hoja .rc-ficha-curso > p {
+  margin: 4px 0 0;
+}
+.rc-ficha-objetivos {
+  margin-top: 8px;
+}
+.rc-hoja .rc-ficha-objetivos > p {
+  margin: 0;
+  font-weight: 600;
+}
+/* Deshacer la elección de un grupo es otra opción del mismo grupo, con su propia etiqueta. */
+.rc-hoja-ninguno {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 12px 0 0;
+}
+.rc-hoja-ninguno input {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--rc-acento);
+}
+.rc-hoja-ninguno label {
+  cursor: pointer;
+}
+/* Sin ofertas en ningún grupo: recursos abiertos de Faro con ancho de lectura. */
+.rc-hoja-mientras {
+  max-width: 65ch;
+}
+.rc-hoja-mientras h3 {
+  margin: 0 0 6px;
+}
+.rc-hoja .rc-hoja-mientras ul {
+  display: grid;
+  gap: 6px;
+  margin: 8px 0;
+  padding-left: 1.4em;
+}
+/* Lo que se guardará se lee justo encima del botón, también en el móvil. */
+.rc-hoja-pie > [role="status"] {
+  margin: 0;
+}

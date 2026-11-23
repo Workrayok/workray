@@ -11,6 +11,8 @@ from unittest.mock import patch
 from plataforma_datos.comun.nucleo import FormatoInesperado
 from plataforma_datos.cursos import recibos_compartidos, vigencia
 from plataforma_datos.cursos.fuentes.fundae import adquisicion as fuente
+from plataforma_datos.cursos.fuentes.fundae import censo_digitalizate
+from plataforma_datos.cursos.pruebas.test_fundae_ediciones import conservar
 from plataforma_datos.cursos.pruebas.test_vigencia import politica
 from plataforma_datos.cursos.recepciones_catalogo import json_bytes
 
@@ -187,16 +189,22 @@ class CatalogosFundaePruebas(unittest.TestCase):
         self.assertEqual(a["observaciones_catalogo"][0]["observacion"]["terminado_el"], "2026-10-23T10:00:01Z")
 
     def test_descarga_tres_get_con_transporte_comun_y_guarda_intentos(self) -> None:
-        """Solo consulta los tres índices oficiales, en serie y con perfil central."""
-        with patch.object(
-            fuente.comun,
-            "recibir_url",
-            side_effect=lambda url, *_args, **_kw: self.documento["auxiliares"][
-                next(n for n, u in fuente.URLS.items() if u == url)
-            ],
-        ) as recibir:
+        """Consulta los tres índices y las dos listas de proveedores de Digitalízate, en serie y con perfil central."""
+
+        def responder(url: str, *_args: object, **_kw: object) -> dict:
+            if url == censo_digitalizate.EMPRESAS:
+                # La lista activa cae: no se pide ninguna ficha y el censo queda sin lista.
+                return conservar(self.raiz, url, [], 503, "2026-10-23T10:00:01Z")
+            if url == censo_digitalizate.EMPRESAS_BAJA:
+                return conservar(self.raiz, url, [], 200, "2026-10-23T10:00:02Z")
+            return self.documento["auxiliares"][next(n for n, u in fuente.URLS.items() if u == url)]
+
+        with patch.object(fuente.comun, "recibir_url", side_effect=responder) as recibir:
             fuente.descargar(self.conocidos, self.raiz, {})
-        self.assertEqual([c.args[0] for c in recibir.call_args_list], list(fuente.URLS.values()))
+        self.assertEqual(
+            [c.args[0] for c in recibir.call_args_list],
+            [*fuente.URLS.values(), censo_digitalizate.EMPRESAS, censo_digitalizate.EMPRESAS_BAJA],
+        )
         self.assertTrue(all(c.kwargs == {"perfil": "datos"} for c in recibir.call_args_list))
         guardado = json.loads((self.raiz / "procedencia.json").read_bytes())
         self.assertEqual(set(guardado["auxiliares"]), set(fuente.URLS))

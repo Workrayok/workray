@@ -1,6 +1,7 @@
 """Pruebas autónomas de la TIC-H: estimaciones, publicación, correspondencias y descargas simuladas."""
 
 import io
+import json
 import re
 import tempfile
 import unittest
@@ -15,6 +16,10 @@ from plataforma_datos.comun import red
 from plataforma_datos.comun.entrada_salida import guardar_json, sha256_bytes
 from plataforma_datos.comun.nucleo import Controles, Descarga, FormatoInesperado, OriginalCambiado
 from plataforma_datos.comun.textos_y_cifras import numero_con_coma
+from plataforma_datos.ia_y_trabajo.fuentes.tich import estimacion
+from plataforma_datos.ia_y_trabajo.fuentes.tich.constantes import ARCHIVOS
+from plataforma_datos.ia_y_trabajo.fuentes.tich.edicion import primera
+from plataforma_datos.ia_y_trabajo.pruebas.test_documentos_tich import diseno_de_la_pregunta
 
 
 class PruebaTich(unittest.TestCase):
@@ -37,16 +42,33 @@ class PruebaTich(unittest.TestCase):
         cada caso supera el tope solo en el archivo que nombra el error.
         """
         relleno = " " * 10_000
+        # Un diseño de registro con la pregunta: el del caso de los datos tiene que pasar su comprobación.
+        valido = json.dumps(diseno_de_la_pregunta())
         casos = (
             ("{}", "", -1, constantes_tich.FICHERO_CUESTIONARIO),
-            ("{" + relleno + "}", "", 0, constantes_tich.DISENO_CUESTIONARIO),
-            ("{}", relleno, 0, constantes_tich.DATOS_CUESTIONARIO),
+            (
+                "{" + relleno + "}",
+                "",
+                0,
+                constantes_tich.nombres_del_anio("2025", constantes_tich.TABLAS_DE_LA_PRIMERA, "2025").diseno,
+            ),
+            (
+                valido,
+                relleno,
+                0,
+                constantes_tich.nombres_del_anio("2025", constantes_tich.TABLAS_DE_LA_PRIMERA, "2025").datos,
+            ),
         )
         for diseno, datos, margen, excedido in casos:
             interno = io.BytesIO()
             with zipfile.ZipFile(interno, "w", zipfile.ZIP_DEFLATED) as escrito:
-                escrito.writestr(constantes_tich.DISENO_CUESTIONARIO, diseno)
-                escrito.writestr(constantes_tich.DATOS_CUESTIONARIO, datos)
+                escrito.writestr(
+                    constantes_tich.nombres_del_anio("2025", constantes_tich.TABLAS_DE_LA_PRIMERA, "2025").diseno,
+                    diseno,
+                )
+                escrito.writestr(
+                    constantes_tich.nombres_del_anio("2025", constantes_tich.TABLAS_DE_LA_PRIMERA, "2025").datos, datos
+                )
             with self.subTest(excedido=excedido), tempfile.TemporaryDirectory() as temporal:
                 microdatos = Path(temporal) / "microdatos.zip"
                 with zipfile.ZipFile(microdatos, "w") as escrito:
@@ -56,7 +78,7 @@ class PruebaTich(unittest.TestCase):
                     mock.patch.object(tich, "MAX_MIEMBRO_BYTES", len(interno.getvalue()) + margen),
                     self.assertRaisesRegex(FormatoInesperado, f"^{re.escape(excedido)}: declara"),
                 ):
-                    tich._cuestionario()
+                    tich._cuestionario(primera())
 
     def test_numero_con_la_tipografia_del_ine(self) -> None:
         """Punto de miles y coma decimal."""
@@ -84,14 +106,14 @@ class PruebaTich(unittest.TestCase):
     def test_sin_muestra_suficiente_no_hay_cifra(self) -> None:
         """Un grupo con 99 personas encuestadas dice su muestra, pero no da porcentaje."""
         filas = [{"FACTOR_P": "1", "IAG_TRAB": "1"}] * 99
-        self.assertEqual(tich._estimaciones({"35": filas}, 100), {"35": {"muestra": 99}})
+        self.assertEqual(estimacion._estimaciones({"35": filas}, 100), {"35": {"muestra": 99}})
 
     def test_la_cifra_que_no_pasa_la_regla_no_llega_al_motor(self) -> None:
         """Una cifra que no pasa la regla del NCHS no entra en el paquete; las demás, sin el detalle de la regla."""
         usan = 5  # 5 de 150: un porcentaje pequeño con un intervalo demasiado ancho para la regla del NCHS
         filas = [{"FACTOR_P": "1", "IAG_TRAB": "1" if i < usan else "6"} for i in range(150)]
         mitad = [{"FACTOR_P": "1", "IAG_TRAB": "1" if i % 2 else "6"} for i in range(150)]
-        estimaciones = tich._estimaciones({"53": filas, "54": mitad}, 2405)
+        estimaciones = estimacion._estimaciones({"53": filas, "54": mitad}, 2405)
         self.assertFalse(estimaciones["53"]["regla_nchs"]["publicable"])
         self.assertEqual(list(tich._con_cifra(estimaciones)), ["54"])
         self.assertNotIn("regla_nchs", tich._con_cifra(estimaciones)["54"])
@@ -102,7 +124,7 @@ class PruebaTich(unittest.TestCase):
         self.assertEqual(tich.grados_del_diseno(filas, 216), 214)
 
     def test_clase_manual_de_cada_grupo(self) -> None:
-        """Cada grupo toma la clase que el INE da a sus personas; un grupo con las dos queda con las dos (y salta)."""
+        """El reparto de cada grupo en entrevistas por la clase que el INE da a sus personas; «NS/NR» no es un grupo."""
         filas = [
             {"OCUPACION": "41", "OCUPACION1": "6"},
             {"OCUPACION": "93", "OCUPACION1": "1"},
@@ -111,7 +133,8 @@ class PruebaTich(unittest.TestCase):
             {"OCUPACION": "52", "OCUPACION1": "1"},
         ]
         self.assertEqual(
-            tich.clases_por_isco2(filas), {"41": ["no_manual"], "52": ["manual", "no_manual"], "93": ["manual"]}
+            tich.clases_por_isco2(filas),
+            {"41": {"no_manual": 1}, "52": {"manual": 1, "no_manual": 1}, "93": {"manual": 1}},
         )
 
     def test_paso_de_la_cno11_a_la_isco08(self) -> None:
@@ -180,19 +203,24 @@ class PruebaDescargaTich(unittest.TestCase):
         self.temporal = tempfile.TemporaryDirectory()
         self.addCleanup(self.temporal.cleanup)
         self.carpeta = Path(self.temporal.name)
+        validado = self.carpeta / "validados"
+        self.enterContext(mock.patch.object(tich, "VALIDADO", validado))
+        self.enterContext(mock.patch.object(tich, "ESTADO_EDICION", validado / "edicion.json"))
 
     def descargar(self, registrado: bytes) -> None:
         """Descarga bytes sintéticos contra una procedencia previa sin originales en disco."""
         procedencia = self.carpeta / "procedencia.json"
+        del_anio = self.carpeta / "2025" / "procedencia.json"
         registros = [
             {
                 "archivo": archivo["archivo"],
                 "sha256": sha256_bytes(registrado),
                 "descargado_utc": "2026-01-01T00:00:00+00:00",
             }
-            for archivo in tich.ARCHIVOS
+            for archivo in ARCHIVOS
         ]
-        guardar_json(procedencia, {"archivos": registros})
+        guardar_json(del_anio, {"anio": "2025", "archivos": registros})
+        guardar_json(procedencia, {"archivos": [{**r, "archivo": f"2025/{r['archivo']}"} for r in registros]})
         catalogo = Descarga(
             b'<p>Resultados a\xc3\xb1o 2025</p><select id="ir_1254736063703">'
             b'<option value="/ftp/microdatos/tich/datos_2025.zip">'
@@ -216,14 +244,14 @@ class PruebaDescargaTich(unittest.TestCase):
         """Si la descarga no coincide con la huella registrada, se detiene y no escribe originales."""
         with self.assertRaises(OriginalCambiado):
             self.descargar(b"antiguo")
-        for archivo in tich.ARCHIVOS:
-            self.assertFalse((self.carpeta / archivo["archivo"]).exists())
+        for archivo in ARCHIVOS:
+            self.assertFalse((self.carpeta / "2025" / archivo["archivo"]).exists())
 
     def test_misma_version(self) -> None:
         """Si coincide con la huella registrada, recupera cada original."""
         self.descargar(b"nuevo")
-        for archivo in tich.ARCHIVOS:
-            self.assertEqual((self.carpeta / archivo["archivo"]).read_bytes(), b"nuevo")
+        for archivo in ARCHIVOS:
+            self.assertEqual((self.carpeta / "2025" / archivo["archivo"]).read_bytes(), b"nuevo")
 
 
 if __name__ == "__main__":

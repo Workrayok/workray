@@ -9,6 +9,7 @@ from unittest import mock
 import plataforma_datos.ia_y_trabajo.fuentes.tic_llars.lector as tic_llars
 from plataforma_datos.comun import entrada_salida
 from plataforma_datos.comun.nucleo import Carpetas, Controles, FormatoInesperado, ValidacionFallida
+from plataforma_datos.ia_y_trabajo.fuentes.tich import edicion as estado
 from plataforma_datos.ia_y_trabajo.fuentes.tich.exportacion import paquete_tich
 from plataforma_datos.orquestacion import admision
 
@@ -78,9 +79,34 @@ class PruebaPaqueteTich(unittest.TestCase):
             [self.carpetas(fuente).validado / f"{fuente}.json" for fuente in ("tich", tic_llars.FUENTE)],
         )
 
-    def test_no_exporta_encuestas_de_distinto_anio_o_anio_invalido(self) -> None:
-        """El uso y sus motivos requieren la misma edición, sin convertir años defectuosos."""
-        for anio in ("2026", "25", 2025, True, None):
+    def test_cada_encuesta_declara_su_anio_y_los_motivos_pueden_ser_del_anterior(self) -> None:
+        """Con la TIC-H de 2026 y el Idescat de 2025 se exporta, y cada cifra conserva su año."""
+        self.tich["anio"] = "2026"
+        (self.carpetas("tich").validado / "tich.json").write_text(json.dumps(self.tich), encoding="utf-8")
+        dos = {**estado.primera(), "anio": "2026", "anios_medidos": ["2025", "2026"]}
+        estado.guardar(estado.valida(dos), self.carpetas("tich").validado / "edicion.json")
+        paquete = paquete_tich()
+        self.assertEqual((paquete.datos["anio"], paquete.datos["motivos_no_uso"]["anio"]), ("2026", "2025"))
+
+    def test_el_anio_del_paquete_tiene_que_ser_el_de_la_edicion_admitida(self) -> None:
+        """Con el estado en 2026 y el conjunto validado de 2025, la exportación se detiene y lo dice."""
+        dos = {**estado.primera(), "anio": "2026", "anios_medidos": ["2025", "2026"]}
+        estado.guardar(estado.valida(dos), self.carpetas("tich").validado / "edicion.json")
+        with self.assertRaisesRegex(FormatoInesperado, "es de 2025 y la edición admitida es la de 2026"):
+            paquete_tich()
+
+    def test_con_el_conjunto_de_2026_y_el_estado_en_2025_la_exportacion_se_detiene(self) -> None:
+        """Un corte entre guardar la validación y el estado deja los años cruzados: no se exporta."""
+        self.tich["anio"] = "2026"
+        (self.carpetas("tich").validado / "tich.json").write_text(json.dumps(self.tich), encoding="utf-8")
+        with self.assertRaisesRegex(
+            FormatoInesperado, "es de 2026 y la edición admitida es la de 2025; repetir validar"
+        ):
+            paquete_tich()
+
+    def test_no_exporta_motivos_posteriores_al_uso_ni_anios_invalidos(self) -> None:
+        """Unos motivos de un año posterior al uso, o un año mal escrito, detienen sin convertir nada."""
+        for anio in ("2024", "25", 2025, True, None):
             with self.subTest(anio=anio):
                 self.tich["anio"] = anio
                 ruta = self.carpetas("tich").validado / "tich.json"

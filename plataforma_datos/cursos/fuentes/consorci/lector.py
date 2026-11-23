@@ -17,10 +17,9 @@ la validación de formación (catálogo del SEPE).
 Uso: python3 -m plataforma_datos.cursos.fuentes.consorci.lector {descargar,preparar,validar,todo} [--aceptar-cambio]
 """
 
-import re
 import sys
 from collections import Counter, defaultdict
-from datetime import date, datetime
+from datetime import date
 from typing import Any
 
 from plataforma_datos.comun.entrada_salida import (
@@ -43,6 +42,7 @@ from plataforma_datos.comun.socrata import (
 )
 from plataforma_datos.comun.socrata import leer_copia as leer_conjuntos
 from plataforma_datos.comun.textos_y_cifras import texto
+from plataforma_datos.cursos.fuentes.consorci import lectura
 from plataforma_datos.cursos.fuentes.consorci.conjunto import (
     cobertura_de_preparados,
     comprobar_preparados,
@@ -59,7 +59,6 @@ from plataforma_datos.cursos.fuentes.consorci.constantes import (
     EDICIONES,
     EN_PROGRAMACION,
     FUENTE,
-    LETRA_DE_MODALIDAD,
     LICENCIA,
     MODALIDADES_A_DISTANCIA,
     NOMBRE_FUENTE,
@@ -82,6 +81,12 @@ from plataforma_datos.cursos.fuentes.consorci.constantes import (
     IndiceDeCursos,
 )
 from plataforma_datos.cursos.fuentes.consorci.contactos import ContactoPublicado, contacto
+from plataforma_datos.cursos.fuentes.consorci.filas_publicadas import (
+    clave_de_edicion,
+    fecha_iso,
+    id_de_edicion,
+    modalidad_de_la_edicion,
+)
 from plataforma_datos.cursos.fuentes.consorci.oferta_emparejada import (
     NO_COMPARABLE,
     historial_con,
@@ -128,24 +133,6 @@ def partes_del_nombre(nombre: str) -> tuple[str | None, str | None, str]:
     if not coincidencia:
         return None, None, limpio
     return coincidencia.group(1), coincidencia.group(2), texto(coincidencia.group(3))
-
-
-def fecha_iso(fecha: str) -> str | None:
-    """Fecha de la API (ISO con hora, o dd/mm/aaaa en jdcj-za6r) en AAAA-MM-DD; None si no es una fecha.
-
-    Returns:
-        La fecha AAAA-MM-DD, o None si el valor no es una fecha posible.
-    """
-    valor = texto(fecha)
-    try:
-        if re.fullmatch(r"\d{4}-\d{2}-\d{2}T.*", valor):
-            return date.fromisoformat(valor[:10]).isoformat()
-        if re.fullmatch(r"\d{2}/\d{2}/\d{4}", valor):
-            return datetime.strptime(valor, "%d/%m/%Y").date().isoformat()
-    except ValueError:
-        # Una fecha con su forma pero imposible («31/02/2026»): no se inventa, la fila se queda sin esa fecha.
-        return None
-    return None
 
 
 def _contacto_de_la_edicion(fila: dict[str, Any]) -> tuple[dict[str, str | None], dict[str, bool]]:
@@ -240,17 +227,11 @@ def edicion(fila: dict[str, Any], indice: IndiceDeCursos) -> tuple[dict[str, Any
     certificado, modulo, nombre = partes_del_nombre(fila["denominacio"])
     inicio, fin = fecha_iso(fila["data_inici"]), fecha_iso(fila["data_final"])
     especialidad, union = codigo_de_especialidad(nombre, inicio or "", certificado, indice)
-    # «adaptada a Aula virtual» empieza en minúscula; las demás modalidades, no.
-    modalidad = texto(fila["modalitat"])
-    modalidad = modalidad[:1].upper() + modalidad[1:]
+    modalidad = modalidad_de_la_edicion(fila)
     datos_de_contacto, retirados = _contacto_de_la_edicion(fila)
-    fechas = f"{(inicio or '').replace('-', '')}-{(fin or '').replace('-', '')}"
-    letra = LETRA_DE_MODALIDAD.get(modalidad, "x")
-    # La acción y el grupo, normalizados como en clave_de_edicion: el id y la clave de una edición no divergen.
-    accion, grupo = texto(fila.get("identificador")), texto(fila.get("num_grup"))
     return {
-        "id": f"{accion}-{grupo}-{fechas}-{letra}",
-        "accion": accion,
+        "id": id_de_edicion(fila),
+        "accion": texto(fila.get("identificador")),
         "nombre": nombre,
         "certificado": certificado,
         "modulo": modulo,
@@ -266,26 +247,6 @@ def edicion(fila: dict[str, Any], indice: IndiceDeCursos) -> tuple[dict[str, Any
         "horas": texto(fila.get("hores")),
         **datos_de_contacto,
     }, retirados
-
-
-def clave_de_edicion(fila: dict[str, Any]) -> tuple[str, ...]:
-    """Lo que identifica una edición: acción, grupo, fechas, entidad, municipio y modalidad.
-
-    Dos filas iguales en todo esto son la misma edición repetida.
-
-    Returns:
-        Los campos que la identifican, normalizados.
-    """
-    campos = (
-        "identificador",
-        "num_grup",
-        "data_inici",
-        "data_final",
-        "nif_entitat_formaci",
-        "codi_municipi",
-        "modalitat",
-    )
-    return tuple(texto(fila.get(campo)) for campo in campos)
 
 
 def ediciones_de_la_copia(
@@ -509,10 +470,15 @@ def resumen_de_la_copia(
 # Etapas.
 
 
-def descargar(aceptar_cambio: bool = False, hoy: date | None = None) -> None:
+def descargar(aceptar_cambio: bool = False, hoy: date | None = None) -> lectura.Resultado:
     """Descarga la copia del día por la API, con una pausa entre peticiones, y registra su procedencia.
 
     Una copia del mismo día que ya no coincide con su procedencia detiene la descarga, salvo con `aceptar_cambio`.
+    La copia conservada deja sus lecturas antes de que la validación decida si se admite; si no se pueden emitir, el
+    resultado lo dice y nada más cambia.
+
+    Returns:
+        Las lecturas emitidas y los problemas que impidieron emitirlas, si los hubo.
     """
     registrar_copia(
         CONJUNTOS,
@@ -521,6 +487,7 @@ def descargar(aceptar_cambio: bool = False, hoy: date | None = None) -> None:
         aceptar_cambio,
         hoy,
     )
+    return lectura.emitir(ORIGINAL)
 
 
 def preparar() -> None:

@@ -12,11 +12,14 @@ import { CABECERA_CONTRATO, CONTRATO_API } from '../../src/api/metadatos-http.ts
 import {
   crearPuertaEnTrabajador,
   type LanzarTrabajador,
+  motorDeCursos,
   type PuertaDelMotor,
 } from '../../src/plataforma/motor-de-cursos.ts';
+import { crearApiLocal } from '../../src/plataforma/navegador/api-local.ts';
 import { cargarDatos } from '../../src/plataforma/node/datos.ts';
 import { crearPuertaDeCursosNode, lanzadorNode } from '../../src/plataforma/node/puerta-de-cursos.ts';
 import type { MensajeAlTrabajador } from '../../src/plataforma/operaciones-de-cursos.ts';
+import { FECHA_DEL_INFORME } from '../ayudas/fecha-del-informe.ts';
 
 const RAIZ = fileURLToPath(new URL('../../', import.meta.url));
 const CARPETA = join(RAIZ, 'datos');
@@ -37,7 +40,7 @@ const CORRECTO = 200;
 const TAREAS = [
   { id: 'uno', texto: 'Tarea oficial 7512-1', tiempo: 'algo', referencia: { tareaOit: '7512-1', relacion: 'propia' } },
 ] as const;
-const ENTRADA_DEL_INFORME = { isco08: '7512', fecha: HOY, sinIa: true, tareas: TAREAS };
+const ENTRADA_DEL_INFORME = { isco08: '7512', fecha: FECHA_DEL_INFORME, sinIa: true, tareas: TAREAS };
 
 /** Lo que tarda una promesa, en milisegundos, y su valor. */
 async function medido<Valor>(promesa: Promise<Valor>, desde: number): Promise<{ valor: Valor; ms: number }> {
@@ -156,10 +159,10 @@ test('trabajador: un error dentro del trabajador o que muera da «averiado», y 
   assert.equal(ausente.disponible === false && ausente.motivo, 'ausente');
 });
 
-test('trabajador: con el motor real, el informe breve y /api/cursos salen igual que en el mismo hilo', async () => {
+test('trabajador: con el motor real, el informe breve del dispositivo y /api/cursos salen igual que en el mismo hilo', async () => {
   const puerta = crearPuertaDeCursosNode();
-  const enElHilo = await crearApi(BASE);
-  const enSuHilo = await crearApi({ ...BASE, motorDeCursos: puerta });
+  const enElHilo = await crearApiLocal({ datos: DATOS, motorDeCursos });
+  const enSuHilo = await crearApiLocal({ datos: DATOS, motorDeCursos: puerta });
   for (const [ruta, cuerpo] of [
     ['/api/informe?formato=breve', ENTRADA_DEL_INFORME],
     ['/api/informe?formato=html', ENTRADA_DEL_INFORME],

@@ -173,6 +173,19 @@ test('QR usa SVG geométrico y no transporta palabra, texto libre ni estimación
   );
 });
 
+test('una tarea oficial sin tiempo no viaja con un tiempo que la persona no ha dado', () => {
+  const sinTiempo = { ...nuevaTarea('Texto ficticio personal'), oficial: '4226-1' };
+  assert.equal(sinTiempo.tiempo, null);
+  assert.throws(
+    () =>
+      resultadoDelRecorrido({ isco08: '4226', esco: null, isco08Secundario: null }, [sinTiempo], {
+        idioma: 'es',
+        fecha: FECHA,
+      }),
+    TypeError,
+  );
+});
+
 test('el fragmento se retira antes de arrancar; conserva consulta/estado, no crea historial nuevo', async (t) => {
   const llamadas: unknown[][] = [];
   const location = { hash: '#pasar=ABC', pathname: '/Año%202026/recorrido.html', search: '?idioma=ca' };

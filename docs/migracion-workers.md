@@ -1,9 +1,10 @@
 # Renombrar los Workers de producción a `faro` y `faro-cursos`
 
-**Estado: preparado, no ejecutado.** Producción sigue en `faro-pruebas` y `faro-pruebas-cursos`, con la migración
-`faro-pruebas-inicial-v1` y el dominio `faroapp.org`. En esta instalación el renombrado se hará después de publicar
-la versión nueva, con un ensayo previo y la autorización expresa de la entidad para cada paso remoto. El nombre interno
-de un Worker no lo ve quien usa Faro: no hace falta renombrar para que la instalación se presente como oficial.
+Esta guía describe el procedimiento para renombrar los Workers de producción que declara la configuración
+(`faro-pruebas` y `faro-pruebas-cursos`, con la migración `faro-pruebas-inicial-v1` y el dominio `faroapp.org`) a
+`faro` y `faro-cursos` sin perder su almacén. El renombrado se hace con la entrega ya publicada, tras un ensayo previo
+y con la autorización expresa de la entidad para cada paso remoto. El nombre interno de un Worker no lo ve quien usa
+Faro: no hace falta renombrar para que la instalación se presente como oficial.
 
 ## Renombrar no es cambiar `name`
 
@@ -13,8 +14,8 @@ Socios, cuotas, sesiones, revocaciones, controles y la autoridad administrativa 
 una configuración con otros nombres que los del registro se rechaza («corresponde a otros Workers»). Véase la
 [configuración de Cloudflare](../config/cloudflare/README.md#instalación-nueva-y-actualización).
 
-El renombrado se hace en el sitio, con la API de Workers. Desde septiembre de 2025 cada Worker tiene un identificador
-inmutable y un nombre que se puede cambiar sin recrearlo
+El renombrado se hace en el sitio, con la API de Workers. Cada Worker tiene un identificador inmutable y un nombre
+que se puede cambiar sin recrearlo
 ([novedades de la API de Workers](https://developers.cloudflare.com/changelog/2025-09-03-new-workers-api)). La
 operación es [«Edit Worker»](https://developers.cloudflare.com/api/resources/workers/subresources/beta/subresources/workers/methods/edit/):
 un `PATCH` parcial que cambia solo los campos enviados. No se usa «Update Worker» (`PUT`), que restablece los campos
@@ -36,9 +37,11 @@ Cambian de nombre:
 - `config/cloudflare/instalaciones/wrangler.produccion.jsonc`: `name` pasa a `faro` y el servicio `CURSOS` a `faro-cursos`;
 - `config/cloudflare/instalaciones/wrangler.produccion-cursos.jsonc`: `name` pasa a `faro-cursos`;
 - el registro privado de producción: `worker` y `cursos`;
-- si la activación automática está configurada, el secreto del repositorio `FARO_CLOUDFLARE_CONFIGURACION_JSON`
-  ([actualización remota](actualizacion-remota.md#activar-el-candidato-validado)), con el mismo `name` y el mismo
-  servicio que `config/cloudflare/instalaciones/wrangler.produccion.jsonc`.
+- si la activación automática está configurada, los secretos del repositorio `FARO_CLOUDFLARE_CONFIGURACION_JSON`, con
+  el mismo `name` y el mismo servicio que `config/cloudflare/instalaciones/wrangler.produccion.jsonc`, y
+  `FARO_CLOUDFLARE_CURSOS_CONFIGURACION_JSON`, con el mismo `name` que
+  `config/cloudflare/instalaciones/wrangler.produccion-cursos.jsonc`
+  ([actualización remota](actualizacion-remota.md#activar-el-candidato-validado)).
 
 Configuración de destino de `config/cloudflare/instalaciones/wrangler.produccion.jsonc`; los demás campos no cambian:
 
@@ -66,7 +69,7 @@ Producción no usa workers.dev. En el ensayo, la dirección workers.dev lleva el
 
 ## Condiciones previas
 
-1. **Versión nueva publicada y comprobada** con los nombres actuales.
+1. **Entrega publicada y comprobada** con los nombres actuales.
 2. **Ensayo del renombrado** en `faro-ensayo` y `faro-ensayo-cursos`, con datos sintéticos. Renombrarlos con la misma
    secuencia y comprobar en la dirección nueva: los mismos objetos del almacén (una sesión y un control creados antes),
    los secretos, el enlace de servicio `CURSOS`, el identificador sin cambios y la reversión al nombre anterior.
@@ -76,8 +79,9 @@ Producción no usa workers.dev. En el ensayo, la dirección workers.dev lleva el
    proceso hijo la hereda. curl lo recibe en su configuración por la entrada estándar (`--config -`), escrita por
    `printf`, que es una orden interna de bash y zsh. Así no aparece en los argumentos de ningún proceso ni en su
    entorno. La shell no debe tener activadas las trazas (`set -x`), que mostrarían la cabecera con el token. Al
-   terminar, `unset TOKEN`. El identificador de la cuenta (`CLOUDFLARE_ACCOUNT_ID`) no es secreto. Estas órdenes no
-   protegen frente a quien controle ya la sesión o el equipo de quien opera.
+   terminar, `unset TOKEN`. El identificador de la cuenta (`CLOUDFLARE_ACCOUNT_ID`) no da acceso por sí solo, pero no
+   se publica: en GitHub es un secreto. Estas órdenes no protegen frente a quien controle ya la sesión o el equipo de
+   quien opera.
 4. **Ventana de mantenimiento anunciada**, sin publicaciones con la configuración anterior. No se promete continuidad
    del servicio durante la ventana (ver el paso 2 de la secuencia).
 5. **Actualización automática detenida y sin trabajos pendientes**, si está configurada. `FARO_ACTIVACION_AUTOMATICA`
@@ -125,7 +129,8 @@ publicación con la configuración anterior crearía otro `faro-pruebas` vacío.
 3. Comprobar con `cf` que los identificadores no han cambiado y que `faroapp.org` responde: portada, recorrido, una
    sesión anterior válida y el panel con Access. Después, `unset TOKEN`.
 4. Aplicar en una revisión la configuración de destino, el nuevo `config/cloudflare/instalaciones/wrangler.produccion-cursos.jsonc` y el registro
-   privado. Si existe, actualizar también `FARO_CLOUDFLARE_CONFIGURACION_JSON`.
+   privado. Si existen, actualizar también `FARO_CLOUDFLARE_CONFIGURACION_JSON` y
+   `FARO_CLOUDFLARE_CURSOS_CONFIGURACION_JSON`.
 5. Comprobar sin publicar:
    `node herramientas/cloudflare/desplegar.ts comprobar --entorno produccion --servicio principal --sha256 "$SHA256_ARTEFACTO" --instalacion "$REGISTRO"`.
    El recibo debe indicar `worker: "faro"` y `migracionPendiente: null`.
@@ -138,20 +143,20 @@ publicación con la configuración anterior crearía otro `faro-pruebas` vacío.
 7. Verificar en el dominio: certificado, cabeceras, Access del panel, una sesión anterior válida, una cookie revocada
    rechazada, cuota agotada (429), recorrido ES/CA, informes, el horario programado y la versión servida frente al
    recibo. Después, si estaba configurada, se restaura `FARO_ACTIVACION_AUTOMATICA=si` en sus dos ubicaciones, con
-   `FARO_CLOUDFLARE_CONFIGURACION_JSON` ya actualizado.
+   `FARO_CLOUDFLARE_CONFIGURACION_JSON` y `FARO_CLOUDFLARE_CURSOS_CONFIGURACION_JSON` ya actualizados.
 
 ## Reversión
 
 La reversión prevista es renombrar de nuevo a `faro-pruebas` y `faro-pruebas-cursos`, volver a la revisión anterior de
-la configuración, del registro y, si existe, de `FARO_CLOUDFLARE_CONFIGURACION_JSON`, y volver a publicar la misma
+la configuración, del registro y, si existen, de `FARO_CLOUDFLARE_CONFIGURACION_JSON` y
+`FARO_CLOUDFLARE_CURSOS_CONFIGURACION_JSON`, y volver a publicar la misma
 entrega. Devolver el nombre no acredita por sí solo que el almacén, el dominio, los enlaces, los secretos y los
 horarios vuelvan a su estado. La reversión completa solo se da por válida si el ensayo la comprueba con las mismas
 verificaciones que el renombrado.
 
 Una reversión de código es otra cosa: no restaura datos SQLite, secretos, rutas ni políticas de Access. Una versión
 con sesiones revocables solo se revierte a otra que consulte la misma autoridad de revocación: una versión que solo
-valida la firma puede volver a aceptar cookies revocadas. No se usa la entrega 12g. La recuperación de esta
-instalación conserva el modo, la revisión, la cuota (429) y el rechazo de una cookie revocada con los
+valida la firma puede volver a aceptar cookies revocadas. La recuperación conserva el modo, la revisión, la cuota (429) y el rechazo de una cookie revocada con los
 [códigos de estado del acceso](configuracion.md#códigos-de-estado-del-acceso): 303 a la pantalla de acceso al cargar
 una página y 403 en lo demás. Comprobarlo en workerd local no acredita un espacio de nombres (namespace) real de
 Durable Objects en Cloudflare.

@@ -39,7 +39,7 @@ Originales: `territorios`.
 
 | Conjunto | Clase | Alcance | Operación | Intervalo de consulta (días UTC) |
 | --- | --- | --- | --- | --- |
-| territorios | referencia-versionada | edicion-conocida | descargar | 7 |
+| territorios | referencia-versionada | edicion-conocida | descargar | 30 |
 
 El intervalo de consulta no es la frecuencia de publicación ni acredita una tarea instalada.
 Dependencias: ninguna declarada.

@@ -1,6 +1,6 @@
-// Regla del producto para el PDF, aplicada a la hoja de formación: se imprime entera, en las páginas A4 que necesite, sin
-// ocultar apartados, abreviar contenido ni reducir la letra para cumplir un número de hojas; y el folio dice la página
-// real. Se comprueba la aplicación; el reparto real
+// Regla del producto para el PDF, aplicada a la hoja de formación: se imprime entera, en las páginas A4 que
+// necesite, sin ocultar apartados, abreviar contenido ni reducir la letra para cumplir un número de hojas; y el folio
+// dice la página real. Se comprueba la aplicación; el reparto real
 // en páginas lo mide la batería de navegador (pruebas/navegadores/formacion.ts) sobre el PDF.
 import './aislar.ts';
 import assert from 'node:assert/strict';
@@ -10,6 +10,7 @@ import { TEXTOS_FORMACION as CA } from '../../web/idiomas/ca/formacion.js';
 import { TEXTOS_FORMACION as ES } from '../../web/idiomas/es/formacion.js';
 import type { HojaConfirmada } from '../../web/scripts/recorrido/estado.js';
 import { fijarIdioma } from '../../web/scripts/textos.js';
+import { planDePrueba } from '../fixtures/plan-formacion.ts';
 import { casoDeFormacion } from '../fixtures/seleccion-formacion.ts';
 import { Nodo, pagina, prepararDom } from './dom.ts';
 import { reiniciarInterfaz } from './interfaz-doble.ts';
@@ -31,19 +32,12 @@ const COPIAS_CSS = ['../../web/estilos/recorrido/documento-hoja.css'];
 const COPIAS_JS = ['../../web/scripts/recorrido/documento-hoja.js'];
 // La letra más pequeña de la hoja de impresión aprobada (pruebas/informe/informe-breve-impreso-completo.test.ts).
 const MINIMO_PT = 6.84;
-// Cursos de una selección muy larga: tres del camino y seis complementarios, con un objetivo extenso.
-const DEL_CAMINO = 3;
-const COMPLEMENTARIOS = 6;
+// Un objetivo extenso, como el de una tarea larga escrita por la persona.
 const REPETICIONES_OBJETIVO = 40;
 const UNA_HORA_MS = 3_600_000;
-// Lo único que el papel oculta de la hoja: los folios de pantalla (los sustituye el de la página), el aviso de error,
-// la hoja bloqueada por vigencia y, según lo que se imprima, el otro documento (`.imprimir-…`).
-const OCULTABLES = new Set([
-  '.hd-folio-hoja',
-  '.hd-pie-folio',
-  '.hd-error-impresion',
-  '.formacion-no-imprimible .rc-hoja-documento .hd',
-]);
+// Lo único que el papel oculta de la hoja: el aviso de error, la hoja bloqueada por vigencia y, según lo que se
+// imprima, el otro documento (`.imprimir-…`). El folio de pantalla lo oculta plan-formacion.css.
+const OCULTABLES = new Set(['.hd-error-impresion', '.formacion-no-imprimible .rc-hoja-documento .hd']);
 const MEDIDAS_DE_LETRA = /^(?:font|font-size|--hd-texto|--hd-pequeno)$/u;
 /** El índice que sigue a la llave que cierra la que abre en `abre`. */
 function cierre(texto: string, abre: number): number {
@@ -198,7 +192,6 @@ for (const ruta of COPIAS_CSS) {
     assert.equal(enPapel(lista, '.hd-pie', 'padding-bottom'), '0');
     assert.equal(enPapel(lista, '.hd-pie', 'break-before'), 'avoid');
     assert.equal(enPapel(lista, '.hd-pie', 'break-inside'), 'avoid');
-    assert.equal(enPapel(lista, '.hd-nota', 'break-inside'), 'avoid');
   });
 
   test(`el folio impreso lo numera la página con el total real (${ruta})`, () => {
@@ -212,24 +205,15 @@ for (const ruta of COPIAS_CSS) {
     assert.ok(tamano && Number(tamano) >= MINIMO_PT, `letra del folio: ${tamano} pt`);
   });
 
-  test(`en papel solo se ocultan los folios de pantalla, el aviso y la hoja caducada (${ruta})`, () => {
+  test(`en papel solo se ocultan el aviso y la hoja caducada (${ruta})`, () => {
     const ocultos = ocultosEnPapel(lista);
     assert.deepEqual(
       ocultos.filter((selector) => !selector.startsWith('.imprimir-') && !OCULTABLES.has(selector)),
       [],
     );
-    assert.ok(ocultos.includes('.hd-folio-hoja') && ocultos.includes('.hd-pie-folio'), 'los folios de pantalla');
+    assert.ok(ocultos.includes('.hd-error-impresion'), 'el aviso de error');
     // La composición de la hoja no cambia la letra ni el tamaño al imprimir.
     assert.deepEqual(cambiosDeLetraEnPapel(lista), []);
-  });
-
-  test(`la composición densa y la ajustada solo compactan espacios: la letra es la de la hoja normal (${ruta})`, () => {
-    const cambios = lista
-      .filter(({ selectores }) => selectores.some((s) => /\.hd-(?:densa|ajustada)\b/u.test(s)))
-      .flatMap(({ selectores, declaraciones: d }) =>
-        [...d.keys()].filter((n) => MEDIDAS_DE_LETRA.test(n)).map((n) => `${selectores.join(', ')} → ${n}`),
-      );
-    assert.deepEqual(cambios, []);
   });
 }
 
@@ -310,20 +294,17 @@ test('ninguna copia bloquea la impresión por longitud ni conserva sus textos', 
   }
 });
 
-/** Estado anterior sin plan: comprueba el renderer de compatibilidad con sus cursos y objetivo extensos. */
+/** Hoja confirmada con su plan y un objetivo extenso: se imprime entera, sin recortar. */
 function hojaLarga(): HojaConfirmada {
   const caso = casoDeFormacion();
-  const recurso = caso.seleccion.camino?.recursos[0];
-  assert.ok(recurso && caso.seleccion.camino);
-  const copia = (indice: number) => ({ ...recurso, ficha: { ...recurso.ficha, programa_id: `programa-${indice}` } });
   return {
-    seleccion: {
-      ...caso.seleccion,
-      camino: { ...caso.seleccion.camino, recursos: Array.from({ length: DEL_CAMINO }, (_, i) => copia(i)) },
-      complementarios: Array.from({ length: COMPLEMENTARIOS }, (_, i) => copia(DEL_CAMINO + i)),
+    seleccion: caso.seleccion,
+    plan: {
+      ...planDePrueba('es'),
+      objetivo: 'Preparar una tarea con privacidad y contraste. '.repeat(REPETICIONES_OBJETIVO),
     },
     preferencias: caso.preferencias,
-    objetivo: 'Preparar una tarea con privacidad y contraste. '.repeat(REPETICIONES_OBJETIVO),
+    objetivo: 'Preparar una tarea con privacidad y contraste.',
     idioma: 'es',
     fecha: caso.seleccion.calculado_el,
   } as unknown as HojaConfirmada;
@@ -381,34 +362,22 @@ beforeEach(() => {
 const enRaiz = (clase: string) => pagina.documentElement.classList.contains(clase);
 
 for (const { copia, hoja, recorrido } of COPIAS) {
-  test(`los folios de pantalla llevan sus clases y el texto del pie se imprime (${copia})`, () => {
-    const documento = hoja.crearDocumentoDeLaHoja(hojaLarga(), null) as unknown as Nodo;
-    assert.deepEqual(
-      documento.querySelectorAll('.hd-banda .hd-folio-hoja').map((x) => x.textContent),
-      ['Hoja 1 de 2', 'Hoja 2 de 2'],
-    );
-    assert.deepEqual(
-      documento.querySelectorAll('.hd-pie .hd-pie-folio').map((x) => x.textContent),
-      ['1 / 2', '2 / 2'],
-    );
-    assert.deepEqual(
-      documento.querySelectorAll('.hd-pie p').map((x) => x.textContent),
-      [ES['formacion.doc.pie'], ES['formacion.doc.pie']],
-    );
-  });
-
-  test(`una hoja vigente con muchos cursos se imprime entera; una caducada sigue bloqueada con su aviso (${copia})`, () => {
+  test(`una hoja vigente con un objetivo extenso se imprime entera; una caducada sigue bloqueada con su aviso (${copia})`, () => {
     const c = hojaLarga();
     recorrido.estado.hojaDeRuta = c;
-    hoja.pintarDocumentoDeLaHoja(null);
-    const preparada = Date.parse(c.seleccion.calculado_el);
+    hoja.pintarDocumentoDeLaHoja();
+    const preparada = Date.parse(c.plan.confirmadoEl);
     const reloj = mock.method(Date, 'now', () => preparada + UNA_HORA_MS);
     try {
       assert.equal(hoja.prepararHojaParaImprimir(), true);
       assert.equal(pagina.getElementById('hd-error-impresion'), null);
       assert.equal(enRaiz('formacion-no-imprimible'), false);
-      assert.equal(pagina.body.querySelectorAll('.hd-curso').length, DEL_CAMINO + COMPLEMENTARIOS);
-      const limite = c.seleccion.camino?.recursos[0]?.oferta.cierra_el;
+      assert.equal(pagina.body.querySelectorAll('.pe-ficha-compacta').length, c.plan.elecciones.length);
+      assert.ok(
+        pagina.body.querySelector('.pe-objetivo')?.textContent === c.plan.objetivo,
+        'El objetivo no se recorta',
+      );
+      const limite = c.plan.elecciones[0]?.oferta.cierra_el;
       assert.ok(limite);
       reloj.mock.mockImplementation(() => Date.parse(limite));
       assert.equal(hoja.prepararHojaParaImprimir(), false);
@@ -426,3 +395,17 @@ for (const { copia, hoja, recorrido } of COPIAS) {
     }
   });
 }
+
+test('cada clase .hd-* de la hoja de estilo la pinta un guion de la hoja: no quedan reglas sin uso', () => {
+  const guiones = [
+    '../../web/scripts/recorrido/plan-formacion/documento.js',
+    '../../web/scripts/recorrido/documento-hoja.js',
+  ]
+    .map(leer)
+    .join('\n');
+  for (const ruta of COPIAS_CSS) {
+    const clases = new Set([...leer(ruta).matchAll(/\.(hd-[\w-]+)/gu)].map((m) => m[1] ?? ''));
+    const sinUso = [...clases].filter((clase) => !new RegExp(`['" ]${clase}['" ]`, 'u').test(guiones));
+    assert.deepEqual(sinUso, [], ruta);
+  }
+});

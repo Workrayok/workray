@@ -16,6 +16,19 @@ METODO = "ciber-oferta-autoformacion-publicada:1"
 PRINCIPAL_SHA256 = "f577c44e3d031592b6e4fbbe0949599a58526ab18bb61ceab41b1cf51dbeabaa"
 COMPONENTE_SHA256 = "82fc509b9f353b5439d34b83177a0c0906ea91f1aeacd632416038cf1fb4978b"
 IDIOMA_SHA256 = "a8ad41c163dca02663fdea8e3bdd489d0174d8896c668e96fd927bbcefbee323"
+# Cada pareja conserva el módulo que resuelve los imports de ese componente.
+# Los tres componentes revisados contienen el mismo cuerpo funcional del visor.
+VERSIONES_REVISADAS = {
+    (PRINCIPAL_SHA256, COMPONENTE_SHA256),
+    (
+        "3fc8e6374151e8b4215f4f5b75648c61d8a382a312fdbdeff1f32b0dfcfe77eb",
+        "a77d945e58716aee8b740deeb78ba0ef6a6e23f6d44f78f99c14b9c8a40de2e9",
+    ),
+    (
+        "82a6494ce2c3dd6e5b67c0cef2ec99cc58877edce1b0bfd1fd28e132d2aa1c6b",
+        "0f33196b2b59c431c3b10df994e2b80b414684e1a563dbe083ae92f85b01b204",
+    ),
+}
 
 
 def url_componente(codigo: bytes) -> str:
@@ -49,8 +62,7 @@ def confirmado(componente: bytes, idioma: bytes, url_modulo: str, codigo: bytes)
         True solo para los tres cuerpos revisados y su import del módulo observado.
     """
     return (
-        hashlib.sha256(codigo).hexdigest() == PRINCIPAL_SHA256
-        and hashlib.sha256(componente).hexdigest() == COMPONENTE_SHA256
+        (hashlib.sha256(codigo).hexdigest(), hashlib.sha256(componente).hexdigest()) in VERSIONES_REVISADAS
         and hashlib.sha256(idioma).hexdigest() == IDIOMA_SHA256
         and ('from"./' + url_modulo.rsplit("/", 1)[1] + '"').encode() in componente
         and codigo.count(

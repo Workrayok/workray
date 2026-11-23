@@ -1,14 +1,22 @@
+import { TEXTOS_CLASIFICACION } from './panel-clasificacion.js';
+import { TEXTOS_AVISOS_DATOS } from './panel-datos.js';
 import { TEXTOS_RECORRIDO } from './panel-recorrido.js';
+import { TEXTOS_RETENIDOS } from './panel-retenidos.js';
+import { TEXTOS_SERVICIO } from './panel-servicio.js';
 // Presentación del panel; las claves no deciden autoridad ni cambian operaciones.
 /** @type {Readonly<Record<string,string>>} */
 export const TEXTOS_PANEL = {
+  ...TEXTOS_CLASIFICACION,
+  ...TEXTOS_AVISOS_DATOS,
   ...TEXTOS_RECORRIDO,
-  'panel.fecha-detalle': 'data no representable',
+  ...TEXTOS_RETENIDOS,
+  ...TEXTOS_SERVICIO,
   'panel.titulo': 'Administració · Lightkeeper',
   'panel.ver-web': 'Veure el web',
   'panel.antetitulo': 'Control del servei',
   'panel.encabezado': 'Administració de Lightkeeper',
-  'panel.introduccion': 'Gestiona les seccions públiques, els serveis de consulta i l’estat de les dades.',
+  'panel.introduccion':
+    'Des d’aquí veus si Lightkeeper funciona bé, quines pàgines estan obertes i si les dades estan al dia.',
   'panel.sesion.titulo': 'Sessió administrativa',
   'panel.sesion.inicial': 'Obre el panell per consultar-ne els controls.',
   'panel.sesion.apertura': 'En obrir-lo aquí es tancarà qualsevol altra sessió del panell.',
@@ -27,9 +35,9 @@ export const TEXTOS_PANEL = {
     'Cada connexió es gestiona de manera independent. El web pot continuar funcionant amb aquestes connexions apagades.',
   'panel.secciones.titulo': 'Seccions públiques',
   'panel.secciones.intro':
-    'Activa o desactiva aquestes pàgines i els seus enllaços. L’API, MCP i A2A es gestionen per separat.',
+    'Obre o tanca aquestes pàgines i els seus enllaços. Les connexions per a aplicacions i assistents d’IA es gestionen a Connectivitat.',
   'panel.secciones.copias':
-    'Les còpies sense connexió utilitzen l’última disponibilitat coneguda. Inici i les pàgines legals, d’accessibilitat i de verificació continuen disponibles.',
+    'Qui faci servir Lightkeeper sense connexió veurà l’últim estat que va conèixer fins que torni a connectar-se. L’inici i les pàgines legals, d’accessibilitat i de verificació sempre estan disponibles.',
   'panel.secciones.consultar': 'Consultar les seccions',
   'panel.secciones.leyenda': 'Pàgines disponibles',
   'panel.seccion.ia': 'Què és la IA',
@@ -42,25 +50,28 @@ export const TEXTOS_PANEL = {
   'panel.secciones.guardar': 'Desar les seccions',
   'panel.datos.titulo': 'Estat de les fonts',
   'panel.datos.intro':
-    'Consulta què s’ha pogut comprovar, les incidències i què cal fer a continuació. Aquesta observació no confirma el lliurament actiu.',
+    'Comprova quines fonts s’han consultat bé, quines necessiten atenció i què convé fer. Aquesta lectura no diu quina versió de les dades veuen ara les persones.',
   'panel.datos.consultar': 'Consultar l’estat de les dades',
   'panel.trabajos.titulo': 'Comprovar actualitzacions',
   'panel.trabajos.intro':
-    'Busca canvis en les fonts i prepara un candidat validat. L’activació al web es confirma per separat.',
-  'panel.trabajos.consultar': 'Consultar o seguir el treball',
+    'Lightkeeper busca dades noves a les fonts i les revisa abans de preparar-les. Les dades preparades no es veuen al web fins que es publiquen.',
+  'panel.trabajos.consultar': 'Veure com va l’actualització',
   'panel.trabajos.buscar': 'Actualitzar dades',
-  'panel.trabajos.reintentar': 'Reintentar els mòduls pendents',
-  'panel.trabajos.ayuda': 'El reintent comprova els mòduls pendents; pot acabar sense pendents per processar.',
+  'panel.trabajos.reintentar': 'Tornar a intentar el que va quedar pendent',
+  'panel.trabajos.vencidas': 'Comprovar les fonts que toquen avui',
+  'panel.trabajos.cursos': 'Actualitzar només els cursos',
+  'panel.trabajos.ayuda':
+    'Torna a consultar només les fonts que no es van poder comprovar l’última vegada. Si no queda res pendent, acaba sense canvis.',
   'panel.trabajos.retirar': 'Retirar la sol·licitud',
-  'panel.trabajos.reconciliar': 'Reconciliar l’estat consultat',
+  'panel.trabajos.reconciliar': 'Comprovar com va acabar',
   'panel.trabajos.limites':
-    'Retirar una sol·licitud no cancel·la una execució de GitHub. Reconciliar consulta l’execució i n’actualitza el registre si correspon; no publica cap versió.',
-  'panel.activacion.titulo': 'Registre d’activació',
+    'Retirar la sol·licitud no atura una actualització que ja ha començat. «Comprovar com va acabar» pregunta pel resultat i l’anota; no publica dades.',
+  'panel.activacion.titulo': 'Publicació de les dades',
   'panel.activacion.intro':
-    'Consulta l’última activació registrada pel servidor. Aquesta lectura no comprova quina versió se serveix ara.',
-  'panel.activacion.consultar': 'Consultar l’activació registrada',
+    'Mostra l’última publicació de dades anotada pel servidor. No comprova quina versió veuen ara les persones.',
+  'panel.activacion.consultar': 'Consultar l’última publicació',
   'panel.reserva': 'Accés reservat a les persones administradores autoritzades.',
-  'panel.revision': 'Revisió {revision}',
+  'panel.revision': 'Configuració confirmada pel servidor.',
   'panel.sesion.comprobando': 'Comprovant el servei…',
   'panel.sesion.activa': 'Sessió activa. Els controls reflecteixen l’última configuració confirmada.',
   'panel.sesion.cargando': 'Comprovant el panell…',
@@ -70,22 +81,24 @@ export const TEXTOS_PANEL = {
   'panel.sesion.desconectada': 'Comprova la connexió per recuperar l’estat.',
   'panel.controles.no_disponibles': 'La modificació d’aquests serveis no està disponible en aquest entorn.',
   'panel.controles.pendientes':
-    'La revisió compartida ha canviat. Consulta els controls abans de desar. Es conserva l’esborrany mostrat.',
-  'panel.secciones.confirmadas': 'Disponibilitat confirmada. Revisió {revision}.',
+    'La configuració ha canviat en una altra sessió. Consulta els controls abans de desar; es conserva el que has marcat.',
+  'panel.secciones.confirmadas': 'El servidor ha confirmat quines pàgines estan obertes.',
   'panel.secciones.pendientes':
     'Consulta les seccions per revisar-ne la disponibilitat abans de desar. Es conserva qualsevol esborrany mostrat.',
   'panel.secciones.reemplazar': 'Vols consultar les seccions i substituir l’esborrany pels valors confirmats?',
   'panel.controles.reemplazar': 'Vols consultar els controls i substituir l’esborrany pels valors confirmats?',
   'panel.seguimiento.limitado':
     'Seguiment automàtic limitat mentre aquesta pestanya sigui visible. Pots consultar l’estat manualment.',
-  'panel.seguimiento.finalizado': 'Seguiment automàtic finalitzat. Prem «Consultar o seguir el treball» per continuar.',
+  'panel.seguimiento.finalizado':
+    'El seguiment automàtic ha acabat. Prem «Veure com va l’actualització» per continuar.',
   'panel.fecha-no-representable': 'Data no representable',
-  'panel.trabajo.detalle': 'Sol·licitud {id}, creada el {fecha}.',
+  'panel.trabajo.detalle': 'La sol·licitud es va crear {fecha}.',
   'panel.trabajo.confirmar-retirada':
-    'Vols retirar aquesta sol·licitud? {detalle} No cancel·la una execució de GitHub. El servidor només admetrà la retirada si encara és possible.',
+    'Vols retirar aquesta sol·licitud? {detalle} Si l’actualització ja ha començat, no s’aturarà. El servidor només la retira si encara és possible.',
   'panel.trabajo.confirmar-reconciliacion':
-    'Vols reconciliar l’estat d’aquest treball? {detalle} Se’n consultarà l’execució per actualitzar el registre si correspon. Aquesta operació no publica cap versió.',
-  'panel.trabajo.cambiado': 'El treball mostrat ha canviat. Revisa’n l’estat abans de confirmar una altra operació.',
+    'Vols comprovar com va acabar aquesta actualització? {detalle} Lightkeeper en preguntarà el resultat i l’anotarà. No es publica cap dada.',
+  'panel.trabajo.cambiado':
+    'L’actualització que veies ha canviat. Revisa’n l’estat abans de confirmar una altra operació.',
   'panel.aviso.secciones_no_disponibles':
     'No s’han pogut consultar les seccions. Torna-les a consultar abans de desar.',
   'panel.aviso.secciones_inciertas':
@@ -93,7 +106,7 @@ export const TEXTOS_PANEL = {
   'panel.aviso.revision_secciones_conflictiva':
     'La configuració ha canviat. Consulta les seccions per revisar els valors actuals abans de desar.',
   'panel.aviso.secciones_guardadas':
-    'Seccions desades. Consulta els controls per revisar-ne la revisió compartida abans de canviar-los.',
+    'Seccions desades. Consulta els controls abans de canviar-los per veure’n la configuració actual.',
   'panel.aviso.sin_conexion': 'No s’ha pogut comprovar la connexió. Els controls estan bloquejats.',
   'panel.aviso.tiempo_agotado': 'La comprovació ha trigat massa. Torna a comprovar la connexió.',
   'panel.aviso.respuesta_invalida': 'No s’ha pogut comprovar la resposta del servei.',
@@ -107,35 +120,34 @@ export const TEXTOS_PANEL = {
   'panel.aviso.sesion_sustituida': 'La teva sessió s’ha tancat perquè el panell s’ha obert en un altre lloc',
   'panel.aviso.sesion_inactiva': 'La sessió ja no està activa. Pots tornar a obrir el panell.',
   'panel.aviso.trabajos_no_disponibles':
-    'No s’ha pogut consultar el treball. Torna a consultar-ne l’estat per habilitar les sol·licituds.',
+    'No s’ha pogut consultar l’actualització. Torna-la a consultar per poder-ne demanar una altra.',
   'panel.aviso.actualizacion_incierta':
-    'No s’ha pogut confirmar la sol·licitud d’actualització. Consulta’n l’estat abans de tornar-la a sol·licitar.',
-  'panel.aviso.trabajo_ocupado': 'Ja hi ha un treball pendent. Consulta’n l’estat per seguir-lo.',
+    'No s’ha pogut confirmar que s’hagi demanat l’actualització. Consulta com va abans de tornar-la a demanar.',
+  'panel.aviso.trabajo_ocupado': 'Ja hi ha una actualització en marxa. Consulta com va.',
   'panel.aviso.revision_trabajos_conflictiva':
-    'L’estat del treball ha canviat o no admet aquesta operació. Revisa la lectura actual abans de tornar a actuar.',
+    'L’actualització ha canviat o ja no admet aquesta operació. Revisa’n l’estat abans de tornar a actuar.',
   'panel.aviso.recuperacion_incierta':
-    'No s’ha pogut confirmar l’operació sobre el treball. Consulta’n l’estat abans de tornar a actuar.',
-  'panel.aviso.trabajo_retirado': 'Sol·licitud retirada. Aquesta operació no cancel·la una execució de GitHub.',
-  'panel.aviso.trabajo_en_curso':
-    'L’execució continua en curs. La reconciliació no l’ha donat per acabada ni ha publicat cap versió.',
+    'No s’ha pogut confirmar l’operació. Consulta com va l’actualització abans de tornar a actuar.',
+  'panel.aviso.trabajo_retirado': 'Sol·licitud retirada. Si l’actualització ja havia començat, no s’ha aturat.',
+  'panel.aviso.trabajo_en_curso': 'L’actualització continua en marxa. Encara no hi ha resultat i no s’ha publicat res.',
   'panel.aviso.trabajo_sin_ejecucion':
-    'No hi ha cap execució identificada per reconciliar. Consulta l’estat del treball.',
+    'Aquesta actualització encara no ha començat, així que no hi ha cap resultat per comprovar. Consulta com va.',
   'panel.aviso.trabajo_terminado':
-    'El treball ja ha acabat. Revisa el resultat registrat; aquesta operació no publica cap versió.',
+    'L’actualització ja ha acabat. Revisa’n el resultat; aquesta comprovació no publica dades.',
   'panel.aviso.activacion_no_disponible':
-    'No s’ha pogut consultar el registre d’activació. No es pot confirmar una activació amb aquesta lectura.',
+    'No s’ha pogut consultar l’última publicació. Torna-ho a provar d’aquí a uns minuts.',
   'panel.aviso.datos_no_disponibles':
     'No s’ha pogut consultar l’estat de les dades. Els controls de connectivitat continuen disponibles.',
-  'panel.datos.local.verde': 'Reconstrucció correcta',
+  'panel.datos.local.verde': 'Preparació correcta',
   'panel.datos.local.ambar': 'Es conserva la versió anterior',
   'panel.datos.local.rojo': 'Requereix revisió',
-  'panel.datos.operacion.en-curso': 'En curs segons el registre; no acredita que el procés continuï viu',
+  'panel.datos.operacion.en-curso': 'En marxa segons el registre; no garanteix que continuï funcionant',
   'panel.datos.operacion.interrumpido': 'Interrompuda',
-  'panel.datos.operacion.comprobada': 'Consulta comprovada dins del seu abast',
-  'panel.datos.operacion.completa': 'Consulta completa; la cobertura de la font és limitada',
-  'panel.datos.operacion.parcial': 'Resultat parcial',
-  'panel.datos.operacion.fallo': 'Fallida',
-  'panel.datos.operacion.local': 'Operació local; no acredita una consulta oficial',
+  'panel.datos.operacion.comprobada': 'Consulta correcta',
+  'panel.datos.operacion.completa': 'Consulta completa; la font no ho cobreix tot',
+  'panel.datos.operacion.parcial': 'Consulta incompleta',
+  'panel.datos.operacion.fallo': 'Consulta fallida',
+  'panel.datos.operacion.local': 'Comprovació dins de Lightkeeper, sense consultar la font oficial',
   'panel.datos.alcance.copia-local': 'Còpia local conservada',
   'panel.datos.alcance.edicion-conocida': 'Edició coneguda',
   'panel.datos.alcance.catalogo-actual': 'Catàleg actual consultable',
@@ -166,9 +178,9 @@ export const TEXTOS_PANEL = {
   'panel.datos.sin-comprobacion': 'Sense registre en aquesta observació',
   'panel.datos.sin-resultado-remoto': 'Sense resultat remot conservat; no es dedueix de la data d’un intent.',
   'panel.datos.revision-manual': 'Requereix revisió manual, encara que hi consti una comprovació oficial.',
-  'panel.datos.tabla.titulo': 'Fonts de la instal·lació de manteniment',
+  'panel.datos.tabla.titulo': 'Fonts que consulta Lightkeeper',
   'panel.datos.tabla.fuente': 'Font',
-  'panel.datos.tabla.local': 'Reconstrucció local',
+  'panel.datos.tabla.local': 'Preparació a Lightkeeper',
   'panel.datos.tabla.consulta': 'Consulta oficial',
   'panel.datos.tabla.cobertura': 'Cobertura',
   'panel.datos.tabla.limites': 'Límits i revisió',
@@ -182,7 +194,7 @@ export const TEXTOS_PANEL = {
   'panel.datos.externos': 'Productors externs',
   'panel.datos.observacion': 'Observació del panell',
   'panel.datos.reconstruccion-pendiente':
-    'Reconstrucció local pendent segons el registre; no acredita una execució activa.',
+    'Hi ha una preparació de dades pendent segons el registre; no vol dir que estigui en marxa.',
   'panel.datos.detalle': 'Detall tècnic de l’observació',
   'panel.datos.no-disponible': 'No disponible en aquesta observació',
   'panel.fecha-no-valida': 'Data no vàlida',
@@ -197,50 +209,38 @@ export const TEXTOS_PANEL = {
   'panel.datos.estado-global': 'Estat global de les comprovacions',
   'panel.datos.que-indican': 'Què indiquen aquests indicadors',
   'panel.datos.alcance-luces':
-    'Mostren les comprovacions registrades de cada font i les incidències que requereixen atenció. La disponibilitat dels cursos i el lliurament actiu es comproven per separat. L’interval indica quan toca consultar la font.',
-  'panel.datos.otras': 'Candidates, lectors preparats i productors externs',
-  'panel.datos.otras-limite': 'Aquestes fonts no es compten en el resum operatiu. La seva presència no les activa.',
+    'Indiquen com va anar l’última comprovació de cada font i quines necessiten atenció. La vigència dels cursos i la versió publicada es comproven a part. El termini indica cada quant toca consultar la font.',
+  'panel.datos.otras': 'Fonts en preparació i fonts d’altres entitats',
+  'panel.datos.otras-limite': 'Aquestes fonts no compten en el resum. Que apareguin aquí no les posa en marxa.',
   'panel.trabajo.solicitada-incierta':
-    'Sol·licitada. No s’ha confirmat l’enviament a l’executor. Consulta l’estat abans de tornar-la a sol·licitar.',
-  'panel.trabajo.en-curso': 'Enviat a l’executor; encara no hi ha cap resultat confirmat.',
+    'Sol·licitud enviada, però no s’ha confirmat que l’actualització hagi començat. Consulta com va abans de tornar-la a demanar.',
+  'panel.trabajo.en-curso': 'Sol·licitud enviada al sistema d’actualització; encara no hi ha resultat.',
   'panel.trabajo.resultado.validado':
-    'Candidat validat. Aquest resultat no confirma que estigui actiu al web ni que totes les fonts estiguin al dia.',
+    'Dades noves preparades, encara no publicades. Es publiquen al web en un pas a part.',
   'panel.trabajo.resultado.sin-pendientes':
-    'Sense pendents en aquest intent de manteniment. Aquest resultat no confirma que totes les fonts estiguin al dia.',
-  'panel.trabajo.resultado.rechazado': 'Rebutjat. El treball no ha produït cap candidat validat.',
-  'panel.trabajo.resultado.despacho-rechazado': 'Rebutjat. L’executor no ha admès l’enviament de la sol·licitud.',
-  'panel.trabajo.resultado.retirado': 'Sol·licitud retirada abans de confirmar l’inici de l’execució.',
-  'panel.trabajo.resultado.ejecucion-sin-recibo': 'L’execució ha acabat sense un rebut de resultat verificable.',
+    'L’actualització ha acabat sense res pendent. Això no garanteix que totes les fonts estiguin al dia.',
+  'panel.trabajo.resultado.rechazado': 'L’actualització no ha preparat dades noves perquè no han superat la revisió.',
+  'panel.trabajo.resultado.despacho-rechazado': 'L’actualització no ha pogut començar. Avisa l’equip tècnic.',
+  'panel.trabajo.resultado.retirado': 'Sol·licitud retirada abans que comencés l’actualització.',
+  'panel.trabajo.resultado.ejecucion-sin-recibo':
+    'L’actualització ha acabat sense deixar un resultat que es pugui comprovar. Avisa l’equip tècnic.',
   'panel.trabajo.sin-resultado': 'Resultat no disponible.',
-  'panel.trabajo.consulta-inicial': 'Consulta l’estat del treball per habilitar les sol·licituds d’actualització.',
-  'panel.trabajo.sin-trabajos': 'Sense treballs registrats. Pots sol·licitar una cerca d’actualitzacions.',
-  'panel.trabajo.programada': 'Comprovació programada',
+  'panel.trabajo.consulta-inicial': 'Consulta com va l’actualització per poder-ne demanar una altra.',
+  'panel.trabajo.sin-trabajos': 'Encara no s’ha demanat cap actualització. Pots demanar-ne una ara.',
+  'panel.trabajo.programada': 'Comprovació automàtica programada',
   'panel.trabajo.error.actualizacion_no_completada': 'L’actualització no s’ha completat.',
   'panel.trabajo.error.actualizacion_no_admitida': 'El resultat de l’actualització no ha superat la validació.',
-  'panel.trabajo.error.candidato_no_verificable': 'No s’ha pogut verificar el candidat.',
-  'panel.activacion.consulta-inicial': 'Consulta el registre d’activació per obtenir una lectura del servidor.',
-  'panel.activacion.sin-registro': 'No hi ha activacions registrades pel servidor.',
-  'panel.activacion.fase.reservada': 'Activació reservada. Encara no consta cap activació confirmada.',
-  'panel.activacion.fase.preparada': 'Activació preparada. Encara no consta cap activació confirmada.',
-  'panel.activacion.fase.subiendo': 'Pujada de la versió en curs. Encara no consta cap activació confirmada.',
-  'panel.activacion.fase.subida': 'Versió pujada. Encara no consta cap activació confirmada.',
-  'panel.activacion.fase.promoviendo': 'Activació en curs. Encara no consta cap activació confirmada.',
-  'panel.activacion.fase.confirmada': 'Activació confirmada al registre del servidor.',
-  'panel.activacion.fase.rechazada': 'Activació rebutjada al registre del servidor.',
-  'panel.activacion.error.candidato_no_verificable': 'No s’ha pogut verificar el candidat d’aquesta activació.',
-  'panel.activacion.error.despliegue_no_admitido': 'El desplegament no s’ha admès.',
-  'panel.activacion.limite':
-    'Aquest registre no comprova quina versió se serveix ara ni confirma que totes les fonts estiguin al dia.',
+  'panel.trabajo.error.candidato_no_verificable': 'No s’han pogut comprovar les dades preparades.',
   'panel.salud.estado.atencion': 'Necessita atenció',
   'panel.salud.estado.incidencia': 'No s’ha pogut comprovar',
   'panel.salud.estado.pendiente': 'Consulta pendent',
   'panel.salud.estado.revision': 'Revisió manual',
   'panel.salud.estado.sin-observacion': 'Sense comprovació registrada',
-  'panel.salud.estado.local': 'Comprovació local',
-  'panel.salud.estado.comprobada': 'Consulta comprovada',
-  'panel.salud.estado.candidata': 'No activada',
-  'panel.salud.estado.externa': 'Revisió externa',
-  'panel.salud.estado.productor-local': 'Producció local',
+  'panel.salud.estado.local': 'Comprovada dins de Lightkeeper',
+  'panel.salud.estado.comprobada': 'Comprovada',
+  'panel.salud.estado.candidata': 'En preparació',
+  'panel.salud.estado.externa': 'Revisada per una altra entitat',
+  'panel.salud.estado.productor-local': 'Calculada per Lightkeeper',
   'panel.tema.cursos': 'Cursos',
   'panel.tema.ocupaciones': 'Ocupacions',
   'panel.tema.ia_y_trabajo': 'IA i treball',
@@ -250,74 +250,62 @@ export const TEXTOS_PANEL = {
   'panel.tema.comun': 'Dades comunes',
   'panel.tema.derivados': 'Dades derivades',
   'panel.tema.sin-tema': 'Tema no conservat en aquesta observació',
-  'panel.salud.mensaje.atencion': 'L’última operació local requereix revisió. No s’ha confirmat cap lliurament actiu.',
-  'panel.salud.accion.atencion': 'Revisa el resultat del treball abans de tornar a preparar un lliurament.',
+  'panel.salud.mensaje.atencion': 'L’última preparació de dades necessita revisió. No s’ha publicat res de nou.',
+  'panel.salud.accion.atencion': 'Avisa l’equip tècnic abans de demanar una altra actualització.',
   'panel.salud.mensaje.incidencia':
-    'Hi ha una incidència de manteniment sense resoldre. Les comprovacions anteriors es mostren per separat.',
+    'L’última consulta a aquesta font no va acabar bé. Lightkeeper no canvia les dades publicades per aquesta fallada.',
   'panel.salud.accion.incidencia':
-    'Consulta el treball i el seu diagnòstic. Fes servir el reintent registrat o busca actualitzacions quan correspongui.',
+    'Prem Actualitzar dades o «Tornar a intentar el que va quedar pendent». Si torna a fallar, avisa l’equip tècnic.',
   'panel.salud.mensaje.pendiente':
-    'Falta una consulta segons el seu interval o confirmar el tancament d’una operació. Això no declara que la dada sigui incorrecta.',
-  'panel.salud.accion.pendiente':
-    'Comprova el seguiment del treball i el calendari abans de sol·licitar una altra execució.',
-  'panel.salud.mensaje.revision': 'Aquesta font requereix intervenció o revisió manual dins de l’abast declarat.',
+    'Ja toca tornar a consultar aquesta font, o falta confirmar com va acabar l’última consulta. No vol dir que les dades estiguin malament.',
+  'panel.salud.accion.pendiente': 'Mira com va l’actualització; si no n’hi ha cap en marxa, prem Actualitzar dades.',
+  'panel.salud.mensaje.revision': 'Aquesta font es revisa a mà.',
   'panel.salud.accion.revision':
-    'Revisa les seves entrades i evidència amb l’equip de Lightkeeper; una descàrrega per si sola no completa aquesta revisió.',
-  'panel.salud.mensaje.sin-observacion': 'Aquesta observació no conserva una comprovació suficient de la font.',
+    'Avisa l’equip tècnic quan toqui revisar-la; tornar-la a baixar no substitueix aquesta revisió.',
+  'panel.salud.mensaje.sin-observacion': 'No consta cap comprovació d’aquesta font.',
   'panel.salud.accion.sin-observacion':
-    'Consulta les seves entrades i el resultat de l’últim treball. No es dedueix cap fallada ni cap baixa per absència de registre.',
-  'panel.salud.mensaje.local': 'Consta una comprovació local. No acredita cap consulta nova a la font oficial.',
-  'panel.salud.accion.local':
-    'Conserva la procedència i revisa les entrades quan canviïn; aquest estat no acredita cap consulta remota.',
-  'panel.salud.mensaje.comprobada':
-    'Hi ha comprovacions registrades per als conjunts consultables d’aquesta font. L’abast es detalla a continuació.',
-  'panel.salud.accion.comprobada':
-    'Segueix el calendari de consulta i conserva els límits de cada conjunt. Aquest indicador no confirma el lliurament actiu.',
-  'panel.salud.mensaje.candidata': 'El productor està preparat, però no forma part de les actualitzacions operatives.',
-  'panel.salud.accion.candidata':
-    'Completa’n l’admissió i la connexió abans d’activar-lo. No s’executa pel fet d’aparèixer en aquest panell.',
-  'panel.salud.mensaje.productor-local':
-    'Produeix lliuraments a partir d’entrades fixades. No acredita cap comprovació remota ni cap execució automàtica.',
+    'Avisa l’equip tècnic. Que no consti una comprovació no vol dir que la font hagi fallat.',
+  'panel.salud.mensaje.local': 'Aquestes dades es comproven dins de Lightkeeper, sense consultar la font oficial.',
+  'panel.salud.accion.local': 'No cal fer res.',
+  'panel.salud.mensaje.comprobada': 'La font es va consultar bé en l’última comprovació.',
+  'panel.salud.accion.comprobada': 'No cal fer res. Lightkeeper la tornarà a consultar quan toqui.',
+  'panel.salud.mensaje.candidata': 'Aquesta font està preparada, però encara no es fa servir en les actualitzacions.',
+  'panel.salud.accion.candidata': 'No cal fer res. L’equip tècnic decideix quan incorporar-la.',
+  'panel.salud.mensaje.productor-local': 'Aquestes dades les calcula Lightkeeper a partir d’altres fonts ja desades.',
   'panel.salud.accion.productor-local':
-    'Comprova les entrades amb el CLI local explícit; generar pot escriure els seus lliuraments i manifest.',
-  'panel.salud.mensaje.externa': 'Els agregats es revisen fora de la cadena automàtica de descàrregues.',
-  'panel.salud.accion.externa':
-    'Comprova el lliurament i la seva procedència amb el responsable d’aquesta revisió. No es programa cap descàrrega automàtica.',
+    'No cal fer res. Si canvien les seves fonts, l’equip tècnic les torna a calcular.',
+  'panel.salud.mensaje.externa': 'Aquestes dades les revisa una altra entitat, fora de l’actualització automàtica.',
+  'panel.salud.accion.externa': 'No cal fer res. Si dubtes de la seva vigència, consulta l’equip tècnic.',
   'panel.datos.ultima-operacion': 'Última operació: {v0}.',
   'panel.datos.inicio-fin': 'Inici: {v0}. Fi: {v1}.',
   'panel.datos.remota-prevista': 'Consulta remota prevista en aquesta operació: {v0}.',
   'panel.datos.ultimo-remoto': 'Últim intent remot: {v0}.',
   'panel.datos.conjunto-comprobacion': '{v0} · Última comprovació oficial registrada: {v1}.',
   'panel.datos.resultado-remoto': 'Últim resultat remot conservat: {v0}. Inici: {v1}. Fi: {v2}.',
-  'panel.datos.comprobacion-pendiente': '{v0} · Comprovació pendent des de {v1}; resultat: {v2}.',
+  'panel.datos.comprobacion-pendiente': '{v0} · Comprovació pendent, iniciada {v1}; resultat: {v2}.',
   'panel.datos.intervalo': '; interval previst: {v0} dies',
   'panel.datos.politica-fecha': 'Política: {v0}. Data de referència: {v1}.',
   'panel.datos.ultimo-local': 'Últim intent local: {v0}.',
   'panel.datos.ultima-buena': 'Última versió bona conservada: {v0}.',
   'panel.datos.consultado': 'Estat consultat: {v0}.',
   'panel.datos.registro': 'Registre de comprovacions: {v0}.',
-  'panel.datos.comprobacion-id': 'Última comprovació registrada · {v0}',
   'panel.datos.resultado-consulta': 'Resultat d’aquesta consulta: {v0}.',
   'panel.datos.que-hacer': 'Què cal fer: {v0}',
-  'panel.datos.proxima-id': 'Pròxima consulta per interval · {v0}',
   'panel.datos.proxima-consulta': 'Pròxima consulta: {v0}.',
   'panel.datos.fallos-seguidos': 'Intents fallits seguits: {v0}.',
   'panel.datos.consulta-parcial':
     'Consulta parcial: {v0} de {v1} unitats sense resposta; es conserva la seva última comprovació.',
-  'panel.datos.revision-pendiente': 'La revisió de les fitxes de Formació oberta està pendent des del {v0}.',
-  'panel.datos.revision-prevista': 'La revisió de les fitxes de Formació oberta venç el {v0}.',
+  'panel.datos.revision-pendiente': 'La revisió de les fitxes de Formació oberta està pendent: va vèncer {v0}.',
+  'panel.datos.revision-prevista': 'La revisió de les fitxes de Formació oberta venç {v0}.',
   'panel.datos.cobertura-limitada': 'Cobertura limitada: {v0}.',
   'panel.datos.cobertura-limitada.censo-con-copias-fijadas':
     'la consulta renova el cens de Cibernàrium, però el catàleg d’ocupacions i les pàgines històriques conserven les seves dates pròpies',
   'panel.datos.cobertura-limitada.indices-sin-censo':
     'els índexs públics registren la presència de programes, però no aporten un cens complet ni renoven les edicions conservades',
-  'panel.datos.recuento': '{v0} de {v1} fonts operatives en aquesta observació.',
+  'panel.datos.recuento': '{v0} de {v1} fonts en ús en aquesta lectura.',
   'panel.solicitud-id': 'Sol·licitud: {v0}.',
-  'panel.trabajo.fecha-solicitud': '{v0}. Sol·licitada: {v1}.',
-  'panel.trabajo.finalizada': 'Finalitzada: {v0}.',
-  'panel.activacion.fechas': 'Registrada: {v0}. Últim canvi registrat: {v1}.',
-  'panel.activacion.version': 'Versió registrada: {v0}.',
-  'panel.activacion.despliegue': 'Desplegament registrat: {v0}.',
+  'panel.trabajo.fecha-solicitud': '{v0}. Sol·licitada {v1}.',
+  'panel.trabajo.finalizada': 'Acabada {v0}.',
   'panel.instituciones.titulo': 'Institucions',
   'panel.instituciones.intro':
     'Convida una institució, lliura l’enllaç i gestiona les seves claus. Lightkeeper no envia correus. L’estat de la institució descriu les seves credencials; l’API s’encén o s’apaga a Connectivitat.',
@@ -359,7 +347,7 @@ export const TEXTOS_PANEL = {
     'Vols retirar l’accés de {nombre}? Se n’invalidaran la invitació, les claus i els tokens quan el servidor ho confirmi.',
   'panel.instituciones.dos-claves':
     'Hi ha dues claus actives durant el relleu. Retira’n una abans de crear una altra invitació.',
-  'panel.instituciones.enlace-caduca': 'Invitació vàlida fins a {fecha}.',
+  'panel.instituciones.enlace-caduca': 'La invitació caduca {fecha}.',
   'panel.instituciones.copiado': 'Enllaç copiat. Lliura’l només a la institució convidada.',
   'panel.instituciones.copia-manual': 'Selecciona l’enllaç i copia’l.',
   'panel.instituciones.correo-manual':
@@ -395,7 +383,7 @@ export const TEXTOS_PANEL = {
   'panel.accesos.api': 'Institucions · API',
   'panel.accesos.mcp': 'Assistents d’IA · MCP',
   'panel.accesos.a2a': 'Agents d’IA · A2A',
-  'panel.accesos.fecha': 'Data i hora (UTC)',
+  'panel.accesos.fecha': 'Data i hora',
   'panel.accesos.dia': 'Dia (UTC)',
   'panel.accesos.institucion': 'Institució',
   'panel.accesos.consulta': 'Consulta',
@@ -423,7 +411,8 @@ export const TEXTOS_PANEL = {
   'panel.ocultas.sin-registro': 'Sense registre disponible. No es pot deduir que no hi hagi ofertes retingudes.',
   'panel.ocultas.observada':
     'Decisions al tall conservat; publicació efectiva i estat a l’hora present sense confirmar.',
-  'panel.ocultas.resumen': 'Decisions al tall {v2}: {v0} unitats retingudes · pàgina {v1} · tancament del rebut: {v3}',
+  'panel.ocultas.resumen':
+    'Tall de les decisions: {v2}. {v0} unitats retingudes · pàgina {v1} · tancament del rebut: {v3}',
   'panel.ocultas.vacia': 'Aquest registre acreditat no conté unitats retingudes per al filtre triat.',
   'panel.ocultas.unidad': 'Unitat',
   'panel.ocultas.codigo': 'Codi de la causa',
@@ -433,9 +422,9 @@ export const TEXTOS_PANEL = {
   'panel.ocultas.revisar': 'Propera revisió interna de Lightkeeper',
   'panel.ocultas.intento-fallido': 'Darrera consulta sense resposta vàlida',
   'panel.ocultas.aviso.revision':
-    'Revisió pendent des de {v0}. És un avís intern: no canvia l’oferta ni el que veu la persona.',
+    'Revisió pendent: va vèncer {v0}. És un avís intern: no canvia l’oferta ni el que veu la persona.',
   'panel.ocultas.aviso.fallo':
-    'La darrera consulta va fallar el {v0}. Es conserven la darrera comprovació vàlida i el que veu la persona.',
+    'La darrera consulta va fallar {v0}. Es conserven la darrera comprovació vàlida i el que veu la persona.',
   'panel.ocultas.causa.limite_publicado_alcanzado': 'S’ha arribat a una data límit publicada per la font',
   'panel.ocultas.causa.enlace_de_ficha_no_encontrado':
     'L’adreça exacta de la fitxa va respondre que no existeix; no consta un tancament del curs',
@@ -466,7 +455,7 @@ export const TEXTOS_PANEL = {
     'La decisió conservada no acredita disponibilitat pública.',
   'panel.ocultas.motivo.confirmacion_vencida_en_corte': 'La comprovació ja havia vençut al tall conservat.',
   'panel.ocultas.publicadas.revision':
-    'Cursos publicats amb la revisió interna pendent: {v0} (la més antiga, des de {v1}). Continuen publicats: és un avís intern.',
+    'Cursos publicats amb la revisió interna pendent: {v0} (la més antiga va vèncer {v1}). Continuen publicats: és un avís intern.',
   'panel.ocultas.publicadas.enlace':
     'Cursos publicats l’adreça dels quals va donar un error a la darrera revisió: {v0}. Continuen publicats amb el seu enllaç.',
   'panel.ocultas.incidencia-enlace': 'Error de l’adreça a la darrera revisió',
@@ -493,4 +482,7 @@ export const TEXTOS_PANEL = {
   'panel.aviso.ocultas_no_disponibles':
     'No s’ha pogut renovar la consulta. Es conserva la darrera observació coneguda mentre aquesta sessió continuï autoritzada.',
   'panel.ocultas.error': 'La consulta ha fallat i no hi ha cap observació anterior disponible.',
+  'panel.datos.ultima-comprobacion-parte': 'Última comprovació registrada, part {v0} de {v1}',
+  'panel.datos.proxima': 'Pròxima consulta prevista',
+  'panel.datos.proxima-parte': 'Pròxima consulta prevista, part {v0} de {v1}',
 };

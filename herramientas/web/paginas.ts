@@ -164,7 +164,9 @@ export function comprobarPagina(pagina: string, html: string): string[] {
   const ambitos = ambitosDe(html);
   const problemas = ambitos.problemas.map((problema) => `${pagina}: ${problema}`);
   const activo = ambitos.contenidos[0] ?? html;
-  if (!/<html lang="es">/.test(html)) {
+  const etiquetasPorAmbito = ambitos.contenidos.map(etiquetasDe);
+  const [etiquetasActivas = []] = etiquetasPorAmbito;
+  if (aperturas(etiquetasActivas, 'html')[0]?.atributos.get('lang') !== 'es') {
     problemas.push(`${pagina}: falta <html lang="es">`);
   }
   const cuentaDeH1 = [...activo.matchAll(/<h1[\s>]/g)].length;
@@ -180,8 +182,7 @@ export function comprobarPagina(pagina: string, html: string): string[] {
     problemas.push(`${pagina}: usa la etiqueta obsoleta apple-mobile-web-app-capable`);
   }
   const idsPorAmbito: ReadonlySet<string>[] = [];
-  for (const [indice, contenido] of ambitos.contenidos.entries()) {
-    const etiquetas = etiquetasDe(contenido);
+  for (const [indice, etiquetas] of etiquetasPorAmbito.entries()) {
     const abiertas = aperturas(etiquetas);
     const padre = ambitos.padres[indice];
     const externos = padre == null ? new Set<string>() : (idsPorAmbito[padre] ?? new Set<string>());

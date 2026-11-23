@@ -273,6 +273,13 @@ test('exportación candidata conserva rechazo de motor distinto, paquete alterna
   }
 });
 
+/** Las fuentes mínimas que la construcción lee de una raíz sintética. */
+function escribirFuentesMinimas(escribirRaiz: (ruta: string, contenido: string) => void): void {
+  escribirRaiz('motores/cursos/src/index.ts', 'export const motor = true;');
+  escribirRaiz('src/plataforma/mapa-de-modulos.ts', 'export const HUELLA_DEL_MAPA_DE_MODULOS = "";');
+  escribirRaiz('src/plataforma/cloudflare/protocolo-cursos.ts', 'export const HUELLA_DEL_PAQUETE = "";');
+}
+
 /** Grafo sintético con el constructor real; no modifica config ni entradas del producto. */
 test('solo la política pública exacta puede entrar desde config y conserva límites y rechazo de enlaces', async () => {
   const f = candidata();
@@ -289,8 +296,7 @@ test('solo la política pública exacta puede entrar desde config y conserva lí
     for (const carpeta of ['src', 'motores/ocupaciones/src', 'motores/ocupaciones/modelos']) {
       mkdirSync(join(raiz, carpeta), { recursive: true });
     }
-    escribirRaiz('motores/cursos/src/index.ts', 'export const motor = true;');
-    escribirRaiz('src/plataforma/mapa-de-modulos.ts', 'export const HUELLA_DEL_MAPA_DE_MODULOS = "";');
+    escribirFuentesMinimas(escribirRaiz);
     Object.defineProperty(RUTAS, 'raiz', { ...descriptorRaiz, value: `${raiz}/` });
     Object.defineProperty(RUTAS, 'web', { ...descriptorWeb, value: `${join(raiz, 'web')}/` });
     const contenido = JSON.stringify({ datoSintetico: true });

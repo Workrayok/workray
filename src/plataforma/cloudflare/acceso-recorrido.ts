@@ -1,11 +1,10 @@
 /** Acceso temporal al recorrido inactivo; la autoridad de modo y de intentos es externa y durable. */
 import { aBase64Url, deBase64Url } from '../../comun/base64url.js';
 import { ESTADO_HTTP } from '../../comun/estados-http.ts';
-import type { Idioma } from '../../comun/idioma.ts';
-import { VENTANA_MS } from '../acceso-publico/limite-continuo-sqlite.ts';
+import { type DecisionDelLimite, VENTANA_MS } from '../acceso-publico/limite-continuo-sqlite.ts';
+import { esNavegacion } from '../navegacion.ts';
 import { rutaDeVariante, type VarianteRecorrido, varianteInstalada } from '../variantes-recorrido.ts';
-import { esNavegacion } from './sin-sesion.ts';
-import { TEXTOS_ACCESO, TEXTOS_ACCESO_RECORRIDO } from './textos-acceso.ts';
+import { CABECERA_LIMITE, LIMITE_SATURADO, TEXTOS_ACCESO } from './textos-acceso.ts';
 
 export interface ModoRecorrido {
   readonly version: 1;
@@ -18,7 +17,7 @@ export interface OpcionesAccesoRecorrido {
   readonly firma: unknown;
   readonly leerModo: () => Promise<ModoRecorrido>;
   /** Registra atómicamente el intento en la autoridad compartida; false significa cuota agotada. */
-  readonly consumirIntento: (peticion: Request) => Promise<boolean>;
+  readonly consumirIntento: (peticion: Request) => Promise<DecisionDelLimite>;
   readonly delegar: (peticion: Request) => Promise<Response>;
   readonly ahora?: () => number;
 }
@@ -71,10 +70,11 @@ function conSesionTemporal(delegada: Response): Response {
   return marcada;
 }
 /** Lo que dice la página tras un intento que no entra: la contraseña no vale, demasiados intentos o servicio caído. */
-type Aviso = 'rechazo' | 'intentos' | 'servicio';
+type Aviso = 'rechazo' | 'intentos' | 'saturacion' | 'servicio';
 
 // El fragmento nunca sale del navegador: solo se vuelve a leer al recargar tras confirmar la cookie. El aviso de cada
-// rechazo lo decide su estado HTTP, el mismo que, sin JavaScript, elige la página que llega con el envío nativo.
+// rechazo lo decide su estado HTTP (y, en un 429, la cabecera de saturación), lo mismo que, sin JavaScript, elige la
+// página que llega con el envío nativo.
 function guionAcceso(avisos: Readonly<Record<Aviso, string>>): string {
   return `
 const formulario = document.getElementById('acceso-recorrido');
@@ -98,7 +98,8 @@ formulario.addEventListener('submit', async (evento) => {
       else location.replace(destino.href + location.hash);
       return;
     }
-    causa = respuesta.status === 429 ? 'intentos' : respuesta.status === 503 ? 'servicio' : 'rechazo';
+    const saturado = respuesta.headers.get('${CABECERA_LIMITE}') === '${LIMITE_SATURADO}';
+    causa = respuesta.status === 429 ? (saturado ? 'saturacion' : 'intentos') : respuesta.status === 503 ? 'servicio' : 'rechazo';
   } catch {}
   aviso.textContent = avisos[causa];
   aviso.hidden = false;
@@ -107,25 +108,33 @@ formulario.addEventListener('submit', async (evento) => {
 }
 
 /**
- * El idioma de la página según el primero que prefiere el navegador, con la regla de toda la interfaz: catalán si
- * empieza por «ca», castellano si empieza por «es» e inglés en cualquier otro caso. La página no puede leer el idioma
- * guardado en el navegador: no lleva más guion que el del formulario.
+ * Los textos de la página en el idioma preferido del navegador; los avisos de intentos, saturación y servicio, los
+ * del acceso.
  */
-function idiomaDelNavegador(cabecera: string): Idioma {
-  const primero = cabecera.split(',')[0]?.split(';')[0]?.trim() ?? '';
-  if (/^ca(?:-|$)/i.test(primero)) {
-    return 'ca';
-  }
-  return /^es(?:-|$)/i.test(primero) ? 'es' : 'en';
-}
-
-/** Los textos de la página en el idioma preferido del navegador; los avisos de intentos y servicio, los del acceso. */
 function textosDe(peticion: Request) {
-  const idioma = idiomaDelNavegador(peticion.headers.get('accept-language') ?? '');
-  const propios = TEXTOS_ACCESO_RECORRIDO[idioma];
+  const idioma = /^ca(?:-|$)/i.test(
+    (peticion.headers.get('accept-language') ?? '').split(',')[0]?.split(';')[0]?.trim() ?? '',
+  )
+    ? 'ca'
+    : 'es';
+  const propios =
+    idioma === 'ca'
+      ? {
+          titulo: 'Accés al recorregut',
+          clave: 'Contrasenya',
+          entrar: 'Entrar',
+          rechazo: 'No s’ha pogut accedir. Torna-ho a provar.',
+        }
+      : {
+          titulo: 'Acceso al recorrido',
+          clave: 'Contraseña',
+          entrar: 'Entrar',
+          rechazo: 'No se ha podido acceder. Vuelve a intentarlo.',
+        };
   const avisos: Readonly<Record<Aviso, string>> = {
     rechazo: propios.rechazo,
     intentos: TEXTOS_ACCESO[idioma]['error-intentos'],
+    saturacion: TEXTOS_ACCESO[idioma]['error-saturacion'],
     servicio: TEXTOS_ACCESO[idioma]['error-servicio'],
   };
   return { idioma, ...propios, avisos };
@@ -381,11 +390,17 @@ async function procesarIntento(
   ) {
     return respuesta(ESTADO_HTTP.prohibido);
   }
-  let permitido: boolean;
+  let permitido: DecisionDelLimite;
   try {
     permitido = await opciones.consumirIntento(peticion);
   } catch {
     return formulario(opciones.variante, peticion, ESTADO_HTTP.noDisponible, { aviso: 'servicio' });
+  }
+  if (permitido === 'saturado') {
+    return formulario(opciones.variante, peticion, ESTADO_HTTP.demasiadasPeticiones, {
+      aviso: 'saturacion',
+      extra: { 'retry-after': ESPERA_TRAS_LIMITE_S, [CABECERA_LIMITE]: LIMITE_SATURADO },
+    });
   }
   if (!permitido) {
     return formulario(opciones.variante, peticion, ESTADO_HTTP.demasiadasPeticiones, {

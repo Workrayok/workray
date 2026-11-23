@@ -406,7 +406,7 @@ export const TEXTOS_GUIA_IA = {
   'entender-ia.referencia.3':
     'Gmyrek, P., Berg, J. y Bescond, D. (2023). {0}. ILO Working Paper 96. Ginebra: Organización Internacional del Trabajo. {1}',
   'entender-ia.referencia.5':
-    'Reglamento (UE) 2024/1689 del Parlamento Europeo y del Consejo, de 13 de junio de 2024, de Inteligencia Artificial. Diario Oficial de la Unión Europea, serie L, 12 de julio de 2024. Artículos 3.1, 4, 14 y 113. {0}',
+    'Reglamento (UE) 2024/1689 del Parlamento Europeo y del Consejo, de 13 de junio de 2024, de Inteligencia Artificial. Diario Oficial de la Unión Europea, serie L, 12 de julio de 2024. Artículos 3.1, 4, 14 y 113. {0} Los artículos 4 y 113 se citan con la redacción que les da el Reglamento (UE) 2026/1744, de 8 de julio de 2026 (Diario Oficial de la Unión Europea, serie L, 24 de julio de 2026). {1}',
   'entender-ia.referencia.6':
     'Universidad de Helsinki y MinnaLearn. {0} (curso en línea, versión para España), capítulo 1.1. {1}',
   'entender-ia.referencia.7': 'Maldita.es (24 de junio de 2025). {0}. {1}',

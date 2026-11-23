@@ -317,9 +317,14 @@ def alta(base: Path, objeto: dict, entidad: str, pruebas: list[dict], raiz: Path
     """Incorpora un ID nuevo, sin fusionar ni borrar entidades anteriores."""
     contrato = CONTRATOS[entidad]
     inicial = {"entidad": entidad, "id": objeto["id"], "canal": "actividad-api", "evidencias": pruebas}
+    lote = _lote(objeto, entidad, pruebas, max((p["capturado_utc"] for p in pruebas), key=robot.fecha_utc))
+    with closing(sqlite3.connect(base)) as db:
+        # Un almacén recién sembrado aún no tiene el proveedor: la primera alta lo incorpora.
+        if db.execute("SELECT 1 FROM proveedores WHERE id=?", (robot.PROVEEDOR,)).fetchone() is None:
+            lote["proveedores"] = [robot.FICHA_PROVEEDOR]
     catalogo.cargar_lote(
         base,
-        _lote(objeto, entidad, pruebas, max((p["capturado_utc"] for p in pruebas), key=robot.fecha_utc)),
+        lote,
         True,
         raiz,
         canales_temporales=[inicial],

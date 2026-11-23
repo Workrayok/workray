@@ -2,9 +2,12 @@
 import { dentroDelPlazo } from '../api/plazo.ts';
 import { ESTADO_HTTP } from '../comun/estados-http.ts';
 import { cabecerasIdentidadWeb } from '../comun/identidad-web.ts';
+import { pedirSinRedirecciones } from '../comun/salida-sin-redirecciones.ts';
+import { type AccionActualizacion, accion, esIdEjecucion, exigirTrabajo, objetoTrabajo } from './estado-trabajos.js';
 
-export type AccionActualizacion = 'actualizar-datos' | 'reintentar-pendientes' | 'comprobar-programada';
+export type { AccionActualizacion };
 export interface SolicitudActualizacion {
+  readonly revisarPaquetePendiente?: true;
   readonly solicitudId: string;
   readonly accion: AccionActualizacion;
   readonly revisionReserva: number;
@@ -67,13 +70,29 @@ export function leerDestinoActualizacionGitHub(
 }
 function solicitudComprobada(entrada: SolicitudActualizacion): SolicitudActualizacion {
   exigir(UUID.test(entrada.solicitudId));
-  exigir(
-    entrada.accion === 'actualizar-datos' ||
-      entrada.accion === 'reintentar-pendientes' ||
-      entrada.accion === 'comprobar-programada',
-  );
+  exigir(accion(entrada.accion));
   exigir(Number.isSafeInteger(entrada.revisionReserva) && entrada.revisionReserva > 0);
-  return { solicitudId: entrada.solicitudId, accion: entrada.accion, revisionReserva: entrada.revisionReserva };
+  const pendiente = entrada.revisarPaquetePendiente;
+  exigir(pendiente === undefined || (pendiente === true && entrada.accion === 'comprobar-programada'));
+  return {
+    solicitudId: entrada.solicitudId,
+    accion: entrada.accion,
+    revisionReserva: entrada.revisionReserva,
+    ...(pendiente ? { revisarPaquetePendiente: true } : {}),
+  };
+}
+/** Copia cerrada del resultado de un despacho tal como lo anota la autoridad. */
+export function leerResultadoDespacho(entrada: unknown): ResultadoDespacho {
+  exigirTrabajo(entrada !== null && typeof entrada === 'object');
+  const descriptor = Object.getOwnPropertyDescriptor(entrada, 'estado');
+  exigirTrabajo(descriptor !== undefined && 'value' in descriptor);
+  const o = objetoTrabajo(entrada, descriptor.value === 'despachada' ? 'estado,runId' : 'estado');
+  if (o.estado === 'despachada') {
+    exigirTrabajo(esIdEjecucion(o.runId));
+    return { estado: 'despachada', runId: o.runId };
+  }
+  exigirTrabajo(o.estado === 'rechazada' || o.estado === 'incierta');
+  return { estado: o.estado };
 }
 
 /** Lectura acotada y cancelable; un cuerpo defectuoso deja el envío incierto, nunca autoriza repetirlo. */
@@ -144,7 +163,7 @@ function peticionDeDespacho(
   const url = `https://api.github.com/repos/${destino.propietario}/${destino.repositorio}/actions/workflows/${destino.workflow}/dispatches`;
   return new Request(url, {
     method: 'POST',
-    redirect: 'error',
+    redirect: 'manual',
     signal: senal,
     headers: {
       ...cabecerasIdentidadWeb(),
@@ -159,6 +178,7 @@ function peticionDeDespacho(
         solicitud_id: solicitud.solicitudId,
         accion: solicitud.accion,
         revision_reserva: String(solicitud.revisionReserva),
+        ...(solicitud.revisarPaquetePendiente ? { revisar_paquete_pendiente: 'true' } : {}),
       },
       return_run_details: true,
     }),
@@ -189,7 +209,7 @@ export function crearDespachadorGitHub({ destino: entrada, obtenerToken, pedir =
           }
           const peticion = peticionDeDespacho(destino, solicitud, token, senal);
           enviado = true;
-          const respuesta = await pedir(peticion);
+          const respuesta = await pedirSinRedirecciones(peticion, undefined, pedir);
           senal.throwIfAborted();
           if (respuesta.status !== ESTADO_HTTP.correcto) {
             void respuesta.body?.cancel().catch(() => {});

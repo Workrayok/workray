@@ -1,20 +1,16 @@
 /** Fichas de hechos acreditados: hechos publicados y orientación de Faro, identificados por separado. */
-import {
-  esCalendario,
-  fechaConBarras,
-  metadatosClasificados,
-  rangosEncontrados,
-} from '../../recursos/catalogo-cursos/lector.js';
+import { esCalendario, rangosEncontrados } from '../../recursos/catalogo-cursos/lector.js';
+import { cifraHasta, importe as importeEscrito } from '../cifras.js';
 import { idiomaActual, texto } from '../textos.js';
+import { describirIdiomas } from './descripcion-idioma.js';
+import { conMayuscula, diaDeCurso, fechaDeCurso, periodoDeCurso } from './fechas-de-curso.js';
 import { iconoTema } from './iconos.js';
-import { presentarIdiomas } from './idiomas.js';
 
-/** @import { EntregaCatalogo, OfertaCatalogo, HechoCatalogo } from '../../recursos/catalogo-cursos/lector.js' */
-const MAX_CIFRAS_SIGNIFICATIVAS = 21;
+/** @import { FichaListado, HechoFicha } from '../../recursos/catalogo-cursos/lector.js' */
+/** Las horas publicadas, con todos sus decimales (hasta 20) y sin ceros sobrantes. */
+const MAX_DECIMALES = 20;
 const NUMERO_BARRAS = 3;
 const SESIONES_EN_FICHA = 2;
-/** Las cifras siguen la convención del idioma; el inglés, la de Estados Unidos, como su ortografía. */
-const region = () => (idiomaActual() === 'en' ? 'en-US' : idiomaActual());
 /** @param {string} etiqueta @param {string} clase @param {string} [contenido] */
 function elemento(etiqueta, clase, contenido = '') {
   const nodo = document.createElement(etiqueta);
@@ -34,20 +30,21 @@ function resaltar(nodo, titulo, consulta) {
   }
   nodo.append(document.createTextNode(titulo.slice(anterior)));
 }
-/** @param {HechoCatalogo} hecho */
+/** @param {HechoFicha} hecho */
 function conocido(hecho) {
   return hecho.motivo === 'conocido' && hecho.valor !== null;
 }
 /** @param {string} clave @param {string | null} valor @param {string} [nota] */
 function dato(clave, valor, nota) {
   const bloque = document.createElement('div');
-  const contenido = elemento('dd', valor === null ? 'cursos-no-indicado' : '', valor ?? texto('catalogo.desconocido'));
+  const etiqueta = valor ?? texto(clave === 'nivel' ? 'catalogo.nivel.no-indicado' : 'catalogo.desconocido');
+  const contenido = elemento('dd', valor === null ? 'cursos-no-indicado' : '', etiqueta);
   if (clave === 'nivel') {
     const nivel = elemento('span', 'lecturas-nivel');
     const barras = elemento('span', 'lecturas-barras');
     barras.setAttribute('aria-hidden', 'true');
     barras.append(...Array.from({ length: NUMERO_BARRAS }, () => elemento('span', 'lecturas-barra')));
-    nivel.append(barras, document.createTextNode(valor ?? texto('catalogo.desconocido')));
+    nivel.append(barras, document.createTextNode(etiqueta));
     contenido.replaceChildren(nivel);
   }
   if (nota) {
@@ -56,59 +53,106 @@ function dato(clave, valor, nota) {
   bloque.append(elemento('dt', '', texto(`catalogo.dato.${clave}`)), contenido);
   return bloque;
 }
-/** @param {string} fecha */
-function fechaPublicada(fecha) {
-  const [dia, hora] = fecha.split('T');
-  return `${fechaConBarras(dia ?? '')}${hora ? ` ${hora.replace(/^(\d{2}:\d{2}):00(?=Z|[+-]|$)/u, '$1').replace('Z', ' UTC')}` : ''}`;
+/** @typedef {{readonly inicio:string|null, readonly fin:string|null}} Periodo */
+/** Una sesión, tras la etiqueta de su calendario: su periodo o su fecha sola. @param {Periodo} sesion */
+function sesionPublicada(sesion) {
+  const idioma = idiomaActual();
+  if (sesion.inicio && sesion.fin) {
+    return periodoDeCurso(sesion.inicio, sesion.fin, idioma);
+  }
+  const fecha = sesion.inicio ?? sesion.fin;
+  return fecha ? fechaDeCurso(fecha, idioma) : texto('catalogo.desconocido');
 }
-/** @param {{readonly inicio:string|null, readonly fin:string|null}} periodo */
-function periodoPublicado(periodo) {
+/**
+ * Un periodo publicado que no es una lista de sesiones. Con sus dos extremos, «Formación: del 5 de enero al 24 de
+ * octubre de 2026»; con uno solo, una etiqueta que dice qué fecha es: «Empieza: 5 de enero de 2026».
+ * @param {string} etiqueta formacion, aula o matricula @param {Periodo} periodo
+ */
+function periodoPublicado(etiqueta, periodo) {
   if (periodo.inicio && periodo.fin) {
-    return `${fechaPublicada(periodo.inicio)} – ${fechaPublicada(periodo.fin)}`;
+    return `${texto(`catalogo.fechas.${etiqueta}`)}: ${sesionPublicada(periodo)}`;
   }
   if (periodo.inicio) {
-    return texto('catalogo.fechas.desde', { fecha: fechaPublicada(periodo.inicio) });
+    return texto(`catalogo.fechas.${etiqueta}.inicio`, { fecha: fechaDeCurso(periodo.inicio, idiomaActual()) });
   }
   if (periodo.fin) {
-    return texto('catalogo.fechas.hasta', { fecha: fechaPublicada(periodo.fin) });
+    return texto(`catalogo.fechas.${etiqueta}.fin`, { fecha: fechaDeCurso(periodo.fin, idiomaActual()) });
   }
-  return texto('catalogo.desconocido');
+  return `${texto(`catalogo.fechas.${etiqueta}`)}: ${texto('catalogo.desconocido')}`;
 }
-/** @param {OfertaCatalogo} oferta */
+/** @param {FichaListado} oferta */
 function fechasDeOferta(oferta) {
   const partes = [];
   for (const { hecho, etiqueta } of [
     { hecho: oferta.hechos.calendario_formacion, etiqueta: 'formacion' },
     { hecho: oferta.hechos.calendario_aula, etiqueta: 'aula' },
-    { hecho: oferta.hechos.calendario_matricula, etiqueta: 'matricula' },
+    ...(oferta.preinscripcion ? [] : [{ hecho: oferta.hechos.calendario_matricula, etiqueta: 'matricula' }]),
   ]) {
     if (!conocido(hecho) || !esCalendario(hecho.valor)) {
       continue;
     }
     const calendario = hecho.valor;
-    let fechas;
     if (calendario.tipo === 'sesiones') {
-      fechas = calendario.sesiones.slice(0, SESIONES_EN_FICHA).map(periodoPublicado).join('; ');
-      if (calendario.sesiones.length > SESIONES_EN_FICHA) {
-        fechas += `; ${texto('catalogo.fechas.mas-sesiones', { n: calendario.sesiones.length - SESIONES_EN_FICHA })}`;
-      }
+      partes.push(`${texto(`catalogo.fechas.${etiqueta}`)}: ${sesionesPublicadas(calendario.sesiones)}`);
     } else {
-      fechas = periodoPublicado(calendario);
+      partes.push(periodoPublicado(etiqueta, calendario));
     }
-    partes.push(`${texto(`catalogo.fechas.${etiqueta}`)}: ${fechas}`);
   }
   return partes.length ? partes.join(' · ') : null;
 }
-/** @param {OfertaCatalogo} oferta */
+/** @param {readonly Periodo[]} sesiones */
+function sesionesPublicadas(sesiones) {
+  const partes = sesiones.slice(0, SESIONES_EN_FICHA).map(sesionPublicada);
+  if (sesiones.length > SESIONES_EN_FICHA) {
+    partes.push(texto('catalogo.fechas.mas-sesiones', { n: sesiones.length - SESIONES_EN_FICHA }));
+  }
+  return partes.join('; ');
+}
+/** @param {FichaListado} oferta */
+function fechasYDestinatarios(oferta) {
+  const fechas = fechasDeOferta(oferta);
+  if (!oferta.preinscripcion) {
+    return [dato('fechas', fechas)];
+  }
+  const { inicio, fin, centro, colectivos, sector } = oferta.preinscripcion;
+  const filas = fechas ? [dato('fechas', fechas)] : [];
+  filas.push(
+    dato(
+      'preinscripcion',
+      conMayuscula(periodoDeCurso(inicio, fin, idiomaActual())),
+      texto('catalogo.solicitar', { centro }),
+    ),
+    dato('destinatarios', colectivos.map((c) => texto(`catalogo.colectivo.${c}`)).join(' · ')),
+  );
+  if (sector.toUpperCase() !== 'INTERSECTORIAL') {
+    filas.push(dato('sector', sector));
+  }
+  return filas;
+}
+/** @param {FichaListado['nivel']} nivel */
+function datoNivel(nivel) {
+  const etiqueta = nivel.valor ? texto(`catalogo.nivel.${nivel.valor}`) : null;
+  const motivo = nivel.motivo[idiomaActual()];
+  if (!etiqueta) {
+    return dato('nivel', null, motivo);
+  }
+  const origen = texto(`catalogo.nivel.origen.${nivel.origen}`);
+  const literal =
+    nivel.origen === 'fuente' && nivel.literal && nivel.literal !== etiqueta ? ` («${nivel.literal}»)` : '';
+  return dato('nivel', etiqueta, motivo.startsWith(origen) ? motivo : `${origen}${literal}. ${motivo}`);
+}
+/** @param {FichaListado} oferta */
 function vistazo(oferta) {
   const { hechos } = oferta;
   const horas = hechos.horas_publicadas;
   const duracion =
     conocido(horas) && typeof horas.valor === 'number'
       ? texto(horas.valor === 1 ? 'catalogo.hora' : 'catalogo.horas', {
-          n: new Intl.NumberFormat(region(), { maximumSignificantDigits: MAX_CIFRAS_SIGNIFICATIVAS }).format(
-            horas.valor,
-          ),
+          // cifras.js escribe la coma decimal de castellano y catalán; el inglés lleva el punto de EE. UU.
+          n:
+            idiomaActual() === 'en'
+              ? new Intl.NumberFormat('en-US', { maximumFractionDigits: MAX_DECIMALES }).format(horas.valor)
+              : cifraHasta(horas.valor, MAX_DECIMALES),
         })
       : null;
   const modalidad = conocido(hechos.modalidad) ? texto(`catalogo.modalidad.${hechos.modalidad.valor}`) : null;
@@ -116,26 +160,23 @@ function vistazo(oferta) {
     hechos.modalidad.valor === 'en-linea' && hechos.sincronia.valor === 'sincrona' && conocido(hechos.sincronia)
       ? texto('catalogo.directo')
       : undefined;
-  const idioma = presentarIdiomas(oferta, idiomaActual());
-  const nivel = metadatosClasificados(oferta).nivel;
-  const etiquetaNivel = nivel.valor ? (nivel.literal ?? texto(`catalogo.nivel.${nivel.valor}`)) : null;
-  const notaNivel = `${texto(`catalogo.nivel.origen.${nivel.origen}`)}. ${nivel.motivo[idiomaActual()]}`;
+  const idioma = describirIdiomas(oferta.idiomas, oferta.origenIdioma, idiomaActual());
   const lista = elemento('dl', 'lecturas-vistazo cursos-vistazo');
   lista.append(
-    dato('nivel', etiquetaNivel, notaNivel),
+    datoNivel(oferta.nivel),
     dato('duracion', duracion),
     dato('modalidad', modalidad, directo),
-    dato('fechas', fechasDeOferta(oferta)),
+    ...fechasYDestinatarios(oferta),
     dato('idioma', idioma.valor, idioma.nota),
     dato(
       'abre',
       texto('catalogo.ficha'),
-      texto('catalogo.comprobado', { fecha: fechaConBarras(oferta.comprobado_el.split('T')[0] ?? '') }),
+      texto('catalogo.comprobado', { fecha: diaDeCurso(oferta.comprobado_el, idiomaActual()) }),
     ),
   );
   return lista;
 }
-/** @param {OfertaCatalogo} oferta */
+/** @param {FichaListado} oferta */
 function etiquetas(oferta) {
   const lista = elemento('ul', 'cursos-etiquetas');
   lista.append(elemento('li', 'cursos-etiqueta cursos-etiqueta--gratis', texto('catalogo.gratuito')));
@@ -147,16 +188,17 @@ function etiquetas(oferta) {
   }
   const precio = oferta.hechos.coste_certificado;
   if (conocido(precio) && typeof precio.valor === 'number' && precio.valor > 0 && precio.moneda) {
-    const importe = new Intl.NumberFormat(region(), { style: 'currency', currency: precio.moneda }).format(
-      precio.valor,
-    );
+    const importe =
+      idiomaActual() === 'en'
+        ? new Intl.NumberFormat('en-US', { style: 'currency', currency: precio.moneda }).format(precio.valor)
+        : importeEscrito(precio.valor, precio.moneda);
     lista.append(elemento('li', 'cursos-etiqueta', texto('catalogo.certificado-pago', { importe })));
   }
   return lista;
 }
-/** @param {OfertaCatalogo} oferta @param {string} proveedor @param {string} consulta */
+/** @param {FichaListado} oferta @param {string} proveedor @param {string} consulta */
 function tarjeta(oferta, proveedor, consulta) {
-  const temas = metadatosClasificados(oferta).temas;
+  const temas = oferta.temas;
   const tema = temas[0] ?? 'no-indicado';
   const articulo = elemento('li', 'lecturas-ficha cursos-ficha');
   const tipo = elemento('div', 'lecturas-ficha-tipo');
@@ -182,10 +224,23 @@ function tarjeta(oferta, proveedor, consulta) {
   articulo.append(tipo, cuerpo);
   return articulo;
 }
-/** @param {HTMLElement} lista @param {EntregaCatalogo} catalogo @param {readonly OfertaCatalogo[]} ofertas @param {string} [consulta] */
-export function pintarOfertas(lista, catalogo, ofertas, consulta = '') {
-  const proveedores = new Map(catalogo.proveedores.map((p) => [p.id, p.nombre]));
-  lista.replaceChildren(
-    ...ofertas.map((oferta) => tarjeta(oferta, proveedores.get(oferta.proveedor_id) ?? '', consulta)),
-  );
+/** @type {WeakMap<HTMLElement,{ofertas: readonly FichaListado[], consulta:string, idioma:string}>} */
+const pintadas = new WeakMap();
+/** Al ampliar la lista se conservan las fichas existentes, su foco y su posición.
+ * @param {HTMLElement} lista @param {readonly FichaListado[]} ofertas @param {string} [consulta] */
+export function pintarOfertas(lista, ofertas, consulta = '') {
+  const idioma = idiomaActual();
+  const anterior = pintadas.get(lista);
+  const conservar =
+    anterior &&
+    anterior.consulta === consulta &&
+    anterior.idioma === idioma &&
+    lista.children.length === anterior.ofertas.length &&
+    anterior.ofertas.every((o, i) => o === ofertas[i]);
+  if (conservar) {
+    lista.append(...ofertas.slice(anterior.ofertas.length).map((o) => tarjeta(o, o.proveedor, consulta)));
+  } else {
+    lista.replaceChildren(...ofertas.map((o) => tarjeta(o, o.proveedor, consulta)));
+  }
+  pintadas.set(lista, { ofertas, consulta, idioma });
 }

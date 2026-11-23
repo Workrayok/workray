@@ -27418,11 +27418,11 @@
       "programaId": "cibervoluntarios:material:10059787752",
       "titulo": "Google Fotos: búsqueda inteligente, edición con IA y control avanzado de la privacidad",
       "proveedorId": "cibervoluntarios",
-      "temas": ["ia", "diseno"],
+      "temas": ["ia", "diseno", "seguridad"],
       "motivoTemas": {
-        "es": "Clasificación de Faro por el título y la información conservada: IA, diseño y multimedia.",
-        "ca": "Classificació de Faro pel títol i la informació conservada: IA, disseny i multimèdia.",
-        "en": "Lightkeeper’s classification, based on the title and the information on record: AI; design and multimedia."
+        "es": "Clasificación de Faro por el título y la información conservada: IA, diseño y multimedia, seguridad y privacidad.",
+        "ca": "Classificació de Faro pel títol i la informació conservada: IA, disseny i multimèdia, seguretat i privacitat.",
+        "en": "Lightkeeper’s classification, based on the title and the information on record: AI; design and multimedia; security and privacy."
       },
       "nivel": {
         "valor": "avanzado",
@@ -29788,11 +29788,11 @@
       "programaId": "cibervoluntarios:material:8775812371",
       "titulo": "Tecnología que te ayuda: aplicaciones móviles con IA",
       "proveedorId": "cibervoluntarios",
-      "temas": ["ia", "ciudadania", "educacion"],
+      "temas": ["ia", "ciudadania"],
       "motivoTemas": {
-        "es": "Clasificación de Faro por el título y la información conservada: IA, trámites y vida digital, educación y aprendizaje.",
-        "ca": "Classificació de Faro pel títol i la informació conservada: IA, tràmits i vida digital, educació i aprenentatge.",
-        "en": "Lightkeeper’s classification, based on the title and the information on record: AI; official procedures and digital life; education and learning."
+        "es": "Clasificación de Faro por el título y la información conservada: IA, trámites y vida digital.",
+        "ca": "Classificació de Faro pel títol i la informació conservada: IA, tràmits i vida digital.",
+        "en": "Lightkeeper’s classification, based on the title and the information on record: AI; official procedures and digital life."
       },
       "nivel": {
         "valor": "inicial",

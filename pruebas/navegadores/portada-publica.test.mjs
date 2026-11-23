@@ -4,13 +4,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { chromium, firefox, webkit } from 'playwright-core';
-import {
-  BANDERA_CA,
-  BANDERA_EN,
-  BANDERA_ES,
-  PORTADA_PUBLICA,
-  TEXTOS_PORTADA,
-} from '../../src/plataforma/cloudflare/portada-publica.ts';
+import { PAGINA_ACCESO_WEB } from '../../src/plataforma/cloudflare/acceso-web-pagina.ts';
+import { PORTADA_PUBLICA, TEXTOS_PORTADA } from '../../src/plataforma/cloudflare/portada-publica.ts';
 import { cerrarSinSustituir, lanzarConPlazo, recursosDelCaso } from './recursos-del-caso.mjs';
 
 const ANCHO = 1280;
@@ -20,75 +15,54 @@ const ALTO_MOVIL = 568;
 const MITAD = 2;
 const MARGEN_MAXIMO = 0.15;
 
-/** El ciclo del botón de idioma desde el catalán, con la bandera que se ve en cada paso. */
-const CICLO_DE_IDIOMAS = [
-  ['ca', BANDERA_CA],
-  ['en', BANDERA_EN],
-  ['es', BANDERA_ES],
-];
+async function comprobarMarca(pagina) {
+  assert.deepEqual(
+    await pagina.evaluate(() => [
+      getComputedStyle(document.querySelector('.nombre')).color,
+      getComputedStyle(document.querySelector('.luz')).stroke,
+      getComputedStyle(document.body).backgroundColor,
+      getComputedStyle(document.documentElement).backgroundColor,
+    ]),
+    ['rgb(255, 255, 255)', 'rgb(255, 255, 255)', 'rgb(0, 0, 0)', 'rgb(0, 0, 0)'],
+  );
+  const titulo = await pagina.locator('.nombre').boundingBox();
+  assert.ok(titulo && titulo.x < ANCHO * MARGEN_MAXIMO && titulo.x + titulo.width < ANCHO / MITAD);
+}
 
-// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: La prueba recorre tres idiomas y dos temas.
-// biome-ignore lint/complexity/noExcessiveLinesPerFunction: Comprueba la misma interacción visual completa en los seis estados.
-test('portada: LIGHTKEEPER blanco y botón accesible en los tres idiomas y los dos temas', async (t) => {
+test('portada: marca blanca y entrada accesible en catalán y castellano con el sistema en claro', async (t) => {
   const recursos = recursosDelCaso(t);
   const navegador = await lanzarConPlazo(chromium, { headless: true }, t.name, { recursos });
   try {
-    // Sin elección guardada manda el idioma del navegador: con «ca» la portada empieza en catalán.
     const pagina = await navegador.newPage({
-      viewport: { width: ANCHO, height: 900 },
+      locale: 'es-ES',
+      colorScheme: 'light',
+      viewport: { width: ANCHO, height: ALTO },
       reducedMotion: 'reduce',
-      locale: 'ca-ES',
     });
-    await pagina.setContent(PORTADA_PUBLICA);
-    for (const [idioma, bandera] of CICLO_DE_IDIOMAS) {
-      for (const tema of ['oscuro', 'claro']) {
-        assert.equal(await pagina.locator('.nombre').textContent(), 'LIGHTKEEPER');
-        assert.equal(
-          await pagina.locator('.nombre').evaluate((nodo) => getComputedStyle(nodo).color),
-          'rgb(255, 255, 255)',
-        );
-        assert.equal(
-          await pagina.locator('.luz').evaluate((nodo) => getComputedStyle(nodo).stroke),
-          'rgb(255, 255, 255)',
-        );
-        assert.equal(
-          await pagina.locator('body').evaluate((nodo) => getComputedStyle(nodo).backgroundColor),
-          tema === 'claro' ? 'rgb(244, 243, 240)' : 'rgb(0, 0, 0)',
-        );
-        assert.equal(
-          await pagina.locator('html').evaluate((nodo) => getComputedStyle(nodo).backgroundColor),
-          tema === 'claro' ? 'rgb(244, 243, 240)' : 'rgb(0, 0, 0)',
-        );
-        assert.equal(await pagina.locator('html').getAttribute('data-tema'), tema);
-        assert.equal((await pagina.locator('#idioma-entrada').textContent())?.trim(), '');
-        const textos = TEXTOS_PORTADA[idioma];
-        assert.equal(await pagina.locator('html').getAttribute('lang'), idioma);
-        assert.equal(await pagina.locator('#idioma-entrada img').getAttribute('src'), bandera);
-        assert.equal(await pagina.locator('#idioma-entrada').getAttribute('aria-label'), textos.idioma);
-        assert.equal(await pagina.locator('#idioma-entrada').getAttribute('title'), textos.idioma);
-        assert.equal(await pagina.locator('.imagen img').getAttribute('alt'), textos.foto);
-        const titulo = await pagina.locator('.nombre').boundingBox();
-        assert.ok(titulo && titulo.x < ANCHO * MARGEN_MAXIMO && titulo.x + titulo.width < ANCHO / MITAD);
-        const enlace = pagina.locator('.acceso a');
-        assert.equal(await enlace.getAttribute('href'), '/acceso-web');
-        assert.equal(await enlace.locator('.etiqueta').textContent(), textos.entrar);
-        assert.equal(await enlace.locator('.flecha').getAttribute('aria-hidden'), 'true');
-        await enlace.hover();
-        assert.equal(
-          await enlace.evaluate((nodo) => getComputedStyle(nodo).backgroundColor),
-          tema === 'oscuro' ? 'rgb(236, 232, 224)' : 'rgb(36, 38, 37)',
-        );
-        assert.equal(
-          await enlace.evaluate((nodo) => getComputedStyle(nodo).color),
-          tema === 'oscuro' ? 'rgb(27, 29, 27)' : 'rgb(236, 232, 224)',
-        );
-        await pagina.locator('#tema-entrada').focus();
-        await pagina.keyboard.press('Tab');
-        assert.equal(await enlace.evaluate((nodo) => nodo === document.activeElement), true);
-        assert.notEqual(await enlace.evaluate((nodo) => getComputedStyle(nodo).outlineStyle), 'none');
-        await pagina.locator('#tema-entrada').click();
-      }
-      await pagina.locator('#idioma-entrada').click();
+    await servirPortada(pagina);
+    await pagina.goto(`${ORIGEN_PORTADA}/`);
+    assert.equal(await pagina.locator('#tema-entrada').count(), 0);
+    for (const idioma of ['ca', 'es']) {
+      assert.equal(await pagina.locator('html').getAttribute('lang'), idioma);
+      await comprobarMarca(pagina);
+      const selector = pagina.locator('#idioma-entrada');
+      const textos = TEXTOS_PORTADA[idioma];
+      assert.equal((await selector.textContent())?.trim(), '');
+      assert.equal(await selector.getAttribute('aria-label'), textos.idioma);
+      assert.equal(await selector.getAttribute('title'), textos.idioma);
+      assert.equal(await pagina.locator('.imagen img').getAttribute('alt'), textos.foto);
+      const enlace = pagina.locator('.acceso a');
+      assert.equal(await enlace.getAttribute('href'), idioma === 'ca' ? '/acceso-web' : '/acceso-web?idioma=es');
+      assert.equal(await enlace.locator('.etiqueta').textContent(), textos.entrar);
+      assert.equal(await enlace.locator('.flecha').getAttribute('aria-hidden'), 'true');
+      await enlace.hover();
+      assert.equal(await enlace.evaluate((nodo) => getComputedStyle(nodo).backgroundColor), 'rgb(236, 232, 224)');
+      assert.equal(await enlace.evaluate((nodo) => getComputedStyle(nodo).color), 'rgb(27, 29, 27)');
+      await selector.focus();
+      await pagina.keyboard.press('Tab');
+      assert.equal(await enlace.evaluate((nodo) => nodo === document.activeElement), true);
+      assert.notEqual(await enlace.evaluate((nodo) => getComputedStyle(nodo).outlineStyle), 'none');
+      await selector.click();
     }
   } finally {
     await cerrarSinSustituir(() => recursos.cerrar(navegador), 'el navegador no se cerró');
@@ -137,26 +111,23 @@ function seSolapan(a, b) {
 
 /**
  * El pie de la página: un único punto de referencia contentinfo fuera de main, con la línea de derechos, sin tapar la
- * entrada, dentro de la ventana y legible en los dos temas, que se comprueba que cambian de verdad.
+ * entrada, dentro de la ventana y con contraste suficiente sobre el fondo de la portada.
  */
 async function comprobarPie(pagina, viewport, enlace) {
   const caso = `${viewport.width}px`;
   const pie = pagina.getByRole('contentinfo');
   assert.equal(await pie.count(), 1, `${caso}: un solo pie de página`);
-  assert.equal((await pie.textContent())?.trim(), '© 2026 Lightkeeper');
+  assert.equal((await pie.textContent())?.trim(), '© 2026 Faro');
   assert.equal(await pagina.locator('main footer').count(), 0, `${caso}: el pie va fuera de main`);
   const derechos = await pagina.locator('.derechos').boundingBox();
   assert.ok(derechos && !seSolapan(enlace, derechos), caso);
   assert.ok(derechos.y + derechos.height <= viewport.height, caso);
-  for (const tema of ['oscuro', 'claro']) {
-    assert.equal(await pagina.locator('html').getAttribute('data-tema'), tema, caso);
-    const colores = await pagina.evaluate(() => ({
-      texto: getComputedStyle(document.querySelector('.derechos')).color,
-      fondo: getComputedStyle(document.body).backgroundColor,
-    }));
-    assert.ok(contraste(colores.texto, colores.fondo) >= WCAG.contrasteMinimo, `${tema}: ${JSON.stringify(colores)}`);
-    await pagina.locator('#tema-entrada').click();
-  }
+  const colores = await pagina.evaluate(() => ({
+    texto: getComputedStyle(document.querySelector('.derechos')).color,
+    fondo: getComputedStyle(document.body).backgroundColor,
+  }));
+  assert.equal(colores.fondo, 'rgb(0, 0, 0)', caso);
+  assert.ok(contraste(colores.texto, colores.fondo) >= WCAG.contrasteMinimo, `${caso}: ${JSON.stringify(colores)}`);
 }
 
 test('portada: con movimiento reducido la entrada se ve y se puede usar desde el primer pintado', async (t) => {
@@ -167,7 +138,7 @@ test('portada: con movimiento reducido la entrada se ve y se puede usar desde el
       { width: ANCHO, height: ALTO },
       { width: ANCHO_MOVIL, height: ALTO_MOVIL },
     ]) {
-      const pagina = await navegador.newPage({ viewport, reducedMotion: 'reduce' });
+      const pagina = await navegador.newPage({ locale: 'ca-ES', viewport, reducedMotion: 'reduce' });
       await pagina.setContent(PORTADA_PUBLICA, { waitUntil: 'commit' });
       await pagina.locator('.acceso a').waitFor({ state: 'attached' });
       const acceso = await pagina.locator('.acceso').evaluate((nodo) => ({
@@ -230,7 +201,7 @@ test('portada: con movimiento reducido el propósito y la entrada se ven sin mov
       { width: ANCHO, height: ALTO },
       { width: ANCHO_MOVIL, height: ALTO_MOVIL },
     ]) {
-      const pagina = await navegador.newPage({ viewport, reducedMotion: 'reduce' });
+      const pagina = await navegador.newPage({ locale: 'ca-ES', viewport, reducedMotion: 'reduce' });
       await pagina.route(`${ORIGEN_PORTADA}/**`, (route) =>
         route.fulfill({
           contentType: 'text/html; charset=utf-8',
@@ -289,12 +260,12 @@ async function lanzar(motor, t) {
   return { navegador: await lanzarConPlazo(motor, { headless: true, env }, t.name, { recursos }), temporal, recursos };
 }
 
-/** La portada en la raíz; cualquier otra ruta, una página corriente. */
+/** La portada y el acceso se sirven desde el mismo origen simulado. */
 async function servirPortada(pagina) {
   await pagina.route(`${ORIGEN_PORTADA}/**`, (route) =>
     route.fulfill({
       contentType: 'text/html; charset=utf-8',
-      body: new URL(route.request().url()).pathname === '/' ? PORTADA_PUBLICA : '<!doctype html><p>acceso</p>',
+      body: new URL(route.request().url()).pathname === '/' ? PORTADA_PUBLICA : PAGINA_ACCESO_WEB,
     }),
   );
 }
@@ -330,10 +301,10 @@ async function volverALaPortada(pagina) {
   await pagina.locator('.acceso a').waitFor({ state: 'attached' });
 }
 
-/** Un punto del fondo de la página: donde no hay más que el cuerpo o el contenedor principal, lejos de la entrada. */
-async function puntoDelFondo(pagina) {
-  const punto = await pagina.evaluate(() => {
-    const fondo = new Set([document.documentElement, document.body, document.querySelector('main')]);
+/** Un punto del fondo que pertenece al contenedor indicado, fuera de sus controles y textos. */
+async function puntoDelFondo(pagina, selector) {
+  const punto = await pagina.evaluate((destino) => {
+    const fondo = new Set(document.querySelectorAll(destino));
     const paso = 16;
     for (let y = paso; y < innerHeight; y += paso) {
       for (let x = paso; x < innerWidth; x += paso) {
@@ -343,18 +314,17 @@ async function puntoDelFondo(pagina) {
       }
     }
     return null;
-  });
-  assert.ok(punto, 'la portada debe tener fondo visible');
+  }, selector);
+  assert.ok(punto, `la portada debe tener fondo visible en ${selector}`);
   return punto;
 }
 
 /**
- * Pulsa el fondo como una persona y comprueba qué recibió la pulsación: el cuerpo o el contenedor principal, cuyo color
- * efectivo (el primero no transparente, subiendo por sus contenedores) es el negro de la portada, y no otro elemento.
+ * Pulsa el fondo y comprueba el destino real y el primer color opaco entre ese elemento y sus contenedores.
  */
-async function pulsarElFondo(pagina) {
-  const { x, y } = await puntoDelFondo(pagina);
-  await pagina.evaluate(() => {
+async function pulsarElFondo(pagina, selector) {
+  const { x, y } = await puntoDelFondo(pagina, selector);
+  await pagina.evaluate((destino) => {
     document.addEventListener(
       'click',
       (evento) => {
@@ -366,14 +336,14 @@ async function pulsarElFondo(pagina) {
         ) {
           color = getComputedStyle(nodo).backgroundColor;
         }
-        document.documentElement.dataset.pulsado = `${evento.target.localName} ${color}`;
+        document.documentElement.dataset.pulsado = evento.target.matches(destino) ? color : evento.target.localName;
       },
       { capture: true, once: true },
     );
-  });
+  }, selector);
   await pagina.mouse.click(x, y);
   const pulsado = await pagina.evaluate(() => document.documentElement.dataset.pulsado ?? null);
-  assert.match(pulsado ?? '', /^(?:html|body|main) rgb\(0, 0, 0\)$/, `pulsación en el fondo (${x}, ${y}): ${pulsado}`);
+  assert.equal(pulsado, 'rgb(0, 0, 0)', `pulsación en ${selector} (${x}, ${y}): ${pulsado}`);
   await pagina.evaluate(() => delete document.documentElement.dataset.pulsado);
 }
 
@@ -381,20 +351,38 @@ for (const motor of [chromium, firefox, webkit]) {
   test(`portada (${motor.name()}): con movimiento reducido «Entra» se ve y funciona al volver y tras pulsar el fondo`, async (t) => {
     const { navegador, temporal, recursos } = await lanzar(motor, t);
     try {
-      const pagina = await navegador.newPage({
-        viewport: { width: ANCHO, height: ALTO },
-        reducedMotion: 'reduce',
-      });
-      await servirPortada(pagina);
-      await pagina.goto(`${ORIGEN_PORTADA}/`);
-      const enlace = await pagina.locator('.acceso a').boundingBox();
-      assert.ok(enlace);
-      await pulsarYLlegarAlAcceso(pagina, { x: enlace.x + enlace.width / 2, y: enlace.y + enlace.height / 2 });
-      await volverALaPortada(pagina);
-      await entraSeVeYFunciona(pagina, 'al volver');
-      await volverALaPortada(pagina);
-      await pulsarElFondo(pagina);
-      await entraSeVeYFunciona(pagina, 'al volver y pulsar el fondo');
+      for (const viewport of [
+        { width: ANCHO, height: ALTO },
+        { width: ANCHO_MOVIL, height: ALTO_MOVIL },
+      ]) {
+        const pagina = await navegador.newPage({
+          locale: 'es-ES',
+          colorScheme: 'light',
+          viewport,
+          reducedMotion: 'reduce',
+        });
+        await servirPortada(pagina);
+        await pagina.goto(`${ORIGEN_PORTADA}/acceso-web`);
+        await pagina.evaluate(() => {
+          localStorage.setItem('faro-tema', 'claro');
+          localStorage.setItem('faro-idioma', 'es');
+        });
+        await pagina.goto(`${ORIGEN_PORTADA}/`);
+        assert.equal(await pagina.locator('html').getAttribute('lang'), 'ca');
+        assert.equal(await pagina.locator('#tema-entrada').count(), 0);
+        const enlace = await pagina.locator('.acceso a').boundingBox();
+        assert.ok(enlace);
+        await pulsarYLlegarAlAcceso(pagina, { x: enlace.x + enlace.width / 2, y: enlace.y + enlace.height / 2 });
+        assert.equal(await pagina.locator('html').getAttribute('lang'), 'ca');
+        assert.equal(await pagina.locator('html').evaluate((nodo) => getComputedStyle(nodo).colorScheme), 'dark');
+        assert.equal(await pagina.locator('#tema-entrada').count(), 0);
+        await volverALaPortada(pagina);
+        await entraSeVeYFunciona(pagina, 'al volver');
+        await volverALaPortada(pagina);
+        await pulsarElFondo(pagina, viewport.width === ANCHO_MOVIL ? 'div.acceso' : 'html, body, main');
+        await entraSeVeYFunciona(pagina, 'al volver y pulsar el fondo');
+        await pagina.close();
+      }
     } finally {
       await cerrarSinSustituir(() => recursos.cerrar(navegador), 'el navegador no se cerró');
       await cerrarSinSustituir(() => recursos.cerrar(temporal), 'la carpeta del navegador no se retiró');
@@ -406,7 +394,7 @@ test('portada: la marca precede al texto y a la entrada', async (t) => {
   const recursos = recursosDelCaso(t);
   const navegador = await lanzarConPlazo(chromium, { headless: true }, t.name, { recursos });
   try {
-    const pagina = await navegador.newPage({ reducedMotion: 'no-preference' });
+    const pagina = await navegador.newPage({ locale: 'ca-ES', reducedMotion: 'no-preference' });
     await pagina.setContent(PORTADA_PUBLICA);
     const estados = await pagina.evaluate(() => {
       const nodos = ['.marca', '.intro', '.acceso'].map((selector) => document.querySelector(selector));

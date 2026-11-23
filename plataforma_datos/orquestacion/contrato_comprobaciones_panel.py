@@ -151,6 +151,40 @@ CAMPOS_SEGUIMIENTO_ANTERIOR = "fuente,ultimoIntento,incidenciasPendientes"
 CAMPOS_SEGUIMIENTO_AVISOS = CAMPOS_SEGUIMIENTO_ANTERIOR + ",fallosSeguidos,proximaConsultaEn,consultaParcial"
 CAMPOS_SEGUIMIENTO = CAMPOS_SEGUIMIENTO_AVISOS + ",coberturaLimitada"
 MOTIVOS_COBERTURA_LIMITADA = frozenset({"censo-con-copias-fijadas", "indices-sin-censo"})
+# Por qué la salida publicada de una fuente no recoge toda su consulta: códigos cerrados, nunca un motivo libre.
+MOTIVOS_SALIDA_PARCIAL = frozenset(
+    {
+        "indice-caido",
+        "fichas-fallidas",
+        "tope-de-consultas",
+        "plazo-de-la-descarga",
+        "censo-digitalizate-sin-lista",
+        "censo-digitalizate-fichas-fallidas",
+        "censo-digitalizate-recuento-descuadrado",
+        "censo-digitalizate-forma-inesperada",
+        "censo-digitalizate-tope-de-proveedores",
+        "censo-digitalizate-contradice-al-indice",
+        "censo-digitalizate-sin-lista-de-baja",
+        "fundae-conjunto-sin-aplicar",
+        "censo-ia-parcial",
+        "censo-del-canal-sin-admitir-completo",
+        "pagina-de-ambitos-caida",
+        "portlet-no-encontrado",
+        "ambito-ia-sin-nombre",
+        "ambito-ia-cambiado",
+        "portlet-cambiado",
+        "codigo-de-inscripcion-desconocido",
+        "texto-de-plazas-desconocido",
+        "dominio-con-limite",
+        "indice-de-hp-life-sin-completar",
+        "ficha-integra-fuera-del-listado",
+        "ausente-del-listado-sin-confirmar",
+        "gratuidad-de-hp-life-sin-comprobar",
+        "curso-fuera-del-catalogo-con-su-pagina",
+        "curso-fuera-del-catalogo-sin-confirmar",
+        "estado-desconocido-en-el-catalogo",
+    }
+)
 FECHA_PANEL = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")
 MAX_ENTERO_PANEL = (1 << 53) - 1
 
@@ -189,6 +223,24 @@ def _validar_avisos_de_consulta(fila: dict[str, object], ultimo: dict[str, objec
         _exigir(resultado not in ("comprobada", "completa"))
 
 
+def validar_salida_parcial(valor: object) -> None:
+    """La salida parcial solo viaja con valor: motivos de la lista, filas descartadas y excluidas por revisar."""
+    salida = _objeto(valor, "motivos,descartadas,aRevisar")
+    motivos = salida["motivos"]
+    _exigir(type(motivos) is list and len(set(motivos)) == len(motivos))
+    _exigir(all(isinstance(m, str) and m in MOTIVOS_SALIDA_PARCIAL for m in motivos))
+    for campo in ("descartadas", "aRevisar"):
+        _exigir(type(salida[campo]) is int and 0 <= salida[campo] <= MAX_ENTERO_PANEL)
+    _exigir(bool(motivos) or salida["descartadas"] > 0 or salida["aRevisar"] > 0)
+
+
+def validar_recuento_de_enlaces(valor: object) -> None:
+    """El recuento de enlaces solo viaja con valor: enteros no negativos y ocultos que caben entre los enlaces."""
+    recuento = _objeto(valor, "comprobados,ocultos,sinComprobar")
+    _exigir(all(type(recuento[campo]) is int and 0 <= recuento[campo] <= MAX_ENTERO_PANEL for campo in recuento))
+    _exigir(recuento["ocultos"] <= recuento["comprobados"] + recuento["sinComprobar"])
+
+
 def validar_seguimiento_panel(snapshot: dict[str, object]) -> None:
     """Comprueba el seguimiento remoto del panel sin confundir pendientes con cierres o disponibilidad."""
     entradas = snapshot["seguimientoRemoto"]
@@ -202,7 +254,15 @@ def validar_seguimiento_panel(snapshot: dict[str, object]) -> None:
         # Las observaciones guardadas antes de los avisos o de la cobertura conservan su forma cerrada anterior.
         _exigir(type(entrada) is dict)
         campos = CAMPOS_SEGUIMIENTO_AVISOS if "fallosSeguidos" in entrada else CAMPOS_SEGUIMIENTO_ANTERIOR
-        fila = _objeto(entrada, CAMPOS_SEGUIMIENTO if "coberturaLimitada" in entrada else campos)
+        campos = CAMPOS_SEGUIMIENTO if "coberturaLimitada" in entrada else campos
+        # Como `motivoAlmacen`: el campo solo viaja cuando tiene valor, y sin él la fila conserva su forma.
+        con_salida = "salidaParcial" in entrada
+        con_enlaces = "enlaces" in entrada
+        fila = _objeto(entrada, campos + (",salidaParcial" if con_salida else "") + (",enlaces" if con_enlaces else ""))
+        if con_salida:
+            validar_salida_parcial(fila["salidaParcial"])
+        if con_enlaces:
+            validar_recuento_de_enlaces(fila["enlaces"])
         fuente = fila["fuente"]
         _exigir(isinstance(fuente, str) and fuente in fuentes and fuente not in vistas)
         vistas.add(fuente)
@@ -291,7 +351,12 @@ def validar_catalogo_panel(snapshot: dict[str, object]) -> None:
 # Formación abierta: es un aviso del panel, nunca una caducidad, y hasta la v4 viajaba como `formacionAbiertaCaduca`.
 # Los recibos guardados con versiones anteriores siguen siendo válidos con su nombre de entonces.
 VERSION_PANEL_REVISION_PENDIENTE = 5
-VERSIONES_PANEL = (1, 2, 3, 4, VERSION_PANEL_REVISION_PENDIENTE)
+# La v6 añade el bloque `retenidos` (cuarentena_panel): los cambios que esperan la decisión de una persona.
+VERSION_PANEL_RETENIDOS = 6
+VERSIONES_PANEL = (1, 2, 3, 4, VERSION_PANEL_REVISION_PENDIENTE, VERSION_PANEL_RETENIDOS)
+# La versión que emite el estado del panel es la que ya lee el servidor: su lector rechaza una versión que no conoce y
+# cualquier campo de más, así que la v6 se emite cuando el servidor publicado sepa leerla.
+VERSION_PANEL_EMITIDA = VERSION_PANEL_REVISION_PENDIENTE
 CLAVE_REVISION_PENDIENTE = "formacionAbiertaRevisionPendiente"
 CLAVE_REVISION_HASTA_V4 = "formacionAbiertaCaduca"
 

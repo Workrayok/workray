@@ -44,6 +44,11 @@ La función de publicación local no firma ni despliega y no promete una
 transacción ante muerte abrupta entre todos los archivos de la web.
 No se publica `linaje-privado.json`, SQLite, recibos o políticas internas.
 
+`componer_catalogo` solo llama a `publicar` con un almacén admitido que tiene cursos. Si el almacén falta, no se
+lee con integridad o queda sin cursos, termina con código 1 y uno de los códigos `almacen-ausente`,
+`almacen-ilegible` o `almacen-vacio`, sin escribir en `web/`; la entrega vigente sigue publicada. Cómo se siembra
+un almacén nuevo está en el [README de Cursos](README.md#sembrar-un-almacén-nuevo).
+
 `herramientas/web/catalogo-cursos.ts` construye con esbuild el lector TS en
 `web/recursos/catalogo-cursos/lector.js`. La declaración adyacente reexporta las
 firmas centrales y el manifiesto conserva la huella del paquete construido. La fuente TS y

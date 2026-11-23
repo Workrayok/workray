@@ -53,7 +53,7 @@ Originales: `ue-eurostat`.
 
 | Conjunto | Clase | Alcance | Operación | Intervalo de consulta (días UTC) |
 | --- | --- | --- | --- | --- |
-| ue_eurostat | cambiante | serie-abierta | descargar | 7 |
+| ue_eurostat | cambiante | serie-abierta | descargar | 30 |
 
 El intervalo de consulta no es la frecuencia de publicación ni acredita una tarea instalada.
 Dependencias: ninguna declarada.

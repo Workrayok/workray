@@ -17,7 +17,7 @@
       "tipo": "url",
       "ubicacion": "https://www.citilab.eu/wp-json/wp/v2/formacio",
       "licencia": "Condiciones de citilab.eu declaradas en lector.py: uso informativo y de servicio con atribución; se exportan solo hechos.",
-      "descripcion": "Colección de fichas; campos y límite de consulta fijados por el lector."
+      "descripcion": "Colección de fichas, por páginas; campos y tamaño de página fijados por el lector."
     },
     {
       "id": "public",
@@ -41,16 +41,16 @@
       "recursos": ["formacio", "public", "tipus-formacio"],
       "autenticacion": "Ninguna configurada",
       "limites": [
-        "per_page=100, respuesta estrictamente menor de 100 y totales WP coherentes en una página; no paginación ni cuota acreditada"
+        "per_page=100 y paginación con page=N hasta x-wp-totalpages; cada página con el tamaño que le toca y totales WP estables; la copia cuadra con x-wp-total; sin cuota acreditada"
       ],
       "observaciones": "formacio, public, tipus-formacio; tres colecciones"
     }
   ],
   "actualizacion": {
-    "politica": "mensual",
+    "politica": "diaria",
     "red": true,
-    "frecuencia": "con cada convocatoria de cursos",
-    "renovar_dias": null,
+    "frecuencia": "Consulta diaria de la API pública de citilab.eu; el panel avisa de revisar la copia con el mismo plazo que la aplicación.",
+    "renovar_dias": 30,
     "originales": "citilab"
   },
   "conjuntos": [

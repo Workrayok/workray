@@ -1,5 +1,6 @@
+import { cifra as cifraConMiles } from '../scripts/cifras.js';
 import { crear } from '../scripts/dom.js';
-import { idiomaActual, texto } from '../scripts/textos.js';
+import { texto } from '../scripts/textos.js';
 import { textoHumano as humano } from './textos-accesos-humanos.js';
 
 /** @typedef {import('../../src/administracion/instituciones.ts').Institucion} Institucion */
@@ -21,7 +22,6 @@ function identificadores(i, claves) {
 /** @param {Institucion} i
  * @param {{claves:readonly HTMLElement[],acciones:HTMLElement|null,fecha:(valor:string|null)=>string}} opciones */
 export function tarjetaInstitucion(i, opciones) {
-  const numero = new Intl.NumberFormat(idiomaActual());
   const tarjeta = crear('article', { className: 'institucion institucion-humana' });
   tarjeta.append(
     crear(
@@ -33,8 +33,8 @@ export function tarjetaInstitucion(i, opciones) {
     crear(
       'dl',
       { className: 'panel-humano-cifras' },
-      cifra(humano('consultas'), numero.format(i.consultas)),
-      cifra(humano('claves'), numero.format(i.claves.length)),
+      cifra(humano('consultas'), cifraConMiles(i.consultas)),
+      cifra(humano('claves'), cifraConMiles(i.claves.length)),
     ),
     crear(
       'p',

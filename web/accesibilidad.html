@@ -8,12 +8,11 @@
       content="Declaración de accesibilidad de Lightkeeper: hasta dónde cumple, qué falta y cómo avisarnos."
       data-texto-content="accesibilidad.descripcion"
     />
-    <meta name="theme-color" content="#f4f3f0" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#111317" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#111317" />
     <meta name="apple-mobile-web-app-title" content="Lightkeeper" />
-    <!-- En iPhone y iPad instalada: barra de estado opaca, del color del papel de Lightkeeper (no se puede declarar
-         una por tema; el color oscuro lo ponen los theme-color de arriba donde el sistema los admite). -->
-    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <!-- En iPhone y iPad instalada: barra de estado opaca y negra, como el modo noche con el que abre Lightkeeper (el
+         sistema no admite una por tema; donde lo admite, el color lo pone el theme-color de arriba). -->
+    <meta name="apple-mobile-web-app-status-bar-style" content="black" />
     <title data-texto="accesibilidad.titulo">Accesibilidad · Lightkeeper</title>
     <link rel="icon" href="imagenes/identidad/faro-editorial-icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="imagenes/identidad/icon-180.png" />
@@ -205,10 +204,10 @@
         <h2 id="t-preparacion" data-texto="accesibilidad.preparacion.titulo">Preparación de esta declaración</h2>
         <p data-texto="accesibilidad.preparacion.texto"
           >Esta declaración se preparó el 10 de octubre de 2026 con una evaluación propia del equipo de Lightkeeper, sin
-          auditoría externa: revisión del código de la web criterio a criterio y pruebas automáticas con axe-core (WCAG
-          2.0, 2.1 y 2.2, niveles A y AA) en cada paso del recorrido y en cada página, en castellano y en catalán. Falta
-          la revisión manual con lectores de pantalla, ampliadores y control por voz. Última revisión: 10 de octubre de
-          2026.</p
+          auditoría externa: revisión del código de la web criterio a criterio y comprobaciones automáticas de la
+          estructura de cada página (idioma, título, encabezado principal, enlace para saltar al contenido, etiquetas de
+          los campos, textos alternativos de las imágenes y referencias internas). Falta la revisión manual con lectores
+          de pantalla, ampliadores y control por voz. Última revisión: 10 de octubre de 2026.</p
         >
       </section>
 

@@ -165,10 +165,6 @@ NOMBRES_EUROSTAT: Final[Mapping[str, str]] = {
 NOMBRE_FUENTE: Final[str] = (
     "INE · ETICCE y Eurostat · isoc_eb_ain2 e isoc_r_eb_ain2: uso de la inteligencia artificial en las empresas"
 )
-# Por año de la edición, cuándo la publicó el INE y cuándo sale la siguiente, según su calendario.
-# Una edición que aún no está aquí no tiene fecha de publicación ni siguiente conocida.
-PUBLICACIONES: Final[Mapping[str, Mapping[str, str]]] = {"2025": {"ine": "2025-10-22"}, "2026": {"ine": "2026-10-22"}}
-SIGUIENTE_INE: Final[Mapping[str, str]] = {"2025": "2026-10-22"}
 
 # Rótulos literales de las variables de Tempus y textos del conjunto exportado; el lector no los traduce.
 VARIABLES_PRINCIPALES: Final[str] = "Principales variables"

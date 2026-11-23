@@ -17,6 +17,8 @@ from plataforma_datos.cursos import componer_catalogo as componer
 from plataforma_datos.cursos import operacion_fuente as fuente
 from plataforma_datos.cursos import recepciones_catalogo as transporte
 from plataforma_datos.cursos.fuentes.hp_life import actualizacion as hp
+from plataforma_datos.cursos.fuentes.hp_life import gratuidad
+from plataforma_datos.cursos.pruebas import ayuda_indice_hp as indice_hp
 from plataforma_datos.cursos.pruebas import test_componer_catalogo as fixtures
 from plataforma_datos.cursos.pruebas.test_hp_life_observaciones import URL, recepcion
 from plataforma_datos.orquestacion import generacion_operativa as generacion
@@ -61,7 +63,14 @@ class ConservacionCompactaPruebas(unittest.TestCase):
             completo=True,
             content_type="text/html",
         )
-        with contextlib.redirect_stdout(io.StringIO()), patch.object(transporte, "consultar", return_value=respuesta):
+
+        def responder(url: str, **_opciones: object) -> transporte.RespuestaCatalogo:
+            # La página de ayuda trae la declaración de gratuidad; todo lo demás recibe el mismo cuerpo de ficha.
+            if url == gratuidad.URL_AYUDA:
+                return indice_hp.ayuda(url, respuesta.inicio_utc, respuesta.fin_utc)
+            return respuesta
+
+        with contextlib.redirect_stdout(io.StringIO()), patch.object(transporte, "consultar", side_effect=responder):
             fuente.descargar("hp_life", raiz=self.raiz)
             self.caso.admitir()
             return componer.componer(raiz=self.raiz, corte_utc=(inicio + timedelta(seconds=2)).isoformat())

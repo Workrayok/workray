@@ -12,6 +12,7 @@ import type {
   DatosConsorci,
   DatosFormacion,
   EnlacesComprobados,
+  EnlacesComprobadosAnteriores,
 } from '../../compartido/contratos/tipos-formacion.ts';
 import type { DatosFormacionAbierta } from '../../compartido/contratos/tipos-formacion-abierta.ts';
 import type { DatosFundae } from '../../compartido/contratos/tipos-fundae.ts';
@@ -92,29 +93,16 @@ interface DatosClasificaciones {
   isco08_a_cno11: Record<string, { cno11: string; tipo: string }[]>;
 }
 
-/** Cifras del estudio de ODEE y la Cambra de Comerç de Barcelona, con su tabla y su página. */
+/**
+ * La parte pública del estudio del ODEE y la Cambra de Comerç de Barcelona (exposicion-cambra.json): el nivel de
+ * exposición agregado de cada grupo CNO-11 de 3 cifras, la escala, el reparto por sexo que publica el estudio y la
+ * cita. Su permiso cubre mostrar ese nivel, no repartir la tabla: la cadena de datos no exporta nada más
+ * (plataforma_datos/ia_y_trabajo/fuentes/cambra/exportacion.py).
+ */
 export interface DatosCambra {
   fuente: string;
-  /** Descripción de la transcripción de las tablas; no sustituye el resultado de validación. */
-  estado: string;
-  ocupados_cno3: Record<
-    string,
-    { ocupados: number; pct_mujeres: number; tabla: string; pagina_impresa: number; fuente_primaria: string }
-  >;
-  contratacion_cno4: Record<
-    string,
-    {
-      contratos_2023: number;
-      contratos_2025: number;
-      variacion_pct: number;
-      indice: number;
-      periodo: string;
-      tabla: string;
-      pagina_impresa: number;
-      fuente_primaria: string;
-    }
-  >;
-  variacion_contratacion_total: number;
+  escala?: { cortes: number[] };
+  ocupaciones_cno3?: Record<string, { nivel: number }>;
   genero: { mujeres_exposicion_media_o_alta: number; hombres_exposicion_media_o_alta: number; pagina_impresa: number };
 }
 
@@ -275,7 +263,7 @@ export interface Datos {
    * enlazan, y las webs de entidades que no, que no se enseñan. Sin el archivo, no se
    * enlaza ningún programa y se enseñan todas las webs.
    */
-  enlaces?: EnlacesComprobados;
+  enlaces?: EnlacesComprobados | EnlacesComprobadosAnteriores;
   /** Cursos de Citilab en Cornellà para personas adultas (opcional): solo hechos, con el enlace a su ficha. */
   citilab?: DatosCitilab;
   /**

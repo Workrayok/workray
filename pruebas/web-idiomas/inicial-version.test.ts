@@ -37,6 +37,9 @@ function inicial(idiomas: string[], guardado: string | null = null, bloqueado = 
   runInNewContext(INICIAL, {
     document,
     URL,
+    URLSearchParams,
+    location: { href: 'https://faro.invalid/inicio.html', search: '' },
+    history: { state: null, replaceState: () => assert.fail('sin ?idioma no se toca la dirección') },
     localStorage,
     navigator: { languages: idiomas },
     setTimeout: (funcion: () => void, ms: number) => {
@@ -151,6 +154,9 @@ function inicialEnPagina(
   runInNewContext(INICIAL, {
     document,
     URL,
+    URLSearchParams,
+    location: { href: document.baseURI, search: '' },
+    history: { state: null, replaceState: () => assert.fail('sin ?idioma no se toca la dirección') },
     navigator: { languages: [idioma] },
     localStorage: { getItem: () => null },
     setTimeout: () => {},

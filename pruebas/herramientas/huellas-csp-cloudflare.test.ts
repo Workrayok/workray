@@ -66,6 +66,7 @@ function copiarLoNecesario(copia: string): void {
   for (const ruta of [
     'src/plataforma/cloudflare',
     'src/plataforma/paquete-publicado.ts',
+    'src/plataforma/navegacion.ts',
     'src/comun',
     'herramientas/cloudflare',
     'herramientas/comun',

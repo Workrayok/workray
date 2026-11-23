@@ -12,7 +12,10 @@ import type { Page } from 'playwright-core';
 import type { EntregaCatalogo, OfertaCatalogo } from '../../src/catalogo-cursos/contrato.ts';
 import { ESTADO_HTTP } from '../../src/comun/estados-http.ts';
 import { IDENTIDAD_WEB } from '../../src/comun/identidad-web.ts';
+import { diaDeCursoEnFrase, fechaDeCursoEnFrase } from '../../web/scripts/catalogo-cursos/fechas-de-curso.js';
+import { fechaCorta, partesEnZona, ZONA_BARCELONA } from '../../web/scripts/fechas.js';
 import { type Artefacto, huella } from './artefacto.ts';
+import type { EntornoObservacion } from './csp-panel.ts';
 import type { Fixture } from './fixture.ts';
 import { estabilizar } from './observacion.ts';
 import {
@@ -42,7 +45,7 @@ const CABECERA_PDF = '%PDF-';
 const TOLERANCIA_PX = 1;
 const HOJAS_DE_LA_HOJA = 2;
 /** Lo que la hoja de ruta muestra en pantalla y no va al papel: sus dos folios de pantalla (documento-hoja.css). */
-const SOLO_EN_PANTALLA_DE_LA_HOJA = ['.hd-folio-hoja', '.hd-pie-folio', '.hd[data-plan-elegido] .hd-pie'];
+const SOLO_EN_PANTALLA_DE_LA_HOJA = ['.hd[data-plan-elegido] .hd-pie', '.pe-calendario-exportar'];
 const INDICES_TAREAS = [0, 1];
 /** La etapa y las condiciones con más cursos acreditados del catálogo: el caso más largo del documento. */
 const ETAPA = 'intermedio';
@@ -98,7 +101,7 @@ for (const textos of Object.values(TEXTOS)) {
   assert(textos.tarea.length >= MIN_LETRAS_TAREA && textos.tarea.length <= MAX_LETRAS_TAREA, 'Tarea larga y admitida');
 }
 
-/** Las opciones de cada bloque, con el identificador de su radio y el enlace del proveedor. */
+/** Las opciones de cada bloque, con el identificador de su radio, su resumen y el enlace a la ficha oficial. */
 async function cursosDeLaPropuesta(pagina: Page) {
   const propuesta = pagina.locator('section.rc-hoja:not(.rc-hoja-cerrada)').last();
   return propuesta.locator('.rc-hoja-curso').evaluateAll((tarjetas) =>
@@ -110,7 +113,8 @@ async function cursosDeLaPropuesta(pagina: Page) {
         bloque: entrada?.name.split('-').at(-1) ?? '',
         unidadId: entrada?.value ?? '',
         nombre: tarjeta.querySelector('label')?.textContent ?? '',
-        proveedor: enlace?.textContent ?? '',
+        resumen: tarjeta.querySelector('.rc-curso-resumen')?.textContent ?? '',
+        enlace: enlace?.textContent ?? '',
         url: enlace?.getAttribute('href') ?? '',
         destino: enlace?.getAttribute('target'),
         rel: enlace?.getAttribute('rel'),
@@ -264,6 +268,8 @@ const SIN_RED_A_PROPOSITO = new Set(['/secciones.json', '/api/salud', '/recorrid
  * ensayo es HTTP en 127.0.0.1 y una instalación real sirve HTTPS. Solo ese texto exacto, sin URL, en ese origen.
  */
 const PREFETCH_SIN_HTTPS = 'Prefetch request denied: URL must be secure (HTTPS)';
+// En WebKitGTK la directiva de teclado de Android se ignora; el recorrido usa visualViewport en ese motor.
+const AVISO_TECLADO_WEBKIT = 'Viewport argument key "interactive-widget" not recognized and ignored.';
 export interface MensajeDeConsola {
   fase: 'conectada' | 'sin-red';
   tipo: string;
@@ -271,9 +277,23 @@ export interface MensajeDeConsola {
   url: string;
 }
 
-export function comprobarConsolaDeFormacion(consola: readonly MensajeDeConsola[], origen: string) {
+export function comprobarConsolaDeFormacion(
+  consola: readonly MensajeDeConsola[],
+  origen: string,
+  motor: EntornoObservacion['motor'],
+  plataforma: NodeJS.Platform = process.platform,
+) {
   const http = new URL(origen).protocol === 'http:';
   const reconocidos = consola.filter((mensaje) => {
+    if (mensaje.texto === AVISO_TECLADO_WEBKIT) {
+      return (
+        motor === 'webkit' &&
+        plataforma === 'linux' &&
+        mensaje.fase === 'conectada' &&
+        mensaje.tipo === 'error' &&
+        mensaje.url === `${origen}/recorrido.html`
+      );
+    }
     const url = URL.canParse(mensaje.url) ? new URL(mensaje.url) : null;
     const prefetch = http && mensaje.texto === PREFETCH_SIN_HTTPS && mensaje.url === '';
     return prefetch || (mensaje.fase === 'sin-red' && url?.origin === origen && SIN_RED_A_PROPOSITO.has(url.pathname));
@@ -551,10 +571,12 @@ async function elegirDosCursos(pagina: Page, seleccion: Seleccion, enElCatalogo:
     assert(curso?.id, `La oferta de ${bloque} tiene un radio identificable`);
     return curso;
   };
-  const cursos = [elegir('ia'), elegir('digital')];
-  assert.notEqual(cursos[0]?.id, cursos[1]?.id, 'Se escogen dos ofertas distintas');
-  for (const curso of cursos) {
-    assert(curso.nombre.trim() && curso.proveedor.trim(), 'Cada curso tiene nombre y proveedor visibles');
+  const elegidas = [elegir('ia'), elegir('digital')];
+  assert.notEqual(elegidas[0]?.id, elegidas[1]?.id, 'Se escogen dos ofertas distintas');
+  const cursos = [];
+  for (const curso of elegidas) {
+    assert(curso.nombre.trim() && curso.resumen.trim(), 'Cada curso tiene nombre y resumen visibles');
+    assert(curso.enlace.trim(), 'El enlace a la ficha oficial tiene texto');
     assert.equal(new URL(curso.url).protocol, 'https:', `Enlace seguro: ${curso.url}`);
     assert.equal(curso.destino, '_blank');
     assert.equal(curso.rel, 'noopener noreferrer');
@@ -563,7 +585,9 @@ async function elegirDosCursos(pagina: Page, seleccion: Seleccion, enElCatalogo:
     assert(dato, 'La unidad elegida existe en el catálogo publicado');
     assert.equal(dato.oferta.url, curso.url);
     assert.equal(dato.oferta.titulo_programa, curso.nombre);
-    assert.equal(dato.proveedor, curso.proveedor);
+    // La fila compacta dice primero quién imparte el curso, con el nombre del catálogo publicado.
+    assert(curso.resumen.startsWith(`${dato.proveedor} · `), `La fila dice quién imparte: ${curso.resumen}`);
+    cursos.push({ ...curso, proveedor: dato.proveedor });
     const radio = pagina.locator(`#${curso.id}`);
     const grupo = radio.locator('xpath=ancestor::fieldset');
     for (let intento = 0; !(await radio.isVisible()) && intento < disponibles.length; intento += 1) {
@@ -581,23 +605,33 @@ async function elegirDosCursos(pagina: Page, seleccion: Seleccion, enElCatalogo:
   return cursos;
 }
 
-/** Coteja la ficha con los hechos del catálogo, sin tratar el límite como una fecha de matrícula. */
+/**
+ * El día de un instante en hora de Barcelona, como lo escribe el aviso del enlace: «25 oct. 2026». El módulo de fechas
+ * de la web escribe lo mismo en los tres navegadores (pruebas/navegadores/fechas.test.mjs), así que lo esperado es fijo.
+ */
+function enBarcelona(instante: string, idioma: Idioma): string {
+  return fechaCorta(partesEnZona(instante, ZONA_BARCELONA), idioma);
+}
+
+/**
+ * Coteja la ficha con los hechos del catálogo, sin tratar el límite como una fecha de matrícula. Cada fecha se coteja
+ * hasta el punto que cierra su frase: una hora o un texto de más detrás de la fecha no se da por bueno.
+ */
 export function comprobarDatosDeFicha(texto: string, oferta: OfertaCatalogo, idioma: Idioma): void {
   const ca = idioma === 'ca';
-  const fechaUtc = (fecha: string) =>
-    `${new Intl.DateTimeFormat(idioma, {
-      day: '2-digit',
-      month: '2-digit',
-      year: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-      timeZone: 'UTC',
-    }).format(new Date(fecha))} UTC`;
-  assert(texto.includes(fechaUtc(oferta.comprobado_el)), 'La ficha conserva la comprobación de la oferta');
+  const comprobada = ca ? 'Faro va comprovar l’oferta' : 'Faro comprobó la oferta';
+  assert(
+    texto.includes(`${comprobada} ${diaDeCursoEnFrase(oferta.comprobado_el, idioma, 'el')}.`),
+    'La ficha conserva la comprobación de la oferta',
+  );
+  const publicadaHasta = ca ? 'està publicada' : 'está publicada';
   if (oferta.cierra_el) {
-    assert(texto.includes(fechaUtc(oferta.cierra_el)), 'La ficha conserva el límite publicado aplicable');
+    assert(
+      texto.includes(`${publicadaHasta} ${fechaDeCursoEnFrase(oferta.cierra_el, idioma, 'hasta')}.`),
+      'La ficha conserva el límite publicado aplicable',
+    );
   } else {
-    assert(texto.includes(ca ? 'Límit no indicat' : 'Límite no indicado'));
+    assert(!texto.includes(publicadaHasta), 'Sin límite publicado, la ficha no presenta ninguno');
   }
   const modalidad = oferta.hechos.modalidad;
   const nombres: Record<string, Record<Idioma, string>> = {
@@ -610,7 +644,10 @@ export function comprobarDatosDeFicha(texto: string, oferta: OfertaCatalogo, idi
     assert(texto.includes(nombre), 'La modalidad procede del catálogo');
   }
   if (oferta.incidencia_enlace_el) {
-    assert(texto.includes(fechaUtc(oferta.incidencia_enlace_el)), 'La incidencia observada conserva su fecha');
+    assert(
+      texto.includes(`(${enBarcelona(oferta.incidencia_enlace_el, idioma)})`),
+      'La incidencia observada conserva su fecha',
+    );
   }
 }
 
@@ -857,7 +894,7 @@ async function medirHojasEnImpresion(pagina: Page) {
     const hojas = await medirHojasDeFormacion(pagina);
     const partes = await pagina.locator('#hoja-de-ruta .hd-hoja').evaluateAll((elementos) =>
       elementos.map((hoja) =>
-        [...hoja.querySelectorAll('.hd-panel, .hd-seccion, .hd-cabecera, .hd-aviso')].map((parte) => ({
+        [...hoja.querySelectorAll('.hd-cuerpo > *')].map((parte) => ({
           parte: `${parte.className} ${parte.querySelector('h3')?.textContent ?? ''}`.trim(),
           alto: Math.round(parte.getBoundingClientRect().height),
         })),

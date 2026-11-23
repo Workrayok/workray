@@ -13,6 +13,7 @@ export const PROBLEMAS = {
   cancelada: 'Petición cancelada',
   tiempo: 'Tiempo agotado',
   contrato: 'Versión del contrato incompatible',
+  reloj_atrasado: 'Fecha del dispositivo atrasada',
   solicitud_invalida: 'Petición mal formada',
   error_interno: 'Error interno',
   ruta_desconocida: 'Ruta desconocida',

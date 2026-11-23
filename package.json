@@ -7,7 +7,7 @@
   "license": "Apache-2.0",
   "type": "module",
   "engines": {
-    "node": ">=24.22.1 <25"
+    "node": ">=24.22.3 <25"
   },
   "scripts": {
     "construir": "node herramientas/web/construir.ts",
@@ -20,6 +20,11 @@
     "cloudflare:comprobar-acceso-web": "node herramientas/cloudflare/actualizar-acceso-web.ts --comprobar",
     "cloudflare:comprobar-portada": "node herramientas/cloudflare/actualizar-portada.ts --comprobar",
     "verificar": "node scripts/verificar.ts",
+    "verificar:datos": "node scripts/verificar-datos.ts",
+    "verificar:datos-variantes": "node scripts/verificar-datos-variantes.ts",
+    "mantenimiento:ensayar": ".venv/bin/python -m plataforma_datos.orquestacion.simular_mantenimiento",
+    "mantenimiento:diagnosticar": ".venv/bin/python -m plataforma_datos.orquestacion.salud_mantenimiento",
+    "mantenimiento:registro": ".venv/bin/python -m plataforma_datos.orquestacion.ejecutar_mantenimiento registro",
     "ensayo:sin-extension": "node scripts/ensayo-sin-extension.ts",
     "juntas:comprobar": "node herramientas/git/comprobar-juntas.ts",
     "probar:navegadores": "node pruebas/navegadores/ensayo.ts",
@@ -61,7 +66,9 @@
     "web:comprobar": "node herramientas/web/preparar.ts --comprobar",
     "informe:ejemplo": "node herramientas/web/informe-ejemplo.ts",
     "informe:comprobar": "node herramientas/web/informe-ejemplo.ts --comprobar",
-    "terceros:firebase": "node herramientas/terceros/firebase.ts"
+    "terceros:firebase": "node herramientas/terceros/firebase.ts",
+    "cursos:foto": "node herramientas/catalogo-cursos/foto-clasificacion.ts",
+    "cursos:foto-comprobar": "node herramientas/catalogo-cursos/foto-clasificacion.ts --comprobar"
   },
   "devDependencies": {
     "@biomejs/biome": "2.5.14",

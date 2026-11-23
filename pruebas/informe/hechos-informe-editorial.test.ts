@@ -11,7 +11,7 @@ import {
 } from '../../src/dominio/hechos-del-informe-breve.ts';
 import { leerHechosDelInforme } from '../../src/dominio/registro-hechos-del-informe.ts';
 
-const HOY = '2026-10-23';
+const HOY = '2026-11-15';
 const CAPACIDAD_PUBLICADA = 20.6;
 const HORAS_PUBLICADAS = 1.6;
 const ANIO_REFERENCIA = 2026;
@@ -81,20 +81,20 @@ test('fechas imposibles o procedencia posterior a revisión impiden construir el
   copia.afirmaciones.proxima_tich.fecha = '2026-02-30';
   assert.throws(() => leerHechosDelInforme(copia), /contrato editorial/u);
   copia.afirmaciones.proxima_tich.fecha = PROXIMA_TICH;
-  copia.afirmaciones.capacidad.fuente.revisado_captura = '2026-10-24';
+  copia.afirmaciones.capacidad.fuente.revisado_captura = '2026-11-16';
   assert.throws(() => leerHechosDelInforme(copia), /cronología/u);
 });
 
 test('el plazo editorial no se renueva al validar ni se confunde con la fecha de publicación prevista', () => {
   const antes = JSON.stringify(HECHOS_DEL_INFORME);
   const primero = comprobarHechosDelInforme(HECHOS_DEL_INFORME, HOY);
-  const ultimoDia = comprobarHechosDelInforme(HECHOS_DEL_INFORME, '2026-10-30');
-  assert.equal(primero.vence, '2026-10-30');
+  const ultimoDia = comprobarHechosDelInforme(HECHOS_DEL_INFORME, '2026-11-22');
+  assert.equal(primero.vence, '2026-11-22');
   assert.equal(primero.revision_pendiente, false);
   assert.deepEqual(ultimoDia, primero);
-  assert.equal(comprobarHechosDelInforme(HECHOS_DEL_INFORME, '2026-10-31').revision_pendiente, true);
+  assert.equal(comprobarHechosDelInforme(HECHOS_DEL_INFORME, '2026-11-23').revision_pendiente, true);
   assert.equal(JSON.stringify(HECHOS_DEL_INFORME), antes);
-  assert.throws(() => comprobarHechosDelInforme(HECHOS_DEL_INFORME, '2026-10-22'), /anterior/u);
+  assert.throws(() => comprobarHechosDelInforme(HECHOS_DEL_INFORME, '2026-11-14'), /anterior/u);
 });
 
 test('el vencimiento editorial avisa sin invalidar cifras de su periodo ni bloquear la construcción', () => {
@@ -112,12 +112,63 @@ test('el vencimiento editorial avisa sin invalidar cifras de su periodo ni bloqu
 
 test('revisar una captura no inventa una consulta remota ni rejuvenece su fecha', () => {
   const fuente = HECHOS_DEL_INFORME.afirmaciones.proxima_tich.fuente;
-  assert.equal(fuente.capturado, '2026-10-06');
-  assert.equal(fuente.revisado_captura, '2026-10-23');
-  assert.equal(HECHOS_DEL_INFORME.afirmaciones.normas.fuente.capturado, null);
+  assert.equal(fuente.capturado, '2026-11-15');
+  assert.equal(fuente.revisado_captura, '2026-11-15');
+  assert.equal(fuente.captura_sha256, '72a55e4163500bb031af39b09837590da9537b70d3849fc4602a2b569297ca5b');
+  assert.match(fuente.localizador, /sin fecha para la TIC-H del año 2027/u);
+  assert.equal(HECHOS_DEL_INFORME.afirmaciones.normas.fuente.capturado, '2026-11-14');
   const alterado = structuredClone(HECHOS_DEL_INFORME);
-  alterado.afirmaciones.proxima_tich.fuente.capturado = '2026-10-24';
+  alterado.afirmaciones.proxima_tich.fuente.capturado = '2026-11-16';
   assert.throws(() => leerHechosDelInforme(alterado), /cronología/u);
+});
+
+test('la TIC-H publicada según el calendario exige una captura posterior a su fecha; otro estado no se admite', () => {
+  const { proxima_tich } = HECHOS_DEL_INFORME.afirmaciones;
+  assert.equal(proxima_tich.estado, 'publicada-segun-calendario');
+  assert.match(proxima_tich.fuente.localizador, /DTSTAMP 20261113T103836Z/u);
+  for (const cambio of [
+    (copia: typeof HECHOS_DEL_INFORME) => {
+      copia.afirmaciones.proxima_tich.fuente.capturado = null;
+    },
+    (copia: typeof HECHOS_DEL_INFORME) => {
+      copia.afirmaciones.proxima_tich.fecha = '2026-11-16';
+    },
+    // Una captura del mismo día puede ser anterior a la hora de publicación.
+    (copia: typeof HECHOS_DEL_INFORME) => {
+      copia.afirmaciones.proxima_tich.fecha = '2026-11-15';
+    },
+  ]) {
+    const copia = structuredClone(HECHOS_DEL_INFORME);
+    cambio(copia);
+    assert.throws(() => leerHechosDelInforme(copia), /captura de un día posterior/u);
+  }
+  const sinAnio = structuredClone(HECHOS_DEL_INFORME);
+  sinAnio.afirmaciones.proxima_tich.periodo = '2026';
+  assert.throws(() => leerHechosDelInforme(sinAnio), /Año AAAA/u);
+  const prevista = structuredClone(HECHOS_DEL_INFORME);
+  prevista.afirmaciones.proxima_tich.estado = 'prevista-no-confirmada';
+  prevista.afirmaciones.proxima_tich.fecha = '2026-11-16';
+  assert.doesNotThrow(() => leerHechosDelInforme(prevista));
+  const otro = structuredClone(HECHOS_DEL_INFORME) as unknown as { afirmaciones: { proxima_tich: { estado: string } } };
+  otro.afirmaciones.proxima_tich.estado = 'confirmada';
+  assert.throws(() => leerHechosDelInforme(otro), /contrato editorial/u);
+});
+
+test('las cuatro afirmaciones llevan la revisión del 15/11/2026 con sus capturas', () => {
+  const { capacidad, ofertas_ia, proxima_tich, normas } = HECHOS_DEL_INFORME.afirmaciones;
+  assert.deepEqual(
+    [capacidad, ofertas_ia, proxima_tich, normas].map(({ fuente }) => [fuente.revisado_captura, fuente.capturado]),
+    [
+      ['2026-11-15', '2026-11-15'],
+      ['2026-11-15', '2026-11-15'],
+      ['2026-11-15', '2026-11-15'],
+      ['2026-11-15', '2026-11-14'],
+    ],
+  );
+  assert.equal(ofertas_ia.fuente.captura_sha256, '6b69798d00118d8d3fa7964724d52e3ef254c923a66ccb51093638da1a04f7ee');
+  assert.match(ofertas_ia.fuente.localizador, /Spain \(13%\)/u);
+  assert.equal(capacidad.fuente.captura_sha256, 'a1e4d52bbf3a5fae8e3153835adcfd5f314efc45bbc8e9e73b19bcbf20d3fefc');
+  assert.equal(normas.fuente.captura_sha256, '8d6d9825b8131aff76a6a062d210e354b2b985b154390e3b8712e7299ffd4641');
 });
 
 test('una captura conocida no puede preceder a la publicación de la versión citada', () => {

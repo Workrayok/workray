@@ -16,15 +16,15 @@ class PruebaPeriodos(unittest.TestCase):
         )
         self.assertEqual(
             periodos.rotulo_de_doce_meses("2026-01", periodos.MESES_CA, "de {inicio} a {fin}"),
-            "de febrer de 2025 a gener de 2026",
+            "de febrer del 2025 a gener del 2026",
         )
 
     def test_en_catalan_de_se_apostrofa_ante_vocal(self) -> None:
-        """«d'abril», «d'agost», «d'octubre»: en catalán, «de» ante vocal se apostrofa; en castellano, no."""
+        """«d’abril», «d’agost», «d’octubre»: en catalán, «de» ante vocal se apostrofa (’); en castellano, no."""
         for periodo, rotulo in (
-            ("2026-03", "d'abril de 2025 a març de 2026"),
-            ("2026-07", "d'agost de 2025 a juliol de 2026"),
-            ("2026-09", "d'octubre de 2025 a setembre de 2026"),
+            ("2026-03", "d’abril del 2025 a març del 2026"),
+            ("2026-07", "d’agost del 2025 a juliol del 2026"),
+            ("2026-09", "d’octubre del 2025 a setembre del 2026"),
         ):
             with self.subTest(periodo=periodo):
                 self.assertEqual(

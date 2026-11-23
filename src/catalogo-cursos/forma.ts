@@ -1,6 +1,6 @@
 // Guardas del contrato factual, sin completar desconocidos ni decidir acceso personal.
-import { esBooleano, esFormaDe, esNuloO, esObjeto, type Guarda } from '../comun/json.ts';
-import { esCalendario } from './calendarios.ts';
+import { esBooleano, esNuloO, esObjeto, type Guarda } from '../comun/json.ts';
+import { esCalendario, esDiaCivil } from './calendarios.ts';
 import {
   ALCANCES_HECHO,
   CAMPOS_CALENDARIO,
@@ -8,86 +8,43 @@ import {
   CAMPOS_SIN_PROYECCION,
   type CalendarioCatalogo,
   type CampoHecho,
-  CatalogoNoValido,
+  COLECTIVOS_FUNDAE,
   COSTES,
   type EntregaCatalogo,
+  type EvidenciaMateriaCatalogo,
   type HechoCatalogo,
   type HechosCatalogo,
   MAX_FILAS_CATALOGO,
   MAX_IDIOMAS_CATALOGO,
-  MAX_TEXTO_CATALOGO,
   MODALIDADES,
   MOTIVOS_HECHO,
+  type OfertaCatalogo,
   SINCRONIAS,
   VERSION_CATALOGO,
+  VERSION_CATALOGO_ANTERIOR,
+  VERSION_CATALOGO_CON_CLASIFICACION,
+  VERSION_CATALOGO_CON_MATERIA,
 } from './contrato.ts';
-import { instanteCatalogo } from './vigencia.ts';
+import { esClasificacion } from './forma-clasificacion.ts';
+import {
+  compararTextos,
+  esFecha,
+  esSha,
+  esTexto,
+  esUrl,
+  esUrlDeDominioPublico,
+  forma,
+  lista,
+  unaDe,
+} from './guardas.ts';
+import { TEMAS_CURSOS } from './temario.ts';
 
-export const esSha = (valor: unknown): valor is string => typeof valor === 'string' && /^[0-9a-f]{64}$/u.test(valor);
+export { compararTextos, esFecha, esSha, esUrl };
+
 const esNulo = (valor: unknown): valor is null => valor === null;
-const PRIMER_IMPRIMIBLE = 32;
-const esTexto = (valor: unknown): valor is string =>
-  typeof valor === 'string' &&
-  valor.length > 0 &&
-  Array.from(valor).length <= MAX_TEXTO_CATALOGO &&
-  !Array.from(valor).some((caracter) => caracter.charCodeAt(0) < PRIMER_IMPRIMIBLE) &&
-  valor.isWellFormed();
 const esNumero = (valor: unknown): valor is number => typeof valor === 'number' && Number.isFinite(valor) && valor >= 0;
 const esCuenta = (valor: unknown): valor is number =>
   esNumero(valor) && Number.isSafeInteger(valor) && valor <= MAX_FILAS_CATALOGO;
-
-function unaDe<const Valores extends readonly string[]>(valores: Valores): Guarda<Valores[number]> {
-  return (valor): valor is Valores[number] =>
-    typeof valor === 'string' && valores.some((candidato) => candidato === valor);
-}
-
-function forma<Campos extends Record<string, Guarda<unknown>>>(campos: Campos) {
-  const guarda = esFormaDe(campos);
-  return (valor: unknown): valor is Parameters<typeof guarda>[0] & ReturnTypeForma<typeof guarda> =>
-    guarda(valor) && Object.keys(valor).length === Object.keys(campos).length;
-}
-type ReturnTypeForma<T> = T extends Guarda<infer V> ? V : never;
-
-function lista<T>(guarda: Guarda<T>, maximo = MAX_FILAS_CATALOGO): Guarda<readonly T[]> {
-  return (valor): valor is readonly T[] =>
-    Array.isArray(valor) && valor.length <= maximo && Array.from(valor).every(guarda);
-}
-
-export function esFecha(valor: unknown): valor is string {
-  if (!esTexto(valor)) {
-    return false;
-  }
-  try {
-    instanteCatalogo(valor);
-    return true;
-  } catch (error) {
-    if (error instanceof CatalogoNoValido) {
-      return false;
-    }
-    throw error;
-  }
-}
-
-/**
- * Los mismos espacios que rechaza el contrato del productor: `\s` de JavaScript más los de `str.isspace` de Python.
- * De estos últimos, solo U+0085 no es espacio para JavaScript ni carácter de control.
- */
-const ESPACIO_EN_URL = /[\s\u0085\\]/u;
-
-export function esUrl(valor: unknown): valor is string {
-  if (!esTexto(valor) || ESPACIO_EN_URL.test(valor)) {
-    return false;
-  }
-  try {
-    const url = new URL(valor);
-    return ['http:', 'https:'].includes(url.protocol) && !!url.hostname && !url.username && !url.password;
-  } catch (error) {
-    if (error instanceof TypeError) {
-      return false;
-    }
-    throw error;
-  }
-}
 
 const esMoneda = (valor: unknown): valor is string => typeof valor === 'string' && /^[A-Z]{3}$/u.test(valor);
 const camposHecho = {
@@ -182,7 +139,58 @@ const referencia = forma({
   naturaleza_documento: unaDe(['no_acreditada', 'derivado_negocio']),
 });
 const proveedor = forma({ id: esTexto, nombre: esTexto });
-const oferta = forma({
+const vinculoMateria = forma({
+  url: esUrlDeDominioPublico,
+  sha256: esSha,
+  capturado_utc: esFecha,
+  localizador: esTexto,
+});
+const camposContenidoMateria = {
+  metodo: unaDe(['cibernarium-descripcion-api-v1']),
+  sha256: esSha,
+  url: esUrlDeDominioPublico,
+  sha256_captura: esSha,
+  capturado_utc: esFecha,
+  localizador: esTexto,
+};
+const contenidoMateriaAnterior = forma(camposContenidoMateria);
+const temaSugerido = unaDe(TEMAS_CURSOS.filter((tema) => tema !== 'no-indicado'));
+const contenidoMateriaConTemas = forma({
+  ...camposContenidoMateria,
+  temas_sugeridos: (valor: unknown): valor is readonly (typeof TEMAS_CURSOS)[number][] =>
+    Array.isArray(valor) && valor.length > 0 && valor.every(temaSugerido) && new Set(valor).size === valor.length,
+  reglas_sha256: esSha,
+});
+const nivelSugerido = forma({
+  valor: unaDe(['inicial', 'intermedio', 'avanzado']),
+  origen: unaDe(['categoria', 'descripcion']),
+  regla: unaDe(['nivel-cibernarium-v1', 'nivel-cibernarium-v2', 'nivel-cibernarium-v3']),
+});
+const contenidoMateria = (valor: unknown): valor is NonNullable<EvidenciaMateriaCatalogo['contenido']> => {
+  if (!esObjeto(valor) || !Object.hasOwn(valor, 'nivel_sugerido')) {
+    return contenidoMateriaAnterior(valor) || contenidoMateriaConTemas(valor);
+  }
+  const { nivel_sugerido, ...anterior } = valor;
+  return nivelSugerido(nivel_sugerido) && (contenidoMateriaAnterior(anterior) || contenidoMateriaConTemas(anterior));
+};
+const censoMateria = forma({
+  ambito: unaDe(['ia']),
+  url: esUrlDeDominioPublico,
+  sha256: esSha,
+  capturado_utc: esFecha,
+  localizador: esTexto,
+});
+const evidenciaMateria: Guarda<EvidenciaMateriaCatalogo> = forma({
+  version: (valor: unknown): valor is 1 => valor === 1,
+  actividad_id: esTexto,
+  programa_id: esTexto,
+  edicion_id: esTexto,
+  vinculo: vinculoMateria,
+  contenido: esNuloO(contenidoMateria),
+  censo_ia: esNuloO(censoMateria),
+  estado_censo: unaDe(['completo', 'parcial', 'sin-evidencia']),
+});
+const camposOferta = {
   unidad: forma({ tipo: unaDe(['recurso', 'edicion']), id: esTexto, programa_id: esTexto }),
   proveedor_id: esTexto,
   titulo_programa: esTexto,
@@ -194,11 +202,37 @@ const oferta = forma({
   cierra_el: esNuloO(esFecha),
   incidencia_enlace_el: esNuloO(esFecha),
   corte_evaluacion_utc: esFecha,
+};
+const ofertaV4 = forma(camposOferta);
+const camposConMateria = { ...camposOferta, evidencia_materia: esNuloO(evidenciaMateria) };
+const ofertaV5 = forma(camposConMateria);
+const colectivos = lista(unaDe(COLECTIVOS_FUNDAE), COLECTIVOS_FUNDAE.length);
+const contactoIndividual = /@|(?:^|[^\p{L}\p{N}_])[6789][0-9]{8}(?:$|[^\p{L}\p{N}_])/u;
+const textoPublicado = (valor: unknown): valor is string =>
+  esTexto(valor) && valor.trim().length > 0 && !contactoIndividual.test(valor);
+const preinscripcion = forma({
+  inicio: esDiaCivil,
+  fin: esDiaCivil,
+  centro: textoPublicado,
+  sector: textoPublicado,
+  colectivos: (v): v is readonly (typeof COLECTIVOS_FUNDAE)[number][] =>
+    colectivos(v) && v.length > 0 && new Set(v).size === v.length,
+});
+const ofertaConPreinscripcion = forma({ ...camposConMateria, preinscripcion });
+const idiomaPrograma = forma({
+  valores: (v): v is readonly ['es'] => Array.isArray(v) && v.length === 1 && v[0] === 'es',
+  url: esUrl,
+  sha256: esSha,
+});
+const ofertaConPrograma = forma({ ...camposConMateria, idioma_programa: idiomaPrograma });
+const ofertaConProgramaYPreinscripcion = forma({
+  ...camposConMateria,
+  preinscripcion,
+  idioma_programa: idiomaPrograma,
 });
 
 /** Forma cerrada antes de comprobar relaciones y el intervalo admitido. */
-export const esEntregaCatalogo: Guarda<EntregaCatalogo> = forma({
-  schema_version: (valor: unknown): valor is typeof VERSION_CATALOGO => valor === VERSION_CATALOGO,
+const camposEntrega = {
   revision: esSha,
   corte_proyeccion_utc: esFecha,
   derechos: forma({
@@ -207,38 +241,117 @@ export const esEntregaCatalogo: Guarda<EntregaCatalogo> = forma({
     redistribuye_contenidos: (valor: unknown): valor is false => valor === false,
   }),
   proveedores: lista(proveedor),
-  ofertas: lista(oferta),
   cobertura: forma({ recurso: esCuenta, edicion: esCuenta }),
+};
+const entregaV4 = forma({
+  ...camposEntrega,
+  schema_version: (valor: unknown): valor is typeof VERSION_CATALOGO_ANTERIOR => valor === VERSION_CATALOGO_ANTERIOR,
+  ofertas: lista(ofertaV4),
 });
-
-/** Compara como Python: puntos Unicode, sin traducción, locale ni orden UTF-16. */
-export function compararTextos(a: string, b: string): number {
-  const izquierda = a[Symbol.iterator]();
-  const derecha = b[Symbol.iterator]();
-  while (true) {
-    const x = izquierda.next();
-    const y = derecha.next();
-    if (x.done && y.done) {
-      return 0;
-    }
-    if (x.done) {
-      return -1;
-    }
-    if (y.done) {
-      return 1;
-    }
-    const px = puntoUnicode(x.value);
-    const py = puntoUnicode(y.value);
-    if (px !== py) {
-      return px - py;
-    }
+const entregaV5 = forma({
+  ...camposEntrega,
+  schema_version: (valor: unknown): valor is typeof VERSION_CATALOGO_CON_MATERIA =>
+    valor === VERSION_CATALOGO_CON_MATERIA,
+  ofertas: lista(ofertaV5),
+});
+const evidenciaTemas = forma({
+  unidad_id: esTexto,
+  programa_id: esTexto,
+  titulo: esTexto,
+  url: esUrl,
+  sha256: esSha,
+  localizador: esTexto,
+  reglas_sha256: esSha,
+  temas: (v): v is readonly (typeof TEMAS_CURSOS)[number][] =>
+    Array.isArray(v) &&
+    v.length > 0 &&
+    v.every((t) => t !== 'no-indicado' && TEMAS_CURSOS.includes(t)) &&
+    new Set(v).size === v.length,
+});
+const nivelObjetivos = forma({
+  unidad_id: esTexto,
+  programa_id: esTexto,
+  titulo: esTexto,
+  url: esUrl,
+  sha256: esSha,
+  localizador: esTexto,
+  reglas_sha256: esSha,
+  valor: unaDe(['inicial', 'intermedio', 'avanzado']),
+  regla: esTexto,
+  version: esTexto,
+});
+const nivelActividad = forma({
+  valor: unaDe(['inicial', 'intermedio', 'avanzado']),
+  literal: unaDe(['Básico', 'Intermedio', 'Avanzado']),
+  actividad_id: esTexto,
+  material_id: esTexto,
+  url: esUrl,
+  sha256: esSha,
+  capturado_utc: esFecha,
+  localizador: esTexto,
+});
+const nivelItinerario = forma({
+  unidad_id: esTexto,
+  programa_id: esTexto,
+  titulo: esTexto,
+  url: esUrl,
+  sha256: esSha,
+  localizador: esTexto,
+  valor: unaDe(['inicial', 'intermedio']),
+  version: unaDe(['cibernarium-itinerario-v1', 'cibernarium-ficha-tareas-v1']),
+});
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: los campos opcionales se validan por separado.
+function ofertaV6(valor: unknown): valor is OfertaCatalogo {
+  if (!esObjeto(valor)) {
+    return false;
   }
-}
-
-function puntoUnicode(caracter: string): number {
-  const punto = caracter.codePointAt(0);
-  if (punto === undefined) {
-    throw new CatalogoNoValido('Texto Unicode no válido');
+  if (Object.hasOwn(valor, 'nivel_objetivos')) {
+    const { nivel_objetivos, ...resto } = valor;
+    return nivelObjetivos(nivel_objetivos) && ofertaV6(resto);
   }
-  return punto;
+  if (Object.hasOwn(valor, 'nivel_actividad')) {
+    const { nivel_actividad, ...resto } = valor;
+    return nivelActividad(nivel_actividad) && ofertaV6(resto);
+  }
+  if (Object.hasOwn(valor, 'evidencia_temas')) {
+    const { evidencia_temas, ...resto } = valor;
+    return evidenciaTemas(evidencia_temas) && ofertaV6(resto);
+  }
+  if (Object.hasOwn(valor, 'nivel_itinerario')) {
+    const { nivel_itinerario, ...resto } = valor;
+    return nivelItinerario(nivel_itinerario) && ofertaV6(resto);
+  }
+  const programa = Object.hasOwn(valor, 'idioma_programa');
+  const previa = Object.hasOwn(valor, 'preinscripcion');
+  if (programa && previa) {
+    return ofertaConProgramaYPreinscripcion(valor);
+  }
+  if (programa) {
+    return ofertaConPrograma(valor);
+  }
+  if (previa) {
+    return ofertaConPreinscripcion(valor);
+  }
+  return ofertaV5(valor);
 }
+const entregaV6 = forma({
+  ...camposEntrega,
+  schema_version: (valor: unknown): valor is typeof VERSION_CATALOGO => valor === VERSION_CATALOGO,
+  ofertas: lista(ofertaV6),
+});
+/** La 7 es la 6 con el bloque `clasificacion` opcional en cada oferta. */
+function ofertaV7(valor: unknown): valor is OfertaCatalogo {
+  if (!(esObjeto(valor) && Object.hasOwn(valor, 'clasificacion'))) {
+    return ofertaV6(valor);
+  }
+  const { clasificacion, ...resto } = valor;
+  return esClasificacion(clasificacion) && ofertaV6(resto);
+}
+const entregaV7 = forma({
+  ...camposEntrega,
+  schema_version: (valor: unknown): valor is typeof VERSION_CATALOGO_CON_CLASIFICACION =>
+    valor === VERSION_CATALOGO_CON_CLASIFICACION,
+  ofertas: lista(ofertaV7),
+});
+export const esEntregaCatalogo: Guarda<EntregaCatalogo> = (valor): valor is EntregaCatalogo =>
+  entregaV4(valor) || entregaV5(valor) || entregaV6(valor) || entregaV7(valor);

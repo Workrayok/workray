@@ -1,3 +1,4 @@
+import { fechaIso, partesEnZona, ZONA_BARCELONA } from '../../fechas.js';
 import { disponibilidadValida } from './contrato.js';
 
 /** Valida y ordena sin modificar la elección; no atribuye horas de reloj. */
@@ -17,6 +18,6 @@ export function inicioNoAnterior(inicio, confirmadoEl) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(inicio) || !Number.isFinite(instante) || !/(?:Z|[+-]\d\d:\d\d)$/.test(confirmadoEl)) {
     return false;
   }
-  const dia = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Madrid' }).format(instante);
+  const dia = fechaIso(partesEnZona(instante, ZONA_BARCELONA));
   return inicio >= dia;
 }

@@ -28,7 +28,7 @@ function archivosMinimos(): Map<string, Uint8Array<ArrayBuffer>> {
       'esco.json': esco,
       'oit.json': { ocupaciones: {}, tareas: {} },
       'clasificaciones.json': {},
-      'cambra.json': {},
+      'exposicion-cambra.json': {},
       'textos.json': { tareas: {}, competencias_por_ocupacion: {} },
     }).map(([archivo, datos]) => [archivo, new TextEncoder().encode(JSON.stringify(datos))]),
   );
@@ -78,7 +78,7 @@ test('carga una vez cada parte obligatoria, conserva orden y versión SHA-256 de
     'esco.json',
     'oit.json',
     'clasificaciones.json',
-    'cambra.json',
+    'exposicion-cambra.json',
     'textos.json',
   ]);
   assert.equal(version, huella(bytesManifiesto));

@@ -226,6 +226,15 @@ class PruebaPrepararDependencias(unittest.TestCase):
         self.assertEqual(self.requisitos_instalados[0].count("--hash=sha256:"), 1)
         self.assertIn("pip-26.2.2-", self.requisitos_instalados[0])
         self.assertEqual(self.requisitos_instalados[1].count("--hash=sha256:"), 4)
+        self.assertEqual(
+            self.ordenes[1],
+            [
+                str(self.checkout / ".venv/bin/python"),
+                "-I",
+                "-B",
+                str(self.checkout / "plataforma_datos/comun/entorno_python.py"),
+            ],
+        )
         self.assertEqual(self.ordenes[-1][1], "-I")
         self.assertEqual(self.ordenes[-1][-1], str(self.checkout / "plataforma_datos/comun/confianza_tls.py"))
 
@@ -357,7 +366,7 @@ class PruebaPrepararDependencias(unittest.TestCase):
                 "sha256Lock": hashlib.sha256((self.checkout / preparar.LOCK).read_bytes()).hexdigest(),
             },
         )
-        self.assertEqual([e[0] for e in self.eventos], ["GET"] * 4 + ["orden"] * 5)
+        self.assertEqual([e[0] for e in self.eventos], ["GET"] * 4 + ["orden"] * 6)
         self.assertTrue(all(c.closed for c in self.cuerpos))
         self.assertTrue((self.checkout / ".venv").is_dir())
         self.assertFalse(any(p.name.startswith(".dependencias-") for p in self.checkout.iterdir()))
@@ -378,7 +387,7 @@ class PruebaPrepararDependencias(unittest.TestCase):
         ):
             with parche, self.assertRaises(ValueError):
                 self.ejecutar()
-        self.assertEqual(len(self.ordenes), 5)
+        self.assertEqual(len(self.ordenes), 6)
 
     def test_python_anterior_al_parche_minimo_no_descarga_ni_instala(self) -> None:
         """Python3.12.14 comparte rama, pero no cumple el mínimo de mantenimiento."""
@@ -389,6 +398,16 @@ class PruebaPrepararDependencias(unittest.TestCase):
             self.ejecutar()
         self.assertEqual(self.eventos, [])
         self.assertEqual(self.ordenes, [])
+
+    def test_sqlite_no_admitido_impide_descargar_o_crear_el_entorno(self) -> None:
+        """La comprobación de SQLite del bootstrap precede incluso a la primera rueda."""
+        with (
+            mock.patch.object(preparar, "comprobar_sqlite", side_effect=ValueError("SQLite no admitido")),
+            self.assertRaises(preparar.DependenciasInvalidas),
+        ):
+            self.ejecutar()
+        self.assertEqual(self.eventos, [])
+        self.assertFalse((self.checkout / ".venv").exists())
 
     def test_linux_deriva_biblioteca_del_interprete_sin_ld_ambiental(self) -> None:
         """Python del runner encuentra su biblioteca mediante el prefijo propio, sin aceptar rutas ajenas."""
@@ -408,7 +427,7 @@ class PruebaPrepararDependencias(unittest.TestCase):
             mock.patch.object(preparar, "ejecutar_con_plazo", side_effect=comprobar),
         ):
             self.ejecutar()
-        self.assertEqual(len(self.ordenes), 5)
+        self.assertEqual(len(self.ordenes), 6)
 
     def test_requisitos_distintos_lock_duplicado_y_campos_abiertos_no_descargan(self) -> None:
         """La huella del requirements y el esquema se comprueban antes de cualquier petición."""
@@ -507,7 +526,7 @@ class PruebaPrepararDependencias(unittest.TestCase):
 
     def test_fallo_en_cada_orden_retira_solo_venv_propio(self) -> None:
         """Creación, instalación o pip check fallidos no dejan un entorno acreditado a medias."""
-        for fase in range(5):
+        for fase in range(6):
             llamadas = 0
 
             def fallar(

@@ -37,7 +37,7 @@ function servirPaqueteMinimo(): string[] {
       'esco.json': { competencias: [], ocupaciones: {} },
       'oit.json': { ocupaciones: {}, tareas: {} },
       'clasificaciones.json': {},
-      'cambra.json': {},
+      'exposicion-cambra.json': {},
       'textos.json': { tareas: {}, competencias_por_ocupacion: {} },
     }).map(([archivo, datos]) => [archivo, new TextEncoder().encode(JSON.stringify(datos))]),
   );
@@ -106,7 +106,7 @@ test('la carga del paquete anota cada lectura, huella, JSON y preparación, y el
   await cargarPaquete(BASE);
   const medidas = anotadas();
   const de = (nombre: string) => medidas.filter((m) => m.nombre === nombre).map((m) => m.detalle);
-  const partes = ['esco.json', 'oit.json', 'clasificaciones.json', 'cambra.json', 'textos.json'];
+  const partes = ['esco.json', 'oit.json', 'clasificaciones.json', 'exposicion-cambra.json', 'textos.json'];
   assert.deepEqual(
     de(MEDIDAS.lectura)
       .map((d) => (d as { archivo: string }).archivo)

@@ -21,9 +21,10 @@ DECLARACION = (
     "Learn to use AI safely, effectively, and with intention. "
     "Free courses, tutorials, and use cases from Anthropic’s education team."
 )
+RESUMEN_GRATUIDAD = "Free courses on Claude and AI, from Anthropic."
 MAX_CURSOS = 500
-PRECIO = re.compile(r"\b(?:free|paid|payment|pricing|price|cost)\b", re.I)
-CURSOS = re.compile(r"\bcourses?\b", re.I)
+PRECIO = re.compile(r"\b(?:free|paid|payments?|pricing|prices?|costs?|fees?|charges?|charged|tuition)\b", re.I)
+FORMACION = re.compile(r"\b(?:courses?|enrol{1,2}ment|registration|tuition)\b", re.I)
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -113,8 +114,10 @@ def declaracion_gratuidad(cuerpo: bytes, meta: Mapping[str, object]) -> lector.E
         for b in pagina.bloques
         if b.tag == "p"
     ]
-    precios_formacion = [b for b in bloques if PRECIO.search(b.texto) and CURSOS.search(b.texto)]
-    return precios_formacion[0] if len(precios_formacion) == 1 and precios_formacion[0].texto == DECLARACION else None
+    precios_formacion = [b for b in bloques if PRECIO.search(b.texto) and FORMACION.search(b.texto)]
+    if any(b.texto not in (DECLARACION, RESUMEN_GRATUIDAD) for b in precios_formacion):
+        return None
+    return next((b for b in precios_formacion if b.texto == DECLARACION), None)
 
 
 def enlace_inicio(ficha: lector.FichaAcademy) -> lector.EnlaceAcademy | None:

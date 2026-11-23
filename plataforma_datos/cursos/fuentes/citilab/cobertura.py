@@ -7,7 +7,8 @@ from pathlib import Path
 from plataforma_datos.comun.entrada_salida import leer_json
 from plataforma_datos.comun.nucleo import DATOS_RELATIVOS, MAX_DESCARGA_BYTES, ArchivoDescargable, ErrorFuente
 from plataforma_datos.comun.observacion_remota import identidad_recurso
-from plataforma_datos.cursos.fuentes.citilab.lector import CONSULTAS, FUENTE, archivos_de_la_copia
+from plataforma_datos.cursos.fuentes.citilab.constantes import CONSULTAS, FUENTE
+from plataforma_datos.cursos.fuentes.citilab.paginacion import archivos_de_la_copia
 
 VERSION_CON_ORIGINALES = 2
 
@@ -35,6 +36,28 @@ def _original_coincide(carpeta: Path, archivo: ArchivoDescargable, registro: dic
     )
 
 
+def _paginas_declaradas(procedencia: dict) -> dict[str, int]:
+    """Las páginas que declaró la fuente para cada recurso; una copia sin totales es de una página por recurso.
+
+    Returns:
+        Las páginas por recurso.
+
+    Raises:
+        ValueError: Si los totales registrados no tienen la forma que escribe la descarga.
+    """
+    totales = procedencia.get("totales")
+    if totales is None:
+        return {}
+    if not isinstance(totales, dict) or set(totales) != {recurso for recurso, _, _ in CONSULTAS}:
+        raise ValueError("citilab: totales de paginación incompatibles")
+    paginas = {}
+    for recurso, declarado in totales.items():
+        if not isinstance(declarado, dict) or type(declarado.get("paginas")) is not int or declarado["paginas"] < 0:
+            raise ValueError("citilab: totales de paginación incompatibles")
+        paginas[recurso] = declarado["paginas"]
+    return paginas
+
+
 def comprobada(raiz: Path, evidencia: dict) -> bool:
     """Comprueba los bytes conservados después de admitir el módulo y sus tres etapas.
 
@@ -43,14 +66,13 @@ def comprobada(raiz: Path, evidencia: dict) -> bool:
     No renueva fechas de procedencia ni interpreta fechas de cursos como disponibilidad.
 
     Returns:
-        True solo con las tres consultas exactas y sus mismos originales en la copia admitida.
+        True solo con una consulta exacta por página declarada de los tres recursos y sus mismos originales en la copia
+        admitida.
     """
     if evidencia.get("version") != VERSION_CON_ORIGINALES or evidencia.get("fuente") != FUENTE:
         return False
     peticiones = evidencia["peticiones"]
     por_recurso = {peticion["recurso_sha256"]: peticion for peticion in peticiones}
-    if len(peticiones) != len(CONSULTAS) or len(por_recurso) != len(CONSULTAS):
-        return False
     carpeta = raiz / DATOS_RELATIVOS / "originales" / "citilab"
     try:
         procedencia = leer_json(carpeta / "procedencia.json")
@@ -61,15 +83,19 @@ def comprobada(raiz: Path, evidencia: dict) -> bool:
             not isinstance(dia, str)
             or date.fromisoformat(dia).isoformat() != dia
             or not isinstance(registros, list)
-            or len(registros) != len(CONSULTAS)
             or not all(
                 isinstance(registro, dict) and isinstance(registro.get("archivo"), str) for registro in registros
             )
         ):
             return False
-        esperados = archivos_de_la_copia(dia)
+        esperados = archivos_de_la_copia(dia, _paginas_declaradas(procedencia))
         por_nombre = {registro["archivo"]: registro for registro in registros}
-        if set(por_nombre) != {archivo["archivo"] for archivo in esperados}:
+        if (
+            len(registros) != len(esperados)
+            or len(peticiones) != len(esperados)
+            or len(por_recurso) != len(esperados)
+            or set(por_nombre) != {archivo["archivo"] for archivo in esperados}
+        ):
             return False
         return all(
             _original_coincide(

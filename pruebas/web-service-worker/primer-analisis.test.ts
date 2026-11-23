@@ -37,6 +37,7 @@ function arrancar() {
   const sw = servicio(BASE, { paquete: version, fuente: prefijo + FUENTE });
   sw.conectar();
   const pedidos: string[] = [];
+  const restoPedido = Promise.withResolvers<void>();
   let soltar = () => {};
   const resto = new Promise<void>((resolver) => {
     soltar = resolver;
@@ -48,39 +49,43 @@ function arrancar() {
       return new Response(manifiesto);
     }
     if (DEL_RESTO.includes(archivo)) {
+      restoPedido.resolve();
       await resto;
     }
     const encontrado = datos.find(([a]) => a === archivo);
     return new Response(encontrado?.[1] ?? '', { status: encontrado ? BIEN : NO_ESTA });
   };
   const avisos = (): Mensaje[] => JSON.parse(JSON.stringify((sw.registro as { recibidos?: unknown }).recibidos));
-  return { sw, version, pedidos, soltar, avisos };
+  return { sw, version, pedidos, soltar, avisos, restoPedido: restoPedido.promise };
 }
 
 /** Pide la copia como la página y recoge lo que el service worker le contesta a ella. */
 function pedirLaCopia(sw: ReturnType<typeof servicio>) {
   const contestados: Mensaje[] = [];
+  const primerAnalisis = Promise.withResolvers<void>();
   let trabajo: Promise<unknown> = Promise.resolve();
   sw.oyentes.get('message')?.({
     data: { type: 'PREPARAR_PAQUETE' },
-    source: { id: 'pagina', postMessage: (m: unknown) => contestados.push(JSON.parse(JSON.stringify(m))) },
+    source: {
+      id: 'pagina',
+      postMessage: (m: Mensaje) => {
+        contestados.push(JSON.parse(JSON.stringify(m)));
+        if (m.type === 'PRIMER_ANALISIS_DEL_PAQUETE') {
+          primerAnalisis.resolve();
+        }
+      },
+    },
     waitUntil: (valor: Promise<unknown>) => {
       trabajo = valor;
     },
   });
-  return { contestados, terminado: () => trabajo };
+  return { contestados, primerAnalisis: primerAnalisis.promise, terminado: () => trabajo };
 }
 
-const vueltas = async (n = 20) => {
-  for (let i = 0; i < n; i++) {
-    await new Promise((listo) => setImmediate(listo));
-  }
-};
-
 test('baja primero el primer análisis, lo sirve con la copia a medias y termina la copia completa', async () => {
-  const { sw, version, pedidos, soltar, avisos } = arrancar();
+  const { sw, version, pedidos, soltar, avisos, restoPedido } = arrancar();
   const pagina = pedirLaCopia(sw);
-  await vueltas();
+  await pagina.primerAnalisis;
   assert.deepEqual(
     pagina.contestados.map((m) => m.type),
     ['PRIMER_ANALISIS_DEL_PAQUETE'],
@@ -89,15 +94,15 @@ test('baja primero el primer análisis, lo sirve con la copia a medias y termina
   const primeros = pedidos.filter((archivo) => archivo !== 'manifiesto.json');
   assert.deepEqual(primeros.slice(0, DEL_PRIMER_ANALISIS.length).sort(), [...DEL_PRIMER_ANALISIS].sort());
   // Con la copia a medias, lo del primer análisis y el manifiesto se sirven; el resto espera al intento.
-  for (const archivo of ['manifiesto.json', ...DEL_PRIMER_ANALISIS]) {
-    const respuesta = await pedir(sw, `paquete/${version}/${archivo}`, { method: 'GET', mode: 'cors' });
-    assert.equal(respuesta.estado, BIEN, archivo);
-  }
   let delResto: Awaited<ReturnType<typeof pedir>> | null = null;
   const esperando = pedir(sw, `paquete/${version}/${DEL_RESTO[0]}`, { method: 'GET', mode: 'cors' }).then((r) => {
     delResto = r;
   });
-  await vueltas();
+  for (const archivo of ['manifiesto.json', ...DEL_PRIMER_ANALISIS]) {
+    const respuesta = await pedir(sw, `paquete/${version}/${archivo}`, { method: 'GET', mode: 'cors' });
+    assert.equal(respuesta.estado, BIEN, archivo);
+  }
+  await restoPedido;
   assert.equal(delResto, null, 'un archivo del resto espera a la copia completa');
   const ultimo = avisos()
     .filter((m) => m.type === 'PROGRESO_DEL_PAQUETE')

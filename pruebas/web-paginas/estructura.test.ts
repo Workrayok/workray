@@ -31,6 +31,7 @@ function conCambio(antes: string, despues: string): string[] {
 
 test('la página correcta no da ningún aviso', () => {
   assert.deepEqual(comprobarPagina('p.html', CORRECTA), []);
+  assert.deepEqual(conCambio('<html lang="es">', '<html lang="es" data-tema="oscuro">'), []);
 });
 
 test('cada fallo da su aviso', () => {

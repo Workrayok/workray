@@ -1,6 +1,6 @@
 // Las páginas de «Datos globales» con el DOM de prueba, en castellano y en catalán: lo que pintan la de los países
-// (scripts/datos-globales.js) y la de la Unión Europea (scripts/datos-globales-ue.js) con sus piezas, sobre la muestra
-// de esta carpeta (datos-globales-muestra.json); y que, si los datos no llegan, no se enseña ninguna cifra. La lectura
+// (scripts/datos-globales.js) y la de la Unión Europea (scripts/datos-globales-ue.js) con sus piezas y muestras fijas;
+// también comprueba el archivo publicado y que, si los datos no llegan, no se enseña ninguna cifra. La lectura
 // del archivo se prueba en pruebas/conectividad/datos-globales-lector.test.ts, y las cifras y los titulares, en
 // pruebas/web-datos-globales-comunes/cifras.test.ts y pruebas/web-datos-globales-comunes/comparabilidad.test.ts.
 // Se ejecutan con node --test pruebas/web-datos-globales-capitulos/*.test.js.
@@ -28,13 +28,15 @@ sinRedDeVerdad();
 
 const WEB = new URL('../../web/', import.meta.url);
 const TEXTO_DE_LA_MUESTRA = readFileSync(new URL('../fixtures/datos-globales-muestra.json', import.meta.url), 'utf8');
+/** Datos fijos del dossier: recorte de web/datos/datos-globales.json con los seis territorios del cuadro. */
+const DOSSIER = readFileSync(new URL('../fixtures/datos-globales-dossier.json', import.meta.url), 'utf8');
 /** Los datos publicados (web/datos/datos-globales.json): las cifras reales que enseña la página. */
 const PUBLICADOS = readFileSync(new URL('../../web/datos/datos-globales.json', import.meta.url), 'utf8');
 /**
- * Lo que pintan las páginas con los datos publicados: los capítulos, los titulares que se comprueban, las cifras
+ * Lo que pintan las páginas con los datos del dossier fijo: los capítulos, los titulares que se comprueban, las cifras
  * clave, las lecturas como mínimo, las barras y marcas de cada gráfico, las filas del cuadro y las metas.
  */
-const CON_LOS_PUBLICADOS = Object.freeze({
+const CON_EL_DOSSIER = Object.freeze({
   capitulos: 8,
   titularesComprobados: 3,
   claves: 4,
@@ -165,10 +167,10 @@ function sinFicha(capitulo) {
     .join(' ');
 }
 
-/** Los publicados con un cambio. @param {(datos: import('./fixture-tipos.js').Crudos) => void} cambiar */
-function publicadosCon(cambiar) {
+/** El dossier fijo con un cambio. @param {(datos: import('./fixture-tipos.js').Crudos) => void} cambiar */
+function dossierCon(cambiar) {
   /** @type {import('./fixture-tipos.js').Crudos} */
-  const datos = JSON.parse(PUBLICADOS);
+  const datos = JSON.parse(DOSSIER);
   cambiar(datos);
   return JSON.stringify(datos);
 }
@@ -199,7 +201,7 @@ function comprobarQueNoSonCapitulos() {
 }
 
 test('el dossier: ocho capítulos numerados, cada uno con su pregunta, su titular-respuesta y «Volver a las preguntas»', async (contexto) => {
-  const elemento = await abrirLaPagina(contexto, () => new Response(PUBLICADOS), 'dossier');
+  const elemento = await abrirLaPagina(contexto, () => new Response(DOSSIER), 'dossier');
   assert.equal(elemento('estado').textContent, '');
   const capitulos = capitulosDe(elemento);
   assert.deepEqual(
@@ -220,21 +222,39 @@ test('el dossier: ocho capítulos numerados, cada uno con su pregunta, su titula
     '¿En qué puestos se usa la IA dentro de las empresas catalanas?',
     'Todas las cifras en una tabla',
   ]);
-  assert.deepEqual(textos(elemento('capitulos'), 'h2').slice(0, CON_LOS_PUBLICADOS.titularesComprobados), [
+  assert.deepEqual(textos(elemento('capitulos'), 'h2').slice(0, CON_EL_DOSSIER.titularesComprobados), [
     'Casi 1 de cada 4 empresas catalanas ya usan IA: más del doble que en 2023',
     'Casi la mitad de quienes usan internet en Cataluña ya usa IA generativa',
     'Sí: en Cataluña la usan 49 de cada 100 hombres y 43 de cada 100 mujeres',
   ]);
   comprobarFocoYVuelta(capitulos);
-  assert.equal(elemento('consultadas').textContent, 'Consultadas el 11/10/2026.');
+  const [anio, mes, dia] = JSON.parse(DOSSIER).generado.split('-');
+  assert.equal(elemento('consultadas').textContent, `Fecha de consulta: ${dia}/${mes}/${anio}.`);
   assert.equal(elemento('preguntas').hidden, false);
   comprobarQueNoSonCapitulos();
 });
 
+test('los datos publicados pintan los capítulos y la fecha de consulta en las dos páginas', async (contexto) => {
+  const aviso = contexto.mock.method(console, 'warn', () => {});
+  const [anio, mes, dia] = JSON.parse(PUBLICADOS).generado.split('-');
+  for (const { pagina, vez, prefijo, numero } of [
+    { pagina: PAGINA, vez: 'publicados-paises', prefijo: 'dg-', numero: 8 },
+    { pagina: PAGINA_UE, vez: 'publicados-ue', prefijo: 'dg-ue-', numero: 10 },
+  ]) {
+    const elemento = await abrirLaPagina(contexto, () => new Response(PUBLICADOS), vez, { pagina });
+    assert.equal(elemento('estado').textContent, '');
+    const capitulos = capitulosDe(elemento);
+    assert.equal(capitulos.length, numero);
+    assert.ok(capitulos.every((capitulo) => capitulo.id.startsWith(prefijo) && capitulo.querySelector('h2')));
+    assert.equal(elemento('consultadas').textContent, `Fecha de consulta: ${dia}/${mes}/${anio}.`);
+  }
+  assert.equal(aviso.mock.calls.length, 0);
+});
+
 test('el índice: una pregunta sencilla por capítulo, sin cifras, que enlaza con su titular', async (contexto) => {
-  const elemento = await abrirLaPagina(contexto, () => new Response(PUBLICADOS), 'indice');
+  const elemento = await abrirLaPagina(contexto, () => new Response(DOSSIER), 'indice');
   const entradas = elemento('indice').querySelectorAll('li a');
-  assert.equal(entradas.length, CON_LOS_PUBLICADOS.capitulos);
+  assert.equal(entradas.length, CON_EL_DOSSIER.capitulos);
   for (const [i, entrada] of entradas.entries()) {
     const capitulo = nodoDelDom(capitulosDe(elemento)[i]);
     assert.equal(entrada.getAttribute('href'), `#${capitulo.querySelector('h2')?.id}`);
@@ -262,9 +282,9 @@ test('la portada es mínima: título, entradilla, prudencia y clave de colores; 
 });
 
 test('ninguna cifra sin su frase: «Lo esencial» y las lecturas dicen «de cada 100», y los puntos se explican', async (contexto) => {
-  const elemento = await abrirLaPagina(contexto, () => new Response(PUBLICADOS), 'frases');
+  const elemento = await abrirLaPagina(contexto, () => new Response(DOSSIER), 'frases');
   const tarjetas = elemento('claves').querySelectorAll('li');
-  assert.equal(tarjetas.length, CON_LOS_PUBLICADOS.claves, 'cuatro cifras clave, ni una más');
+  assert.equal(tarjetas.length, CON_EL_DOSSIER.claves, 'cuatro cifras clave, ni una más');
   assert.deepEqual(textos(elemento('claves'), 'p.dg-esencial-tema'), [
     'Empresas · 2025',
     'Personas · 2025',
@@ -284,7 +304,7 @@ test('ninguna cifra sin su frase: «Lo esencial» y las lecturas dicen «de cada
     /^Puntos: la resta entre las dos cifras de cada 100 \(49 − 43 ≈ 6\)\.$/u,
   );
   const lecturas = elemento('capitulos').querySelectorAll('ul.dg-lectura li span');
-  assert.ok(lecturas.length >= CON_LOS_PUBLICADOS.lecturasMinimas);
+  assert.ok(lecturas.length >= CON_EL_DOSSIER.lecturasMinimas);
   for (const lectura of lecturas) {
     if (/\d/u.test(lectura.textContent.replace(/\b(19|20)\d\d\b/gu, ''))) {
       assert.match(lectura.textContent, /de cada 100|puntos|veces/iu, lectura.textContent);
@@ -294,7 +314,7 @@ test('ninguna cifra sin su frase: «Lo esencial» y las lecturas dicen «de cada
 });
 
 test('series de empresas desde 2023: sin 2021, Francia 2023 fuera y dicho, y los datos por año a la vista', async (contexto) => {
-  const elemento = await abrirLaPagina(contexto, () => new Response(PUBLICADOS), 'series');
+  const elemento = await abrirLaPagina(contexto, () => new Response(DOSSIER), 'series');
   const empresas = capituloDe(elemento, 'empresas');
   assert.doesNotMatch(sinFicha(empresas), /2021|×2,6/u, 'ni 2021 ni cálculos con 2021');
   const anual = nodoDelDom(empresas.querySelector('table.dg-tabla-anual'));
@@ -321,7 +341,7 @@ test('series de empresas desde 2023: sin 2021, Francia 2023 fuera y dicho, y los
 });
 
 test('la comparación: España (con Cataluña), la media de la UE como raya de referencia y los colores por su clase', async (contexto) => {
-  const elemento = await abrirLaPagina(contexto, () => new Response(PUBLICADOS), 'comparacion');
+  const elemento = await abrirLaPagina(contexto, () => new Response(DOSSIER), 'comparacion');
   const personas = capituloDe(elemento, 'personas');
   const [cualquier, trabajo] = personas.querySelectorAll('div.dg-panel svg');
   assert.ok(cualquier && trabajo, 'dos paneles');
@@ -337,7 +357,7 @@ test('la comparación: España (con Cataluña), la media de la UE como raya de r
   assert.ok(textos(cualquier, 'text.eje').includes('(con Cataluña)'));
   assert.equal(
     cualquier.querySelectorAll('rect.barra').length,
-    CON_LOS_PUBLICADOS.barrasDeLosPaises,
+    CON_EL_DOSSIER.barrasDeLosPaises,
     'la UE no es una barra más',
   );
   assert.equal(cualquier.querySelectorAll('line.raya-ue').length, 1);
@@ -366,28 +386,28 @@ test('la comparación: España (con Cataluña), la media de la UE como raya de r
 });
 
 test('mujeres y hombres se distinguen por la forma: círculo y cuadrado, con la diferencia en puntos', async (contexto) => {
-  const elemento = await abrirLaPagina(contexto, () => new Response(PUBLICADOS), 'pesas');
+  const elemento = await abrirLaPagina(contexto, () => new Response(DOSSIER), 'pesas');
   const genero = capituloDe(elemento, 'genero');
   const svg = nodoDelDom(genero.querySelector('svg'));
   assert.equal(
     svg.querySelectorAll('circle.punto').length,
-    CON_LOS_PUBLICADOS.territoriosConLaUe,
+    CON_EL_DOSSIER.territoriosConLaUe,
     'cinco territorios y la UE',
   );
-  assert.equal(svg.querySelectorAll('rect.punto').length, CON_LOS_PUBLICADOS.territoriosConLaUe);
+  assert.equal(svg.querySelectorAll('rect.punto').length, CON_EL_DOSSIER.territoriosConLaUe);
   assert.ok(textos(svg, 'text').includes('6,1 puntos'));
   assert.deepEqual(textos(genero, 'div.dg-interruptor button'), ['Para cualquier uso', 'Para su trabajo']);
   const ocupacion = capituloDe(elemento, 'ocupacion');
   assert.match(sinFicha(ocupacion), /Francia no publica este dato en 2025 \(sí hasta 2024\)\./u);
   assert.equal(
     nodoDelDom(ocupacion.querySelector('svg')).querySelectorAll('circle.punto').length,
-    CON_LOS_PUBLICADOS.territoriosSinFrancia,
+    CON_EL_DOSSIER.territoriosSinFrancia,
     'Francia no sale como fila vacía',
   );
 });
 
 test('un primer puesto exige un punto de ventaja: la formación de Cataluña (16,2 frente a 15,8) no es «la más alta»', async (contexto) => {
-  const elemento = await abrirLaPagina(contexto, () => new Response(PUBLICADOS), 'ranking');
+  const elemento = await abrirLaPagina(contexto, () => new Response(DOSSIER), 'ranking');
   assert.equal(
     capituloDe(elemento, 'formacion').querySelector('h2')?.textContent,
     '16 de cada 100 adultos de Cataluña hicieron algún curso en el último mes',
@@ -397,11 +417,11 @@ test('un primer puesto exige un punto de ventaja: la formación de Cataluña (16
 });
 
 test('06 · Opinión: barras tenues en enteros, la UE como referencia y Cataluña en una nota, nunca en una fila', async (contexto) => {
-  const elemento = await abrirLaPagina(contexto, () => new Response(PUBLICADOS), 'opinion');
+  const elemento = await abrirLaPagina(contexto, () => new Response(DOSSIER), 'opinion');
   const opinion = capituloDe(elemento, 'opinion');
   const [positiva] = opinion.querySelectorAll('div.dg-panel svg');
   assert.ok(positiva);
-  assert.equal(positiva.querySelectorAll('rect.b-opinion').length, CON_LOS_PUBLICADOS.barrasDeOpinionPositiva);
+  assert.equal(positiva.querySelectorAll('rect.b-opinion').length, CON_EL_DOSSIER.barrasDeOpinionPositiva);
   assert.ok(textos(positiva, 'text').includes('Media de la UE: 62'));
   assert.ok(['65', '61', '56', '53'].every((cifra) => textos(positiva, 'text').includes(cifra)));
   assert.equal(opinion.querySelector('span.dg-opinion')?.textContent, '○ Encuesta de opinión');
@@ -410,10 +430,10 @@ test('06 · Opinión: barras tenues en enteros, la UE como referencia y Cataluñ
 });
 
 test('el cuadro: una fila por territorio, España (con Cataluña) y la media de la UE al final', async (contexto) => {
-  const elemento = await abrirLaPagina(contexto, () => new Response(PUBLICADOS), 'cuadro');
+  const elemento = await abrirLaPagina(contexto, () => new Response(DOSSIER), 'cuadro');
   const cuadro = capituloDe(elemento, 'cuadro');
   const filas = cuadro.querySelectorAll('tr').map((fila) => fila.children.map((celda) => celda.textContent));
-  assert.equal(filas.length, CON_LOS_PUBLICADOS.filasDelCuadro);
+  assert.equal(filas.length, CON_EL_DOSSIER.filasDelCuadro);
   assert.deepEqual(filas[1], ['Cataluña', '24,0', '46,0', '24,3', '16,2']);
   assert.equal(filas[2]?.[0], 'España (con Cataluña)');
   assert.equal(filas[6]?.[0], 'UE-27 (media)');
@@ -425,7 +445,7 @@ test('el cuadro: una fila por territorio, España (con Cataluña) y la media de 
 });
 
 test('sin un dato, el capítulo no deja huecos ni cifras inventadas', async (contexto) => {
-  const texto = publicadosCon((datos) => {
+  const texto = dossierCon((datos) => {
     const espana = definido(datos.territorios.find(({ codigo }) => codigo === 'ESP'));
     espana.valores = espana.valores.filter(({ indicador }) => indicador !== INDICADORES.personasTrabajo);
   });
@@ -436,7 +456,7 @@ test('sin un dato, el capítulo no deja huecos ni cifras inventadas', async (con
 });
 
 test('en catalán se reescriben las preguntas, los titulares, los nombres y los rótulos de los gráficos', async (contexto) => {
-  const elemento = await abrirLaPagina(contexto, () => new Response(PUBLICADOS), 'catalan');
+  const elemento = await abrirLaPagina(contexto, () => new Response(DOSSIER), 'catalan');
   const { cambiarIdioma } = await import('../../web/scripts/idioma.js');
   await cambiarIdioma('ca');
   try {
@@ -485,17 +505,14 @@ function capituloUeDe(elemento, id) {
 }
 
 test('la UE: diez capítulos con su pregunta, «Lo esencial» con cuatro cifras y la UE en su color', async (contexto) => {
-  const elemento = await abrirLaUe(contexto, PUBLICADOS, 'ue');
+  const elemento = await abrirLaUe(contexto, DOSSIER, 'ue');
   const capitulos = capitulosDe(elemento);
   assert.deepEqual(
     capitulos.map((capitulo) => capitulo.querySelector('p.dg-capitulo-numero')?.textContent),
     ['01', '02', '03', '04', '05', '06', '07', '08', '09', '10'],
   );
   assert.equal(elemento('indice').querySelectorAll('li a').length, 10);
-  assert.equal(
-    elemento('claves').querySelectorAll('li.dg-esencial-tarjeta--ue').length,
-    CON_LOS_PUBLICADOS.clavesDeLaUe,
-  );
+  assert.equal(elemento('claves').querySelectorAll('li.dg-esencial-tarjeta--ue').length, CON_EL_DOSSIER.clavesDeLaUe);
   assert.equal(
     capituloUeDe(elemento, 'empresas').querySelector('h2')?.textContent,
     '1 de cada 5 empresas de la UE ya usan IA: más del doble que en 2023',
@@ -511,7 +528,7 @@ test('la UE: diez capítulos con su pregunta, «Lo esencial» con cuatro cifras 
 });
 
 test('la UE: la serie de empresas empieza en 2023, sin «×2,6» ni «En 2021 eran 8», y la ficha dice qué no se muestra', async (contexto) => {
-  const elemento = await abrirLaUe(contexto, PUBLICADOS, 'ue-empresas');
+  const elemento = await abrirLaUe(contexto, DOSSIER, 'ue-empresas');
   const empresas = capituloUeDe(elemento, 'empresas');
   assert.doesNotMatch(sinFicha(empresas), /2021|×2,6/u);
   assert.match(textos(empresas, 'dd').join(' '), /^.*2021\. La fuente marca esas cifras como no comparables/u);
@@ -520,9 +537,9 @@ test('la UE: la serie de empresas empieza en 2023, sin «×2,6» ni «En 2021 er
 });
 
 test('la UE · metas: cada barra con su escala real y lo que falta; una meta no es una previsión', async (contexto) => {
-  const elemento = await abrirLaUe(contexto, PUBLICADOS, 'ue-metas');
+  const elemento = await abrirLaUe(contexto, DOSSIER, 'ue-metas');
   const metas = capituloUeDe(elemento, 'metas');
-  assert.equal(metas.querySelectorAll('div.dg-meta-fila').length, CON_LOS_PUBLICADOS.metas);
+  assert.equal(metas.querySelectorAll('div.dg-meta-fila').length, CON_EL_DOSSIER.metas);
   assert.deepEqual(textos(metas, 'p.dg-meta-falta').slice(0, 2), [
     'Faltan 19,6 puntos para la meta del 80 %.',
     'Faltan 9,5 millones para la meta de 20 millones.',
@@ -532,7 +549,7 @@ test('la UE · metas: cada barra con su escala real y lo que falta; una meta no 
   assert.match(sinFicha(metas), /Una meta no es una previsión/u);
   const alcanzada = await abrirLaUe(
     contexto,
-    publicadosCon((datos) => {
+    dossierCon((datos) => {
       const meta = definido(datos.metas.find(({ id }) => id === 'meta-capacidades-digitales'));
       meta.valor = META_ALCANZADA;
     }),
@@ -564,7 +581,7 @@ test('la UE: sin una cifra, el titular no afirma y la ficha quita su apartado; n
     'empresas-ia-motivo-dudas-legales',
     'ia-generativa-no-la-usa-privacidad-seguridad',
   ]);
-  const texto = publicadosCon((datos) => {
+  const texto = dossierCon((datos) => {
     const ue = definido(datos.territorios.find(({ codigo }) => codigo === 'EU27_2020'));
     ue.valores = ue.valores.filter(({ indicador }) => !quitadas.has(indicador));
   });
@@ -585,10 +602,10 @@ test('la UE · fichas: la cifra anterior con el año del archivo y, si falta, «
       textos(capituloUeDe(elemento, id), 'dd').find((frase) => /versión 4|lo pregunta cada dos años/.test(frase ?? '')),
     );
   };
-  const [pymes, vacantes] = await fichas(PUBLICADOS, 'ue-fichas');
+  const [pymes, vacantes] = await fichas(DOSSIER, 'ue-fichas');
   assert.match(pymes ?? '', /La versión 4 \(años pares\) dio el 72,9 % en 2024; las dos versiones/);
   assert.equal(vacantes, 'La encuesta lo pregunta cada dos años (2022: 62,9 % con vacantes difíciles).');
-  const sinVersion4 = publicadosCon((datos) => {
+  const sinVersion4 = dossierCon((datos) => {
     const ue = definido(datos.territorios.find(({ codigo }) => codigo === 'EU27_2020'));
     ue.valores = ue.valores.filter(({ indicador }) => indicador !== 'pymes-intensidad-digital-basica-v4');
   });
@@ -618,7 +635,7 @@ test('la ficha de un indicador que no está en los datos no lo marca «medido»:
 });
 
 test('paginación: un capítulo por página, con los números del índice, aria-current y el paso anunciado', async (contexto) => {
-  const elemento = await abrirLaPagina(contexto, () => new Response(PUBLICADOS), 'paginas');
+  const elemento = await abrirLaPagina(contexto, () => new Response(DOSSIER), 'paginas');
   const botones = elemento('paginas-lista').querySelectorAll('button.dg-pagina');
   assert.deepEqual(
     botones.map((boton) => boton.textContent),
@@ -648,7 +665,7 @@ test('paginación: un capítulo por página, con los números del índice, aria-
 });
 
 test('paginación: una dirección con fragmento abre la página de su capítulo', async (contexto) => {
-  const elemento = await abrirLaPagina(contexto, () => new Response(PUBLICADOS), 'fragmento', {
+  const elemento = await abrirLaPagina(contexto, () => new Response(DOSSIER), 'fragmento', {
     hash: '#dg-genero-titulo',
   });
   assert.deepEqual(
@@ -659,7 +676,7 @@ test('paginación: una dirección con fragmento abre la página de su capítulo'
 });
 
 test('paginación en la UE: diez páginas, una por pregunta', async (contexto) => {
-  const elemento = await abrirLaPagina(contexto, () => new Response(PUBLICADOS), 'ue-paginas', { pagina: PAGINA_UE });
+  const elemento = await abrirLaPagina(contexto, () => new Response(DOSSIER), 'ue-paginas', { pagina: PAGINA_UE });
   assert.equal(elemento('paginas-lista').querySelectorAll('button.dg-pagina').length, 10);
   assert.equal(capitulosDe(elemento).filter((capitulo) => !capitulo.hidden).length, 1);
 });
@@ -674,7 +691,7 @@ test('la pestaña de esta página se llama «Cataluña» (y «Catalunya»), en l
 });
 
 test('paginación: «Anterior» y «Siguiente» con su nombre en castellano y catalán, desactivados en los extremos', async (contexto) => {
-  const elemento = await abrirLaPagina(contexto, () => new Response(PUBLICADOS), 'pasos');
+  const elemento = await abrirLaPagina(contexto, () => new Response(DOSSIER), 'pasos');
   const [anterior, siguiente] = elemento('paginas-lista').querySelectorAll('button.dg-paso');
   assert.ok(anterior && siguiente);
   assert.equal(anterior.getAttribute('aria-label'), 'Página anterior');
@@ -747,9 +764,9 @@ function comprobarDesplegablesEnElHtml() {
 
 test('Método y Fuentes, desplegables cerrados, sin número y abajo del todo; el fragmento los abre', async (contexto) => {
   comprobarDesplegablesEnElHtml();
-  const cerrada = await abrirLaPagina(contexto, () => new Response(PUBLICADOS), 'desplegables');
+  const cerrada = await abrirLaPagina(contexto, () => new Response(DOSSIER), 'desplegables');
   assert.equal(cerrada('metodo-desplegable').hasAttribute('open'), false);
-  const conFragmento = await abrirLaPagina(contexto, () => new Response(PUBLICADOS), 'desplegable-fragmento', {
+  const conFragmento = await abrirLaPagina(contexto, () => new Response(DOSSIER), 'desplegable-fragmento', {
     hash: '#datos-globales-metodo-desplegable',
   });
   assert.equal(conFragmento('metodo-desplegable').hasAttribute('open'), true, 'el fragmento abre su desplegable');

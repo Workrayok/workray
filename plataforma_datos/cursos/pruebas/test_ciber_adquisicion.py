@@ -209,7 +209,9 @@ class AdquisicionCiberPruebas(unittest.TestCase):
             self.assertRaises(OSError),
         ):
             adquisicion.descargar([], self.original, {})
-        guardar.assert_called_once_with(self.original, "cibervoluntarios", [], {}, {}, fallos_por_unidad=True)
+        guardar.assert_called_once_with(
+            self.original, "cibervoluntarios", [], {}, {}, fallos_por_unidad=True, censo=None
+        )
 
 
 if __name__ == "__main__":

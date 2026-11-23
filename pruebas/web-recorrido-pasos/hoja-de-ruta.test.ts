@@ -1,19 +1,30 @@
 import './aislar.ts';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { registerHooks } from 'node:module';
 import { after, beforeEach, mock, test } from 'node:test';
 import { cargarDiccionario } from '../../web/idiomas/cargar.js';
 import { estado, nuevaTarea, reiniciarEstado } from '../../web/scripts/recorrido/estado.js';
 import { fijarIdioma } from '../../web/scripts/textos.js';
-import { AHORA_FORMACION, casoDeFormacion } from '../fixtures/seleccion-formacion.ts';
 import { type Nodo, pagina, prepararDom } from './dom.ts';
-import { moverRelojFormacion, peticionesFormacion, prepararFormacionLocal } from './formacion-local-doble.ts';
 import { observadas, reiniciarInterfaz } from './interfaz-doble.ts';
 
-// Sustituye solo postMessage/Worker. Cliente, formulario, ruta y núcleo son los reales.
+// El transporte y la clasificación de las ofertas sintéticas son dobles; la selección y el recorrido son reales.
 registerHooks({
   resolve(spec, contexto, siguiente) {
+    if (
+      contexto.parentURL?.endsWith('/seleccion-formacion/seleccionar.ts') &&
+      spec === '../catalogo-cursos/clasificacion.ts'
+    ) {
+      const clasificacion = new URL('../../src/catalogo-cursos/clasificacion.ts', import.meta.url).href;
+      const codigo = `import { evaluarClasificacion as original } from ${JSON.stringify(clasificacion)};
+      export function evaluarClasificacion(oferta) {
+        const evaluacion = original(oferta);
+        const id = oferta.unidad.id;
+        const temas = id.startsWith('ia-') ? ['ia'] : id.startsWith('digital-') ? ['digital'] : [];
+        return { ...evaluacion, metadatos: { ...evaluacion.metadatos, temas } };
+      }`;
+      return { url: `data:text/javascript,${encodeURIComponent(codigo)}`, shortCircuit: true };
+    }
     if (contexto.parentURL?.endsWith('/recorrido/formacion/cliente.js') && spec === '../../motor-local/cliente.js') {
       return { url: new URL('./formacion-local-doble.ts', import.meta.url).href, shortCircuit: true };
     }
@@ -26,27 +37,13 @@ registerHooks({
     return siguiente(spec, contexto);
   },
 });
+const { moverRelojFormacion, peticionesFormacion, prepararFormacionLocal } = await import('./formacion-local-doble.ts');
+const { dosCursosSinteticos } = await import('../fixtures/dos-cursos-sinteticos.ts');
+const { AHORA_FORMACION, casoDeFormacion } = await import('../fixtures/seleccion-formacion.ts');
 const AHORA = Date.parse('2026-11-07T00:00:00Z');
 mock.timers.enable({ apis: ['Date'], now: AHORA });
 after(() => mock.timers.reset());
-const catalogoReal = JSON.parse(
-  readFileSync(
-    new URL(
-      '../../web/datos/catalogo-cursos/2c5c0efdbaf46d4eb147d52061707079268ab1a98eef0f8af2f0083b09d0df5e.json',
-      import.meta.url,
-    ),
-    'utf8',
-  ),
-);
-const companeroReal = JSON.parse(
-  readFileSync(
-    new URL(
-      '../../web/datos/catalogo-aprendizaje/a2d0a76053bea290cdc61ab59db4b66d384cadc2b8d82ee1002c019f5438c4dd.json',
-      import.meta.url,
-    ),
-    'utf8',
-  ),
-);
+const { catalogo: catalogoSintetico, companero: companeroSintetico } = dosCursosSinteticos();
 const { empezarHojaDeRuta, olvidarHojaDeRuta } = await import('../../web/scripts/recorrido/hoja-de-ruta.js');
 await cargarDiccionario('es');
 await cargarDiccionario('ca');
@@ -68,9 +65,10 @@ function confirmadaActual() {
 function empezar() {
   empezarHojaDeRuta({ dicho: 'Preparar mi formación', alAcabar: (n) => finalizadas.push(n) });
 }
-async function enviar(acepta = true) {
+/** registro: «si» acepta crear una cuenta, «no» la rechaza y «» es «Prefiero revisarlo antes». */
+async function enviar(registro: 'si' | 'no' | '' = 'si') {
   const form = ultimo('form.rc-hoja-pregunta');
-  campo(form, '-registro').value = acepta ? 'si' : '';
+  campo(form, '-registro').value = registro;
   campo(form, '-etapa').value = 'inicial';
   campo(form, '-agenda.nivel-digital').value = 'intermedio';
   const inputs = form.querySelectorAll('input') as Nodo[];
@@ -110,7 +108,7 @@ beforeEach(() => {
   const privada = nuevaTarea('Tarea privada sintética');
   privada.tiempo = 'mucho';
   estado.tareas.push(privada);
-  prepararFormacionLocal(async () => ({ catalogo: catalogoReal, companero: companeroReal }), AHORA);
+  prepararFormacionLocal(async () => ({ catalogo: catalogoSintetico, companero: companeroSintetico }), AHORA);
 });
 test('La carpeta anidada usa la operación virtual y no envía ocupación, tarea ni disponibilidad', async () => {
   empezar();
@@ -122,10 +120,19 @@ test('La carpeta anidada usa la operación virtual y no envía ocupación, tarea
   const { ids } = elegir();
   assert.notEqual(ids[0], ids[1]);
 });
-test('Registro desconocido permanece nulo y excluye ofertas que lo exigen', async () => {
+test('«Prefiero revisarlo antes» llega como nulo y no excluye las ofertas que piden registro', async () => {
   empezar();
-  await enviar(false);
+  await enviar('');
   assert.equal(JSON.parse(peticionesFormacion[0]?.cuerpo ?? '{}').aceptaRegistro, null);
+  const propuesta = ultimo('.rc-hoja');
+  assert.ok(propuesta.querySelectorAll('input').length > 0);
+  assert.match(propuesta.textContent ?? '', /El proveedor indica que es necesario registrarse\./u);
+  assert.equal(estado.hojaDeRuta, null);
+});
+test('Quien no quiere crear una cuenta no recibe ofertas que consta que piden registro', async () => {
+  empezar();
+  await enviar('no');
+  assert.equal(JSON.parse(peticionesFormacion[0]?.cuerpo ?? '{}').aceptaRegistro, false);
   assert.equal(ultimo('.rc-hoja').querySelectorAll('input').length, 0);
   assert.equal(estado.hojaDeRuta, null);
 });
@@ -173,6 +180,17 @@ test('Una oferta que alcanza su límite mientras se leía exige revisar la nueva
   assert.equal(estado.hojaDeRuta, null);
   assert.deepEqual(finalizadas, []);
   assert.ok(observadas.mensajes.some((m) => JSON.stringify(m).includes('formacion.actualizada')));
+});
+test('Si el reloj retrocede antes de confirmar, no se guarda nada y se dice que la fecha del dispositivo está atrasada', async () => {
+  empezar();
+  await enviar();
+  const { propuesta } = elegir();
+  moverRelojFormacion(Date.parse('2020-01-01T00:00:00Z'));
+  await confirmar(propuesta);
+  assert.equal(estado.hojaDeRuta, null);
+  assert.deepEqual(finalizadas, []);
+  assert.ok(observadas.mensajes.some((m) => JSON.stringify(m).includes('recorrido.error.reloj-atrasado')));
+  assert.ok(!observadas.mensajes.some((m) => JSON.stringify(m).includes('formacion.fallo')));
 });
 test('Revisar conserva preferencias y cierra los controles de la propuesta anterior', async () => {
   empezar();
@@ -226,11 +244,6 @@ test('CA traduce la propuesta y conserva la lengua de la ficha original', async 
   const propuesta = ultimo('.rc-hoja');
   assert.ok(propuesta.querySelectorAll('input').length > 0);
   assert.match(propuesta.textContent, /curs/iu);
-  const recurso = casoDeFormacion().seleccion.camino?.recursos[0];
-  assert.ok(recurso);
-  const { objetivosDelRecurso } = await import('../../web/scripts/recorrido/propuesta-hoja.js');
-  assert.equal(recurso.ficha.idioma_ficha, 'ca');
-  assert.equal(objetivosDelRecurso(recurso)[0]?.descripcion, 'Aprendre a protegir dades en una tasca.');
 });
 test('Un fallo conserva preferencias y ofrece reintento; borrar cancela una petición pendiente', async () => {
   prepararFormacionLocal(async () => {
@@ -248,6 +261,30 @@ test('Un fallo conserva preferencias y ofrece reintento; borrar cancela una peti
   await vuelta();
   assert.equal(estado.hojaDeRuta, null);
   assert.deepEqual(finalizadas, []);
+});
+
+test('Con el reloj anterior al corte, el paso de formación dice que corrija la fecha del dispositivo, en los dos idiomas, y no el aviso general', async () => {
+  const atrasado = Date.parse('2020-01-01T00:00:00Z');
+  for (const idioma of ['es', 'ca'] as const) {
+    fijarIdioma(idioma);
+    prepararFormacionLocal(async () => ({ catalogo: catalogoSintetico, companero: companeroSintetico }), atrasado);
+    olvidarHojaDeRuta();
+    empezar();
+    await enviar();
+    const texto = ultimo('form.rc-hoja-pregunta').textContent;
+    assert.match(
+      texto,
+      idioma === 'es' ? /fecha de este dispositivo parece atrasada/u : /data d’aquest dispositiu sembla endarrerida/u,
+    );
+    assert.doesNotMatch(texto, /No se ha podido comprobar|No s’ha pogut comprovar/u);
+    assert.equal(estado.hojaDeRuta, null);
+  }
+  fijarIdioma('es');
+  prepararFormacionLocal(async () => ({ catalogo: catalogoSintetico, companero: companeroSintetico }), AHORA);
+  olvidarHojaDeRuta();
+  empezar();
+  await enviar();
+  assert.ok(ultimo('.rc-hoja').querySelectorAll('input').length > 0);
 });
 
 test('La vista rechaza respuestas sin los campos que interpreta, sin fabricar una hoja vacía', async () => {

@@ -28,6 +28,7 @@ La selección de formación vive en el [motor de Cursos](../../motores/cursos/RE
 | `referencias.ts` | Política y selección de referencias OIT para estimar tareas. |
 | `grupos.ts` | Jerarquía ISCO, ocupaciones de cada grupo y disponibilidad de referencias. |
 | `ocupacion-confirmada.ts` | Coherencia entre ocupación ESCO y grupos confirmados. |
+| `fecha-de-los-datos.ts` | Día de la copia más reciente de los cursos del paquete: el suelo con el que se comprueba la fecha del dispositivo en el informe. |
 | `franjas.ts` | Umbrales de exposición y reparto del tiempo por mayores restos. |
 | `grupos-del-censo.ts` | Grupos publicados sin duplicar personas al combinar niveles. |
 | `camino-a-mano.ts` | Valor predeterminado y descripción del recorrido sin IA. |
@@ -50,6 +51,7 @@ La selección de formación vive en el [motor de Cursos](../../motores/cursos/RE
 | `informe.ts` | Composición determinista de secciones, tiempos, idiomas, fuentes y procedencia; recibe la formación ya calculada. |
 | `informe-breve.ts`, `tipos-informe-breve.ts` | Proyección laboral de dos hojas, sin solicitar formación: cifras, tareas y contexto con sus ausencias. |
 | `hechos-del-informe-breve.ts` | Hechos de referencia que consume el informe breve, separados de los datos de la persona. |
+| `direcciones.ts` | Hacia dónde ha ido un recuento (contratación, censo): sube o baja desde un 1 % de variación anual, criterio de redacción; las encuestas por muestreo, como la EPA, no llevan dirección. |
 
 Las unidades, formatos de fecha y condiciones descritas son convenciones del dato: `number` y `string`
 no comprueban rangos ni formatos. Las notas de tarea usan escala 0–1; los porcentajes usan escala 0–100;

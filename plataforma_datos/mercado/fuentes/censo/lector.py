@@ -30,6 +30,7 @@ from collections import Counter
 from collections.abc import Iterable
 from typing import Any
 
+from plataforma_datos.comun.dia_de_consulta import dia_iso_en_cataluna
 from plataforma_datos.comun.entrada_salida import (
     ahora_utc,
     comprobar_originales,
@@ -537,7 +538,7 @@ def validar() -> None:
     ocupados_cataluna = ocupados_de_cataluna()
     _controles_perfiles(controles, perfiles, leer_validado("cataluna"))
     _controles_perfil_de_cataluna(controles, perfiles, ocupados_cataluna)
-    fecha = min(entrada["descargado_utc"][:10] for entrada in procedencia["archivos"])
+    fecha = min(dia_iso_en_cataluna(entrada["descargado_utc"]) for entrada in procedencia["archivos"])
     conjunto = _conjunto_validado(municipios, perfiles, "/".join(reversed(fecha.split("-"))), ocupados_cataluna)
     _controles_del_conjunto(controles, conjunto)
     informe = {

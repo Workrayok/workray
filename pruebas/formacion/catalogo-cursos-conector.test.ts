@@ -8,6 +8,7 @@ import { cargarCatalogo } from '../../src/catalogo-cursos/carga.ts';
 import { consultarCatalogo, proximaRevision } from '../../src/catalogo-cursos/consulta.ts';
 import { CatalogoNoValido } from '../../src/catalogo-cursos/contrato.ts';
 import { leerCatalogo, ofertasVigentes } from '../../src/catalogo-cursos/lectura.ts';
+import { RelojAtrasado } from '../../src/comun/reloj-atrasado.ts';
 
 const bytes = readFileSync(new URL('../fixtures/catalogo-cursos-publico.utf8', import.meta.url));
 const referencia = JSON.parse(
@@ -90,8 +91,23 @@ test('vista también offline conserva la oferta semanas después y solo la retir
   assert.equal(proximaRevision(gratuita, Date.parse(CIERRA_EL) - 1), 1);
   assert.equal(proximaRevision(gratuita, Date.parse(CIERRA_EL)), null);
   assert.equal(JSON.stringify(catalogo), original);
-  assert.throws(() => ofertasVigentes(catalogo, Date.parse('2020-01-01T00:00:00Z')), CatalogoNoValido);
   assert.equal(consultarCatalogo(catalogo, { ...vacios, idioma: 'idioma-no-declarado' }, antes).ofertas.length, 0);
+});
+
+test('un reloj anterior al corte lanza RelojAtrasado, distinto de un catálogo no válido; con el reloj en el corte devuelve las ofertas', () => {
+  for (const consulta of [
+    () => ofertasVigentes(catalogo, Date.parse('2020-01-01T00:00:00Z')),
+    () => consultarCatalogo(catalogo, vacios, Date.parse('2020-01-01T00:00:00Z')),
+    () => proximaRevision(catalogo, Date.parse('2020-01-01T00:00:00Z')),
+  ]) {
+    assert.throws(consulta, (error) => error instanceof RelojAtrasado && !(error instanceof CatalogoNoValido));
+  }
+  assert.throws(() => ofertasVigentes(catalogo, Number.NaN), CatalogoNoValido);
+  // Reloj y corte son instantes UTC, sin zona horaria: la comparación es exacta, sin margen.
+  const corte = Date.parse(catalogo.corte_proyeccion_utc) + 1; // el corte lleva un microsegundo
+  assert.throws(() => ofertasVigentes(catalogo, corte - 1), RelojAtrasado);
+  assert.equal(ofertasVigentes(catalogo, corte).length, catalogo.ofertas.length);
+  assert.equal(ofertasVigentes(catalogo, antes).length, catalogo.ofertas.length);
 });
 
 test('bundle corresponde al fuente estricto y solo recursos generados quedan fuera de scripts manuscritos', async () => {

@@ -5,7 +5,7 @@ import {
   leerDatosDeRecibo,
   type ObservacionDatosTrabajo,
 } from '../../administracion/datos-trabajo.ts';
-import type { AccionActualizacion, ResultadoDespacho } from '../../administracion/ejecutor-github.ts';
+import { leerResultadoDespacho, type ResultadoDespacho } from '../../administracion/ejecutor-github.ts';
 import type { EstadoDatosPanel } from '../../administracion/estado-datos.js';
 import type { ConfianzaOidcGitHub, IdentidadEjecucionGitHub } from '../../administracion/oidc-github.ts';
 import {
@@ -23,15 +23,17 @@ import {
   type ReferenciaTrabajo,
   type ResultadoTransicionTrabajo,
   type RetiradaTrabajo,
-  type SolicitudTrabajo,
   type TrabajoPrivado,
   tiempoReciboAdmitido,
 } from '../../administracion/trabajos.ts';
+import { anotarCandidatoPendiente } from './candidato-pendiente-sqlite.ts';
 import {
   guardarDatosTrabajoSqlite,
   leerDatosTrabajoSqlite,
   prepararDatosTrabajoSqlite,
+  resultadoDelRecibo,
 } from './datos-trabajo-sqlite.ts';
+import { prepararSolicitudesSqlite, registrarTransicionSqlite, type SolicitudReservada } from './solicitudes-sqlite.ts';
 import type { SqlAccesoPublico } from './sqlite.ts';
 
 const MAX_DOCUMENTO = 8192;
@@ -73,6 +75,7 @@ export function prepararTrabajosSqlite(sql: SqlAccesoPublico, ahora: number): vo
       sql.ejecutar('UPDATE administracion_trabajo SET documento=? WHERE id=1', JSON.stringify(fila.estado));
     }
     prepararDatosTrabajoSqlite(sql, fila.estado);
+    prepararSolicitudesSqlite(sql);
     return;
   }
   exigirTrabajo(!existeTabla(sql));
@@ -89,6 +92,7 @@ export function prepararTrabajosSqlite(sql: SqlAccesoPublico, ahora: number): vo
   );
   sql.ejecutar('UPDATE publico_estado SET trabajo_panel_version=1 WHERE id=1');
   prepararDatosTrabajoSqlite(sql, leerFila(sql, ahora, true).estado);
+  prepararSolicitudesSqlite(sql);
 }
 export function leerTrabajosSqlite(sql: SqlAccesoPublico, ahora: number): EstadoTrabajosPrivado {
   return leerFila(sql, ahora).estado;
@@ -96,7 +100,8 @@ export function leerTrabajosSqlite(sql: SqlAccesoPublico, ahora: number): Estado
 export function leerDatosDelUltimoTrabajoSqlite(sql: SqlAccesoPublico, ahora: number): ObservacionDatosTrabajo | null {
   return leerFila(sql, ahora).datos;
 }
-function guardar(
+/** Única escritura del documento de trabajos: valida el estado completo y avanza su revisión. */
+export function guardar(
   sql: SqlAccesoPublico,
   anterior: EstadoTrabajosPrivado,
   trabajo: TrabajoPrivado,
@@ -107,11 +112,12 @@ function guardar(
   const documento = JSON.stringify(nuevo);
   exigirTrabajo(documento.length <= MAX_DOCUMENTO);
   sql.ejecutar('UPDATE administracion_trabajo SET documento=?,reloj=? WHERE id=1', documento, ahora);
+  registrarTransicionSqlite(sql, anterior.ultimoTrabajo, nuevo.ultimoTrabajo, ahora);
   return nuevo;
 }
 export function reservarTrabajoSqlite(
   sql: SqlAccesoPublico,
-  solicitud: Omit<SolicitudTrabajo, 'accion'> & { readonly accion: AccionActualizacion },
+  solicitud: SolicitudReservada,
   confianza: ConfianzaOidcGitHub,
   ahora: number,
 ) {
@@ -150,6 +156,7 @@ export function reservarTrabajoSqlite(
       huellaRecibo: null,
       protocoloInicio: 'obligatorio',
       inicioConfirmado: false,
+      origen: solicitud.origen,
     },
     ahora,
   );
@@ -161,18 +168,6 @@ function respuesta(
   trabajos: EstadoTrabajosPrivado,
 ): ResultadoTransicionTrabajo {
   return { estado, trabajos: estadoPublicoTrabajos(trabajos) };
-}
-function leerDespacho(entrada: unknown): ResultadoDespacho {
-  exigirTrabajo(entrada !== null && typeof entrada === 'object');
-  const descriptor = Object.getOwnPropertyDescriptor(entrada, 'estado');
-  exigirTrabajo(descriptor !== undefined && 'value' in descriptor);
-  const o = objetoTrabajo(entrada, descriptor.value === 'despachada' ? 'estado,runId' : 'estado');
-  if (o.estado === 'despachada') {
-    exigirTrabajo(esIdEjecucion(o.runId));
-    return { estado: 'despachada', runId: o.runId };
-  }
-  exigirTrabajo(o.estado === 'rechazada' || o.estado === 'incierta');
-  return { estado: o.estado };
 }
 function trabajoDespachado(
   t: TrabajoPrivado,
@@ -201,7 +196,7 @@ export function anotarDespachoSqlite(
   resultado: ResultadoDespacho,
   ahora: number,
 ): ResultadoTransicionTrabajo {
-  const entrada = leerDespacho(resultado);
+  const entrada = leerResultadoDespacho(resultado);
   const estado = leerFila(sql, ahora).estado;
   const t = estado.ultimoTrabajo;
   if (!t || t.solicitudId !== referencia.solicitudId || t.revisionReserva !== referencia.revisionReserva) {
@@ -258,10 +253,6 @@ export function identidadCoincide(
     i.workflowSha === confianza.workflowSha &&
     i.sha === confianza.sha
   );
-}
-function resultadoDelRecibo(recibo: ReciboTrabajo) {
-  const { solicitudId: _id, accion: _accion, revisionReserva: _revision, ...resultado } = recibo;
-  return resultado;
 }
 function reciboRepetido(
   t: TrabajoPrivado,
@@ -327,6 +318,7 @@ function aplicarRecibo(
       identidad.sha,
     );
   }
+  anotarCandidatoPendiente(sql, nuevo.ultimoTrabajo);
   return respuesta('aplicado', nuevo);
 }
 export function registrarReciboSqlite(

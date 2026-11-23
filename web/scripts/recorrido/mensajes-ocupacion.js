@@ -3,7 +3,7 @@
 // (textos.js, claves recorrido.ocupacion.* y recorrido.explorar.*), un dato oficial (en el idioma de la página si
 // tiene su traducción) o un texto del motor con el idioma en que llegó.
 
-import { traducible } from '../textos.js';
+import { esTraducible, traducible } from '../textos.js';
 import { datoOficial } from './datos-traducidos.js';
 import { FASES, MOTIVOS_DE_FASE } from './flujo-ocupacion.js';
 import { textoDelMotor } from './traduccion-api.js';
@@ -62,7 +62,8 @@ function alConfirmar({ motivo }, grupo) {
 }
 
 /**
- * La pregunta se queda en el idioma en que llegó, aunque la página cambie: no se vuelve a pedir a la IA.
+ * La pregunta del motor se queda en el idioma en que llegó, aunque la página cambie: no se vuelve a pedir a la IA. La
+ * de la propia pantalla (la aclaración de ocupacion-local.js) es un traducible y sigue el idioma de la página.
  * @param {EstadoOcupacion} estado El `motivo` y la `clasificacion` de la fase. @returns {Parte[]}
  */
 function alPreguntar({ motivo, clasificacion }) {
@@ -70,7 +71,7 @@ function alPreguntar({ motivo, clasificacion }) {
   if (!deLaIa) {
     return [];
   }
-  const pregunta = textoDelMotor(deLaIa.texto, deLaIa.idioma);
+  const pregunta = esTraducible(deLaIa.texto) ? deLaIa.texto : textoDelMotor(deLaIa.texto, deLaIa.idioma);
   if (motivo === MOTIVOS_DE_FASE.VOLVER) {
     return [traducible('recorrido.ocupacion.volvemos-a-pregunta'), pregunta];
   }

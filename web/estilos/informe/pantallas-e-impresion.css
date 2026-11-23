@@ -10,7 +10,8 @@
   }
 }
 
-/* Impresión y PDF: A4, siempre en modo día y con los colores tal como se ven.
+/* Impresión y PDF: A4 y con los colores tal como se ven. El modo día y el papel blanco de la página los fija
+   base-adaptaciones.css para todas las páginas.
    Sin print-color-adjust el navegador elimina los fondos y el texto claro de los paneles oscuros desaparece. */
 @page {
   size: A4;
@@ -20,13 +21,6 @@
 @media print {
   * {
     print-color-adjust: exact;
-  }
-
-  :root,
-  :root[data-tema] {
-    color-scheme: light;
-    --color-fondo: var(--blanco);
-    --color-panel: var(--blanco);
   }
 
   /* Solo alcanza al texto que hereda o usa em: los tamaños en rem se miden contra la raíz. */

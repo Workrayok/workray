@@ -2,7 +2,7 @@
 // errores propios escritos al lado, y ningún otro módulo pide nada a la API: el contrato de la web con el motor se lee
 // en este archivo, y los nombres de los campos, en traduccion-api.js.
 //
-//   informeEnHtml(entrada, idioma)  POST /api/informe?formato=breve  el informe breve, escrito por el motor
+//   informeEnHtml(entrada, idioma)  POST /api/informe?formato=breve&reloj=dispositivo  el informe breve (motor)
 //   fichaDeGrupo(isco08)            GET /api/grupos/:isco            la ficha de un grupo de 4 cifras
 //   gruposHijos(padre)              GET /api/grupos?padre=…          un nivel de la clasificación oficial
 //
@@ -45,11 +45,12 @@ import {
 
 /**
  * Las rutas de la API que pide el recorrido (de /grupos, que lleva parámetros, se encargan fichaDeGrupo y gruposHijos).
- * El informe se pide con su HTML breve de dos hojas (src/presentacion/informe-breve.ts). Todas llevan cuerpo,
- * y cada una tiene que estar en la lista del filtro de datos personales (minimizar.js): una prueba las recorre.
+ * El informe se pide con su HTML breve de dos hojas (src/presentacion/informe-breve.ts); `reloj=dispositivo` dice que
+ * su fecha es la del reloj del dispositivo, y el motor la contrasta con sus datos (api/rutas/informe.ts). Todas llevan
+ * cuerpo, y cada una tiene que estar en la lista del filtro de datos personales (minimizar.js): una prueba las recorre.
  */
 export const RUTAS = Object.freeze({
-  informe: '/informe?formato=breve',
+  informe: '/informe?formato=breve&reloj=dispositivo',
 });
 
 /**

@@ -7,6 +7,8 @@ una página no responde, lo visto en las demás se confirma y la consulta queda 
 
 import hashlib
 import json
+import re
+from collections.abc import Callable
 from http import HTTPStatus
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
@@ -15,8 +17,15 @@ from plataforma_datos.comun import entrada_salida
 from plataforma_datos.comun.nucleo import FormatoInesperado
 from plataforma_datos.cursos import operacion_fuente as comun
 from plataforma_datos.cursos.contrato_entrega_catalogo import ErrorEntregaCatalogo
+from plataforma_datos.cursos.fuentes.cibervoluntarios import (
+    bajas,
+    destinos,
+    lector,
+    lectura,
+    metodo_interfaz,
+    rutas_publicas,
+)
 from plataforma_datos.cursos.fuentes.cibervoluntarios import declaraciones_publicadas as declaraciones
-from plataforma_datos.cursos.fuentes.cibervoluntarios import lector, metodo_interfaz
 from plataforma_datos.cursos.tipos_json import ObjetoJson
 
 API = "https://www.cibervoluntarios.org/api/public/activity_catalogs"
@@ -163,6 +172,8 @@ def extraer(original: Path, cap: ObjetoJson) -> ObjetoJson:
     )
     return {
         "ids": ["cibervoluntarios:material:" + str(m.id) for m in leidos],
+        "disponibles": sum(m.disponible for m in leidos),
+        "estado_desconocido": any(m.estado_desconocido for m in leidos),
         "actividades": actividades,
         "total_actividades": total,
         "pagina": numero,
@@ -179,8 +190,9 @@ def interpretar_auxiliares(original: Path, auxiliares: ObjetoJson) -> ObjetoJson
     Returns:
         Dos capturas exactas con la lectura acotada de sus declaraciones.
     """
+    rutas = {k: v for k, v in auxiliares.items() if re.fullmatch(r"ruta:[1-9][0-9]*", k)}
     comun.exigir(
-        set(auxiliares)
+        set(auxiliares) - set(rutas)
         in (
             {"portada", "declaraciones", "componente", "idioma"},
             {"portada", "declaraciones", "componente", "idioma", "alias"},
@@ -212,6 +224,8 @@ def interpretar_auxiliares(original: Path, auxiliares: ObjetoJson) -> ObjetoJson
             **auxiliares["alias"],
             "lectura": _interpretar_alias(original, auxiliares["alias"], lectura["url_modulo"]),
         }
+    for nombre, cap in rutas.items():
+        resultado[nombre] = {**cap, "lectura": rutas_publicas.leer(original, cap)}
     return resultado
 
 
@@ -297,7 +311,12 @@ def calcular(original: Path, documento: ObjetoJson, programas: list[ObjetoJson])
         "procedencia_sha256": entrada_salida.sha256(original / "procedencia.json"),
         "recepciones": filas,
         "censo_completo": not fallidas,
-        "censo": {"actividades": actividades, "materiales": ids},
+        "censo": {
+            "actividades": actividades,
+            "materiales": ids,
+            "disponibles": sum(f["lectura"]["disponibles"] for f in filas),
+            "estado_desconocido": any(f["lectura"]["estado_desconocido"] for f in filas),
+        },
         "auxiliares": interpretar_auxiliares(original, documento.get("auxiliares", {})),
         "publicacion_confirmada": None,
     }
@@ -312,16 +331,108 @@ def calcular(original: Path, documento: ObjetoJson, programas: list[ObjetoJson])
         }
     else:
         resultado["censo"]["conocidos_ausentes"] = sin_ver
+        propio = documento.get("censo", {})
+        if propio.get(bajas.FICHAS):
+            resultado[bajas.FICHAS] = destinos.leer(
+                original, propio[bajas.FICHAS], [p for p in programas if p["id"] in sin_ver]
+            )
+        if propio.get(bajas.YA_RETIRADOS):
+            comun.exigir(
+                set(propio[bajas.YA_RETIRADOS]) <= set(sin_ver), "Retirado Ciber que no falta", FormatoInesperado
+            )
+            resultado[bajas.YA_RETIRADOS] = sorted(propio[bajas.YA_RETIRADOS])
     return resultado
 
 
-def descargar(programas: list[ObjetoJson], original: Path, anterior: ObjetoJson) -> None:
-    """Adquiere el censo y los dos apoyos públicos con el transporte común en serie.
+def _ausentes_del_censo(original: Path, capturas: list[ObjetoJson], programas: list[ObjetoJson]) -> list[ObjetoJson]:
+    """Selecciona los programas conocidos que el censo no trae, si el censo es completo y tiene materiales.
 
-    No descarga destinos de formación, inicia sesiones o ejecuta código del proveedor.
+    Returns:
+        Los programas ausentes; ninguno ante una página caída, ilegible o un censo sin materiales.
     """
-    del programas  # El censo completo no se limita a las URL conocidas del corte anterior.
-    capturas, auxiliares = [], {}
+    try:
+        if any(fallo_de_pagina(original, cap) is not None for cap in capturas):
+            return []
+        lecturas = [extraer(original, cap) for cap in capturas]
+    except (FormatoInesperado, lector.ErrorLecturaCiber):
+        return []
+    vistos = {id for lectura in lecturas for id in lectura["ids"]}
+    if not sum(lectura["disponibles"] for lectura in lecturas) or any(x["estado_desconocido"] for x in lecturas):
+        return []
+    return [p for p in programas if p["id"] not in vistos]
+
+
+def _consultar_rutas(original: Path, capturas: list[ObjetoJson], programas: list[ObjetoJson]) -> ObjetoJson:
+    """Busca la ficha registrada de cada material que el proveedor identifica con un slug distinto.
+
+    Returns:
+        Consultas individuales del buscador público del visor, recibidas en serie.
+    """
+    propias = {p["id"]: p for p in programas}
+    rutas = {}
+    for cap in capturas:
+        if fallo_de_pagina(original, cap) is not None:
+            continue
+        for material in materiales(original, cap):
+            programa = propias.get("cibervoluntarios:material:" + str(material.id))
+            if (
+                not programa
+                or not material.disponible
+                or material.idioma_publicado != "Español"
+                or material.tipo_material != "Autoformación"
+            ):
+                continue
+            anterior = rutas_publicas.slug_registrado(programa.get("url"))
+            if (
+                anterior
+                and anterior != material.slug
+                and programa.get("datos", {}).get("identidad_fuente", {}).get("actividad_id") == material.actividad_id
+            ):
+                rutas["ruta:" + str(material.id)] = comun.recibir_url(
+                    rutas_publicas.consulta(anterior),
+                    original,
+                    programa["id"],
+                    perfil="datos",
+                    tipo_respuesta="application/ld+json",
+                    seguir_redirecciones=False,
+                )
+    return rutas
+
+
+def pagina_para_la_lectura(original: Path, cap: ObjetoJson) -> lectura.Pagina | None:
+    """Entrega al registro de lecturas lo que una página del censo aportó.
+
+    Returns:
+        La página con su hora, su total y su contenido, o None si no aportó una lectura válida.
+    """
+    if fallo_de_pagina(original, cap) is not None:
+        return None
+    leida = extraer(original, cap)
+    actividades = json.loads(pagina(original, cap)[0].decode("utf-8"))["hydra:member"]
+    return lectura.Pagina(
+        fin_utc=leida["fin_utc"],
+        total_declarado=leida["total_actividades"],
+        actividades=tuple(actividades),
+        materiales=materiales(original, cap),
+    )
+
+
+def descargar(
+    programas: list[ObjetoJson],
+    original: Path,
+    anterior: ObjetoJson,
+    retirado: Callable[[str], bool] = lambda _id: False,
+) -> lectura.Resultado:
+    """Adquiere el censo, el destino de cada material conocido que falta en él y los apoyos públicos, en serie.
+
+    Con el censo completo se pide, sin seguir redirecciones, el destino registrado de cada material conocido que no
+    trae. No inicia sesiones ni ejecuta código del proveedor. Al final emite la lectura del censo; si no se puede
+    emitir, el resultado lo dice y nada más cambia.
+
+    Returns:
+        Las lecturas emitidas y los problemas que impidieron emitirlas, si los hubo.
+    """
+    capturas, auxiliares, censo = [], {}, None
     try:
         capturas.append(comun.recibir_pagina_de_fuente(lector.FUENTE, url_pagina(1), original, None))
         # Sin la primera página no se conoce el total: la consulta falla entera.
@@ -335,6 +446,11 @@ def descargar(programas: list[ObjetoJson], original: Path, anterior: ObjetoJson)
         for numero in range(2, paginas + 1):
             # Una página caída queda como intento propio; las demás se siguen consultando.
             capturas.append(comun.recibir_pagina_de_fuente(lector.FUENTE, url_pagina(numero), original, None))
+        ausentes = _ausentes_del_censo(original, capturas, programas)
+        if ausentes:
+            ya = [p for p in ausentes if retirado(p["id"])]
+            pedir = [p for p in ausentes if p not in ya]
+            censo = {bajas.FICHAS: destinos.descargar(original, pedir), bajas.YA_RETIRADOS: [p["id"] for p in ya]}
         auxiliares["portada"] = comun.recibir_url(declaraciones.PORTADA, original, None, perfil="pagina")
         cuerpo, meta = pagina(original, auxiliares["portada"])
         url = declaraciones.modulo_publicado(cuerpo, meta)
@@ -346,8 +462,10 @@ def descargar(programas: list[ObjetoJson], original: Path, anterior: ObjetoJson)
         componente, _ = pagina(original, auxiliares["componente"])
         auxiliares["idioma"] = comun.recibir_url(metodo_interfaz.url_idioma(componente), original, None, perfil="datos")
         auxiliares["alias"] = comun.recibir_url(ALIAS_FUNDAE, original, None, perfil="pagina")
+        auxiliares.update(_consultar_rutas(original, capturas, programas))
         interpretar_auxiliares(original, auxiliares)
     finally:
         comun.guardar_capturas_de_fuente(
-            original, lector.FUENTE, capturas, anterior, auxiliares, fallos_por_unidad=True
+            original, lector.FUENTE, capturas, anterior, auxiliares, fallos_por_unidad=True, censo=censo
         )
+    return lectura.emitir(original, capturas, programas, leer=pagina_para_la_lectura)

@@ -13,8 +13,8 @@ import { escapar } from './html.ts';
 import { consultaDeLasTareas, tareasConsultables } from './informe-breve/consulta-tareas.ts';
 import { contextoDeDatos } from './informe-breve/contexto-de-datos.ts';
 import { contextoCensal } from './informe-breve/contexto-sectorial.ts';
-import { hojaDeLaIa } from './informe-breve/hoja-ia.ts';
-import { hojaDelMercado } from './informe-breve/hoja-mercado.ts';
+import { detalleEstadisticoIa, hojaDeLaIa } from './informe-breve/hoja-ia.ts';
+import { detalleDelMercado, hojaDelMercado } from './informe-breve/hoja-mercado.ts';
 import { texto } from './informe-breve/idioma.ts';
 import { lenguaDe } from './lengua-html.ts';
 
@@ -29,8 +29,8 @@ function bajarUnNivelLosEncabezados(html: string): string {
   );
 }
 
-/** El título de la ocupación como se ve y, para los lectores de pantalla, sus dos formas enteras. */
-function titulos(informe: Informe): { titulo: string; tituloVisto: string; tituloTexto: string } {
+/** El título de la ocupación como se ve y, para los lectores de pantalla, sus dos formas enteras (también lo usan las pruebas). */
+export function titulos(informe: Informe): { titulo: string; tituloVisto: string; tituloTexto: string } {
   const lengua = lenguaDe(informe);
   const original = informe.ocupacion.titulo;
   const idiomaDelTitulo = lengua.idiomaDe(original);
@@ -100,6 +100,8 @@ export function renderizarInformeBreve(
       ${consultaDeLasTareas(tareas, lengua)}
       ${contextoDeDatos(breve, lengua.idioma)}
       ${contextoCensal(breve.sectores, lengua.idioma)}
+      ${detalleEstadisticoIa(ambito)}
+      ${bajarUnNivelLosEncabezados(detalleDelMercado(ambito))}
       ${cierre(lengua.idioma)}
     </${etiqueta}>`;
   return incrustado ? bajarUnNivelLosEncabezados(html) : html;

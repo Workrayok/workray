@@ -1,10 +1,10 @@
 /** Sesión única y retirada/restauración pública, a través del formulario y HTTP reales. */
 import assert from 'node:assert/strict';
-import type { BrowserContext, Page, Request, Route } from 'playwright-core';
+import type { BrowserContext, Dialog, Page, Request, Route } from 'playwright-core';
 import { ESTADO_HTTP } from '../../src/comun/estados-http.ts';
 import { IDENTIDAD_WEB } from '../../src/comun/identidad-web.ts';
 import { huella } from './artefacto.ts';
-import type { FixtureDelPanel } from './fixture-panel.ts';
+import { type FixtureDelPanel, RUTA_SONDEO_CONTROLES } from './fixture-panel.ts';
 
 async function abrir(contexto: BrowserContext, origen: string): Promise<Page> {
   const pagina = await contexto.newPage();
@@ -17,6 +17,8 @@ async function abrir(contexto: BrowserContext, origen: string): Promise<Page> {
 type Activacion = 'raton' | 'Space' | 'Enter';
 const SONDEO_PANEL_MS = 5000;
 const COMPROBAR_DOM_MS = 100;
+// Margen real para comprobar que un rechazo no deja salir ninguna escritura.
+const ESPERA_SIN_ESCRITURA_MS = 500;
 
 /** Un gesto nativo atraviesa el turno del sondeo: no se reintenta ni se acepta perder la pulsación. */
 async function pulsarConSondeo(pagina: Page, selector: string, control: string, activacion: Activacion): Promise<void> {
@@ -28,9 +30,11 @@ async function pulsarConSondeo(pagina: Page, selector: string, control: string, 
     }
     await ruta.continue();
   };
-  await pagina.route('**/administracion/api/controles/leer', lectura);
+  await pagina.route(`**${RUTA_SONDEO_CONTROLES}`, lectura);
   try {
     const objetivo = pagina.locator(selector);
+    // Al abrir, el panel lee también datos, trabajo y publicación; mientras tanto sus controles esperan deshabilitados.
+    await pagina.locator(`${control}:enabled`).waitFor();
     assert(await pagina.locator(control).isEnabled(), 'El gesto debe empezar con el control habilitado');
     if (activacion === 'raton') {
       await objetivo.scrollIntoViewIfNeeded();
@@ -58,8 +62,19 @@ async function pulsarConSondeo(pagina: Page, selector: string, control: string, 
   }
 }
 
-async function solicitarConSondeo(pagina: Page, operacion: 'leer' | 'cambiar', activacion: Activacion): Promise<void> {
+/** Guardar pide confirmación con un resumen del cambio: la prueba lo acepta y devuelve su texto para comprobarlo. */
+async function solicitarConSondeo(
+  pagina: Page,
+  operacion: 'leer' | 'cambiar',
+  activacion: Activacion,
+): Promise<string[]> {
   const ruta = `/administracion/api/secciones/${operacion}`;
+  const dialogos: string[] = [];
+  const aceptar = (dialogo: Dialog) => {
+    dialogos.push(dialogo.message());
+    void dialogo.accept();
+  };
+  pagina.on('dialog', aceptar);
   const control = operacion === 'leer' ? '#consultar-secciones' : '#guardar-secciones';
   const pedidos: string[] = [];
   const anotar = (peticion: Request) => {
@@ -77,7 +92,9 @@ async function solicitarConSondeo(pagina: Page, operacion: 'leer' | 'cambiar', a
     assert.deepEqual(pedidos, ['POST'], 'Un gesto debe producir una sola consulta o escritura, sin reintentos');
   } finally {
     pagina.off('request', anotar);
+    pagina.off('dialog', aceptar);
   }
+  return dialogos;
 }
 
 /** El panel está dividido en apartados: se llega al de Secciones con su enlace de la barra, como una persona. */
@@ -91,7 +108,8 @@ async function irASecciones(pagina: Page): Promise<void> {
 
 async function biblioteca(pagina: Page, abierta: boolean, activacion: Activacion = 'raton'): Promise<void> {
   await irASecciones(pagina);
-  await solicitarConSondeo(pagina, 'leer', activacion);
+  const dialogosLectura = await solicitarConSondeo(pagina, 'leer', activacion);
+  assert.deepEqual(dialogosLectura, [], 'Consultar las secciones no abre ningún diálogo');
   await pagina.waitForFunction(
     () => document.querySelector<HTMLFieldSetElement>('#campos-secciones')?.disabled === false,
   );
@@ -99,10 +117,82 @@ async function biblioteca(pagina: Page, abierta: boolean, activacion: Activacion
     await pulsarConSondeo(pagina, 'label[for="seccion-biblioteca"] span', '#seccion-biblioteca', 'raton');
   }
   assert.equal(await pagina.locator('#seccion-biblioteca').isChecked(), abierta, 'La etiqueta conserva su activación');
-  await solicitarConSondeo(pagina, 'cambiar', activacion);
+  const dialogos = await solicitarConSondeo(pagina, 'cambiar', activacion);
+  assert.equal(dialogos.length, 1, 'Guardar pide una sola confirmación');
+  assert.match(
+    dialogos[0] ?? '',
+    abierta
+      ? /Abrir «Biblioteca»: las personas volverán a ver esta página y sus enlaces\./u
+      : /Cerrar «Biblioteca»: las personas dejarán de ver esta página y sus enlaces\./u,
+  );
+  assert.match(dialogos[0] ?? '', /sin conexión verá el cambio cuando vuelva a conectarse/u);
   await pagina.waitForFunction(
     () => document.querySelector('#estado-secciones')?.textContent?.includes('Secciones guardadas') === true,
   );
+}
+
+/** Si la persona rechaza el resumen, no sale ninguna escritura y el interruptor vuelve a lo confirmado. */
+async function rechazarCambio(pagina: Page): Promise<void> {
+  await irASecciones(pagina);
+  const confirmada = await pagina.locator('#seccion-biblioteca').isChecked();
+  await pagina.locator('label[for="seccion-biblioteca"] span').click();
+  assert.equal(await pagina.locator('#seccion-biblioteca').isChecked(), !confirmada);
+  const dialogos: string[] = [];
+  const rechazar = (dialogo: Dialog) => {
+    dialogos.push(dialogo.message());
+    void dialogo.dismiss();
+  };
+  const escrituras: string[] = [];
+  const anotar = (peticion: Request) => {
+    if (peticion.url().endsWith('/administracion/api/secciones/cambiar')) {
+      escrituras.push(peticion.method());
+    }
+  };
+  pagina.on('dialog', rechazar);
+  pagina.on('request', anotar);
+  try {
+    await pagina.locator('#guardar-secciones:enabled').click();
+    await pagina.waitForTimeout(ESPERA_SIN_ESCRITURA_MS);
+  } finally {
+    pagina.off('dialog', rechazar);
+    pagina.off('request', anotar);
+  }
+  assert.equal(dialogos.length, 1);
+  assert.match(
+    dialogos[0] ?? '',
+    confirmada
+      ? /^Vas a guardar estos cambios:\n• Cerrar «Biblioteca»/u
+      : /^Vas a guardar estos cambios:\n• Abrir «Biblioteca»/u,
+  );
+  assert.deepEqual(escrituras, [], 'Rechazar la confirmación no envía ningún cambio');
+  assert.equal(
+    await pagina.locator('#seccion-biblioteca').isChecked(),
+    confirmada,
+    'El interruptor vuelve a su estado',
+  );
+}
+
+/** Cerrar Biblioteca y deshacerlo: una sola confirmación que la vuelve a abrir, y la oferta desaparece. */
+async function deshacerCierre(pagina: Page): Promise<void> {
+  await biblioteca(pagina, false);
+  const dialogos: string[] = [];
+  const aceptar = (dialogo: Dialog) => {
+    dialogos.push(dialogo.message());
+    void dialogo.accept();
+  };
+  pagina.on('dialog', aceptar);
+  const respuesta = pagina.waitForResponse((r) => r.url().endsWith('/administracion/api/secciones/cambiar'));
+  void respuesta.catch(() => {});
+  try {
+    await pagina.locator('#deshacer:visible').click();
+    assert.equal((await respuesta).status(), ESTADO_HTTP.correcto);
+  } finally {
+    pagina.off('dialog', aceptar);
+  }
+  assert.equal(dialogos.length, 1, 'Deshacer pide una sola confirmación');
+  assert.match(dialogos[0] ?? '', /^Vas a guardar estos cambios:\n• Abrir «Biblioteca»/u);
+  await pagina.waitForFunction(() => document.querySelector<HTMLInputElement>('#seccion-biblioteca')?.checked === true);
+  assert(await pagina.locator('#deshacer').isHidden(), 'Deshacer se ofrece una sola vez');
 }
 
 async function rutas(fixture: FixtureDelPanel) {
@@ -118,14 +208,20 @@ async function rutas(fixture: FixtureDelPanel) {
 }
 
 async function sustituirSesion(contexto: BrowserContext, fixture: FixtureDelPanel, primera: Page): Promise<Page> {
+  const anteriores = fixture.conflictosDelSondeo.length;
   const respuesta = primera.waitForResponse(
-    (r) => r.url().endsWith('/administracion/api/controles/leer') && r.status() === ESTADO_HTTP.conflicto,
+    (r) => r.url() === fixture.origen + RUTA_SONDEO_CONTROLES && r.status() === ESTADO_HTTP.conflicto,
   );
   void respuesta.catch(() => {});
   const segunda = await abrir(contexto, fixture.origen);
   await primera.bringToFront();
   await contexto.clock.fastForward(SONDEO_PANEL_MS);
-  assert.deepEqual(await (await respuesta).json(), { error: 'sesion_sustituida' });
+  await respuesta;
+  const conflictos = fixture.conflictosDelSondeo.slice(anteriores);
+  assert.ok(conflictos.length, 'El servidor recibió el sondeo de la sesión sustituida');
+  for (const cuerpo of conflictos) {
+    assert.deepEqual(JSON.parse(cuerpo), { error: 'sesion_sustituida' });
+  }
   await primera.waitForFunction(
     () => document.querySelector('#estado')?.textContent?.includes('se ha abierto en otro lugar') === true,
     undefined,
@@ -154,6 +250,7 @@ export async function probarPanel(contexto: BrowserContext, fixture: FixtureDelP
   assert.equal(iniciales[0]?.status, ESTADO_HTTP.correcto, 'Biblioteca canónica disponible antes del cierre');
   const primera = await abrir(contexto, fixture.origen);
   await biblioteca(primera, false);
+  await rechazarCambio(primera);
   for (const respuesta of await rutas(fixture)) {
     assert.equal(respuesta.status, ESTADO_HTTP.noEncontrado, respuesta.ruta);
   }
@@ -162,6 +259,8 @@ export async function probarPanel(contexto: BrowserContext, fixture: FixtureDelP
   const segunda = await sustituirSesion(contexto, fixture, primera);
   await biblioteca(segunda, true);
   assert.deepEqual(await rutas(fixture), iniciales, 'Restauración exacta de estado y bytes de cada variante');
+  await deshacerCierre(segunda);
+  assert.deepEqual(await rutas(fixture), iniciales, 'Deshacer el cierre restaura el estado y los bytes');
   await primera.close();
   await segunda.close();
 }

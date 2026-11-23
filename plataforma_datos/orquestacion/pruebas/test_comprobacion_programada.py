@@ -219,6 +219,7 @@ class PruebaSeguimientoDelMotor(unittest.TestCase):
                     "hp_life",
                     "cibervoluntarios",
                     "claude_academy",
+                    "enlaces",
                 ),
             )
 

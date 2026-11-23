@@ -26,6 +26,7 @@ import { seccionDeLaRuta } from '../../src/administracion/secciones-web.js';
 import { cabecerasWeb, politicaDeContenidos } from '../../src/plataforma/cabeceras-web.ts';
 import { paqueteParaPublicar } from '../../src/plataforma/node/paquete-publicado.ts';
 import { RUTAS } from '../../src/plataforma/node/rutas.ts';
+import { PAGINA_NO_EXISTE } from '../../src/plataforma/pagina-no-existe.ts';
 import { rutaFueraDeLaCopia } from '../../src/plataforma/politica-cache-web.ts';
 import { PUBLICACIONES_CATALOGO } from './catalogo-cursos.ts';
 import { PUBLICACIONES_COMUNES } from './comunes.ts';
@@ -54,10 +55,12 @@ import {
 
 /**
  * Lo publicado que no entra en la copia: el service worker, que se publica pero lo conserva el resource map del
- * navegador, fuera de CacheStorage. También quedan fuera las rutas operativas de la política compartida. Al cambiar
+ * navegador, fuera de CacheStorage, y la página de una dirección que no existe, que solo entrega el servidor y siempre
+ * con 404 (plataforma/pagina-no-existe.ts): precargada, haría fallar la instalación de la copia, y sin conexión no se
+ * puede saber si una dirección existe. También quedan fuera las rutas operativas de la política compartida. Al cambiar
  * los recursos públicos se regeneran el CATALOGO y la VERSION con la preparación web.
  */
-const FUERA_DE_LA_COPIA = new Set([SERVICE_WORKER]);
+const FUERA_DE_LA_COPIA = new Set([SERVICE_WORKER, PAGINA_NO_EXISTE.slice(1)]);
 
 /**
  * Fotografías a tamaño completo: van en BAJO_DEMANDA, no en ARCHIVOS. Solo las piden las pantallas grandes (srcset) y

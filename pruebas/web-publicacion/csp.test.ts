@@ -143,6 +143,9 @@ test('los enlaces de contacto del plan no autorizan peticiones ni otros destinos
   assert.ok(dice(comprobarCspScript(archivo, `fetch('${enlace}');`), 'otro origen'));
   assert.ok(dice(comprobarCspScript(archivo, "const fuente = 'https://otro.example/';"), 'otro origen'));
   assert.ok(dice(comprobarCspScript('scripts/prueba.js', `const fuente = '${enlace}';`), 'otro origen'));
+  // El guion de la sincronía del proveedor no tiene enlaces informativos autorizados.
+  const sincronia = 'scripts/recorrido/plan-formacion/sincronia-proveedor.js';
+  assert.ok(dice(comprobarCspScript(sincronia, `const fuente = '${enlace}';`), 'otro origen'));
 });
 
 test('los scripts: el espacio de nombres de SVG no es un recurso de otro origen', () => {

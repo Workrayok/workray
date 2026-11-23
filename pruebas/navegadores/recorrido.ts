@@ -92,7 +92,10 @@ export async function informe(pagina: Page, idioma: Idioma): Promise<void> {
   // La bienvenida mantiene la presentación sobre papel y permite contar cualquier ocupación.
   const aspecto = await pagina.locator('.rc-cuerpo .rc').evaluate((hilo) => getComputedStyle(hilo).backgroundImage);
   assert.equal(aspecto, 'none', 'El hilo no vuelve a la trama anterior');
-  assert.equal((await pagina.locator('#conversacion .rc-autor').first().innerText()).trim(), 'Faro');
+  // El nombre conserva su texto propio; la bienvenida lo presenta en mayúsculas mediante CSS.
+  const autor = pagina.locator('#conversacion .rc-autor').first();
+  assert.equal((await autor.textContent())?.trim(), 'Faro');
+  assert.equal((await autor.innerText()).trim(), 'FARO');
   assert.equal(await pagina.locator('.rc-demo-guiada, .rc-demo-bloqueada').count(), 0);
   assert.ok(await pagina.locator('#mensaje').isEditable(), 'La ocupación se escribe libremente');
   await pagina
@@ -177,8 +180,16 @@ export function comprobarPaginasConCuerpo(
 }
 const CARACTERES_DE_CUERPO = 20;
 
-/** Lo que el informe muestra en pantalla y no va al papel: sus botones y los dos folios de pantalla (informe-breve.css). */
-export const SOLO_EN_PANTALLA = ['.ib-cierre', '.ib-folio-hoja', '.hoja-pie-folio', '.ib-contexto', '.ib-figura-ancha'];
+const CONTEXTOS_SOLO_EN_PANTALLA = ['.ib-contexto', '#contexto-ia', '#indicadores-de-ia'];
+
+/** Los controles, folios, contextos y gráfico anual reservados a la pantalla. */
+export const SOLO_EN_PANTALLA = [
+  '.ib-cierre',
+  '.ib-folio-hoja',
+  '.hoja-pie-folio',
+  ...CONTEXTOS_SOLO_EN_PANTALLA,
+  '.ib-figura-ancha',
+];
 
 /**
  * El texto que se ve de un documento, en trozos sin espacios: uno por nodo de texto que se pinta, con su
@@ -776,7 +787,7 @@ export async function serieAnualEnPapel(pagina: Page, presente: boolean): Promis
 
 /** Los contextos se conservan en pantalla aunque se excluyan de la hoja impresa. */
 export async function comprobarContextosEnPantalla(pagina: Page): Promise<void> {
-  for (const contexto of await pagina.locator('#informe .ib-contexto').all()) {
+  for (const contexto of await pagina.locator('#informe').locator(CONTEXTOS_SOLO_EN_PANTALLA.join(', ')).all()) {
     assert(await contexto.isVisible(), 'El contexto sigue visible en pantalla');
   }
 }

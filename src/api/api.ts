@@ -1,6 +1,8 @@
 // API de Faro con la forma de un Worker de Cloudflare: una función (Request) => Response.
-// Sin registros de contenido: nada de lo que envía la persona se guarda. Cada petición tiene su plazo (api/plazo.ts),
-// comprueba la versión del contrato con la web y aplica los límites de lectura. Un error interno deja
+// Sin registros de contenido. El servidor solo atiende consultas factuales: la clasificación y el informe, que
+// reciben lo que la persona escribe, los atiende el motor del dispositivo (plataforma/navegador/api-local.ts), así que
+// el relato no sale de él. Cada petición tiene su plazo (api/plazo.ts), comprueba la versión del contrato con la web y
+// aplica los límites de lectura. Un error interno deja
 // rastro técnico sin copiar el contenido ni la ruta de la petición (registrarErrorInterno, en errores.ts).
 
 import { OFERTA_POR_DEFECTO, type OfertaDeFormacion } from '../../compartido/contratos/oferta-de-formacion.ts';
@@ -28,7 +30,6 @@ import {
   CABECERA_CONTRATO,
   CABECERA_PETICION,
   comprobarContrato,
-  comprobarPeticionPost,
   problema,
   type RespuestaDeError,
   registrarErrorInterno,
@@ -41,10 +42,8 @@ import { atenderMcp, crearServidorDeAgentes, RUTA_MCP, type ServidorDeAgentes } 
 import { exigirOpcionesApi } from './opciones-api.ts';
 import { dentroDelPlazo, PLAZO_PETICION_MS } from './plazo.ts';
 import { registradorAdministrado } from './registro-operativo.ts';
-import { clasificar } from './rutas/clasificar.ts';
 import { cursos, cursosCon } from './rutas/cursos.ts';
 import { grupo, hijos } from './rutas/grupos.ts';
-import { informe } from './rutas/informe.ts';
 import { buscar, ficha } from './rutas/ocupaciones.ts';
 import { salud } from './rutas/salud.ts';
 import { atenderApiDeSocios, esDeLaApiDeSocios } from './socios/api-de-socios.ts';
@@ -53,7 +52,7 @@ import { crearServidorDeSocios, type OpcionesDeSocios } from './socios/servidor-
 
 /** Lo que admite la comprobación previa de CORS de las rutas /api/*: sus métodos y las cabeceras de la web. */
 const ADMITIDOS_EN_LA_API = {
-  metodos: 'GET, POST',
+  metodos: 'GET',
   cabeceras: `content-type, ${CABECERA_CONTRATO}`,
 };
 
@@ -85,15 +84,15 @@ interface OpcionesDeLosAgentes {
 }
 
 /**
- * Con qué se crea la API: los datos, quién puede leerla, la política de referencias y lo que enseña el
- * informe; y, agrupado por responsabilidad, la seguridad y los agentes. Lo que sale del entorno lo traduce
+ * Con qué se crea la API: los datos, quién puede leerla, la política de referencias y la oferta de
+ * formación; y, agrupado por responsabilidad, la seguridad y los agentes. Lo que sale del entorno lo traduce
  * plataforma/configuracion.ts, igual para el Worker y el servidor local.
  */
 export interface OpcionesApi {
   datos: Datos;
   /** Instantánea global validada, independiente del paquete y de la IA; ausencia, indisponible. */
   datosGlobales?: DatosGlobales | null;
-  /** Orígenes web de otros sitios a los que se permite leer las respuestas y enviar POST. */
+  /** Orígenes web de otros sitios a los que se permite leer las respuestas. */
   origenesPermitidos: readonly string[];
   /**
    * Con qué tareas oficiales se calibran las estimaciones (dominio/referencias.ts). Por defecto, las de la
@@ -101,8 +100,8 @@ export interface OpcionesApi {
    */
   politicaReferencias?: PoliticaReferencias;
   /**
-   * La formación de fuera del catálogo oficial que enseña el informe (compartido/contratos/oferta-de-formacion.ts). Por
-   * defecto, OFERTA_POR_DEFECTO.
+   * La formación de fuera del catálogo oficial que enseña /api/cursos (compartido/contratos/oferta-de-formacion.ts).
+   * Por defecto, OFERTA_POR_DEFECTO.
    */
   oferta?: OfertaDeFormacion;
   /**
@@ -116,16 +115,15 @@ export interface OpcionesApi {
   /** Si existe, la política durable es obligatoria en cada petición; un fallo no recupera la política inicial. */
   administracion?: AdministracionApi;
   /**
-   * La puerta del motor de cursos (plataforma/motor-de-cursos.ts) que usan /api/cursos, la formación de /api/informe,
-   * MCP, A2A y la API para socios. Por defecto, la de la app; las pruebas dan la suya para simular un motor ausente,
-   * averiado o bloqueado.
+   * La puerta del motor de cursos (plataforma/motor-de-cursos.ts) que usan /api/cursos, MCP, A2A y la API para
+   * socios. Por defecto, la de la app; las pruebas dan la suya para simular un motor ausente, averiado o bloqueado.
    */
   motorDeCursos?: PuertaDelMotor;
 }
 
-/** Una ruta de la API: los grupos del patrón llegan al manejador como parámetros. */
+/** Una ruta de la API: los grupos del patrón llegan al manejador como parámetros. Todas son lecturas. */
 export interface Ruta {
-  metodo: 'GET' | 'POST';
+  metodo: 'GET';
   patron: RegExp;
   manejar: ManejadorRuta;
 }
@@ -138,14 +136,9 @@ export const RUTAS_API: readonly Ruta[] = [
   { metodo: 'GET', patron: /^\/api\/grupos$/, manejar: hijos },
   { metodo: 'GET', patron: /^\/api\/grupos\/(\d+)$/, manejar: grupo },
   { metodo: 'GET', patron: /^\/api\/cursos$/, manejar: cursos },
-  { metodo: 'POST', patron: /^\/api\/informe$/, manejar: informe },
-  { metodo: 'POST', patron: /^\/api\/clasificar$/, manejar: clasificar },
 ];
 
-/**
- * Las rutas de una API con su puerta del motor de cursos: las de RUTAS_API, con /api/cursos atendida por esa puerta.
- * /api/informe la toma del contexto (ContextoApi.motorDeCursos), como MCP y A2A.
- */
+/** Las rutas de una API con su puerta del motor de cursos: las de RUTAS_API, con /api/cursos atendida por esa puerta. */
 function rutasConElMotor(puerta: PuertaDelMotor | undefined): readonly Ruta[] {
   if (!puerta) {
     return RUTAS_API;
@@ -232,8 +225,8 @@ export function problemaSinRuta(camino: string): RespuestaDeError {
 
 /**
  * Busca la ruta que atiende la petición y la ejecuta; sin ninguna, responde 404, o 405 con Allow si el camino existe
- * con otro método. Antes de nada se comprueba que la web hable el mismo contrato (409 si no) y, antes de una ruta
- * POST, de dónde viene la petición y que su cuerpo sea JSON (comprobarPeticionPost, en http.ts).
+ * con otro método. Antes de nada se comprueba que la web hable el mismo contrato (409 si no) y, antes de la ruta, el
+ * límite de lecturas de su red.
  */
 async function encaminar(contexto: ContextoApi, peticion: Request, rutas: readonly Ruta[]): Promise<Response> {
   const url = new URL(peticion.url);
@@ -255,11 +248,7 @@ async function encaminar(contexto: ContextoApi, peticion: Request, rutas: readon
     if (!coincidencia) {
       continue;
     }
-    if (metodo === 'POST') {
-      comprobarPeticionPost(peticion, contexto.origenesPermitidos);
-    } else {
-      await exigirLecturaDeLaRed(contexto, peticion);
-    }
+    await exigirLecturaDeLaRed(contexto, peticion);
     return manejar(contexto, peticion, url, coincidencia.slice(1));
   }
   return responderProblema(contexto, peticion, problemaSinRuta(camino));

@@ -112,7 +112,10 @@ export async function leerCuerpoJson<T>(
   let datos: unknown;
   try {
     datos = JSON.parse(texto);
-  } catch {
+  } catch (error) {
+    if (!(error instanceof SyntaxError)) {
+      throw error;
+    }
     throw new SolicitudInvalida('el cuerpo no es JSON');
   }
   if (!cumple(datos, esquema)) {

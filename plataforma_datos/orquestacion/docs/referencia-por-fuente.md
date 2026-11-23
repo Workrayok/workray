@@ -18,6 +18,8 @@ contratos y pruebas.
 - [Sectores, uso de IA en empresas y Observatori](../referencia-fuentes.md#sectores-uso-de-ia-en-empresas-y-observatori)
 - [Necesidades formativas, ACTIC y Barcelona Activa](../referencia-fuentes.md#necesidades-formativas-actic-y-barcelona-activa)
 - [Territorios, Eurostat e ILOSTAT](../referencia-fuentes.md#territorios-eurostat-e-ilostat)
+- [EPA, EAES y ofertas de empleo](../referencia-fuentes.md#epa-eaes-y-ofertas-de-empleo)
+- [Comprobación de enlaces de la formación](../referencia-fuentes.md#comprobación-de-enlaces-de-la-formación)
 - [TIC a les llars, indicadores de la UE y Década Digital](../referencia-fuentes.md#tic-a-les-llars-indicadores-de-la-ue-y-década-digital)
 - [Opinión sobre tecnología y clima empresarial](../referencia-fuentes.md#opinión-sobre-tecnología-y-clima-empresarial)
 - [Medidas nacionales de uso de IA](../referencia-fuentes.md#medidas-nacionales-de-uso-de-ia)

@@ -1,12 +1,14 @@
 import './carga-recibido.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { RAIZ_DE_LOS_PROBLEMAS } from '../../src/api/problemas.ts';
 import { codificar } from '../../web/scripts/otro-dispositivo/formato.js';
 import { CABECERA_CONTRATO, CONTRATO_API } from '../../web/scripts/protocolo-web.js';
 import { cancelarPeticiones } from '../../web/scripts/recorrido/api/transporte.js';
 import { Nodo, navegador, pagina } from '../web-controles/ayudas.js';
 import { fijarMotor } from './motor-doble.ts';
 
+const SOLICITUD_INCORRECTA = 400;
 const RESULTADO = {
   idioma: 'es' as const,
   isco08: '7512',
@@ -128,4 +130,41 @@ test('la señal de una transferencia cancelada impide pintar una respuesta recha
   assert.deepEqual(contenedor.escrituras, []);
   assert.deepEqual(errores, []);
   assert.equal(dom.ids.get('conversacion')?.children.length, 0);
+});
+
+test('con relojDelDispositivo el informe se pide con la marca; sin ella, no', async (t) => {
+  navegador(t, { navigator: {} });
+  const { informeDelCodigo } = await import('../../web/scripts/otro-dispositivo/recibir.js');
+  const rutas: string[] = [];
+  fijarMotor(async (ruta) => {
+    rutas.push(ruta);
+    return ruta.startsWith('/api/grupos/') ? Response.json(FICHA) : Response.json({ html: '<p>Informe local</p>' });
+  });
+  await informeDelCodigo(codificar(RESULTADO), { relojDelDispositivo: true });
+  await informeDelCodigo(codificar(RESULTADO));
+  assert.deepEqual(
+    rutas.filter((ruta) => ruta.startsWith('/api/informe')),
+    ['/api/informe?formato=breve&reloj=dispositivo', '/api/informe?formato=breve'],
+  );
+});
+
+test('un 400 de reloj atrasado se cuenta con la explicación del reloj; otro 400 sigue siendo un código que no vale', async (t) => {
+  navegador(t, { navigator: {} });
+  const { informeDelCodigo } = await import('../../web/scripts/otro-dispositivo/recibir.js');
+  const { CodigoNoValido } = await import('../../web/scripts/otro-dispositivo/formato.js');
+  const { ErrorFaro } = await import('../../web/scripts/recorrido/api/errores.js');
+  const { resolver } = await import('../../web/scripts/textos.js');
+  const responderInforme = (cuerpo: unknown) =>
+    fijarMotor(async (ruta) =>
+      ruta.startsWith('/api/grupos/') ? Response.json(FICHA) : Response.json(cuerpo, { status: SOLICITUD_INCORRECTA }),
+    );
+  responderInforme({ type: `${RAIZ_DE_LOS_PROBLEMAS}reloj_atrasado` });
+  await assert.rejects(informeDelCodigo(codificar(RESULTADO), { relojDelDispositivo: true }), (error) => {
+    assert.ok(error instanceof ErrorFaro && !(error instanceof CodigoNoValido));
+    assert.equal(JSON.stringify(error.explicacion).includes('recorrido.error.reloj-atrasado'), true);
+    assert.ok(resolver(error.explicacion).length > 0);
+    return true;
+  });
+  responderInforme({ type: `${RAIZ_DE_LOS_PROBLEMAS}solicitud_invalida` });
+  await assert.rejects(informeDelCodigo(codificar(RESULTADO)), CodigoNoValido);
 });

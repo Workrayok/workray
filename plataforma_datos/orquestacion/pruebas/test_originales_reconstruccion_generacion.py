@@ -14,7 +14,7 @@ from plataforma_datos.comun.entrada_salida import guardar_json, sha256
 from plataforma_datos.comun.nucleo import RAIZ, ErrorFuente
 from plataforma_datos.ocupaciones.fuentes.clasificaciones import notas_cno11
 from plataforma_datos.orquestacion import generacion_operativa as generacion
-from plataforma_datos.orquestacion.exportacion import mercado, metodos
+from plataforma_datos.orquestacion.exportacion import metodos
 from plataforma_datos.orquestacion.pruebas.test_generacion_operativa import REVISION, preparar
 
 
@@ -22,7 +22,7 @@ class OriginalesReconstruccionPruebas(unittest.TestCase):
     """Contrasta la transferencia con el manifiesto publicado y con consumidores, no con la lista del exportador."""
 
     def setUp(self) -> None:
-        """Crea cuerpos sintéticos con los nombres de entrada que declara el paquete actual."""
+        """Crea cuerpos sintéticos y conserva las rutas de entrada que declara el paquete."""
         temporal = tempfile.TemporaryDirectory()
         self.addCleanup(temporal.cleanup)
         self.area = Path(temporal.name)
@@ -35,6 +35,10 @@ class OriginalesReconstruccionPruebas(unittest.TestCase):
             for ruta in manifiesto[salida]["origenes"]
             if ruta.startswith("var/actualizacion/originales/")
         }
+        self.entradas.update(
+            f"var/actualizacion/originales/{casa}/{nombre}.json"
+            for casa, nombre in (("epa", "tabla"), ("eaes", "tabla"), ("eaes", "catalogo"), ("ofertas", "tabla"))
+        )
         por_casa = {}
         for relativa in sorted(self.entradas):
             ruta = self.raiz / relativa
@@ -80,7 +84,7 @@ class OriginalesReconstruccionPruebas(unittest.TestCase):
         guardar_json(ruta_manifiesto, propio)
 
     def test_roundtrip_resuelve_entradas_del_manifiesto_y_reconstructores_reales(self) -> None:
-        """Mercado relee sus original() y Métodos/Notas se ejecutan sobre el destino exclusivamente."""
+        """Los originales del paquete se releen con su huella y Métodos/Notas se ejecutan sobre el destino."""
         bundle, destino = self.area / "generación", self.area / "Destino nuevo"
         esperados = {r: (self.raiz / r).read_bytes() for r in self.entradas}
         recibo = generacion.exportar_generacion(self.raiz, bundle, REVISION)
@@ -90,8 +94,7 @@ class OriginalesReconstruccionPruebas(unittest.TestCase):
         with patch.object(entrada_salida, "ORIGINALES", destino / "var/actualizacion/originales"):
             for relativa in sorted(self.entradas - {"var/actualizacion/originales/notas-cno11/notas.pdf"}):
                 ruta = Path(relativa)
-                lector = metodos if ruta.parent.name == "metodos" else mercado
-                resuelta = lector.original(ruta.parent.name, ruta.name)
+                resuelta = entrada_salida.original(ruta.parent.name, ruta.name)
                 self.assertEqual(resuelta, destino / relativa)
                 self.assertEqual(resuelta.read_bytes(), esperados[relativa])
             paquete = metodos.paquete_metodos()
@@ -110,7 +113,7 @@ class OriginalesReconstruccionPruebas(unittest.TestCase):
         self.assertEqual(json.loads(salida.read_bytes())["grupos"], {"1234": ["Personal de pruebas"]})
 
     def test_indice_parcial_no_omite_un_origen_exigido_por_el_paquete(self) -> None:
-        """Una procedencia no vacía debe cubrir también las entradas del manifiesto publicado."""
+        """Una procedencia no vacía debe cubrir también las entradas declaradas en el paquete."""
         ruta = self.raiz / "var/actualizacion/originales/eaes/procedencia.json"
         dato = json.loads(ruta.read_bytes())
         self.assertGreater(len(dato["archivos"]), 1)

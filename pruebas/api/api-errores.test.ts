@@ -21,6 +21,7 @@ import {
 } from '../../src/api/errores.ts';
 import { type CodigoErrorDeProcesamiento, ErrorDeProcesamiento } from '../../src/comun/error-de-procesamiento.ts';
 import { ESTADO_HTTP } from '../../src/comun/estados-http.ts';
+import { RelojAtrasado } from '../../src/comun/reloj-atrasado.ts';
 import { EntradaInvalida } from '../../src/dominio/errores.ts';
 import { CONTENIDO_NO_ADMITIDO } from '../../src/seguridad/moderacion.ts';
 
@@ -34,6 +35,7 @@ const ERRORES_FIJOS: readonly (readonly [new () => Error, number, MotivoDelProbl
   [PeticionCancelada, ESTADO_HTTP.solicitudIncorrecta, 'cancelada'],
   [PlazoAgotado, ESTADO_HTTP.tiempoAgotado, 'tiempo'],
   [ContratoIncompatible, ESTADO_HTTP.conflicto, 'contrato'],
+  [RelojAtrasado, ESTADO_HTTP.solicitudIncorrecta, 'reloj_atrasado'],
 ];
 const ESTADOS_DE_PROCESAMIENTO: Readonly<Record<CodigoErrorDeProcesamiento, number>> = {
   no_configurado: ESTADO_HTTP.noDisponible,

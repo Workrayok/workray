@@ -1,5 +1,8 @@
 // Notices and actions for the watcher status.
+import { TEXTOS_AVISOS } from './panel-avisos.js';
+
 export const TEXTOS_VIGILANTE = {
+  ...TEXTOS_AVISOS,
   'panel.vigilante.fila-origen.recibo': 'Origin: maintenance receipt.',
   'panel.vigilante.fila-origen.lectura-local': 'Origin: local reading.',
   'panel.vigilante.fila-origen.no-registrado': 'Origin not recorded.',
@@ -13,7 +16,7 @@ export const TEXTOS_VIGILANTE = {
   'panel.aviso.vigilante_no_disponible':
     'The watcher is not ready or available. Review its setup before checking again.',
   'panel.aviso.vigilante_configuracion_invalida':
-    'The watcher configuration is not valid. Review its configuration before checking the status again.',
+    'The watcher configuration (FARO_VIGILANTE) is not valid. Correct it in the service configuration and check the status again.',
   'panel.vigilante.trabajo-actualizado': 'Last job update: {fecha}.',
   'panel.vigilante.motivo.sin_trabajo_reservado': 'No job is reserved.',
   'panel.vigilante.motivo.trabajo_terminado_sin_resultado_admitido': 'The job finished without an accepted result.',
@@ -60,4 +63,48 @@ export const TEXTOS_VIGILANTE = {
   'panel.vigilante.accion-local': 'Review the availability of the local reading.',
   'panel.vigilante.accion-comprobacion': 'Review the source and check its status again.',
   'panel.vigilante.historial-revision': 'History · revision {revision}.',
+  'panel.vigilante.accion-programacion-apagada':
+    'Turn it on or, if you turned it off on purpose, state until which day with “pausaHasta” in FARO_ACTUALIZACION_PROGRAMADA.',
+  'panel.vigilante.programacion-en-pausa': 'The schedule is turned off on purpose. Last day of the pause: {fecha}.',
+  'panel.vigilante.motivo.inicio_rechazado':
+    'GitHub ran a code revision that this server has not authorized yet, so the update has not started.',
+  'panel.vigilante.motivo.programacion_apagada':
+    'The schedule is turned off and no pause has been declared: the data is not updated automatically.',
+  'panel.vigilante.motivo.programacion_en_pausa': 'The schedule is in a declared pause.',
+  'panel.vigilante.motivo.datos_validados_sin_publicar':
+    'There is validated data that has not been published on the website yet. If you published it by hand, this notice remains until the next confirmed publication.',
+  'panel.vigilante.motivo.sin_datos_validados_por_publicar': 'No validated data is recorded as pending publication.',
+  'panel.vigilante.accion-inicio-rechazado': 'Publish that revision or run the authorized one again.',
+  'panel.vigilante.eventos.titulo': 'Scheduled checks recorded by the server:',
+  'panel.vigilante.eventos.ninguno': 'No scheduled check is recorded in the log.',
+  'panel.vigilante.eventos.fila': '{fecha}: {resultado} {motivo}',
+  'panel.vigilante.eventos.resultado.nueva': 'A data check was started.',
+  'panel.vigilante.eventos.resultado.omitida-tardia':
+    'It was not started because the notice arrived outside its time window.',
+  'panel.vigilante.eventos.resultado.omitida-candidato':
+    'It was not started because there was new prepared data still to be resolved.',
+  'panel.vigilante.eventos.resultado.omitida-ocupado': 'It was not started because an update was already running.',
+  'panel.vigilante.eventos.resultado.fallida': 'The daily check could not be done: {fase} failed. {fallo}',
+  'panel.vigilante.eventos.fila-despacho':
+    '{fecha}: {motivo} The check was reserved, but its start could not be confirmed. {fallo} Lightkeeper will check it in the next daily check.',
+  'panel.vigilante.eventos.fase.configuracion': 'reading the configuration',
+  'panel.vigilante.eventos.fase.validacion': 'checking the schedule',
+  'panel.vigilante.eventos.fase.preparacion': 'preparing the panel',
+  'panel.vigilante.eventos.fase.reconciliacion': 'querying GitHub, where the update runs',
+  'panel.vigilante.eventos.fase.reserva': 'reserving the update',
+  'panel.vigilante.eventos.fase.despacho': 'starting it on GitHub',
+  'panel.vigilante.eventos.motivo-fallo.error': 'It did not finish correctly.',
+  'panel.vigilante.eventos.motivo-fallo.plazo-agotado': 'It took too long.',
+  'panel.vigilante.eventos.motivo.sin-trabajo-pendiente': 'There was no other open update.',
+  'panel.vigilante.eventos.motivo.evento-sin-consumir':
+    'It will be tried again tomorrow; if it happens again, review the configuration.',
+  'panel.vigilante.eventos.motivo.reserva-sin-inicio-liberada':
+    'An earlier request that never started was considered finished.',
+  'panel.vigilante.eventos.motivo.ejecucion-cerrada-sin-recibo':
+    'The previous update finished without leaving a verifiable result.',
+  'panel.vigilante.eventos.motivo.evento-fuera-de-ventana': 'The notice arrived too late for the day’s check.',
+  'panel.vigilante.eventos.motivo.activacion-sin-resolver': 'There is an unfinished data publication.',
+  'panel.vigilante.eventos.motivo.candidato-en-plazo': 'The new prepared data can still be published.',
+  'panel.vigilante.eventos.motivo.trabajo-en-plazo': 'The running update is still within its time limit.',
+  'panel.vigilante.eventos.motivo.requiere-atencion': 'The previous update needs the technical team to review it.',
 };

@@ -62,195 +62,6 @@
 .hd-cuerpo > * {
   flex-shrink: 0;
 }
-.hd-cabecera {
-  padding: 3cqi 0 2cqi;
-  border-bottom: 0.3cqi solid var(--hd-tinta);
-}
-.hd-antetitulo {
-  margin: 0 0 1cqi;
-  color: var(--hd-laton);
-  font: 1.4cqi var(--fuente-mono);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-}
-.hd-cabecera h2 {
-  margin: 0;
-  max-width: 18em;
-  font: 400 4.4cqi / 1.08 var(--hd-titulo);
-  letter-spacing: -0.035em;
-}
-.hd-cabecera h2:focus {
-  outline: none;
-}
-.hd-subtitulo {
-  max-width: 42em;
-  margin: 1.1cqi 0 0;
-  color: var(--hd-tenue);
-  font-size: var(--hd-pequeno);
-}
-.hd-meta {
-  margin: 1cqi 0 0;
-  color: var(--hd-tenue);
-  font-size: 1.3cqi;
-}
-.hd-contexto {
-  margin: 0;
-  color: var(--hd-tenue);
-  font-size: var(--hd-pequeno);
-}
-.hd-seccion {
-  display: grid;
-  gap: 0.8cqi;
-}
-.hd-seccion h3 {
-  margin: 0;
-  padding-bottom: 0.6cqi;
-  font: 500 2.1cqi / 1.3 var(--hd-titulo);
-  border-bottom: 1px solid var(--hd-linea);
-}
-.hd-texto,
-.hd-objetivo,
-.hd-paso,
-.hd-nota {
-  margin: 0;
-}
-.hd-objetivo {
-  font-size: 2.2cqi;
-  line-height: 1.35;
-  font-weight: 600;
-  overflow-wrap: anywhere;
-}
-.hd-paso {
-  padding: 1.4cqi 1.8cqi;
-  border-left: 0.4cqi solid var(--hd-laton);
-  background: #f6f0e3;
-}
-.hd-nota {
-  color: var(--hd-tenue);
-  font-size: var(--hd-pequeno);
-  line-height: 1.45;
-}
-.hd-cobertura {
-  display: grid;
-  gap: 0.5cqi;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.hd-cobertura li {
-  display: grid;
-  grid-template-columns: 1.5fr 1fr;
-  gap: 2cqi;
-  padding: 0.6cqi 0;
-  border-bottom: 1px solid var(--hd-linea);
-}
-.hd-cobertura strong {
-  font-weight: 500;
-}
-.hd-cobertura span {
-  color: var(--hd-tenue);
-  font-size: var(--hd-pequeno);
-}
-.hd-cobertura [data-cubierto="true"] span {
-  color: var(--hd-azul);
-}
-.hd-aviso {
-  margin: 0;
-  padding: 1.2cqi 1.6cqi;
-  background: #e3edf7;
-  border-left: 0.4cqi solid var(--hd-azul);
-  font-size: var(--hd-pequeno);
-}
-.hd-cursos {
-  display: grid;
-  gap: 1.4cqi;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.hd-curso {
-  display: grid;
-  grid-template-columns: 4cqi minmax(0, 1fr);
-  gap: 1cqi;
-  break-inside: avoid;
-}
-.hd-numero {
-  padding-top: 0.15cqi;
-  color: var(--hd-laton);
-  font-family: var(--fuente-mono);
-}
-.hd-nombre {
-  margin: 0 0 0.8cqi;
-  font: 500 2.1cqi / 1.3 var(--hd-titulo);
-}
-.hd-rotulo {
-  margin: 1cqi 0 0.4cqi;
-  color: var(--hd-laton);
-  font: 1.35cqi var(--fuente-mono);
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-}
-.hd-lista,
-.hd-citas {
-  display: grid;
-  gap: 0.5cqi;
-  margin: 0;
-  padding-left: 2.3cqi;
-}
-.hd-citas {
-  color: var(--hd-tenue);
-  font-size: var(--hd-pequeno);
-}
-.hd-paneles {
-  display: grid;
-  grid-template-columns: 0.9fr 1.1fr;
-  gap: 3cqi;
-}
-.hd-panel {
-  display: flex;
-  flex-direction: column;
-  gap: 1.5cqi;
-  min-width: 0;
-}
-.hd-panel .hd-texto,
-.hd-condiciones {
-  font-size: var(--hd-pequeno);
-}
-.hd-panel .hd-nombre {
-  font-size: 1.75cqi;
-}
-.hd-panel .hd-rotulo {
-  display: none;
-}
-.hd-panel .hd-curso {
-  grid-template-columns: 2.5cqi minmax(0, 1fr);
-}
-.hd-panel .hd-lista,
-.hd-panel .hd-citas {
-  font-size: var(--hd-pequeno);
-}
-.hd-panel .hd-citas {
-  margin-top: 0.6cqi;
-}
-.hd-anotaciones {
-  height: 7cqi;
-  /* Una raya por mosaico y no un degradado repetido: WebKit imprime en negro el degradado repetido. */
-  background:
-    linear-gradient(to bottom, transparent calc(100% - 1px), var(--hd-linea) calc(100% - 1px)) 0 0 / 100% 2.3cqi;
-}
-
-.hd-fuentes {
-  display: grid;
-  gap: 0.3cqi;
-  margin: 0;
-  padding-left: 2.3cqi;
-  color: var(--hd-tenue);
-  font-size: 1.3cqi;
-  line-height: 1.4;
-}
-.hd-fuentes li > * {
-  display: block;
-}
 .hd a {
   color: var(--hd-azul);
   overflow-wrap: anywhere;
@@ -280,107 +91,6 @@
   color: var(--rc-aviso-tinta);
   background: var(--rc-aviso-fondo);
 }
-/* Primera hoja con tres cursos: menos espacio entre bloques, mismo tamaño de letra. */
-.hd-hoja.hd-ajustada {
-  --hd-espacio: 1.1cqi;
-}
-.hd-ajustada .hd-cabecera {
-  padding: 2.4cqi 0 1.6cqi;
-}
-.hd-ajustada .hd-cursos {
-  gap: 1cqi;
-}
-.hd-ajustada .hd-nombre {
-  margin-bottom: 0.5cqi;
-}
-.hd-ajustada .hd-rotulo {
-  margin: 0.6cqi 0 0.3cqi;
-}
-/* Segunda hoja con opciones complementarias: la misma letra que la hoja normal, con renglones más juntos, secciones en
-   dos columnas, fichas en párrafos seguidos y fuentes en una línea por curso. Solo se compactan espacios y anchos;
-   nada se oculta. */
-.hd-hoja.hd-densa {
-  --hd-espacio: 0.9cqi;
-}
-.hd-densa .hd-cuerpo {
-  line-height: 1.28;
-}
-.hd-densa .hd-cabecera {
-  padding: 2cqi 0 1.2cqi;
-}
-.hd-densa .hd-seccion {
-  gap: 0.6cqi;
-}
-/* Las secciones fluyen en dos columnas equilibradas: las condiciones de seis cursos ya no alargan una sola columna. */
-.hd-densa .hd-paneles {
-  display: block;
-  columns: 2;
-  column-gap: 2.2cqi;
-}
-.hd-densa .hd-panel {
-  display: contents;
-}
-.hd-densa .hd-paneles .hd-seccion {
-  margin-bottom: 1cqi;
-}
-.hd-densa .hd-paneles .hd-seccion > h3,
-.hd-densa .hd-curso,
-.hd-densa .hd-condiciones > li {
-  break-inside: avoid;
-}
-.hd-densa .hd-paneles .hd-seccion > h3 {
-  break-after: avoid;
-}
-/* Requisitos de entrada de cada curso seguidos, separados por punto y coma, en lugar de una sublista. */
-.hd-densa .hd-condiciones ul {
-  display: inline;
-  margin: 0;
-  padding: 0;
-}
-.hd-densa .hd-condiciones ul > li {
-  display: inline;
-}
-.hd-densa .hd-condiciones ul > li + li::before {
-  content: "; ";
-}
-.hd-densa .hd-condiciones > li > span {
-  margin-inline: 0.4em;
-}
-.hd-densa .hd-panel .hd-nombre {
-  margin-bottom: 0.3cqi;
-}
-.hd-densa .hd-cursos {
-  gap: 0.9cqi;
-}
-.hd-densa .hd-curso {
-  gap: 0.6cqi;
-}
-.hd-densa p.hd-lista,
-.hd-densa p.hd-citas {
-  display: block;
-  margin: 0;
-  padding: 0;
-}
-.hd-densa .hd-panel .hd-citas {
-  margin-top: 0.3cqi;
-}
-.hd-densa .hd-lista,
-.hd-densa .hd-condiciones {
-  gap: 0.25cqi;
-}
-.hd-densa .hd-anotaciones {
-  height: 3.6cqi;
-}
-.hd-densa .hd-fuentes {
-  gap: 0.2cqi;
-  line-height: 1.3;
-}
-.hd-densa .hd-fuentes li > * {
-  display: inline;
-}
-.hd-densa .hd-fuentes li > * + *::before {
-  content: " · ";
-}
 /* En papel la hoja de ruta ocupa las páginas que necesite. El folio lo numera el propio motor de impresión con la
    página real y el total real, también detrás del informe en «Guardar los dos». */
 @page formacion {
@@ -399,13 +109,6 @@
   .hd {
     padding-inline: 8px;
   }
-  .hd-paneles {
-    grid-template-columns: 1fr;
-    gap: 20px;
-  }
-  .hd-panel {
-    gap: 20px;
-  }
   .hd-hoja {
     aspect-ratio: auto;
     --hd-margen: 20px;
@@ -413,77 +116,17 @@
     --hd-pequeno: 13px;
     --hd-espacio: 16px;
   }
-  .hd-cabecera {
-    padding: 24px 0 18px;
-  }
-  .hd-cabecera h2 {
-    font-size: 30px;
-  }
-  .hd-antetitulo {
-    font-size: 12px;
-  }
-  .hd-seccion h3,
-  .hd-nombre,
-  .hd-objetivo {
-    font-size: 18px;
-  }
   .hd-cuerpo {
     gap: 16px;
     padding-bottom: 20px;
   }
   .hd-banda,
-  .hd-pie,
-  .hd-rotulo {
+  .hd-pie {
     font-size: 11px;
-  }
-  .hd-seccion {
-    gap: 10px;
-  }
-  .hd-cobertura {
-    gap: 8px;
-  }
-  .hd-cobertura li {
-    grid-template-columns: 1fr;
-    gap: 3px;
-    padding-block: 8px;
-  }
-  .hd-curso {
-    grid-template-columns: 28px minmax(0, 1fr);
-    gap: 8px;
-  }
-  .hd-cursos {
-    gap: 18px;
-  }
-  .hd-rotulo {
-    margin: 12px 0 6px;
-  }
-  .hd-lista,
-  .hd-citas,
-  .hd-fuentes {
-    padding-left: 20px;
-    gap: 8px;
-  }
-  .hd-paso,
-  .hd-aviso {
-    padding: 12px;
-  }
-  .hd-anotaciones {
-    height: 70px;
-    background-size: 100% 24px;
-  }
-  .hd-fuentes {
-    font-size: 12px;
   }
   .hd-pie {
     margin-top: 24px;
     padding-top: 12px;
-  }
-  .hd-panel .hd-nombre {
-    font-size: 18px;
-  }
-  .hd-panel .hd-lista,
-  .hd-panel .hd-citas {
-    font-size: 13px;
   }
 }
 @media print {
@@ -544,20 +187,12 @@
   }
   /* El aire bajo el pie lo da el margen de la página, sin margen ni relleno debajo, y el pie no se parte ni se separa
      de lo anterior: si la hoja no cabe en su página, pasa con el último bloque del cuerpo. WebKit no evita el salto
-     antes del pie: un aire propio podría formar solo otra página. Tampoco se parte una nota. */
+     antes del pie: un aire propio podría formar solo otra página. */
   .hd-pie {
     margin: 0 var(--hd-margen);
     padding-bottom: 0;
     break-before: avoid;
     break-inside: avoid;
-  }
-  .hd-nota {
-    break-inside: avoid;
-  }
-  /* El número de hoja de pantalla no coincide con la página impresa: en papel lo sustituye el folio de la página. */
-  .hd-folio-hoja,
-  .hd-pie-folio {
-    display: none;
   }
   .hd-error-impresion {
     display: none;

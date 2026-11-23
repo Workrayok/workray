@@ -21,11 +21,12 @@ from plataforma_datos.cursos import catalogo
 from plataforma_datos.cursos import componer_catalogo as componer
 from plataforma_datos.cursos import operacion_fuente as fuente
 from plataforma_datos.cursos import recepciones_catalogo as transporte
-from plataforma_datos.cursos.fuentes.barcelonactiva import adquisicion, negocio_actual
+from plataforma_datos.cursos.fuentes.barcelonactiva import adquisicion, ambitos, censo_ia, negocio_actual
 from plataforma_datos.cursos.fuentes.barcelonactiva import robot_cibernarium as robot
 from plataforma_datos.cursos.pruebas import test_cibernarium_adquisicion as rx
 from plataforma_datos.cursos.pruebas import test_cibernarium_matricula_actual as matricula
 from plataforma_datos.cursos.pruebas.ayuda_panel_copia import InstalacionConPanel
+from plataforma_datos.cursos.pruebas.test_cibernarium_ia import RECORTE_FILTROS
 
 # Actividad de cada página (por su inicio) y su edición.
 PAGINAS = {0: ("123", "456"), 1: ("124", "457")}
@@ -147,8 +148,11 @@ class PaginasFallidasCibernariumPruebas(InstalacionConPanel, unittest.TestCase):
             inicio, fin = f"2026-10-23T{hora}:00+00:00", f"2026-10-23T{hora}:01+00:00"
             if url == adquisicion.NORMAS:
                 cuerpo, tipo = rx._normas(), "text/html; charset=utf-8"
+            elif url == ambitos.FILTROS:
+                cuerpo, tipo = RECORTE_FILTROS.encode(), "text/html; charset=utf-8"
             else:
-                desde = next(d for d in PAGINAS if adquisicion.url_pagina(d) == url)
+                # El censo del ámbito de IA pide las mismas páginas con su filtro: aquí responde lo mismo.
+                desde = next(d for d in PAGINAS if url in (adquisicion.url_pagina(d), censo_ia.url_pagina(d)))
                 estado = paginas[desde]
                 if estado is None:
                     return transporte.RespuestaCatalogo(

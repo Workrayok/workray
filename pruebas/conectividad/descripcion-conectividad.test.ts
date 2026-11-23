@@ -50,7 +50,8 @@ for (const api of ['deshabilitada', 'habilitada'] as const) {
         const objeto = camposDe(json),
           paths = camposDe(objeto.paths);
         assert.equal(Object.hasOwn(paths, '/api/salud'), true);
-        assert.equal(Object.hasOwn(paths, '/api/informe'), true);
+        assert.equal(Object.hasOwn(paths, '/api/informe'), false);
+        assert.equal(Object.hasOwn(paths, '/api/clasificar'), false);
         assert.equal(Object.hasOwn(paths, '/api/conectividad/estado'), true);
         assert.equal(Object.hasOwn(paths, RUTA_ACTIVAR_INVITACION), api === 'habilitada');
         assert.equal(Object.hasOwn(paths, RUTA_CONSULTAR_INVITACION), api === 'habilitada');

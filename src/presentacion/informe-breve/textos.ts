@@ -137,23 +137,47 @@ export function personasDelUso(uso: UsoBreve, idioma: Idioma = 'es'): string {
   return uso.grupo ? texto(idioma, 'personas del grupo «{0}»', uso.grupo) : texto(idioma, 'personas ocupadas');
 }
 
-/** El motivo de la confianza de la exposición. */
+/** De quién son unas notas: todas de la OIT, de la OIT y de Faro, o todas estimaciones de Faro. */
+export type ProcedenciaDeLasNotas = 'oit' | 'mixta' | 'faro';
+
+/**
+ * De quién son las notas de un conjunto de tareas con nota, por cuántas son estimaciones de Faro. Sin ninguna nota de
+ * Faro (también sin notas) son de la OIT: así se escribía siempre.
+ */
+export function procedenciaDeLasNotas(deFaro: number, conNota: number): ProcedenciaDeLasNotas {
+  if (deFaro === 0) {
+    return 'oit';
+  }
+  return deFaro === conNota ? 'faro' : 'mixta';
+}
+
+/** Por qué el margen da confianza baja, según de quién son las notas: los modelos de la OIT o las estimaciones. */
+const MARGEN_ANCHO: Readonly<Record<ProcedenciaDeLasNotas, ClaveBreve>> = Object.freeze({
+  oit: 'los dos modelos de la OIT se separan mucho.',
+  mixta: 'el margen de las estimaciones de la OIT y de Lightkeeper es muy ancho.',
+  faro: 'el margen de las estimaciones de Lightkeeper es muy ancho.',
+});
+
+/** De quién es la estimación cuando la confianza sale de su margen, y entre qué valores va. */
+const ESTIMACION_Y_MARGEN: Readonly<Record<ProcedenciaDeLasNotas, ClaveBreve>> = Object.freeze({
+  oit: 'estimación de la OIT; sus dos modelos dan entre {0} y {1}.',
+  mixta: 'estimación de la OIT y de Lightkeeper; su margen va de {0} a {1}.',
+  faro: 'estimación de Lightkeeper; su margen va de {0} a {1}.',
+});
+
+/** El motivo de la confianza de la exposición; los márgenes se atribuyen a quien dio las notas. */
 export function motivoDeLaExposicion(exposicion: ExposicionBreve, idioma: Idioma = 'es'): string {
+  const procedencia = procedenciaDeLasNotas(exposicion.estimadasPorFaro, exposicion.conNota);
   if (exposicion.motivo === 'tareas-sin-nota') {
     return texto(idioma, 'parte de tu tiempo va a tareas sin nota.');
   }
   if (exposicion.motivo === 'margen-ancho') {
-    return texto(idioma, 'los dos modelos de la OIT se separan mucho.');
+    return texto(idioma, MARGEN_ANCHO[procedencia]);
   }
   if (exposicion.motivo === 'metodos' && exposicion.metodos) {
     return texto(idioma, '{0} de {1} métodos coinciden.', exposicion.metodos.coinciden, exposicion.metodos.total);
   }
-  return texto(
-    idioma,
-    'estimación de la OIT; sus dos modelos dan entre {0} y {1}.',
-    exposicion.minimo,
-    exposicion.maximo,
-  );
+  return texto(idioma, ESTIMACION_Y_MARGEN[procedencia], exposicion.minimo, exposicion.maximo);
 }
 
 /** Dónde sitúan la ocupación los métodos, según su tercio de exposición. */
@@ -174,9 +198,13 @@ export function fraseDeLosMetodos(exposicion: ExposicionBreve, idioma: Idioma = 
   }
   const zona = texto(idioma, ZONA[metodos.tercio]);
   if (metodos.coinciden === metodos.total) {
+    // Con todas las notas de Faro, la OIT solo aparece como uno de estos métodos: la frase lo dice.
+    const soloFaro = procedenciaDeLasNotas(exposicion.estimadasPorFaro, exposicion.conNota) === 'faro';
     return texto(
       idioma,
-      'Los {0} métodos de medida que Lightkeeper ha comprobado sitúan tu ocupación {1}.',
+      soloFaro
+        ? 'Los {0} métodos de medida que Lightkeeper ha comprobado, entre ellos el índice de la OIT, sitúan tu ocupación {1}.'
+        : 'Los {0} métodos de medida que Lightkeeper ha comprobado sitúan tu ocupación {1}.',
       metodos.total,
       zona,
     );
@@ -336,7 +364,18 @@ export function fraseDelMercado(
   return partes.length ? texto(idioma, 'En el último año, {0}.', listaEn(idioma, partes)) : null;
 }
 
-/** La frase de «En pocas palabras» sobre la exposición. */
+/** La frase de la exposición media, según de quién son las notas. */
+const FRASE_DE_LA_EXPOSICION: Readonly<Record<ProcedenciaDeLasNotas, ClaveBreve>> = Object.freeze({
+  oit: 'Las tareas de tu ocupación tienen una exposición {0} a la IA generativa: {1} sobre 100 según el índice de la OIT, ponderado por el tiempo que dedicas a cada una.',
+  mixta:
+    'Las tareas de tu ocupación tienen una exposición {0} a la IA generativa: {1} sobre 100 según la OIT y la estimación de Lightkeeper, ponderado por el tiempo que dedicas a cada una.',
+  faro: 'Las tareas de tu ocupación tienen una exposición {0} a la IA generativa: {1} sobre 100 según la estimación de Lightkeeper, ponderado por el tiempo que dedicas a cada una.',
+});
+
+/**
+ * La frase de «En pocas palabras» sobre la exposición. La media se atribuye a la OIT solo si todas sus notas son de la
+ * OIT, y a la OIT y a Faro si hay de las dos; si todas son estimaciones de Faro, no se nombra a la OIT.
+ */
 export function fraseDeLaExposicion(exposicion: ExposicionBreve | null, idioma: Idioma = 'es'): string {
   if (!exposicion) {
     return texto(
@@ -346,11 +385,18 @@ export function fraseDeLaExposicion(exposicion: ExposicionBreve | null, idioma: 
   }
   return texto(
     idioma,
-    'Las tareas de tu ocupación tienen una exposición {0} a la IA generativa: {1} sobre 100 según el índice de la OIT, ponderado por el tiempo que dedicas a cada una.',
+    FRASE_DE_LA_EXPOSICION[procedenciaDeLasNotas(exposicion.estimadasPorFaro, exposicion.conNota)],
     texto(idioma, NIVEL[exposicion.nivel]),
     exposicion.valor,
   );
 }
+
+/** La frase de «Tus tareas menos expuestas», según de quién son sus notas. */
+export const FRASE_DE_LAS_MENOS_EXPUESTAS: Readonly<Record<ProcedenciaDeLasNotas, ClaveBreve>> = Object.freeze({
+  oit: 'Según la OIT, son las que la IA podría hacer en menor parte.',
+  mixta: 'Según la OIT y la estimación de Lightkeeper, son las que la IA podría hacer en menor parte.',
+  faro: 'Según la estimación de Lightkeeper, son las que la IA podría hacer en menor parte.',
+});
 
 /** La frase de «En pocas palabras» sobre el uso. */
 export function fraseDelUso(uso: UsoBreve, idioma: Idioma = 'es'): string {

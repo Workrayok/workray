@@ -160,6 +160,29 @@ operativo ni concederles permiso de ejecución. Una revisión manual no se prese
 revisión ya completada. El próximo intervalo se calcula con las reglas por día UTC del planificador; no es un TTL,
 una promesa de ejecución instalada ni una afirmación de que el dato anterior haya dejado de ser válido.
 
+La instantánea `version: 6` añade el bloque `retenidos` con los cambios que una actualización dejó a la espera de una
+persona por perder más del 20 % de un conjunto (`plataforma_datos/orquestacion/cuarentena_panel.py`). Lo publicado se
+conserva mientras tanto. El bloque tiene dos partes cerradas, y cada una dice si se pudo leer: `lectura` vale `leida` o
+`ilegible`. Un archivo roto, de otra versión o con otra forma se informa como `ilegible`, nunca como «no hay nada
+retenido».
+
+- `cuarentena`: `{lectura, cambios}`. `cambios` es `null` si es ilegible; si no, una lista (vacía si no hay nada
+  retenido) en el orden de los archivos. Cada cambio lleva `archivo` (el nombre del archivo del paquete), `grupo` (los
+  archivos que se conservan con él, ordenados), `perdidas` (`{medida, antes, despues}`, con `medida` `entradas` o
+  `cursos-soc` y cifras enteras), `desdeUtc` y `ultimaUtc` (desde cuándo está retenido y la última vez que se observó),
+  `vigenteSha256` (la huella de lo publicado), `exportadoSha256` (la del cambio retenido) y `aceptadaUtc` (cuándo lo
+  aceptó una persona, o `null`). Sale de `var/actualizacion/ejecuciones/cuarentena.json`.
+- `censoSoc`: `{lectura, pendiente}`. `pendiente` es `null` si no hay oferta pendiente o si es ilegible; si no,
+  `{cursosOferta, cursosCopia, huella, consultadoEn}`: los cursos de la oferta descargada, los de la copia que sigue
+  vigente, la huella de la oferta y cuándo se consultó. Sale de las cifras que deja `censo_soc.py` junto a los
+  originales del SOC.
+
+Los instantes van en UTC con `Z` y conservan su precisión. El bloque no lleva rutas, direcciones ni texto libre; un campo
+de más en cualquier nivel se rechaza. Hoy la plataforma de datos sigue emitiendo la `version: 5`
+(`VERSION_PANEL_EMITIDA` en `contrato_comprobaciones_panel.py`), porque el lector del servidor rechaza una versión que
+no conoce y cualquier campo de más. La v6 se activa cambiando esa constante cuando ya esté publicado el servidor que la
+lee, en el orden que indica el despliegue: primero el lector y después el productor.
+
 Los contratos 1–3 continúan leyéndose sin añadirles metadatos o hechos retrospectivos. En ellos el tema no conservado
 se declara desconocido. El seguimiento remoto desconocido también puede ser nulo en v4: no se inventa un resultado
 a partir de la fecha del intento. El estado describe la comprobación de las fuentes, no la salud de una entrega activa.
@@ -202,7 +225,8 @@ En Actualizaciones, «Comprobar estado» evalúa y registra decisiones en la aut
 paginado muestra decisiones previas. La CLI local permite preparar, verificar y consultar historial según la guía del
 vigilante. La preparación es explícita y no se realiza al consultar. «Comprobar estado» es distinto de «Actualizar datos»:
 no consulta fuentes ni despacha trabajos. La evaluación indica su hora, origen, áreas evaluadas e incidencias
-persistidas; las fechas de cada fuente y del último intento conservan su significado. La ausencia de una incidencia
+persistidas; las fechas de cada fuente y del último intento conservan su significado. `eventosProgramados` lista
+los últimos eventos diarios, del más reciente al más antiguo, con su instante, resultado y motivo. La ausencia de una incidencia
 no certifica el producto completo, el pulso continuo no está instrumentado y no se observa la entrega servida.
 
 Node lee la instalación local fuera de la transacción y vuelve a comprobar la sesión al guardar. Cloudflare solo
@@ -246,15 +270,42 @@ anterior se rechaza aunque reutilice el mismo identificador. Los pins OIDC se co
 reserva. El receptor verifica la identidad firmada y el cuerpo completo antes de registrar un
 recibo. Su autorización es independiente del acceso humano al panel y de las claves de consulta.
 
-Una pérdida de respuesta deja el despacho incierto: no se reenvía ni se libera por un simple plazo.
-Una reserva nueva sin permiso de inicio puede retirarse con sesión y revisión vigentes. Una ejecución
-conocida se reconcilia consultando su terminación remota; ese cierre sin recibo nunca acredita un candidato.
+Una pérdida de respuesta deja el despacho incierto: no se reenvía. Una reserva nueva sin permiso de inicio
+puede retirarse con sesión y revisión vigentes. Una ejecución conocida se reconcilia consultando su terminación
+remota; ese cierre sin recibo nunca acredita un candidato. El evento diario hace lo mismo sin sesión con una
+reserva cuyo plazo ha vencido, como explica la [programación diaria](actualizacion-remota.md#programación-diaria):
+retira la que nunca obtuvo permiso de inicio y cierra la que GitHub da por completada; lo demás queda pendiente
+de una persona y su evento se registra con el motivo `requiere-atencion`.
 El resultado del candidato tampoco acredita qué versión está activa. Las operaciones HTTP están montadas en
 Node y Workers. Su [configuración privada](actualizacion-remota.md) permanece deshabilitada por
 defecto. El aprovisionamiento local prepara una copia independiente de código y datos verificados.
 El [workflow y la activación](actualizacion-remota.md) requieren configurar y comprobar el despliegue receptor.
 El seguimiento y el desglose por fuente no sustituyen el cotejo de la versión servida. Un resultado correcto de
 reconstrucción tampoco demuestra que se haya consultado una edición nueva de la fuente oficial.
+
+### Origen del trabajo y registro de solicitudes
+
+Cada trabajo reservado guarda su `origen`: `programada` (la tarea diaria), `panel` (una persona con sesión) o
+`demanda` (un lanzamiento a demanda desde GitHub). Un trabajo reservado antes de existir este campo se sigue leyendo
+sin él. La lista cerrada de acciones admite `actualizar-datos`, `reintentar-pendientes`, `comprobar-programada`,
+`comprobar-vencidas` y `actualizar-cursos`; el panel solo puede pedir las dos primeras y la programada, la tercera.
+El estado que recibe el panel añade `origen` y `iniciado`, que indica si el permiso de inicio se concedió; nunca
+lleva quién lanzó un trabajo a demanda.
+
+La autoridad conserva además un registro privado de solicitudes, en la misma transacción que el trabajo. Cada fila
+guarda cuándo llegó la solicitud, su origen, la acción, la decisión (`admitida` o `rechazada`) con su motivo cerrado,
+el run cuando se conoce y, al terminar, los minutos. El identificador y el nombre del actor solo se guardan cuando el
+origen es `demanda`. La programada y el panel dejan su fila al reservar; una programada omitida la deja rechazada con
+el motivo de la omisión (`ocupado`, `requiere_atencion`, `activacion_pendiente`, `candidato_en_plazo` o
+`fuera_de_ventana`). Una reserva a demanda solo se crea si su fila admitida, con el actor, ya consta.
+
+Los minutos miden desde el permiso de inicio hasta la llegada del recibo, redondeados hacia arriba al minuto. No
+incluyen la cola ni la preparación del runner anteriores al permiso de inicio, ni el job de activación, así que son
+una cota inferior de lo que factura GitHub. Un despacho rechazado por GitHub no creó ningún run y cuenta cero; un
+trabajo sin inicio confirmado o sin recibo queda sin medida. El registro conserva todo el mes en curso, la última
+solicitud admitida del mes anterior que no sea de la programada y, del resto, las 200 filas más recientes. El
+historial del mes se lee en la forma que esperan los topes de la vía a demanda: la programada cuenta con acción
+nula y reintentar lo pendiente cuenta como una actualización completa.
 
 ## Registro de activación
 
@@ -353,6 +404,10 @@ Los límites de la API pública no cambian.
 | `datos/actualizar` | `{solicitudId, accion, revisionEsperada}` | Reserva y solicita una ejecución; no confirma que esté activa. |
 | `datos/retirar` | `{solicitudId, revisionReserva, revisionEsperada}` | Retira con CAS una reserva sin inicio confirmado; no cancela trabajos iniciados. |
 | `datos/reconciliar` | `{solicitudId, revisionReserva}` | Comprueba la ejecución remota conocida; no activa ni valida datos por su estado en GitHub. |
+| `avisos/leer` | `{}` | Devuelve el destino de los avisos con la dirección completa (es la única respuesta que la lleva) y, en `avisos`, el estado de cada canal y de las comprobaciones automáticas, sin la dirección. Solo lee. |
+| `avisos/cambiar` | `{revisionEsperada, correo}` | Guarda una dirección nueva, pendiente de confirmar, si coinciden sesión y revisión. |
+| `avisos/quitar` | `{revisionEsperada}` | Deja los avisos sin dirección si coinciden sesión y revisión. |
+| `avisos/probar` | `{}` | Envía un aviso de prueba por correo a la dirección guardada, como mucho uno cada diez minutos; si el enlace lo acepta, la deja `verificado`. Responde si ha salido, sin la dirección. |
 
 La proyección de controles tiene `version: 2`, `api`, `mcp`, `a2a` y `revision`. Los valores de `api` son
 `deshabilitada` y `habilitada`; los otros dos controles son booleanos. El cambio se confirma en una transacción:
@@ -373,6 +428,134 @@ Las pruebas del producto verifican los adaptadores con HTTP, SQLite y JWT firmad
 comprobación de las cuentas, la política real de Access, los enlaces del entorno y el dominio del despliegue receptor.
 
 
+## Destino de los avisos
+
+Los avisos de mantenimiento se envían a una sola dirección de correo, que se guarda en la autoridad administrativa y
+se cambia desde el panel; así, la entidad que se haga cargo del servicio puede poner la suya sin tocar el código ni el
+entorno. La dirección es un dato personal: no figura en el código, la configuración, las capacidades del panel, los
+recibos, los diarios, el estado del vigilante, el cuerpo de los avisos ni los registros de la consola. Solo la
+devuelve `avisos/leer`, dentro de la sesión administrativa, y la lectura interna del envío.
+
+Se admite una dirección de 254 caracteres como máximo, con una sola arroba, parte local y dominio no vacíos y un
+dominio con al menos un punto y sin etiquetas vacías. No se admiten espacios, saltos de línea ni otros caracteres de
+control, comas, punto y coma ni los signos `<` y `>`: nadie puede añadir cabeceras ni más destinatarios. El dominio
+se guarda en minúsculas y la parte local tal como se escribe. Una dirección rechazada responde `400` con
+`correo_invalido` y no cambia nada.
+
+| Campo | Significado |
+| --- | --- |
+| `version` | Versión del documento: `1`. |
+| `correo` | La dirección, o `null` si no hay ninguna. Solo aparece en `avisos/leer`. |
+| `revision` | Sube con cada cambio; `0` mientras nadie lo ha cambiado. |
+| `cambiadoEn` | Milisegundos desde 1970 del último cambio, o `null` con la revisión `0`. |
+| `verificacion` | `sin_destino`, `pendiente` (la persona que la recibe aún no la ha confirmado) o `verificado`. |
+
+`avisos/cambiar` y `avisos/quitar` responden con `estado` (`cambiado` o `conflicto`, este con `409`), la sesión y
+el mismo documento sin `correo`. Toda dirección guardada queda `pendiente`, también si repite la anterior. Una
+revisión antigua no sobrescribe el cambio de otra pestaña. Sin el almacén de avisos montado, las rutas responden
+`503` con `no_disponible` a una sesión activa.
+
+En Cloudflare, el destino vive en la tabla `administracion_avisos_destino` del Durable Object con SQLite: una sola
+fila (`id = 1`) con `version`, `correo`, `revision`, `cambiado_en` y `verificacion`, y restricciones que impiden una
+fila incoherente, por ejemplo una dirección con el estado `sin_destino`. La tabla no existe hasta el primer cambio,
+que la crea en su misma transacción; mientras tanto, la lectura es el destino inicial sin dirección. La sesión y la
+revisión se comprueban en la transacción de cada lectura o cambio. Las rutas tienen su propio enrutador
+(`src/administracion/avisos-http.ts`), con la misma frontera que las demás. El servidor Node local no las ofrece: su
+vigilante nunca envía avisos, y responden `503`.
+
+### Envío por correo
+
+El evento diario envía el aviso por el enlace `send_email` (`AVISOS_CORREO`) a esta dirección, solo si está
+`verificado`; sin dirección o pendiente de confirmar, el correo no se intenta y no deja ningún intento en el registro.
+`send` recibe un objeto plano con cuatro campos y nada más: `to` (la dirección), `from` (`FARO_AVISO_REMITENTE`, del
+dominio del servicio), `subject` y `text`. Lo prepara `src/administracion/mensaje-aviso-correo.ts`: asunto fijo («Faro:
+la actualización necesita atención» o «Faro: la actualización vuelve a estar bien»), y en el texto la fecha de la
+comprobación, una frase por incidencia con los mismos textos del panel y el enlace al panel. Aunque las cabeceras las
+compone el enlace, los campos que acaban en una se validan antes: `to` y `from` con la validación de arriba y, además,
+en ASCII; `subject`, sin saltos de línea ni otros caracteres de control. Un fallo del enlace no detiene el evento:
+queda como último intento del canal de correo, con su motivo cerrado y sin la dirección, y se reintenta en el
+siguiente. Con `FARO_AVISO_URL` también configurada, los dos canales comparten el registro de lo avisado: el correo va
+primero, cada canal guarda su propio intento y basta con que uno lo entregue para no repetirlo.
+
+Una dirección pasa a `verificado` por evidencia, nunca por declaración: cuando el enlace acepta un aviso de prueba
+enviado a esa dirección con esa revisión. Cloudflare solo entrega a destinos verificados en la cuenta, así que la
+aceptación lo demuestra. La autoridad lo anota en la ruta privada `/avisos/verificar-sesion`, con la sesión, la
+revisión vista y la dirección: si cualquiera de las dos ha cambiado mientras salía la prueba, responde conflicto y
+nada cambia. La verificación no sube la revisión. Guardar cualquier dirección la devuelve a `pendiente`.
+
+`avisos/probar` envía un mensaje de prueba por el mismo canal, también a una dirección pendiente, porque es lo que la
+confirma. Responde `{estado:'activa', sesion, prueba, destino}`: `destino` es el resumen tras la prueba, sin la
+dirección, y `prueba.resultado` es `enviado`, `fallido` o `no-enviado`. Los motivos de `fallido` son cerrados y salen
+de la propiedad `code` del error del enlace; el texto del error no se copia nunca, porque puede llevar la dirección:
+
+| Motivo | Códigos del enlace | Qué hacer |
+| --- | --- | --- |
+| `remitente-no-configurado` | `E_SENDER_NOT_VERIFIED`, `E_SENDER_DOMAIN_NOT_AVAILABLE`, `E_SENDER_DOMAIN_NOT_CONFIGURED`, `E_EMAIL_SENDING_NOT_READY`, `E_ACCOUNT_SUSPENDED` | Revisar el dominio remitente y la cuenta de Cloudflare. |
+| `destinatario-no-permitido` | `E_RECIPIENT_NOT_ALLOWED`, `E_RECIPIENT_PLAN_RESTRICTED`, `E_RECIPIENT_SUPPRESSED` | Dar de alta y verificar la dirección en la cuenta. |
+| `limite-alcanzado` | `E_RATE_LIMIT_EXCEEDED`, `E_DAILY_LIMIT_EXCEEDED` | Esperar y volver a probar. |
+| `rechazo-del-destino` | `E_DELIVERY_FAILED` | Revisar el buzón de destino. |
+| `error-temporal` | `E_INTERNAL_SERVER_ERROR` | Volver a probar más tarde. |
+| `plazo-agotado` | (el enlace no responde a tiempo) | Volver a probar más tarde. |
+| `envio-rechazado` | cualquier otro código, también `E_VALIDATION_ERROR`, o un error sin código | Revisar la configuración. |
+
+Los de `no-enviado` son `sin-destino`, `destino-no-admitido`, `canal-no-configurado` y `limite-de-pruebas`. Una prueba
+que no sale deja el destino como estaba. El límite es de una prueba cada diez minutos por instancia del Worker. En el
+Worker sin enlace o sin remitente, la prueba responde `no-enviado` con `canal-no-configurado`; donde las rutas no
+tienen prueba montada (el servidor Node), `503` con `no_disponible`.
+
+`AVISOS_CORREO` se lee con `enlaceCorreoDelEntorno` (`src/administracion/envio-aviso-correo.ts`), que solo comprueba
+que es un enlace con `send` y no depende de Cloudflare: lo usan el Worker al montar el canal y el objeto durable al
+decir en qué estado está. Sin enlace no hay canal de correo.
+
+### Estado de cada canal
+
+El estado de los avisos dice, por canal, `{canal, estado, ultimoIntento}`, con el correo antes que la URL. Ningún
+campo lleva la dirección. Lo calcula el objeto durable, que comparte el entorno del Worker y lee la verificación en su
+propia autoridad.
+
+| Canal | Estados | Motivos de un intento fallido |
+| --- | --- | --- |
+| `correo` | `no-configurado` (sin enlace o sin remitente), `remitente-no-admitido` (el remitente no es del dominio del servicio), `sin-destino`, `pendiente`, `verificado` | los de la tabla de arriba y `destino-no-admitido` (la dirección guardada no cabe en el mensaje) |
+| `url` | `no-configurados`, `configurados`, `destino-no-admitido` | `respuesta-no-admitida`, `sin-respuesta`, `plazo-agotado`, `destino-no-admitido` |
+
+`ultimoIntento` es `{en, resultado, motivo}` (`enviado` con `motivo: null`, o `fallido` con su motivo) o `null`. Cada
+canal guarda su intento en `administracion_vigilante_aviso_canal`, una fila por canal; lo ya avisado sigue en una sola
+fila compartida. Se ve en dos sitios:
+
+- En la comprobación del vigilante, `avisos` es `{canales}` y solo trae los canales que dicen algo (configurados o con
+  algún intento). Si ninguno lo hace, no viaja. Un estado con la forma anterior, `{estado, ultimoIntento}`, se lee
+  como el canal `url`, que era el único; se decide por la presencia de `canales`, sin número de versión.
+- En `avisos/leer`, `avisos` es `{comprobaciones, canales}` y trae siempre los dos canales. `comprobaciones` es
+  `desactivadas` si el vigilante no está habilitado, porque entonces el evento diario no evalúa ni avisa; con su
+  configuración no válida cuenta como `activas`, porque avisa de eso mismo. Esta lectura no evalúa el vigilante ni
+  anota ninguna decisión.
+
+Con el correo como único canal, un inicio de actualización rechazado también se avisa en el momento, con la misma
+memoria de lo ya avisado que el evento diario.
+
+### La tarjeta «Avisos»
+
+En Actualizaciones, debajo de «Comprobar estado», la persona responsable ve la tarjeta «Avisos» nada más abrir la
+sesión, sin pulsar nada. La tarjeta solo lee:
+
+- Dice a dónde llegan los avisos, con la dirección oculta en parte (por ejemplo, `p•••@example.org`), o que todavía no
+  hay ninguna, o que está pendiente de confirmar.
+- Si el último aviso por correo no se pudo entregar, dice cuándo y, en una frase, qué ha pasado y qué hacer.
+- Avisa si el correo no puede salir en esta instalación o si las comprobaciones automáticas están desactivadas (en ese
+  caso no saldrá ningún aviso, aunque la dirección se pueda guardar igualmente).
+
+Puede hacer tres cosas:
+
+- **Guardar** una dirección nueva. Antes, el panel le pide que confirme la dirección completa. La dirección queda
+  pendiente de confirmar.
+- **Enviar un aviso de prueba.** Si llega, la dirección queda confirmada y desde ese momento salen los avisos. Si no,
+  la tarjeta dice por qué en una frase, sin códigos.
+- **Quitar** la dirección, también con confirmación.
+
+Si otra persona ha cambiado la dirección mientras tanto, la tarjeta lo dice y enseña la nueva. Mientras una petición
+está en curso, los botones se desactivan para no enviarla dos veces. La dirección completa solo está en el campo
+mientras la sesión sigue abierta: no se guarda en el navegador, ni en la dirección de la página, ni en la consola.
+
 ## Instituciones y accesos
 
 **Instituciones** presenta nombre, correo administrativo opcional, estado, última conexión y consultas.
@@ -391,7 +574,8 @@ declarado; no acredita la identidad del asistente. Un fallo del registro no se p
 
 La política única está en [`LIMITES_CONECTIVIDAD`](../src/administracion/instituciones.ts): 100 instituciones,
 dos claves activas por institución, 1.000 consultas por institución y hora, 10.000 consultas globales por hora,
-20 tokens por institución y hora y 1.000 peticiones globales de credenciales por hora. Se conservan como máximo
+20 tokens por institución y hora y 1.000 peticiones globales de credenciales por hora, que solo gastan las credenciales
+o invitaciones vigentes. Se conservan como máximo
 10.000 filas operativas durante 30 días; MCP admite 64 nombres declarados distintos al día y agrupa los demás.
 No se guardan IP, cabeceras, argumentos, contenido de las consultas ni secretos en ese registro.
 

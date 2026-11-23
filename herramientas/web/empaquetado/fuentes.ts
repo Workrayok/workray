@@ -29,6 +29,8 @@ const RAIZ_DEL_PAQUETE = '__RAIZ_DEL_PAQUETE__';
 /** Lo que el empaquetado de una zona aprende de sus fuentes. */
 export interface Observado {
   readonly calculadas: Observada[];
+  /** Instantánea de las dos revisiones, por ruta desde la raíz del repositorio. */
+  readonly revisiones?: ReadonlyMap<string, Uint8Array>;
 }
 /** Lo que necesita la lectura de las fuentes de una zona. */
 export interface LecturaDeZona {
@@ -138,7 +140,7 @@ export function fuentesDeLaWeb(zona: LecturaDeZona): Plugin {
         namespace: REPOSITORIO,
       }));
       compilacion.onLoad({ filter: /.*/, namespace: REPOSITORIO }, ({ path }) => ({
-        contents: readFileSync(join(RUTAS.raiz, path), 'utf8'),
+        contents: zona.observado.revisiones?.get(path) ?? readFileSync(join(RUTAS.raiz, path), 'utf8'),
         loader: CARGADORES[posix.extname(path)] ?? 'js',
         resolveDir: join(RUTAS.raiz, posix.dirname(path)),
       }));

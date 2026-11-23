@@ -75,7 +75,8 @@ export const TEXTOS_RECORRIDO = {
   'recorrido.conversacion.titulo': 'Conversation with Lightkeeper',
   'recorrido.descripcion':
     'Lightkeeper: tell Lightkeeper what you do for a living, choose your occupation, mark your tasks, and get your report on AI, task by task.',
-  'recorrido.dialogo.aviso': 'The scores come from the ILO; Lightkeeper’s estimates are identified in the report.',
+  'recorrido.dialogo.aviso':
+    'The scores come from the ILO; tasks without an official reference appear without a score.',
   'recorrido.dialogo.enlaces': 'More about Lightkeeper',
   'recorrido.dialogo.texto': 'One conversation, four steps. You can go back whenever you want.',
   'recorrido.documento.hoja': '1 page',
@@ -141,11 +142,10 @@ export const TEXTOS_RECORRIDO = {
   'recorrido.carpeta.aqui-dos': 'Here are your two documents:',
   'recorrido.carpeta.aqui-informe': 'Here is your report:',
   'recorrido.carpeta.guardar-los-dos': 'Save both',
-  'recorrido.carpeta.hoja-cursos': 'Plan · {numero} courses',
   'recorrido.carpeta.hoja-leer': 'Read the roadmap',
   'recorrido.carpeta.hoja-sin-documento': 'I could not prepare this document. I explain why just below.',
   'recorrido.carpeta.hoja-titulo': 'Roadmap',
-  'recorrido.carpeta.hoja-un-curso': 'Plan · 1 course',
+  'recorrido.carpeta.hoja-un-curso': 'Plan with one course',
   'recorrido.carpeta.justo-arriba': 'Both documents are in your folder, just above.',
   'recorrido.carpeta.titulo': 'Your folder',
 
@@ -156,12 +156,8 @@ export const TEXTOS_RECORRIDO = {
 
   'recorrido.hoja.preparar': 'Prepare my roadmap',
 
-  'recorrido.informe.en-el-dispositivo': 'Prepare it on this device',
-  'recorrido.informe.fallo-del-servidor':
-    'Lightkeeper could not prepare your report on this device. You can try again or prepare a report with the official tasks you have marked.',
-  'recorrido.informe.hecho-en-el-dispositivo': 'I prepared it on this device.',
   'recorrido.informe.hecho-sin-las-tuyas':
-    'This report includes the official tasks you have marked. The tasks you described without an official reference do not have an accredited score and are not included in this calculation.',
+    'This report includes only the official tasks you have marked. The ones you wrote in your own words without an official task were left out this time.',
   'recorrido.informe.no-admitida':
     'I cannot prepare your report with your task {numeros} as it is written. Remove it, or go back to your tasks and write it another way.',
   'recorrido.informe.no-admitidas':
@@ -173,13 +169,13 @@ export const TEXTOS_RECORRIDO = {
   'recorrido.informe.quitar-varias': 'Remove them and see my report',
 
   'recorrido.informe.sin-citar-una':
-    'I could not estimate the score for your task {numeros}: {motivo} In your report it appears as insufficient information; if you want, remove it or write it another way.',
+    'Your task {numeros} has no score in your report: {motivo} It appears as insufficient information; if you want, remove it or write it another way.',
   'recorrido.informe.sin-citar-varias':
-    'I could not estimate the score for your tasks {numeros}: {motivo} In your report they appear as insufficient information; if you want, remove them or write them another way.',
+    'Your tasks {numeros} have no score in your report: {motivo} They appear as insufficient information; if you want, remove them or write them another way.',
   'recorrido.informe.sin-estimar-una':
-    'The task “{tarea}” does not have an accredited score: {motivo} In the report it appears as insufficient information.',
+    'The task you wrote, “{tarea}”, does not match any official task, so it has no score: {motivo} In the report it appears as insufficient information.',
   'recorrido.informe.sin-estimar-varias':
-    '{numero} tasks ({tareas}) do not have an accredited score: {motivo} In the report they appear as insufficient information.',
+    'The {numero} tasks you wrote ({tareas}) do not match any official task, so they have no score: {motivo} In the report they appear as insufficient information.',
   'recorrido.informe.sin-paso':
     'I could not prepare your report: part of Lightkeeper did not load. Check your connection and select “See my report” again. What you have done so far is still here.',
   'recorrido.informe.version-nueva':
@@ -189,12 +185,10 @@ export const TEXTOS_RECORRIDO = {
   'recorrido.lector.persona': 'You: ',
   'recorrido.lista.y': '{inicio} and {ultimo}',
 
-  'recorrido.motivo.conexion': 'the connection to Lightkeeper failed.',
   'recorrido.motivo.contenido': 'Lightkeeper cannot assess this text.',
   'recorrido.motivo.otro': 'something went wrong in Lightkeeper.',
   'recorrido.motivo.salida': 'Lightkeeper could not process this task.',
-  'recorrido.motivo.sin-conexion': 'your device is not connected to the internet.',
-  'recorrido.motivo.sin-estimacion-acreditada': 'there is no accredited estimate for this task.',
+  'recorrido.motivo.sin-estimacion-acreditada': 'Lightkeeper only scores official tasks.',
   'recorrido.motivo.sin-limpieza': 'I could not prepare the personal data filter on this device.',
   'recorrido.motivo.sin-referencias':
     'the ILO does not publish reference tasks for your type of work or for similar ones.',
@@ -242,7 +236,7 @@ export const TEXTOS_RECORRIDO = {
   'recorrido.ocupacion.volvemos-a-grupo': 'Back to “{titulo}”. Is this what you do?',
   'recorrido.ocupacion.volvemos-a-pregunta': 'Back to my question.',
   'recorrido.pasar.aviso':
-    'Anyone who scans the code or receives the link will see your report, and that device may keep it in its history.',
+    'Anyone who scans the code or receives the link will be able to see your report with your occupation and the official tasks you chose: the code is not encrypted. It carries nothing you wrote in your own words. That device may remember the link in its history.',
   'recorrido.pasar.copiado': 'Link copied.',
   'recorrido.pasar.copiar': 'Copy the link',
   'recorrido.pasar.en-curso':
@@ -333,7 +327,7 @@ export const TEXTOS_RECORRIDO = {
   'recorrido.tareas.algo-mas': 'Do you do anything else?',
   'recorrido.tareas.algo-mas-abajo': 'Do you do anything else? Select “Add another task” and tell me in your words.',
   'recorrido.tareas.algo-mas-nota':
-    'Select “Add another task” and write it in your own words. Lightkeeper looks for the matching official task or, if there is none, estimates its score.',
+    'Select “Add another task” and write it in your own words. If it matches an official task, choose it from its list; if not, it is kept in your report without a score.',
   'recorrido.tareas.anadida': 'I have added {tareas} to your list. How much time do you spend on it?',
   'recorrido.tareas.anadidas': 'I have added {tareas} to your list. How much time do you spend on each one?',
   'recorrido.tareas.anadir': '{0}Add another task',
@@ -438,4 +432,11 @@ export const TEXTOS_RECORRIDO = {
   'recorrido.local.preparando.fase.motor': 'getting Lightkeeper ready to respond',
   'recorrido.local.preparando.fase.reintento': 'retrying…',
   'recorrido.local.preparando.megas': '{hechos} of {total} MB',
+  'recorrido.carpeta.hoja-dos-cursos': 'Plan with two courses',
+  'recorrido.informe.fallo-al-prepararlo':
+    'Lightkeeper could not prepare your full report. You can try again, or prepare a report now with only the official tasks you have marked.',
+  'recorrido.informe.hecho-solo-oficiales': 'Here is your report with the official tasks you have marked.',
+  'recorrido.informe.solo-oficiales': 'Prepare it with only the official tasks',
+  'recorrido.local.comparacion-reducida':
+    'This time I could compare less information than usual. Check the occupation I suggest carefully.',
 };

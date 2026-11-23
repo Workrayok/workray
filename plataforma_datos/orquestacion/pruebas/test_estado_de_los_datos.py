@@ -36,7 +36,6 @@ class PruebaEstadoDeLosDatos(unittest.TestCase):
     def test_el_plazo_sale_de_la_politica_de_cada_fuente(self) -> None:
         """Manual: su plazo de renovación; mensual o edición por red: mes y medio; fija: ninguno."""
         self.assertEqual(estado.plazo("cambra"), FUENTES["cambra"].renovar_dias)
-        self.assertEqual(estado.plazo("consorci"), estado.PLAZO_DE_LA_ACTUALIZACION_MENSUAL)
         self.assertEqual(estado.plazo("ocupados"), estado.PLAZO_DE_LA_ACTUALIZACION_MENSUAL)
         self.assertIsNone(estado.plazo("esco"))
 
@@ -48,6 +47,8 @@ class PruebaEstadoDeLosDatos(unittest.TestCase):
             "claude_academy": 1,
             "enlaces_lecturas": 7,
             "formacion": 90,
+            "citilab": 30,
+            "consorci": 30,
         }.items():
             with self.subTest(fuente=nombre):
                 self.assertEqual(FUENTES[nombre].renovar_dias, dias)
@@ -151,12 +152,15 @@ class PruebaEstadoDeLosDatos(unittest.TestCase):
         # date.fromisoformat admite también «20261007»: solo la vuelta a texto exige la forma AAAA-MM-DD exacta.
         self.assertEqual(date.fromisoformat(pendiente).isoformat(), pendiente)
 
-    def test_main_escribe_el_estado_con_sus_cuatro_claves(self) -> None:
-        """Contrato con el doctor: el JSON de la salida estándar lleva el día y las tres secciones, y --hoy lo fija."""
+    def test_main_escribe_el_estado_con_sus_cinco_claves(self) -> None:
+        """Contrato con el doctor: el JSON lleva el día y las cuatro secciones, y --hoy lo fija."""
         with redirect_stdout(io.StringIO()) as salida:
             self.assertEqual(estado.main(["--hoy", "2026-10-07"]), 0)
         datos = json.loads(salida.getvalue())
-        self.assertEqual(set(datos), {"hoy", "fuentes", "formacion_abierta_revision_pendiente", "ultima_actualizacion"})
+        self.assertEqual(
+            set(datos), {"hoy", "fuentes", "formacion_abierta_revision_pendiente", "ultima_actualizacion", "cuarentena"}
+        )
+        self.assertEqual(datos["cuarentena"], [])
         self.assertEqual(datos["hoy"], "2026-10-07")
         self.assertTrue(all("plazo" in fila for fila in datos["fuentes"]))
 

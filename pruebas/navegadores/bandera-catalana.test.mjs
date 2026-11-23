@@ -48,6 +48,7 @@ for (const [nombre, motor] of [
     );
     const pagina = await conPlazo(
       navegador.newPage({
+        locale: 'es-ES',
         viewport: { width: 390, height: 844 },
         deviceScaleFactor: 1,
         reducedMotion: 'reduce',

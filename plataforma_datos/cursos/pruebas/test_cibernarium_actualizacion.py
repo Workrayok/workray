@@ -213,6 +213,53 @@ class AplicacionCibernarium(unittest.TestCase):
                     tabla,
                 )
 
+    def test_replay_del_cierre_historico_y_nueva_recepcion(self) -> None:
+        """El histórico permanece sellado y la siguiente visita acredita el cierre de inscripción."""
+        a = deepcopy(self.actividad)
+        a["listEditions"][0].update(
+            registrationCode="DISP2",
+            registrationDesc="Inscripció tancada.",
+            openingsAvailable=False,
+            tancada=True,
+            isFinished=True,
+        )
+        with patch.object(
+            actualizacion.observaciones_actuales,
+            "_edicion_interpretable",
+            return_value=(None, "estado_inscripcion_no_interpretable"),
+        ):
+            antigua = self.aplicar(a, "primera")
+        solicitud = almacen.solicitud(antigua)
+        entrada = almacen.EntradaCatalogo(
+            admision=solicitud, sha256_admision=self.ref(solicitud.validacion_destino).sha256
+        )
+        destino = self.raiz / "cierre"
+        corte = "2026-10-23T22:01:00Z"
+        actualizacion.aplicar(entrada, conjunto=self.conjunto(a), original=self.original, destino=destino, corte=corte)
+        base = destino / "catalogo.sqlite3"
+        capturas = registro_vigencia.observaciones_hasta(base, tipo="edicion", id=self.edicion["id"], corte=corte)
+        self.assertEqual(len(capturas), 1)
+        self.assertIsNone(capturas[0]["detalle"]["datos_edicion"])
+        control = json.loads((destino / almacen.CONTROL).read_bytes())
+        recibo = almacen.leer_documento(destino, control["procedencia"]["recibo-cibernarium"])
+        self.assertEqual(recibo["resultados"][0]["diagnostico"], "inscripcion_cerrada_en_recepcion_historica")
+        original = self.captura
+        with patch.object(self, "captura", side_effect=lambda actividad: original(actividad, "2026-10-23T22:04:00Z")):
+            siguiente = self.conjunto(a)
+        solicitud = almacen.solicitud(destino)
+        nueva = self.raiz / "nueva"
+        actualizacion.aplicar(
+            almacen.EntradaCatalogo(admision=solicitud, sha256_admision=self.ref(solicitud.validacion_destino).sha256),
+            conjunto=siguiente,
+            original=self.original,
+            destino=nueva,
+            corte="2026-10-23T22:05:00Z",
+        )
+        estado = registro_vigencia.consultar_edicion(nueva / "catalogo.sqlite3", self.edicion["id"])["evaluacion"]
+        self.assertEqual(estado["resultado"]["estado"], "no-disponible-publicamente")
+        self.assertEqual(estado["resultado"]["comprobado_el"], "2026-10-23T22:04:00Z")
+        self.assertEqual(len(estado["entradas"]["observaciones"]), 2)
+
     def test_ancla_se_verifica_cada_vez_aunque_ruta_y_sha_esperado_se_repitan(self) -> None:
         """La autoridad nunca procede de una caché de rutas previamente válidas."""
         ruta = self.original / self.historica["cuerpo"]["archivo"]

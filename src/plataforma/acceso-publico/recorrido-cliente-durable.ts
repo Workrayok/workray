@@ -2,7 +2,11 @@ import { leerDocumentoRecorrido, leerResultadoRecorrido, type ModoRecorrido } fr
 import { leerDocumentoSecciones } from '../../administracion/secciones-web.js';
 import { type AccesoSesionPanel, leerAccesoSesionPanel } from '../../administracion/sesion.ts';
 import { AlmacenPublicoDurable } from './durable.ts';
-import { type IdentificadoresLimite, VERSION_CONTRATO_LIMITE } from './limite-continuo-sqlite.ts';
+import {
+  type DecisionDelLimite,
+  type IdentificadoresLimite,
+  VERSION_CONTRATO_LIMITE,
+} from './limite-continuo-sqlite.ts';
 
 const VERSION_PUBLICA_SECCIONES = 3;
 
@@ -28,10 +32,13 @@ export class AlmacenRecorridoDurable extends AlmacenPublicoDurable {
       return { ...validado, version: 3 as const, autoridad: doc.autoridad };
     });
   }
-  async consumirIntentoRecorrido(clave: IdentificadoresLimite): Promise<boolean> {
-    return this.enviar('/recorrido/intento', { version: VERSION_CONTRATO_LIMITE, clave, espejo: true }, (valor) =>
-      objeto(valor, 'permitido') && typeof valor.permitido === 'boolean' ? valor.permitido : undefined,
-    );
+  async consumirIntentoRecorrido(clave: IdentificadoresLimite): Promise<DecisionDelLimite> {
+    return this.enviar('/recorrido/intento', { version: VERSION_CONTRATO_LIMITE, clave, espejo: true }, (valor) => {
+      if (objeto(valor, 'saturado') && valor.saturado === true) {
+        return 'saturado';
+      }
+      return objeto(valor, 'permitido') && typeof valor.permitido === 'boolean' ? valor.permitido : undefined;
+    });
   }
   async decidirIntentoPrivado(clave: IdentificadoresLimite, valido: boolean): Promise<boolean> {
     return this.enviar('/privado/intento', { version: VERSION_CONTRATO_LIMITE, clave, valido }, (valor) =>

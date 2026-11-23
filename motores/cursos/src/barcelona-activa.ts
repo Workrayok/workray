@@ -22,15 +22,36 @@ export type {
 // La ficha de Barcelona Activa es un dato de la ocupación: vive en compartido/ y se reexporta aquí.
 export { fichaDeBarcelonaActiva } from '../../../compartido/utilidades/ficha-de-barcelona-activa.ts';
 
-/** Regla temporal de inclusión de una actividad en línea ya iniciada; el día de fin queda excluido. */
-function conInscripcionAbierta(actividad: ActividadCibernarium, hoy: string): boolean {
+/** Una actividad en línea ya iniciada con el día de fin excluido. */
+function enLineaIniciada(actividad: ActividadCibernarium, hoy: string): boolean {
   return actividad.modalidad === 'en-linea' && actividad.inicio <= hoy && actividad.fin > hoy;
 }
 
-/** Intervalo de la edición revisada; sin vinculación conserva el registro original, sin atribuirle otra edición. */
+/**
+ * Si la inscripción está abierta hoy según la fuente: el botón visible el día de la consulta y el estado «abierta»
+ * (DISP0). Un botón de otro día o una apertura futura no la acreditan.
+ */
+export function inscripcionAbiertaHoy(actividad: { readonly edicion?: EdicionCibernarium }): boolean {
+  const inscripcion = actividad.edicion?.inscripcion;
+  return inscripcion?.botonVisible === true && inscripcion.estado === 'abierta';
+}
+
+/**
+ * La frontera de lectura del paquete: solo se aplica la edición propia de la actividad (`id-edicion-publicado`).
+ * Una edición con otra vinculación (un paquete de forma anterior) no se aplica: sus hechos de edición no constan.
+ */
+function soloEdicionPropia(actividad: ActividadCibernarium): ActividadCibernarium {
+  if (!actividad.edicion || (actividad.edicion.vinculacion as string) === 'id-edicion-publicado') {
+    return actividad;
+  }
+  const { edicion: _otra, ...sinEdicion } = actividad;
+  return sinEdicion;
+}
+
+/** Intervalo publicado de la edición propia: su ventana de acceso o sus sesiones; sin ellos, el de la actividad. */
 function conEdicion(actividad: ActividadCibernarium): ActividadCibernarium {
   const edicion = actividad.edicion;
-  if (!edicion || edicion.vinculacion === 'pendiente') {
+  if (!edicion) {
     return actividad;
   }
   const dias = edicion.sesiones.map((s) => s.fecha).sort();
@@ -45,30 +66,22 @@ function conEdicion(actividad: ActividadCibernarium): ActividadCibernarium {
 }
 
 /**
- * La vigencia de una revisión no afirma inscripción abierta ni plazas. Una edición vinculada con «sin-plazas»
- * acreditado no se ofrece: es un hecho de esa edición, no un desconocido. El registro lo conserva y una revisión
- * posterior con plazas la vuelve a ofrecer según su evidencia.
+ * Lo que se ofrece: una edición «sin-plazas» no, porque es un hecho publicado. A tu ritmo, hasta su fin; con sesiones
+ * fijas, solo antes de su inicio. Lo demás se ofrece antes de empezar y, en línea ya empezado, solo si la fuente muestra
+ * el botón de inscripción y la da por abierta: sin esos hechos de hoy no hay nada que diga que aún se puede entrar.
  */
 function vigente(actividad: ActividadCibernarium, hoy: string): boolean {
   const edicion = actividad.edicion;
-  if (edicion && edicion.vinculacion !== 'pendiente' && edicion.plazas === 'sin-plazas') {
+  if (edicion?.plazas === 'sin-plazas') {
     return false;
   }
-  if (edicion?.vinculacion !== 'pendiente' && edicion?.sincronia === 'a-tu-ritmo') {
+  if (edicion?.sincronia === 'a-tu-ritmo') {
     return actividad.fin >= hoy;
   }
-  if (edicion?.vinculacion !== 'pendiente' && edicion?.sincronia === 'horario-fijo') {
-    // Llegar el inicio no degrada una inscripción confirmada: se conserva mientras la continuidad declarada siga
-    // abierta; sale por su ventana o fin publicados, no por haber empezado.
-    return actividad.inicio > hoy || (continuidad(edicion, hoy) && actividad.fin >= hoy);
+  if (edicion?.sincronia === 'horario-fijo') {
+    return actividad.inicio > hoy;
   }
-  return actividad.inicio > hoy || conInscripcionAbierta(actividad, hoy);
-}
-
-/** Continuidad acreditada en una ventana abierta; no comprueba plaza ni elegibilidad personal. */
-function continuidad(edicion: EdicionCibernarium | undefined, hoy: string): boolean {
-  const ventana = edicion?.disponibilidad;
-  return Boolean(edicion?.inscripcion.continuaDeclarada && ventana && ventana.desde <= hoy && hoy <= ventana.hasta);
+  return actividad.inicio > hoy || (enLineaIniciada(actividad, hoy) && inscripcionAbiertaHoy(actividad));
 }
 
 /**
@@ -87,7 +100,10 @@ export function cibernariumDelInforme(
   if (!datos) {
     return null;
   }
-  const actividades = datos.cibernarium.map(conEdicion).filter((a) => vigente(a, hoy));
+  const actividades = datos.cibernarium
+    .map(soloEdicionPropia)
+    .map(conEdicion)
+    .filter((a) => vigente(a, hoy));
   const porTitulo = (a: ActividadCibernarium, b: ActividadCibernarium) => compararTexto(a.titulo, b.titulo, 'ca');
   const proximas = actividades
     .filter((actividad) => actividad.inicio > hoy)
@@ -101,7 +117,6 @@ export function cibernariumDelInforme(
     inicio,
     fin,
     modalidad,
-    inscripcionAbierta: continuidad(edicion, hoy),
     ...(edicion ? { edicion } : {}),
   }));
   return formaciones.length ? { formaciones, fuente: datos.cita, consulta: datos.consulta } : null;

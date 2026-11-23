@@ -1,10 +1,11 @@
 /** Vigilancia pura independiente: no despacha, publica, consulta fuentes ni certifica un pulso continuo. */
-import { MS_POR_DIA } from '../comun/tiempo.ts';
-import { type EstadoActivacionPrivado, leerEstadoActivacionPrivado } from './activacion.ts';
+import { diaUtc, MS_POR_DIA } from '../comun/tiempo.ts';
+import type { EstadoActivacionPrivado } from './activacion.ts';
 import { type ConfiguracionProgramada, leerCronDiario } from './configuracion-programada.ts';
 import { type ConfiguracionVigilante, leerConfiguracionVigilante } from './configuracion-vigilante.ts';
 import { type EstadoDatosPanel, leerEstadoDatosPanel } from './estado-datos.js';
 import { esEnteroTrabajo, exigirTrabajo } from './estado-trabajos.js';
+import { type EventoProgramado, leerEventoProgramado, MAX_EVENTOS_PROGRAMADOS } from './programacion-trabajos.ts';
 import { evaluarComprobacionesDatos, resumirSaludDatos } from './salud-datos.js';
 import {
   type EstadoTrabajos,
@@ -12,10 +13,13 @@ import {
   estadoPublicoTrabajos,
   leerEstadoTrabajosPrivado,
 } from './trabajos.ts';
+import { avisoSinPublicar, observarActivacion } from './vigilante-activacion.ts';
 export interface MarcaProgramacion {
   readonly version: 1;
   readonly ultimoEventoEn: number | null;
   readonly registradoEn: number;
+  /** Del más reciente al más antiguo; cada evento con su resultado, su motivo y, si falló, su fase. */
+  readonly eventos: readonly EventoProgramado[];
 }
 export type OrigenDatosVigilante = 'recibo' | 'lectura-local';
 export interface EntradasVigilante {
@@ -24,6 +28,7 @@ export interface EntradasVigilante {
   readonly trabajo: EstadoTrabajosPrivado;
   readonly datos: EstadoDatosPanel | null;
   readonly activacion: EstadoActivacionPrivado;
+  readonly candidatoPendiente?: Readonly<{ solicitudId: string; desde: number; creadoEn: number }>;
 }
 export interface SoporteVigilante {
   readonly instanteUtc: string | null;
@@ -53,6 +58,7 @@ export interface EvaluacionVigilante {
   readonly pulsoContinuo: 'no-instrumentado';
   readonly entregaActiva: 'sin-observacion-actual';
   readonly trabajoObservado: EstadoTrabajos | null;
+  readonly eventosProgramados: readonly EventoProgramado[];
   readonly activacionObservada: Readonly<{
     fase: string;
     actualizadoEn: number;
@@ -63,9 +69,6 @@ export interface EvaluacionVigilante {
   readonly mantenimiento: ReturnType<typeof resumirSaludDatos> | null;
   readonly fechaDatos: readonly Readonly<{ fuente: string; fecha: string | null }>[];
 }
-const VERSION_SEGUIMIENTO = 3;
-const VERSION_CATALOGO = 4;
-const VERSION_REVISION_PENDIENTE = 5;
 const MAX_FECHA_MS = 8_640_000_000_000_000;
 function decision(
   clave: string,
@@ -100,6 +103,11 @@ function observarEjecutor(entradas: EntradasVigilante, config: ConfiguracionVigi
       soporte,
     );
   }
+  // Un permiso negado con evidencia es una incidencia desde que se registra: no espera al plazo de inicio.
+  if (!trabajo.inicioConfirmado && trabajo.inicioRechazado !== undefined) {
+    exigirTrabajo(trabajo.inicioRechazado.en <= ahora);
+    return decision('ejecutor', true, 'inicio_rechazado', soporte);
+  }
   if (!trabajo.inicioConfirmado) {
     return decision('ejecutor', ahora >= trabajo.creadoEn + config.plazoInicioMs, 'inicio_no_confirmado', soporte);
   }
@@ -109,6 +117,34 @@ function observarEjecutor(entradas: EntradasVigilante, config: ConfiguracionVigi
     'inicio_confirmado_sin_cierre',
     soporte,
   );
+}
+/** Un evento consumido no supera la marca; un fallo sin consumir solo exige no ser posterior al corte. */
+function eventoDentroDeLaMarca(e: EventoProgramado, marca: MarcaProgramacion, ahora: number): boolean {
+  if (e.resultado === 'fallida') {
+    return e.registradoEn <= ahora;
+  }
+  return e.registradoEn <= marca.registradoEn && marca.ultimoEventoEn !== null && e.eventoEn <= marca.ultimoEventoEn;
+}
+function leerEventosProgramados(marca: MarcaProgramacion, ahora: number): readonly EventoProgramado[] {
+  exigirTrabajo(Array.isArray(marca.eventos) && marca.eventos.length <= MAX_EVENTOS_PROGRAMADOS);
+  const eventos = marca.eventos.map(leerEventoProgramado);
+  exigirTrabajo(
+    eventos.every(
+      (e, i) => eventoDentroDeLaMarca(e, marca, ahora) && (i === 0 || e.eventoEn < (eventos[i - 1]?.eventoEn ?? 0)),
+    ),
+  );
+  return Object.freeze(eventos);
+}
+/**
+ * Apagada a propósito es apagada con una pausa declarada y vigente (hasta su día UTC, incluido). Sin pausa, o con la
+ * pausa vencida, es una incidencia: los datos no se actualizan solos. Solo avisa.
+ */
+function decisionProgramacionApagada(programada: ConfiguracionProgramada, ahora: number): DecisionVigilante {
+  const enPausa = programada.pausaHasta !== undefined && diaUtc(ahora) <= programada.pausaHasta;
+  return decision('programador', !enPausa, enPausa ? 'programacion_en_pausa' : 'programacion_apagada', {
+    observadoEn: ahora,
+    referencia: `apagada:${programada.pausaHasta ?? 'sin-pausa'}`,
+  });
 }
 function observarProgramacion(
   marca: MarcaProgramacion,
@@ -121,8 +157,11 @@ function observarProgramacion(
     marca.ultimoEventoEn === null ||
       (esEnteroTrabajo(marca.ultimoEventoEn) && marca.ultimoEventoEn <= marca.registradoEn),
   );
-  if (!programada?.habilitada) {
+  if (!programada) {
     return [];
+  }
+  if (!programada.habilitada) {
+    return [decisionProgramacionApagada(programada, ahora)];
   }
   // El evento nuevo aún en margen no borra la falta de uno anterior ya exigible.
   const esperado = eventoEsperado(programada.cron, ahora - config.plazoEventoMs);
@@ -136,11 +175,8 @@ function observarProgramacion(
   ];
 }
 function seguimientoFuente(datos: EstadoDatosPanel, id: string) {
-  return datos.version === VERSION_SEGUIMIENTO ||
-    datos.version === VERSION_CATALOGO ||
-    datos.version === VERSION_REVISION_PENDIENTE
-    ? datos.seguimientoRemoto?.find((f) => f.fuente === id)
-    : null;
+  // Por presencia del campo: cada versión nueva conserva el seguimiento sin tener que nombrarla aquí.
+  return 'seguimientoRemoto' in datos ? datos.seguimientoRemoto?.find((f) => f.fuente === id) : null;
 }
 function soporteTemporal(instanteUtc: string | null | undefined, identidad: unknown) {
   return {
@@ -293,18 +329,6 @@ function observarDatos(
     decisiones,
   };
 }
-function observarActivacion(entrada: EstadoActivacionPrivado, ahora: number) {
-  const ultima = leerEstadoActivacionPrivado(entrada).ultimaActivacion;
-  exigirTrabajo(ultima === null || ultima.actualizadoEn <= ahora);
-  return ultima === null
-    ? null
-    : Object.freeze({
-        fase: ultima.fase,
-        actualizadoEn: ultima.actualizadoEn,
-        versionId: ultima.versionId,
-        deploymentId: ultima.deploymentId,
-      });
-}
 /** El reloj debe representar un instante UTC válido antes de consultar o registrar hechos. */
 export function validarRelojVigilante(config: ConfiguracionVigilante, ahora: number): void {
   exigirTrabajo(esEnteroTrabajo(ahora) && ahora <= MAX_FECHA_MS && ahora >= config.activadoEn);
@@ -328,6 +352,7 @@ export function evaluarVigilante(
       ...base,
       estado: 'deshabilitado',
       trabajoObservado: null,
+      eventosProgramados: [],
       activacionObservada: null,
       decisiones: [],
       mantenimiento: null,
@@ -341,16 +366,18 @@ export function evaluarVigilante(
   // Sin lectura local no se confirma recuperación de otra autoridad por omisión.
   const decisiones =
     origen === 'lectura-local' && entradas.datos === null
-      ? datos.decisiones
+      ? [...datos.decisiones, ...avisoSinPublicar(entradas, ahora, true)]
       : [
           observarEjecutor(entradas, config, ahora),
           ...observarProgramacion(entradas.programacion, programada, config, ahora),
+          ...avisoSinPublicar(entradas, ahora),
           ...datos.decisiones,
         ];
   return Object.freeze({
     ...base,
     estado: 'evaluado',
     trabajoObservado: estadoPublicoTrabajos(entradas.trabajo),
+    eventosProgramados: leerEventosProgramados(entradas.programacion, ahora),
     activacionObservada: observarActivacion(entradas.activacion, ahora),
     mantenimiento: datos.mantenimiento,
     fechaDatos: datos.fechaDatos,

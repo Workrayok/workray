@@ -269,7 +269,7 @@ test('almacenamiento que no contesta: la espera acaba a los 15 s con AlmacenSinR
   usarAlmacen(t, almacen);
   const modulo = await moduloDeUnWorkerNuevo();
   const espera = seguir(modulo.secretoDeFirma());
-  await vuelta();
+  await almacen.primeraEscritura;
   t.mock.timers.tick(ESPERA_DEL_ALMACEN_MS - CASI);
   await vuelta();
   assert.equal(espera.como, 'pendiente');
@@ -287,7 +287,7 @@ test('cancelación y recuperación: la escritura pendiente se comparte y, al con
   usarAlmacen(t, almacen);
   const modulo = await moduloDeUnWorkerNuevo();
   const primera = seguir(modulo.secretoDeFirma());
-  await vuelta();
+  await almacen.primeraEscritura;
   t.mock.timers.tick(ESPERA_DEL_ALMACEN_MS);
   await vuelta();
   assert.equal(primera.como, 'rechazada', 'la primera espera se da por cancelada al vencer su plazo');

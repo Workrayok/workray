@@ -16,6 +16,8 @@ from pathlib import Path
 from typing import Any
 
 from plataforma_datos.comun.nucleo import RAIZ, ErrorFuente
+from plataforma_datos.orquestacion import diario_mantenimiento as diario
+from plataforma_datos.orquestacion import movimientos_de_cursos, recuperar_ediciones
 from plataforma_datos.orquestacion.actualizar import entorno_de_las_ordenes
 from plataforma_datos.orquestacion.almacen_artefactos import guardar_artefacto
 from plataforma_datos.orquestacion.almacen_generaciones import guardar_generacion, recuperar_generacion
@@ -26,18 +28,24 @@ from plataforma_datos.orquestacion.almacen_trabajos import (
     RUN,
     UUID,
     VERSION_RECIBO_CATALOGO,
+    VERSION_RECIBO_CONSERVADOS,
     AlmacenTrabajos,
     conservar_trabajo,
     leer_referencia,
     recuperar_trabajo,
 )
 from plataforma_datos.orquestacion.aprovisionar_candidato import aprovisionar_candidato
+from plataforma_datos.orquestacion.bloqueo_al_empezar import levantar_al_empezar
+from plataforma_datos.orquestacion.causas_del_ciclo import registrar_generacion_no_conservada, registrar_paquete
 from plataforma_datos.orquestacion.cliente_mantenimiento import ClienteMantenimientoGitHub
 from plataforma_datos.orquestacion.generacion_operativa import REVISION, exportar_generacion
 from plataforma_datos.orquestacion.generacion_operativa import SHA256 as HUELLA
 from plataforma_datos.orquestacion.procesos import ejecutar_con_plazo
 
-PLAZO_CANDIDATO_S = 5 * 60 * 60
+# actualizar.yml concede al supervisor al menos 135 minutos (tope de 180, preparación en frío y navegadores). El motor
+# termina antes para que quepan la lectura de la generación, la exportación y la conservación del artefacto y el
+# recibo; la prueba pruebas/herramientas/workflow-presupuesto.test.ts mantiene las dos cifras de acuerdo.
+PLAZO_CANDIDATO_S = 115 * 60
 PLAZO_VALIDACION_S = 30
 PLAZO_ARTEFACTO_S = 300
 MAX_RESUMEN_ARTEFACTO_BYTES = 4096
@@ -45,6 +53,8 @@ ERROR = "No se ha completado la ejecución de mantenimiento."
 CAMPOS_RECIBO = {"version", "accion", "resultado", "veredicto", "terminadoEn", "estado", "huellaPaquete", "error"}
 VALIDADOR = "herramientas/mantenimiento/comprobar-recibo.ts"
 EXPORTADOR = "herramientas/web/construir.ts"
+# Cada variante lleva su propio Worker principal: solo la oficial atiende el disparador horario (scheduled).
+VARIANTES_CLOUDFLARE = ("privado", "oficial")
 
 
 class ErrorEjecucionOperativa(ValueError):
@@ -58,7 +68,11 @@ def _exigir(condicion: bool) -> None:
 
 @dataclass(frozen=True, kw_only=True)
 class ConfiguracionEjecutorOperativo:
-    """Expectativas privadas del workflow; ninguna contiene credenciales u órdenes recibidas por HTTP."""
+    """Expectativas privadas del workflow; ninguna contiene credenciales u órdenes recibidas por HTTP.
+
+    `variante_cloudflare` es la de la instalación: el artefacto se exporta con ella y la activación exige que coincida.
+    No tiene valor por omisión, porque exportar otra variante sustituiría el Worker de la instalación por otro.
+    """
 
     checkout: Path
     directorio_trabajo: Path
@@ -68,7 +82,9 @@ class ConfiguracionEjecutorOperativo:
     run_id: str
     run_attempt: str
     accion: str
+    variante_cloudflare: str
     recuperacion_activacion: bool = False
+    revisar_paquete_pendiente: bool = False
 
     def __post_init__(self) -> None:
         _exigir(isinstance(self.checkout, Path) and isinstance(self.directorio_trabajo, Path))
@@ -77,6 +93,12 @@ class ConfiguracionEjecutorOperativo:
         _exigir(type(self.revision_reserva) is int and 0 < self.revision_reserva <= MAX_ENTERO)
         _exigir(isinstance(self.run_id, str) and RUN.fullmatch(self.run_id) is not None)
         _exigir(type(self.recuperacion_activacion) is bool)
+        _exigir(type(self.revisar_paquete_pendiente) is bool)
+        _exigir(
+            not self.revisar_paquete_pendiente
+            or (self.accion == "comprobar-programada" and not self.recuperacion_activacion)
+        )
+        _exigir(isinstance(self.variante_cloudflare, str) and self.variante_cloudflare in VARIANTES_CLOUDFLARE)
         _exigir(isinstance(self.run_attempt, str) and RUN.fullmatch(self.run_attempt) is not None)
         intento = int(self.run_attempt)
         _exigir(int(self.run_id) <= MAX_ENTERO and intento <= MAX_ENTERO and self.accion in ACCIONES)
@@ -182,6 +204,7 @@ def _candidato(configuracion: ConfiguracionEjecutorOperativo, directorio: Path, 
             "plataforma_datos.orquestacion.candidato",
             configuracion.accion,
             str(raiz),
+            *(["--revisar-paquete-pendiente"] if configuracion.revisar_paquete_pendiente else []),
             "--recibo",
             str(recibo),
         ],
@@ -192,7 +215,9 @@ def _candidato(configuracion: ConfiguracionEjecutorOperativo, directorio: Path, 
     contenido = _json(_leer_archivo(recibo))
     _exigir(
         set(contenido)
-        == CAMPOS_RECIBO | ({"catalogo"} if contenido.get("version") == VERSION_RECIBO_CATALOGO else set())
+        == CAMPOS_RECIBO
+        | ({"catalogo"} if contenido.get("version") in (VERSION_RECIBO_CATALOGO, VERSION_RECIBO_CONSERVADOS) else set())
+        | ({"conservados"} if contenido.get("version") == VERSION_RECIBO_CONSERVADOS else set())
         and contenido["accion"] == configuracion.accion
     )
     _exigir(resultado.returncode == (1 if contenido["resultado"] == "rechazado" else 0))
@@ -217,8 +242,10 @@ def _conservar_generacion(
     generacion = directorio / "generacion-intento"
     try:
         resumen = exportar_generacion(directorio / "candidato", generacion, configuracion.revision_codigo)
-    except (ErrorFuente, OSError, ValueError):
+    except (ErrorFuente, OSError, ValueError) as error:
         _exigir(resultado == "rechazado")
+        # El rechazo deja la base operativa como estaba; el diario dice qué comprobación impidió conservar el intento.
+        registrar_generacion_no_conservada(error)
         return None
     # Un fallo de transporte no se degrada a ausencia: no confirma referencia ni habilita la llamada de retorno.
     guardar_generacion(generacion, configuracion.revision_codigo, resumen["sha256Manifiesto"], almacen)
@@ -262,6 +289,8 @@ def _conservar_artefacto(
             "--huella-paquete",
             contenido["huellaPaquete"],
             "--solo-nuevo",
+            "--destino-cloudflare",
+            configuracion.variante_cloudflare,
         ],
         raiz,
         PLAZO_ARTEFACTO_S,
@@ -322,6 +351,7 @@ def ejecutar_trabajo(
     almacen: AlmacenTrabajos,
     *,
     reanudar: bool = False,
+    apoyo_fundae: Path | None = None,
 ) -> dict[str, Any]:
     """Conecta permiso, candidato, conservación confirmada y llamada de retorno; un índice evita repetir el motor.
 
@@ -329,40 +359,77 @@ def ejecutar_trabajo(
         Resumen cerrado tras la llamada de retorno confirmada; no afirma activación.
     """
     _exigir(not configuracion.recuperacion_activacion)
-    referencia = leer_referencia(almacen)
-    existente = recuperar_trabajo(
-        configuracion.solicitud_id, configuracion.revision_reserva, configuracion.run_id, almacen
+    referencia = diario.leer_con_reintento("referencia", lambda: leer_referencia(almacen))
+    existente = diario.leer_con_reintento(
+        "buscar-recibo",
+        lambda: recuperar_trabajo(
+            configuracion.solicitud_id, configuracion.revision_reserva, configuracion.run_id, almacen
+        ),
     )
     if existente is not None:
-        return _reanudar(configuracion, existente, cliente, almacen)
-    _exigir(not reanudar and not referencia["bloqueoOperativo"])
-    directorio = _directorio_job(configuracion)
-    confirmacion = cliente.confirmar_inicio(
-        configuracion.solicitud_id, configuracion.revision_reserva, configuracion.accion
-    )
-    # Repetido sin índice podría esconder otro comienzo; ni otra carpeta vacía recupera permiso de motor.
-    _exigir(confirmacion == "aplicado")
+        with diario.paso("reanudar-recibo"):
+            return _reanudar(configuracion, existente, cliente, almacen)
+    referencia = referencia if reanudar else levantar_al_empezar(referencia, almacen)
+    with diario.paso("permiso-inicio"):
+        _exigir(not reanudar and not referencia["bloqueoOperativo"])
+        directorio = _directorio_job(configuracion)
+        confirmacion = cliente.confirmar_inicio(
+            configuracion.solicitud_id, configuracion.revision_reserva, configuracion.accion
+        )
+        _exigir(confirmacion == "aplicado")
     base = referencia["baseOperativa"]
-    recuperar_generacion(directorio / "generacion-base", base["revisionCodigo"], base["sha256Manifiesto"], almacen)
-    aprovisionar_candidato(
-        configuracion.checkout,
-        directorio / "candidato",
-        configuracion.revision_codigo,
-        directorio / "generacion-base",
-        base["revisionCodigo"],
-        base["sha256Manifiesto"],
+    diario.anotar(
+        "base", "seleccionada", revisionBase=base["revisionCodigo"], sha256Manifiesto=base["sha256Manifiesto"]
     )
-    entorno = _entorno(directorio)
-    recibo = _candidato(configuracion, directorio, entorno)
-    generacion = _conservar_generacion(configuracion, directorio, recibo, referencia, almacen)
-    artefacto = _conservar_artefacto(configuracion, directorio, recibo, entorno, almacen)
-    conservar_trabajo(
-        recibo,
-        configuracion.run_id,
-        configuracion.revision_codigo,
-        referencia,
-        generacion,
-        artefacto=artefacto,
-        almacen=almacen,
+    diario.leer_con_reintento(
+        "descargar-base",
+        lambda: recuperar_generacion(
+            directorio / "generacion-base", base["revisionCodigo"], base["sha256Manifiesto"], almacen
+        ),
     )
-    return _resumen(configuracion, recibo, cliente.enviar_resultado(recibo))
+    with diario.paso("restaurar-base"):
+        aprovisionar_candidato(
+            configuracion.checkout,
+            directorio / "candidato",
+            configuracion.revision_codigo,
+            directorio / "generacion-base",
+            base["revisionCodigo"],
+            base["sha256Manifiesto"],
+            buscar_apoyo=lambda raiz, destino: recuperar_ediciones.descargar(raiz, destino, almacen),
+            apoyo=apoyo_fundae,
+        )
+    with diario.paso("motor"):
+        entorno = _entorno(directorio)
+        antes = movimientos_de_cursos.anterior(almacen, referencia, configuracion.checkout, entorno)
+        try:
+            recibo = _candidato(configuracion, directorio, entorno)
+        finally:
+            diario.registrar_intentos(directorio / "candidato")
+        contenido = _json(recibo)
+        registrar_paquete(directorio / "candidato", contenido["resultado"])
+        despues = (
+            antes
+            if contenido["resultado"] == "sin-pendientes"
+            else movimientos_de_cursos.inventario(directorio / "candidato", entorno)
+        )
+        movimientos_de_cursos.comparar(antes, despues)
+        diario.registrar_recibo(contenido)
+    with diario.paso("conservar-generacion"):
+        generacion = _conservar_generacion(configuracion, directorio, recibo, referencia, almacen)
+    with diario.paso("conservar-artefacto"):
+        artefacto = _conservar_artefacto(configuracion, directorio, recibo, entorno, almacen)
+    if contenido["resultado"] == "validado" and generacion:
+        with diario.paso("conservar-inventario"):
+            movimientos_de_cursos.guardar(almacen, generacion, despues)
+    with diario.paso("conservar-recibo"):
+        conservar_trabajo(
+            recibo,
+            configuracion.run_id,
+            configuracion.revision_codigo,
+            referencia,
+            generacion,
+            artefacto=artefacto,
+            almacen=almacen,
+        )
+    with diario.paso("confirmar-resultado"):
+        return _resumen(configuracion, recibo, cliente.enviar_resultado(recibo))

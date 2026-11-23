@@ -16,7 +16,7 @@ const ARCHIVOS = [
   'esco.json',
   'oit.json',
   'clasificaciones.json',
-  'cambra.json',
+  'exposicion-cambra.json',
   'textos.json',
   'vectores-oit.json',
   'correspondencia-eures.json',

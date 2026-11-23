@@ -20,12 +20,19 @@ from plataforma_datos.comun.entrada_salida import guardar_json
 from plataforma_datos.comun.huella_json import sha256_json
 from plataforma_datos.cursos import admision_catalogo as admision
 from plataforma_datos.cursos import almacen_catalogo as almacen
-from plataforma_datos.cursos import catalogo, oferta_continua, politicas_vigencia
+from plataforma_datos.cursos import catalogo, oferta_continua
 from plataforma_datos.cursos import operacion_fuente as fuente
 from plataforma_datos.cursos import registro_vigencia as registro
 from plataforma_datos.cursos.atribucion_temporal import PREFIJO, CanalesAtribuidos, ContratoCanal
 from plataforma_datos.cursos.contrato_entrega_catalogo import exigir
-from plataforma_datos.cursos.fuentes.cibervoluntarios import adquisicion, control_actual, lector, metodo_interfaz
+from plataforma_datos.cursos.fuentes.cibervoluntarios import (
+    adquisicion,
+    control_actual,
+    evaluacion,
+    lector,
+    metodo_interfaz,
+    sin_material,
+)
 from plataforma_datos.cursos.fuentes.cibervoluntarios import observaciones_vigencia as puente
 
 VERSION_APRENDIZAJE = 3
@@ -50,12 +57,19 @@ CODIGO = tuple(
     for n in (
         "actualizacion.py",
         "adquisicion.py",
+        "bajas.py",
         "control_actual.py",
         "declaraciones_publicadas.py",
+        "destinos.py",
+        "direcciones.py",
+        "evaluacion.py",
         "lector.py",
         "metodo_interfaz.py",
         "observaciones_vigencia.py",
-        "politica_vigencia_v2.json",
+        "politica_vigencia_v3.json",
+        "retiradas.py",
+        "rutas_publicas.py",
+        "sin_material.py",
     )
 )
 
@@ -130,33 +144,6 @@ def _lote(programa: dict, pruebas: list[dict], fecha: str) -> dict:
     if version == VERSION_APRENDIZAJE:
         lote.update(variantes=[], centros=[], anuncios=[])
     return lote
-
-
-def _conservar(original: Path, fila: dict, destino: Path, inventario: dict) -> list[dict]:
-    # El intento de una página caída se conserva con su recibo; no se lee como censo.
-    fallida = "fallo" in fila.get("lectura", {})
-    meta = fuente.leer_recibo(original, fila) if fallida else adquisicion.pagina(original, fila)[1]
-    salida = []
-    for campo, sufijo in (("cuerpo", ".body"), ("recibo", ".recibo.json"), ("metadatos", ".metadatos.json")):
-        ref = fila[campo]
-        if ref is None:
-            continue
-        archivo = next(
-            (n for n, h in sorted(inventario.items()) if h == ref["sha256"] and n.startswith("evidencias/")),
-            "evidencias/cibervoluntarios/" + ref["sha256"] + sufijo,
-        )
-        prueba = admision.ReferenciaArchivo(ruta=almacen.ruta_relativa(original, ref["archivo"]), sha256=ref["sha256"])
-        almacen.copiar_evidencia(prueba, almacen.ruta_relativa(destino, archivo))
-        inventario[archivo] = ref["sha256"]
-        salida.append(
-            {
-                "url": meta["url"],
-                "capturado_utc": meta["fin_utc"],
-                "sha256": ref["sha256"],
-                "archivo": archivo.removeprefix("evidencias/"),
-            }
-        )
-    return salida
 
 
 @lru_cache(maxsize=20)
@@ -291,30 +278,6 @@ def _cargar(base: Path, programa: dict, material: lector.MaterialCiber, pruebas:
     return None
 
 
-def _evaluar(base: Path, programa: dict, nuevas: list[dict], corte: str) -> dict:
-    id = programa["id"]
-    historial = registro.observaciones_hasta(base, tipo="recurso", id=id, corte=corte)
-    registradas = {o["id"]: o for o in historial}
-    for observacion in nuevas:
-        exigir(
-            registradas.get(observacion["id"], observacion) == observacion,
-            "Observación Ciber de la misma recepción en conflicto",
-        )
-    pendientes = [o for o in nuevas if o["id"] not in registradas]
-    with closing(sqlite3.connect(base)) as conexion:
-        huella = conexion.execute("SELECT huella FROM programas WHERE id=?", (id,)).fetchone()[0]
-    return registro.registrar_unidad(
-        base,
-        registro.SolicitudEvaluacionUnidad(
-            unidad=registro.UnidadEvaluable(tipo="recurso", id=id, huella=huella),
-            oferta={"id": id, "fuente_id": "cibervoluntarios", "url": programa["url"]},
-            observaciones=[*historial, *pendientes],
-            politica=politicas_vigencia.leer_politica("cibervoluntarios", "2"),
-            ahora=corte,
-        ),
-    )
-
-
 def _referencias(fila: dict) -> dict:
     return {campo + "_sha256": fila[campo]["sha256"] for campo in ("cuerpo", "recibo", "metadatos")}
 
@@ -350,54 +313,6 @@ def _guardar_seleccion(destino: Path, control: dict, inventario: dict, filas: li
     )
 
 
-def _seleccionar_alias(programa: dict, materiales: dict[int, tuple], seleccionados: set[int], ctx: dict) -> tuple | str:
-    if control_actual.MATERIAL_ALIAS_FUNDAE not in materiales:
-        return "alias_sin_vinculo_actual_acreditado_a_url_corta"
-    material, fila = materiales[control_actual.MATERIAL_ALIAS_FUNDAE]
-    if not ctx.get("alias") or ctx["alias"]["vinculado"] is not True:
-        return "alias_sin_vinculo_actual_acreditado_a_url_corta"
-    final = ctx["alias"]["captura"]["url_final"]
-    ruta = "https://www.cibervoluntarios.org/es/formacion-gratuita/aprende-a-tu-ritmo/cursos/" + quote(
-        str(material.slug), safe=""
-    )
-    exigir(
-        programa["proveedor_id"] == "fundae:publicador:catalogo:1" and programa["url"] == adquisicion.ALIAS_FUNDAE,
-        "Identidad del alias Fundae incompatible",
-    )
-    if final not in (ruta, ruta + "?origin=fundae") or material.id not in seleccionados:
-        return "alias_sin_vinculo_actual_acreditado_a_url_corta"
-    return material, fila
-
-
-def _sin_noticia(programa: dict, materiales: dict[int, tuple]) -> bool:
-    """Indica si el material conocido no aparece en ninguna de las páginas leídas.
-
-    Returns:
-        True si su ausencia solo puede deberse, en una consulta parcial, a una página caída.
-    """
-    if programa["id"] == "fundae:1:3462":
-        return control_actual.MATERIAL_ALIAS_FUNDAE not in materiales
-    return programa["datos"].get("identidad_fuente", {}).get("material_id") not in materiales
-
-
-def _registrar_fallos(original: Path, programa: dict, fallidas: list[dict], estado: dict) -> dict:
-    """Registra el intento de cada página caída como fallo de consulta de la unidad sin noticia.
-
-    La unidad conserva su última comprobación y su recepción seleccionada anterior;
-    el fallo solo avisa del intento, nunca la retira ni la renueva.
-
-    Returns:
-        Resultado de la unidad con su evaluación.
-    """
-    oferta = {"id": programa["id"], "fuente_id": lector.FUENTE, "url": programa["url"]}
-    observaciones = [
-        puente.construir_observacion_fallo(fuente.leer_recibo(original, f), f["intento"]["sha256"], oferta=oferta)
-        for f in fallidas
-    ]
-    evaluacion = _evaluar(estado["base"], programa, observaciones, estado["corte"])
-    return {"id": programa["id"], "pendiente": "material_sin_noticia_por_pagina_fallida", "evaluacion": evaluacion}
-
-
 def seleccionar_material_del_programa(
     programa: dict, materiales: dict[int, tuple], seleccionados: set[int], ctx: dict
 ) -> tuple | str:
@@ -407,7 +322,7 @@ def seleccionar_material_del_programa(
         El material y su recepción, o el motivo por el que no se elige.
     """
     if programa["id"] == "fundae:1:3462":
-        return _seleccionar_alias(programa, materiales, seleccionados, ctx)
+        return sin_material.seleccionar_alias(programa, materiales, seleccionados, ctx)
     identidad = programa["datos"].get("identidad_fuente", {})
     id = identidad.get("material_id")
     if id not in materiales:
@@ -421,10 +336,33 @@ def seleccionar_material_del_programa(
     if programa["url"] != "https://www.cibervoluntarios.org/es/formacion-gratuita/aprende-a-tu-ritmo/cursos/" + quote(
         str(material.slug), safe=""
     ):
-        return "ruta_actual_distinta_requiere_revision_de_identidad"
+        ruta = ctx.get("rutas", {}).get("ruta:" + str(id))
+        if not ctx.get("metodo_confirmado") or not adquisicion.rutas_publicas.acredita(
+            programa, material, (ruta or {}).get("lectura")
+        ):
+            return "ruta_actual_distinta_requiere_revision_de_identidad"
     if id not in seleccionados:
         return "material_no_seleccionado_por_interfaz_espanola"
     return material, fila
+
+
+def contexto_de_unidad(ctx: dict, programa: dict, material: lector.MaterialCiber) -> tuple[dict, str | None]:
+    """Vincula cada apoyo adicional únicamente al programa al que pertenece.
+
+    Returns:
+        Contexto verificable de esa oferta y nombre del auxiliar que se debe conservar.
+    """
+    if programa["id"] == "fundae:1:3462":
+        return {**ctx, "capturas": {**ctx["capturas"], "alias": ctx["alias"]["captura"]}}, "alias"
+    nombre = "ruta:" + str(material.id)
+    ruta = ctx.get("rutas", {}).get(nombre)
+    if ruta and adquisicion.rutas_publicas.acredita(programa, material, ruta["lectura"]):
+        return {
+            **ctx,
+            "capturas": {**ctx["capturas"], "ruta": ruta["captura"]},
+            "localizador_ruta": ruta["lectura"]["localizador"],
+        }, nombre
+    return ctx, None
 
 
 def _programa_nuevo(material: lector.MaterialCiber) -> dict:
@@ -532,8 +470,7 @@ def leer_materiales_del_intento(original: Path, conjunto: dict) -> tuple[dict[in
             if (
                 material.idioma_publicado == "Español"
                 and material.tipo_material == "Autoformación"
-                and material.material_publicado.get("status") == "Disponible"
-                and material.material_publicado.get("erased") is False
+                and material.disponible
             ):
                 actividades.setdefault(material.actividad_id, material.id)
         seleccionados.update(actividades.values())
@@ -551,30 +488,35 @@ def aplicar(entrada: almacen.EntradaCatalogo, *, conjunto: dict, original: Path,
     control = almacen.conservar(entrada, destino=destino)
     inventario = {p["archivo"]: p["sha256"] for p in control["archivos_conservados"]}
     pruebas_paginas = {
-        f["cuerpo"]["sha256"]: _conservar(original, f, destino, inventario) for f in conjunto["recepciones"]
+        f["cuerpo"]["sha256"]: evaluacion.conservar(original, f, destino, inventario) for f in conjunto["recepciones"]
     }
-    fallidas = conjunto.get("paginas_fallidas", [])
-    for fila in fallidas:
-        _conservar(original, fila, destino, inventario)
+    for fila in [*conjunto.get("paginas_fallidas", []), *conjunto.get("fichas", {}).values()]:
+        evaluacion.conservar(original, fila, destino, inventario)
     for nombre, cap in conjunto["auxiliares"].items():
+        if nombre.startswith("ruta:") and nombre not in ctx["rutas"]:
+            continue
         if nombre != "alias" or ctx.get("alias") and ctx["alias"]["vinculado"]:
-            _conservar(original, cap, destino, inventario)
+            evaluacion.conservar(original, cap, destino, inventario)
     programas = _programas(destino / "catalogo.sqlite3")
     nuevas, resultados = _preparar_altas(programas, materiales, seleccionados, ctx)
+    consulta = sin_material.Consulta(original, destino / "catalogo.sqlite3", corte, conjunto, materiales)
     ids_nuevos = {p["id"] for p in nuevas}
     filas, contextos = [], {}
-    auxiliares = {k: _referencias(v) for k, v in conjunto["auxiliares"].items() if k != "alias"}
+    auxiliares = {
+        k: _referencias(v) for k, v in conjunto["auxiliares"].items() if k != "alias" and not k.startswith("ruta:")
+    }
     for programa in [*programas, *nuevas]:
         seleccionado = seleccionar_material_del_programa(programa, materiales, seleccionados, ctx)
         if isinstance(seleccionado, str):
-            if fallidas and _sin_noticia(programa, materiales):
-                estado = {"base": destino / "catalogo.sqlite3", "corte": corte}
-                resultados.append(_registrar_fallos(original, programa, fallidas, estado))
-            else:
-                resultados.append({"id": programa["id"], "pendiente": seleccionado, "evaluacion": None})
+            resultados.append(sin_material.resolver(consulta, programa, seleccionado))
             continue
         material, fila = seleccionado
         es_alias = programa["id"] == "fundae:1:3462"
+        ctx_unidad, adicional = contexto_de_unidad(ctx, programa, material)
+        obs = puente.construir(material, programa=programa, ctx=ctx_unidad)
+        fallo = puente.fallo_solo_de_interfaz(
+            material, obs, ctx_unidad, conjunto["auxiliares"]["componente"]["recibo"]["sha256"]
+        )
         # Fundae conserva todo su negocio y sus observaciones anteriores.
         # La fuente directa solo confirma actualmente la misma identidad;
         # sus hechos se reextraen de las pruebas de control-ciber, por origen.
@@ -585,9 +527,11 @@ def aplicar(entrada: almacen.EntradaCatalogo, *, conjunto: dict, original: Path,
                 pruebas_paginas[fila["cuerpo"]["sha256"]],
                 destino / "evidencias",
             )
+        # La entrega reproduce la última selección con sus datos nativos. Si el visor
+        # falla, la nueva captura queda en el inventario hasta poder verificar la ficha.
         motivo = (
             None
-            if es_alias or programa["id"] in ids_nuevos
+            if fallo is not None or es_alias or programa["id"] in ids_nuevos
             else _cargar(
                 destino / "catalogo.sqlite3",
                 programa,
@@ -596,13 +540,13 @@ def aplicar(entrada: almacen.EntradaCatalogo, *, conjunto: dict, original: Path,
                 destino / "evidencias",
             )
         )
-        ctx_unidad = {**ctx, "capturas": {**ctx["capturas"], "alias": ctx["alias"]["captura"]}} if es_alias else ctx
-        obs = puente.construir(material, programa=programa, ctx=ctx_unidad)
-        evaluacion = None if motivo else _evaluar(destino / "catalogo.sqlite3", programa, [obs], corte)
-        resultados.append({"id": programa["id"], "pendiente": motivo, "evaluacion": evaluacion})
-        if evaluacion is not None and evaluacion["actual"]:
+        evaluada = None if motivo else evaluacion.evaluar(destino / "catalogo.sqlite3", programa, [fallo or obs], corte)
+        if fallo is not None and not motivo:
+            motivo = fallo["detalle"]["motivo"]
+        resultados.append({"id": programa["id"], "pendiente": motivo, "evaluacion": evaluada})
+        if evaluada is not None and evaluada["actual"] and fallo is None:
             apoyos_unidad = (
-                {**auxiliares, "alias": _referencias(conjunto["auxiliares"]["alias"])} if es_alias else auxiliares
+                {**auxiliares, adicional: _referencias(conjunto["auxiliares"][adicional])} if adicional else auxiliares
             )
             contexto = {**_referencias(fila), "auxiliares": apoyos_unidad}
             sha = sha256_json(contexto)
@@ -666,7 +610,14 @@ def _cerrar(entrada: almacen.EntradaCatalogo, destino: Path, conjunto: dict, cor
     control["archivos_conservados"] = [{"archivo": n, "sha256": h} for n, h in sorted(inventario.items())]
     if resultados and all(
         r.get("alta") is False
-        or r["pendiente"] == "alias_sin_vinculo_actual_acreditado_a_url_corta"
+        or r["pendiente"]
+        in (
+            "alias_sin_vinculo_actual_acreditado_a_url_corta",
+            "material_ausente_del_censo_no_renovado",
+            "material_no_seleccionado_por_interfaz_espanola",
+            "ruta_actual_distinta_requiere_revision_de_identidad",
+            sin_material.MOTIVO_RETIRADO,
+        )
         or r["evaluacion"] is not None
         and r["evaluacion"]["actual"]
         for r in resultados

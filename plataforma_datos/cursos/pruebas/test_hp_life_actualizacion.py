@@ -173,7 +173,7 @@ class ActualizacionHpLifePruebas(unittest.TestCase):
             area=self.raiz / "proyección alterada",
             corte_utc=solicitud.corte_utc,
         )
-        self.assertEqual(len(control["archivos_conservados"]), 5)
+        self.assertEqual(len(control["archivos_conservados"]), 6)
         antes = adm.validacion_destino.read_bytes()
         for prueba in control["archivos_conservados"]:
             archivo = solicitud.area / prueba["archivo"]
@@ -313,7 +313,7 @@ class ActualizacionHpLifePruebas(unittest.TestCase):
     def test_fallo_de_registro_o_admision_no_promueve_y_conserva_entrada(self) -> None:
         """No queda una preparación parcial visible aunque ya haya escrito en staging."""
         antes = self.base.read_bytes()
-        for modulo, nombre in ((hp.registro, "registrar_unidad"), (hp.admision, "admitir_snapshot")):
+        for modulo, nombre in ((registro, "registrar_unidad"), (hp.admision, "admitir_snapshot")):
             with (
                 self.subTest(fallo=nombre),
                 patch.object(modulo, nombre, side_effect=RuntimeError("corte-sintetico")),
@@ -331,7 +331,7 @@ class ActualizacionHpLifePruebas(unittest.TestCase):
         solicitud = replace(self.solicitud, recepciones=(entrada,))
         control = hp.preparar(solicitud)
         self.assertEqual(control["recepciones"][0]["estado"], "pendiente")
-        self.assertEqual(len(list((solicitud.area / "pendientes").iterdir())), 2)
+        self.assertEqual(len(list((solicitud.area / "pendientes").iterdir())), 3)
         self.assertEqual(
             registro.consultar_unidad(solicitud.area / "catalogo.sqlite3", tipo="recurso", id=entrada.id)[
                 "estado_registro"

@@ -22,13 +22,13 @@
   color: var(--rc-acento);
   text-align: left;
   font: inherit;
-  background: var(--rc-papel-demo, #f8f7f4);
-  border: 1px solid var(--rc-linea-campo, #d8d8d4);
+  background: var(--rc-superficie);
+  border: 1px solid var(--rc-linea-campo);
   border-radius: 12px;
   cursor: pointer;
 }
 .rc-acreditacion-opcion:hover {
-  background: var(--rc-acento-fondo, #efefec);
+  background: var(--rc-acento-fondo);
   border-color: var(--rc-acento);
 }
 .rc-acreditacion-opcion:focus-visible {

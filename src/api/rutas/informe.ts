@@ -17,6 +17,9 @@ import type { FormacionDelInforme } from '../../../motores/cursos/src/index.ts';
 import { ESTADO_HTTP } from '../../comun/estados-http.ts';
 import { IDIOMA_POR_DEFECTO, type Idioma } from '../../comun/idioma.ts';
 import { CAMPO_FIRMAS_NO_VALIDAS } from '../../comun/protocolo-web.ts';
+import { RelojAtrasado } from '../../comun/reloj-atrasado.ts';
+import { esDiaReal } from '../../comun/tiempo.ts';
+import { primerDiaPosibleDelDispositivo } from '../../dominio/fecha-de-los-datos.ts';
 import {
   comprobarEntradaInforme,
   construirInforme,
@@ -41,19 +44,17 @@ import { type LoQueSeCita, loQueSeCita } from '../textos-de-la-persona.ts';
 /** Lo que se responde cuando una estimación no lleva una firma válida de Faro para su tarea y su ocupación. */
 const FIRMA_NO_VALIDA = 'una estimación no la ha emitido Lightkeeper para esta tarea, o ha caducado: vuelve a pedirla';
 
-/** Los caracteres de una fecha AAAA-MM-DD. */
-const LARGO_FECHA_ISO = 'AAAA-MM-DD'.length;
-
 /**
- * Si una fecha existe en el calendario. El esquema solo comprueba la forma AAAA-MM-DD: una fecha como 2026-02-30 la
- * pasaría. Se da por real si, leída como fecha, vuelve a escribirse igual.
- *
- * @param fecha - La fecha, con la forma AAAA-MM-DD.
- * @returns Si es una fecha real.
+ * Rechaza una fecha anterior al primer día que puede marcar un reloj bien puesto (primerDiaPosibleDelDispositivo): el
+ * informe decide con ella qué cursos han terminado y un reloj atrasado daría por abiertos cursos ya cerrados. Un día
+ * por detrás del de los datos es posible en otra zona horaria y no se rechaza, igual que una fecha posterior: los datos
+ * no pueden acreditar que sea errónea (docs/api/README.md).
  */
-function esFechaReal(fecha: string): boolean {
-  const leida = new Date(`${fecha}T00:00:00Z`);
-  return !Number.isNaN(leida.getTime()) && leida.toISOString().slice(0, LARGO_FECHA_ISO) === fecha;
+function exigirFechaNoAnteriorALosDatos(fecha: string, datos: Datos): void {
+  const primerDia = primerDiaPosibleDelDispositivo(datos);
+  if (primerDia !== null && fecha < primerDia) {
+    throw new RelojAtrasado('La fecha del informe es anterior a la de los datos');
+  }
 }
 
 /**
@@ -144,7 +145,7 @@ async function informeConLaPuerta(
   puerta: PuertaDelMotor,
   contexto: ContextoApi,
   peticion: Request,
-  formato: string | null,
+  { formato, comprobarReloj }: { formato: string | null; comprobarReloj: boolean },
 ): Promise<Response> {
   const { idioma = IDIOMA_POR_DEFECTO, ...leida } = await leerCuerpoJson(
     peticion,
@@ -153,8 +154,11 @@ async function informeConLaPuerta(
   );
   // Solo en línea (FARO_CAMINO_A_MANO=no), no hay informe hecho a mano: la marca no se atiende.
   const entrada = contexto.caminoAMano ? leida : { ...leida, sinIa: undefined };
-  if (!esFechaReal(entrada.fecha)) {
+  if (!esDiaReal(entrada.fecha)) {
     throw new SolicitudInvalida('la fecha no es válida');
+  }
+  if (comprobarReloj) {
+    exigirFechaNoAnteriorALosDatos(entrada.fecha, contexto.datos);
   }
   const sinFirmaValida = await tareasConFirmaNoValida(contexto, entrada);
   if (sinFirmaValida.length) {
@@ -191,14 +195,23 @@ async function informeConLaPuerta(
  *
  * @param contexto - El contexto de la petición.
  * @param peticion - La petición.
- * @param url - Su URL, con la consulta `formato`.
+ * @param url - Su URL, con las consultas `formato` y `reloj`.
  * @returns El informe; o el 400 de una firma que no vale, o el 400 de una entrada inválida.
  * @throws {SolicitudInvalida} Si el formato o la fecha no valen, o el cuerpo no tiene la forma esperada.
+ * @throws {RelojAtrasado} Si la fecha se contrasta con los datos (primerDiaPosibleDelDispositivo) y es anterior a él.
  */
 export const informe: ManejadorRuta = async (contexto, peticion, url) => {
   const formato = url.searchParams.get('formato');
   if (formato !== null && formato !== 'html' && formato !== 'breve') {
     throw new SolicitudInvalida('formato solo admite los valores html y breve');
   }
-  return informeConLaPuerta(contexto.motorDeCursos, contexto, peticion, formato);
+  const reloj = url.searchParams.get('reloj');
+  if (reloj !== null && reloj !== 'dispositivo') {
+    throw new SolicitudInvalida('reloj solo admite el valor dispositivo');
+  }
+  // La fecha se contrasta con los datos si decide qué cursos han terminado (todo formato salvo el breve, que no lleva
+  // formación) o si es la del reloj del dispositivo (`reloj=dispositivo`). La de un resultado pasado desde otro
+  // dispositivo es la del día en que se hizo y puede ser anterior a los datos con el reloj bien puesto.
+  const comprobarReloj = formato !== 'breve' || reloj === 'dispositivo';
+  return informeConLaPuerta(contexto.motorDeCursos, contexto, peticion, { formato, comprobarReloj });
 };

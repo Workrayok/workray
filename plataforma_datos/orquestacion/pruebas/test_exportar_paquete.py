@@ -16,15 +16,18 @@ from plataforma_datos.comun.entrada_salida import carpetas, leer_json, sha256
 from plataforma_datos.comun.nucleo import (
     ARCHIVO_DE_PROCEDENCIA,
     PAQUETE,
+    ArchivoFaltante,
     Carpetas,
     Controles,
     ErrorFuente,
+    FormatoInesperado,
     ValidacionFallida,
 )
+from plataforma_datos.ia_y_trabajo.fuentes.tich import edicion as estado_tich
 from plataforma_datos.orquestacion import admision, exportar_paquete
 
 # Un archivo que escribe una herramienta y está versionado en datos/.
-DE_UNA_HERRAMIENTA = "enlaces-comprobados.json"
+DE_UNA_HERRAMIENTA = "vectores-oit.json"
 
 
 class PruebaDestino(unittest.TestCase):
@@ -91,7 +94,7 @@ class PruebaCaptura(unittest.TestCase):
             raiz = Path(carpeta)
             fuentes = raiz / "datos/fuentes/recursos-fijados"
             fuentes.mkdir(parents=True)
-            nombre = "enlaces-comprobados.json"
+            nombre = "vectores-oit.json"
             salida = raiz / nombre
             salida.write_bytes(b"entrada")
             huella = sha256(salida)
@@ -142,6 +145,7 @@ class PruebaExportacion(unittest.TestCase):
                 exportar_paquete, "exportar_observaciones_lecturas", side_effect=exportar_biblioteca_de_prueba
             ),
             mock.patch.object(exportar_paquete, "entrada_escrita_por_herramienta", return_value=None),
+            mock.patch.object(exportar_paquete, "enlaces_publicados", return_value=None),
         ):
             return exportar_paquete.exportar(carpeta)
 
@@ -209,6 +213,94 @@ class PruebaExportacion(unittest.TestCase):
             self.assertEqual(contenido, dict.fromkeys(("oit.json", "accidentes.json", "manifiesto.json"), '"vigente"'))
             self.assertEqual(sorted(ruta.name for ruta in Path(temporal).iterdir()), ["paquete"])
 
+    def _paquete_con_enlaces_publicados(
+        self, raiz: Path, contenido: dict[str, object]
+    ) -> tuple[Path, Path, dict[str, object]]:
+        """Un datos/ con su enlaces-comprobados.json y su manifiesto vigente, y un destino vacío.
+
+        Returns:
+            La carpeta publicada, el destino y la entrada del manifiesto del archivo.
+        """
+        origen, destino = raiz / "datos", raiz / "destino"
+        origen.mkdir()
+        destino.mkdir()
+        archivo = origen / "enlaces-comprobados.json"
+        archivo.write_text(json.dumps(contenido), encoding="utf-8")
+        entrada = {"origenes": {"datos/fuentes/recursos-fijados/captura.zip": "a" * 64}, "sha256": sha256(archivo)}
+        entrada_salida.guardar_json(origen / "manifiesto.json", {archivo.name: entrada})
+        return origen, destino, entrada
+
+    def test_sin_conjunto_validado_de_enlaces_se_conserva_el_archivo_publicado(self) -> None:
+        """Sin validado admitido (ausente o en rojo) la exportación no se detiene: conserva el archivo anterior."""
+        for contenido in ({"programas": {}, "webs": {}, "cursos": {}}, {"version": 2, "programas": {}}):
+            for fallo in (ArchivoFaltante("falta"), ValidacionFallida("enlaces: validación con errores")):
+                with self.subTest(forma=sorted(contenido), fallo=type(fallo).__name__):
+                    self._exportar_sin_validado_de_enlaces(contenido, fallo)
+
+    def _exportar_sin_validado_de_enlaces(self, contenido: dict[str, object], fallo: Exception) -> None:
+        """Exporta con `paquete_validado` fallando y comprueba que el archivo anterior pasa tal cual."""
+        with tempfile.TemporaryDirectory() as temporal:
+            origen, destino, entrada = self._paquete_con_enlaces_publicados(Path(temporal), contenido)
+            con_oit = {"oit.json": exportar_paquete.Paquete({"a": 1}, [])}
+            with (
+                mock.patch.object(exportar_paquete, "PAQUETE", origen),
+                mock.patch.object(exportar_paquete, "paquete_validado", side_effect=fallo),
+                mock.patch.object(exportar_paquete, "exportar_lecturas", side_effect=exportar_biblioteca_de_prueba),
+                mock.patch.object(
+                    exportar_paquete, "exportar_observaciones_lecturas", side_effect=exportar_biblioteca_de_prueba
+                ),
+                mock.patch.object(exportar_paquete, "paquetes", return_value=con_oit),
+                mock.patch.object(exportar_paquete, "entrada_escrita_por_herramienta", return_value=None),
+                mock.patch("sys.stderr", new=io.StringIO()),
+            ):
+                self.assertEqual(exportar_paquete._enlaces_comprobados(), {})
+                manifiesto = exportar_paquete.exportar(destino)
+            self.assertEqual(manifiesto["enlaces-comprobados.json"], entrada)
+            self.assertEqual(leer_json(destino / "enlaces-comprobados.json"), contenido)
+            self.assertEqual(leer_json(destino / "oit.json"), {"a": 1})
+
+    def test_un_conjunto_admitido_que_no_se_puede_leer_detiene_la_exportacion(self) -> None:
+        """Un JSON inválido o una validación ilegible no se tratan como «falta»: la exportación se detiene."""
+        for error in (
+            FormatoInesperado("enlaces.json no es JSON válido"),
+            FormatoInesperado("validacion.json ilegible"),
+        ):
+            with (
+                self.subTest(error=str(error)),
+                mock.patch.object(exportar_paquete, "paquete_validado", side_effect=error),
+                self.assertRaises(FormatoInesperado),
+            ):
+                exportar_paquete._enlaces_comprobados()
+
+    def test_sin_archivo_publicado_ni_conjunto_el_paquete_sale_sin_enlaces(self) -> None:
+        """Sin nada que conservar, la exportación sigue y el archivo no figura en el manifiesto."""
+        with tempfile.TemporaryDirectory() as temporal:
+            raiz = Path(temporal)
+            origen, destino = raiz / "datos", raiz / "destino"
+            origen.mkdir()
+            destino.mkdir()
+            with (
+                mock.patch.object(exportar_paquete, "PAQUETE", origen),
+                mock.patch.object(exportar_paquete, "exportar_lecturas", side_effect=exportar_biblioteca_de_prueba),
+                mock.patch.object(
+                    exportar_paquete, "exportar_observaciones_lecturas", side_effect=exportar_biblioteca_de_prueba
+                ),
+                mock.patch.object(
+                    exportar_paquete, "paquetes", return_value={"oit.json": exportar_paquete.Paquete({"a": 1}, [])}
+                ),
+                mock.patch.object(exportar_paquete, "entrada_escrita_por_herramienta", return_value=None),
+            ):
+                manifiesto = exportar_paquete.exportar(destino)
+            self.assertNotIn("enlaces-comprobados.json", manifiesto)
+
+    def test_unos_bytes_publicados_distintos_de_su_procedencia_detienen_la_exportacion(self) -> None:
+        """Conservar lo anterior no admite un archivo que ya no coincide con su manifiesto."""
+        with tempfile.TemporaryDirectory() as temporal:
+            origen, destino, _entrada = self._paquete_con_enlaces_publicados(Path(temporal), {"programas": {}})
+            (origen / "enlaces-comprobados.json").write_text("{}", encoding="utf-8")
+            with mock.patch.object(exportar_paquete, "PAQUETE", origen), self.assertRaises(ValidacionFallida):
+                exportar_paquete.enlaces_publicados(destino)
+
     def test_la_cita_de_esco_lleva_la_version_de_la_fuente(self) -> None:
         """El paquete exportado cita la versión que define constantes_esco, no una copia a mano."""
         self.assertEqual(leer_json(PAQUETE / "esco.json")["fuente"], f"Comisión Europea, ESCO {esco.VERSION_ESCO}")
@@ -227,14 +319,21 @@ class PruebaTich(unittest.TestCase):
         self.addCleanup(temporal.cleanup)
         self.raiz = Path(temporal.name)
         publicado = leer_json(PAQUETE / "tich.json")
+        self.publicado = publicado
         motivos = publicado["motivos_no_uso"]
         descargado = motivos["consultado"] + "T00:00:00+00:00"
         tabla = {"url": motivos["url"], "sha256": motivos["sha256"], "descargado_utc": descargado}
         llars = {
             "cita": motivos["fuente"],
             "cifras": {
-                indicador: {"valor": motivos["no_sabia_como_utilizarlas"][clase], "anio": int(motivos["anio"])}
-                for clase, indicador in tic_llars.NO_SABE_POR_CLASE.items()
+                "ia-generativa-no-sabe-usarla-trabajador-manual": {
+                    "valor": motivos["no_sabia_como_utilizarlas"]["manual"],
+                    "anio": int(motivos["anio"]),
+                },
+                "ia-generativa-no-sabe-usarla-trabajador-no-manual": {
+                    "valor": motivos["no_sabia_como_utilizarlas"]["no_manual"],
+                    "anio": int(motivos["anio"]),
+                },
             },
             "tablas": {tic_llars.TABLA_NO_SABE: tabla},
         }
@@ -253,6 +352,12 @@ class PruebaTich(unittest.TestCase):
             carpeta.validacion.write_text(
                 json.dumps({"estado": controles.estado, "controles": controles.lista}), encoding="utf-8"
             )
+        edicion = {
+            **estado_tich.primera(),
+            "anio": publicado["anio"],
+            "anios_medidos": publicado.get("anios_medidos", [publicado["anio"]]),
+        }
+        estado_tich.guardar(edicion, self.carpetas("tich").validado / estado_tich.ESTADO.name)
         procedencia = self.carpetas(tic_llars.FUENTE).original / ARCHIVO_DE_PROCEDENCIA
         procedencia.parent.mkdir(parents=True)
         procedencia.write_text(
@@ -279,7 +384,27 @@ class PruebaTich(unittest.TestCase):
 
     def test_quienes_no_saben_usarla_vienen_del_idescat_con_su_procedencia(self) -> None:
         """El motivo por clase sale de lo validado de tic_llars (tabla 3.4.2), con su URL, su huella y su fecha."""
-        motivos = exportar_paquete.paquete_tich().datos["motivos_no_uso"]
+        tabla = {
+            "url": "https://www.idescat.cat/pub/?id=ticll25&n=3.4.2&lang=es",
+            "sha256": "a" * 64,
+            "descargado_utc": "2026-10-11T23:30:00-04:00",
+        }
+        llars = {
+            "cita": "Idescat, encuesta sintética",
+            "cifras": {
+                "ia-generativa-no-sabe-usarla-trabajador-manual": {"valor": 45.8, "anio": 2025},
+                "ia-generativa-no-sabe-usarla-trabajador-no-manual": {"valor": 33.5, "anio": 2025},
+            },
+            "tablas": {tic_llars.TABLA_NO_SABE: tabla},
+        }
+        ruta = self.carpetas(tic_llars.FUENTE).validado / f"{tic_llars.FUENTE}.json"
+        ruta.write_text(json.dumps(llars), encoding="utf-8")
+        procedencia = self.carpetas(tic_llars.FUENTE).original / ARCHIVO_DE_PROCEDENCIA
+        procedencia.write_text(
+            json.dumps({"archivos": [{"archivo": "idescat-ticll25-3.4.2.html", **tabla}]}), encoding="utf-8"
+        )
+        paquete = exportar_paquete.paquete_tich()
+        motivos = paquete.datos["motivos_no_uso"]
         self.assertEqual(motivos["no_sabia_como_utilizarlas"], {"manual": 45.8, "no_manual": 33.5})
         self.assertEqual(motivos["url"], "https://www.idescat.cat/pub/?id=ticll25&n=3.4.2&lang=es")
         original = next(
@@ -292,14 +417,23 @@ class PruebaTich(unittest.TestCase):
         )
         self.assertIsNotNone(original, "idescat-ticll25-3.4.2.html no está registrado en la procedencia de tic_llars")
         self.assertEqual(
-            (motivos["sha256"], motivos["consultado"], motivos["anio"]),
-            (original["sha256"], datetime.fromisoformat(original["descargado_utc"]).date().isoformat(), "2025"),
+            (motivos["sha256"], motivos["consultado"]),
+            (original["sha256"], datetime.fromisoformat(original["descargado_utc"]).date().isoformat()),
         )
-        self.assertIn("Idescat", motivos["fuente"])
+        self.assertEqual(
+            (motivos["sha256"], motivos["consultado"], motivos["anio"]),
+            ("a" * 64, "2026-10-11", "2025"),
+        )
+        self.assertEqual(motivos["fuente"], "Idescat, encuesta sintética")
+        self.assertEqual(motivos["tabla"], "3.4.2")
+        self.assertEqual(
+            paquete.origenes,
+            [self.carpetas(fuente).validado / f"{fuente}.json" for fuente in ("tich", tic_llars.FUENTE)],
+        )
 
     def test_el_paquete_del_motor_es_el_que_se_compone(self) -> None:
         """datos/tich.json es lo que compone paquete_tich: nadie lo escribe a mano."""
-        self.assertEqual(leer_json(PAQUETE / "tich.json"), exportar_paquete.paquete_tich().datos)
+        self.assertEqual(self.publicado, exportar_paquete.paquete_tich().datos)
 
 
 def instantanea(carpeta: Path) -> dict[str, bytes]:

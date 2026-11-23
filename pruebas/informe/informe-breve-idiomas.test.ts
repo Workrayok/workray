@@ -45,9 +45,9 @@ test('el informe breve catalán traduce las dos hojas, narrativas, tablas, leyen
     'La teva feina i la IA',
     'Les tasques de la teva ocupació',
     'Les teves tasques, una a una',
-    'El mercat laboral',
+    'El teu mercat laboral',
     'Contractació',
-    'Contractes per any',
+    'Total de contractes per any',
     'Qui treballa en la teva ocupació',
     'Com llegir aquest informe',
     'D’on surt cada dada',
@@ -75,6 +75,10 @@ function contenido(nodo: Nodo): string {
   return nodo.value ?? (nodo.childNodes ?? []).map(contenido).join(' ');
 }
 
+function contenidoSinLineaDePapel(nodo: Nodo): string {
+  return esLineaDePapel(nodo) ? '' : (nodo.value ?? (nodo.childNodes ?? []).map(contenidoSinLineaDePapel).join(' '));
+}
+
 function atributoDelInforme(nodo: Nodo, nombre: string): string | undefined {
   const propio = nodo.attrs?.find(({ name }) => name === nombre)?.value;
   return (
@@ -82,8 +86,21 @@ function atributoDelInforme(nodo: Nodo, nombre: string): string | undefined {
   );
 }
 
+// Qué tareas caben en la hoja impresa depende de la longitud de los textos de cada idioma: las marcas de papel
+// (data-solo-pantalla y la línea ib-tareas-fuera) no son estructura y no se cuentan; todo lo demás, sí.
+function esLineaDePapel(nodo: Nodo): boolean {
+  return (
+    nodo.attrs?.some(({ name, value }) => name === 'class' && value.split(' ').includes('ib-tareas-fuera')) ?? false
+  );
+}
+
 function estructura(nodo: Nodo): unknown[] {
-  const atributos = (nodo.attrs ?? []).filter(({ name }) => !['lang', 'aria-label', 'data-titulo-pdf'].includes(name));
+  if (esLineaDePapel(nodo)) {
+    return [];
+  }
+  const atributos = (nodo.attrs ?? []).filter(
+    ({ name }) => !['lang', 'aria-label', 'data-titulo-pdf', 'data-solo-pantalla'].includes(name),
+  );
   return [
     ...(atributos.length ? [{ etiqueta: nodo.tagName, atributos }] : []),
     ...(nodo.childNodes ?? []).flatMap(estructura),
@@ -107,7 +124,7 @@ for (const isco08 of ['4110', '5120', '2221', '8331', '5411', '7549', '1411']) {
     const es = parseFragment(renderizarInformeBreve(castellano.breve, castellano.informe, { incrustado: true }));
     const ca = parseFragment(renderizarInformeBreve(catalan.breve, catalan.informe, { incrustado: true }));
     assert.deepEqual(estructura(ca), estructura(es));
-    const cifras = (nodo: Nodo) => contenido(nodo).match(/\d+(?:[.,]\d+)*/g);
+    const cifras = (nodo: Nodo) => contenidoSinLineaDePapel(nodo).match(/\d+(?:[.,]\d+)*/g);
     assert.deepEqual(cifras(ca), cifras(es));
   });
 
@@ -203,10 +220,10 @@ test('los nombres oficiales desconocidos conservan contenido, escape e idioma; n
 });
 
 test('los periodos conservan el corte, localizan sus meses y mantienen las denominaciones ajenas a la gramática', () => {
-  assert.equal(periodo('12 meses a abril de 2026', 'ca'), '12 mesos fins a l’abril de 2026');
-  assert.equal(periodo('junio de 2026', 'ca'), 'juny de 2026');
-  assert.equal(finDelPeriodo('octubre de 2026', 'ca'), 'a l’octubre de 2026');
-  assert.equal(finDelPeriodo('junio de 2026', 'ca'), 'al juny de 2026');
+  assert.equal(periodo('12 meses a abril de 2026', 'ca'), '12 mesos fins a l’abril del 2026');
+  assert.equal(periodo('junio de 2026', 'ca'), 'juny del 2026');
+  assert.equal(finDelPeriodo('octubre de 2026', 'ca'), 'a l’octubre del 2026');
+  assert.equal(finDelPeriodo('junio de 2026', 'ca'), 'al juny del 2026');
   assert.equal(periodo('Periodo <original>', 'ca'), '<span lang="es">Periodo &lt;original&gt;</span>');
   assert.equal(periodo('12 meses a abril de 2026', 'es'), '12 meses a abril de 2026');
   assert.equal(periodo('12 meses a abril de 2026', 'en'), '12 months to April 2026');

@@ -10,7 +10,7 @@ from plataforma_datos.cursos import admision_catalogo as admision
 from plataforma_datos.cursos import almacen_catalogo as almacen
 from plataforma_datos.cursos.contrato_entrega_catalogo import exigir
 from plataforma_datos.cursos.fuentes.cibervoluntarios import actualizacion as ciber
-from plataforma_datos.cursos.fuentes.cibervoluntarios import control_actual
+from plataforma_datos.cursos.fuentes.cibervoluntarios import control_actual, nivel_actividad
 from plataforma_datos.cursos.fuentes.cibervoluntarios import observaciones_vigencia as puente
 from plataforma_datos.cursos.fuentes.hp_life.recepciones import fecha_utc
 
@@ -109,7 +109,7 @@ def seleccionados(  # noqa: PLR0915 - Un único recorrido acotado comparte las p
                 or programa["datos"].get("actividad_publicada") != material.actividad_publicada
             ):
                 continue
-            ctx_unidad = {**ctx, "capturas": {**ctx["capturas"], "alias": ctx["alias"]["captura"]}} if alias else ctx
+            ctx_unidad, _ = ciber.contexto_de_unidad(ctx, programa, material)
             reproducida = puente.construir(material, programa=programa, ctx=ctx_unidad)
             if reproducida != observacion:
                 continue
@@ -125,7 +125,21 @@ def actuales(
     Returns:
         Valores, apoyos y fecha propia de cada captura; no altera disponibilidad o captura.
     """
-    return {
-        id: _proyectar(puente.condiciones(material, ctx), corte)
-        for id, (material, ctx) in seleccionados(solicitud, ids, referencias, evaluaciones).items()
-    }
+    salida = {}
+    for id, (material, ctx) in seleccionados(solicitud, ids, referencias, evaluaciones).items():
+        datos = _proyectar(puente.condiciones(material, ctx), corte)
+        nivel = nivel_actividad.extraer(material)
+        if nivel and fecha_utc(nivel["capturado_utc"]) <= fecha_utc(corte):
+            datos["nivel_actividad"] = nivel
+            datos["referencias"].append(
+                {
+                    "url": nivel["url"],
+                    "sha256": nivel["sha256"],
+                    "fecha_referencia": nivel["capturado_utc"],
+                    "alcance": "entidad",
+                    "naturaleza_fecha": "recepcion_conservada",
+                    "naturaleza_documento": "no_acreditada",
+                }
+            )
+        salida[id] = datos
+    return salida

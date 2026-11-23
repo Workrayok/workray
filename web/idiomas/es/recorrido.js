@@ -75,7 +75,7 @@ export const TEXTOS_RECORRIDO = {
   'recorrido.conversacion.titulo': 'Conversación con Lightkeeper',
   'recorrido.descripcion':
     'Lightkeeper: cuéntale a Lightkeeper a qué te dedicas, elige tu ocupación, marca tus tareas y recibe tu informe sobre la IA, tarea a tarea.',
-  'recorrido.dialogo.aviso': 'Las notas vienen de la OIT; las estimaciones de Lightkeeper se señalan en el informe.',
+  'recorrido.dialogo.aviso': 'Las notas vienen de la OIT; las tareas sin referencia oficial aparecen sin nota.',
   'recorrido.dialogo.enlaces': 'Más sobre Lightkeeper',
   'recorrido.dialogo.texto': 'Una conversación, cuatro pasos. Puedes volver atrás cuando quieras.',
   'recorrido.documento.hoja': '1 hoja',
@@ -141,11 +141,11 @@ export const TEXTOS_RECORRIDO = {
   'recorrido.carpeta.aqui-dos': 'Aquí tienes tus dos documentos:',
   'recorrido.carpeta.aqui-informe': 'Aquí tienes tu informe:',
   'recorrido.carpeta.guardar-los-dos': 'Guardar los dos',
-  'recorrido.carpeta.hoja-cursos': 'Plan · {numero} cursos',
+  'recorrido.carpeta.hoja-dos-cursos': 'Plan con dos cursos',
   'recorrido.carpeta.hoja-leer': 'Leer la hoja de ruta',
   'recorrido.carpeta.hoja-sin-documento': 'No he podido preparar este documento. Te lo explico justo debajo.',
   'recorrido.carpeta.hoja-titulo': 'Hoja de ruta',
-  'recorrido.carpeta.hoja-un-curso': 'Plan · 1 curso',
+  'recorrido.carpeta.hoja-un-curso': 'Plan con un curso',
   'recorrido.carpeta.justo-arriba': 'Tienes los dos documentos en tu carpeta, aquí arriba.',
   'recorrido.carpeta.titulo': 'Tu carpeta',
 
@@ -156,12 +156,11 @@ export const TEXTOS_RECORRIDO = {
 
   'recorrido.hoja.preparar': 'Preparar mi hoja de ruta',
 
-  'recorrido.informe.en-el-dispositivo': 'Prepararlo en este dispositivo',
-  'recorrido.informe.fallo-del-servidor':
-    'Lightkeeper no ha podido preparar tu informe en este dispositivo. Puedes volver a intentarlo o preparar un informe con las tareas oficiales que has marcado.',
-  'recorrido.informe.hecho-en-el-dispositivo': 'Lo he preparado en este dispositivo.',
+  'recorrido.informe.fallo-al-prepararlo':
+    'Lightkeeper no ha podido preparar tu informe completo. Puedes volver a intentarlo o preparar ahora un informe solo con las tareas oficiales que has marcado.',
   'recorrido.informe.hecho-sin-las-tuyas':
-    'Este informe incluye las tareas oficiales que has marcado. Las tareas que describiste sin una referencia oficial no tienen una nota acreditada y no se incluyen en este cálculo.',
+    'Este informe incluye solo las tareas oficiales que has marcado. Las que escribiste con tus palabras sin una tarea oficial se han quedado fuera esta vez.',
+  'recorrido.informe.hecho-solo-oficiales': 'Aquí tienes tu informe con las tareas oficiales que has marcado.',
   'recorrido.informe.no-admitida':
     'No puedo preparar tu informe con tu tarea {numeros} tal como está escrita. Quítala, o vuelve a tus tareas y escríbela de otra manera.',
   'recorrido.informe.no-admitidas':
@@ -171,15 +170,16 @@ export const TEXTOS_RECORRIDO = {
   'recorrido.informe.pedir': 'Ver mi informe',
   'recorrido.informe.quitar-una': 'Quitarla y ver mi informe',
   'recorrido.informe.quitar-varias': 'Quitarlas y ver mi informe',
+  'recorrido.informe.solo-oficiales': 'Prepararlo solo con las tareas oficiales',
 
   'recorrido.informe.sin-citar-una':
-    'No he podido estimar la nota de tu tarea {numeros}: {motivo} En tu informe aparece como información insuficiente; si quieres, quítala o escríbela de otra manera.',
+    'Tu tarea {numeros} va sin nota en tu informe: {motivo} Aparece como información insuficiente; si quieres, quítala o escríbela de otra manera.',
   'recorrido.informe.sin-citar-varias':
-    'No he podido estimar la nota de tus tareas {numeros}: {motivo} En tu informe aparecen como información insuficiente; si quieres, quítalas o escríbelas de otra manera.',
+    'Tus tareas {numeros} van sin nota en tu informe: {motivo} Aparecen como información insuficiente; si quieres, quítalas o escríbelas de otra manera.',
   'recorrido.informe.sin-estimar-una':
-    'La tarea «{tarea}» no tiene una nota acreditada: {motivo} En el informe aparece como información insuficiente.',
+    'La tarea que escribiste, «{tarea}», no corresponde a ninguna tarea oficial y por eso va sin nota: {motivo} En el informe aparece como información insuficiente.',
   'recorrido.informe.sin-estimar-varias':
-    '{numero} tareas ({tareas}) no tienen una nota acreditada: {motivo} En el informe aparecen como información insuficiente.',
+    'Las {numero} tareas que escribiste ({tareas}) no corresponden a ninguna tarea oficial y por eso van sin nota: {motivo} En el informe aparecen como información insuficiente.',
   'recorrido.informe.sin-paso':
     'No he podido preparar tu informe: no ha llegado una parte de Lightkeeper. Comprueba tu conexión y vuelve a pulsar «Ver mi informe». Lo que llevas hecho sigue aquí.',
   'recorrido.informe.version-nueva':
@@ -189,12 +189,10 @@ export const TEXTOS_RECORRIDO = {
   'recorrido.lector.persona': 'Tú: ',
   'recorrido.lista.y': '{inicio} y {ultimo}',
 
-  'recorrido.motivo.conexion': 'no se ha podido conectar con Lightkeeper.',
   'recorrido.motivo.contenido': 'Lightkeeper no puede valorar este texto.',
   'recorrido.motivo.otro': 'algo ha fallado en Lightkeeper.',
   'recorrido.motivo.salida': 'Lightkeeper no ha podido procesar esta tarea.',
-  'recorrido.motivo.sin-conexion': 'tu dispositivo no tiene conexión a internet.',
-  'recorrido.motivo.sin-estimacion-acreditada': 'no hay una estimación acreditada para esta tarea.',
+  'recorrido.motivo.sin-estimacion-acreditada': 'Lightkeeper solo pone nota a las tareas oficiales.',
   'recorrido.motivo.sin-limpieza': 'no he podido preparar el filtro de datos personales en este dispositivo.',
   'recorrido.motivo.sin-referencias':
     'la OIT no publica tareas de referencia para tu tipo de trabajo ni para los parecidos.',
@@ -242,7 +240,7 @@ export const TEXTOS_RECORRIDO = {
   'recorrido.ocupacion.volvemos-a-grupo': 'Volvemos a «{titulo}». ¿Te dedicas a esto?',
   'recorrido.ocupacion.volvemos-a-pregunta': 'Volvemos a mi pregunta.',
   'recorrido.pasar.aviso':
-    'Quien escanee el código o reciba el enlace verá tu informe, y ese dispositivo puede recordarlo en su historial.',
+    'Quien escanee el código o reciba el enlace podrá ver tu informe con tu ocupación y las tareas oficiales que has elegido: el código no va cifrado. No lleva nada de lo que has escrito con tus palabras. Ese dispositivo puede recordar el enlace en su historial.',
   'recorrido.pasar.copiado': 'Enlace copiado.',
   'recorrido.pasar.copiar': 'Copiar el enlace',
   'recorrido.pasar.en-curso':
@@ -333,7 +331,7 @@ export const TEXTOS_RECORRIDO = {
   'recorrido.tareas.algo-mas': '¿Haces algo más?',
   'recorrido.tareas.algo-mas-abajo': '¿Haces algo más? Pulsa «Añadir otra tarea» y cuéntamelo con tus palabras.',
   'recorrido.tareas.algo-mas-nota':
-    'Pulsa «Añadir otra tarea» y escríbelo con tus palabras. Lightkeeper busca la tarea oficial que le corresponde o, si no hay ninguna, estima su nota.',
+    'Pulsa «Añadir otra tarea» y escríbelo con tus palabras. Si corresponde a una tarea oficial, elígela en su lista; si no, se conserva en tu informe sin nota.',
   'recorrido.tareas.anadida': 'He añadido a tu lista {tareas}. ¿Cuánto tiempo le dedicas?',
   'recorrido.tareas.anadidas': 'He añadido a tu lista {tareas}. ¿Cuánto tiempo dedicas a cada una?',
   'recorrido.tareas.anadir': '{0}Añadir otra tarea',
@@ -404,6 +402,8 @@ export const TEXTOS_RECORRIDO = {
   // Textos del motor local y su preparación.
   'recorrido.local.aclarar.texto': '¿Me cuentas qué haces en un día normal?',
   'recorrido.local.aclarar.titulo': 'No te he entendido del todo',
+  'recorrido.local.comparacion-reducida':
+    'Esta vez he podido comparar menos información de lo habitual. Revisa con atención la ocupación que te propongo.',
   'recorrido.local.cortesia.como-estas':
     '¡Hola! Muy bien, gracias. Cuéntame a qué te dedicas: tu puesto o lo que haces en un día normal.',
   'recorrido.local.cortesia.despedida':

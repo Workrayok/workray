@@ -2,10 +2,7 @@
 // peticiones totales, contadas en el servidor con el criterio del servidor (presupuesto-criterios.mjs). Un escenario
 // está dentro si ninguna de las dos cifras supera su valor; uno sin presupuesto es un error de la prueba.
 
-/**
- * Lo medido en el commit 0398a1b8 en Chromium, Firefox y WebKit (02/11/2026): el máximo de los tres motores, por nombre
- * de escenario.
- */
+/** El máximo medido en Chromium, Firefox y WebKit, por nombre de escenario. */
 export const PRESUPUESTO_DESCARGAS = Object.freeze({
   portada: Object.freeze({ direcciones: 0, peticiones: 0 }),
   acceso: Object.freeze({ direcciones: 0, peticiones: 0 }),

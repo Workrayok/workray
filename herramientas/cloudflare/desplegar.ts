@@ -22,7 +22,7 @@ const SHA256 = /^[0-9a-f]{64}$/;
 const USO = [
   'node herramientas/cloudflare/desplegar.ts comprobar|ensayar|publicar --entorno produccion|ensayo',
   '--servicio principal|cursos --sha256 <sha256Artefacto> [--artefacto <carpeta>] [--instalacion <registro.json>]',
-  '[--acceso <parametros.json> (con --instalacion)] [--aplicar-migracion <etiqueta>]',
+  '[--acceso <parametros.json> (con --instalacion)] [--aplicar-migracion <etiqueta>] [--intencion <solicitudId>]',
 ].join(' ');
 
 /** Opciones de la orden; las guías de despliegue se comprueban contra ellas. */
@@ -34,7 +34,9 @@ export const OPCIONES = {
   instalacion: { type: 'string' },
   acceso: { type: 'string' },
   'aplicar-migracion': { type: 'string' },
+  intencion: { type: 'string' },
 } as const;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 export type Accion = 'comprobar' | 'ensayar' | 'publicar';
 export interface SolicitudDespliegue {
@@ -47,6 +49,11 @@ export interface SolicitudDespliegue {
   readonly instalacion?: unknown;
   readonly acceso?: unknown;
   readonly aplicarMigracion?: string | undefined;
+  /**
+   * La `solicitudId` de una activación detenida que esta publicación termina: la versión lleva su etiqueta y la huella
+   * del artefacto, como las que sube la activación, para que la reconciliación la reconozca.
+   */
+  readonly intencion?: string | undefined;
 }
 export interface OrdenDespliegue {
   readonly argumentos: readonly string[];
@@ -156,13 +163,28 @@ function preparar(solicitud: SolicitudDespliegue) {
   return { entrega, pendiente, variables, config };
 }
 
+/** Etiqueta y mensaje de la versión de una activación: su `solicitudId` y la huella del artefacto. */
+export function identidadDeLaIntencion(intencion: string | undefined, sha256: string): string[] {
+  if (intencion === undefined) {
+    return [];
+  }
+  assert.ok(UUID.test(intencion), '--intencion debe ser la solicitudId de la activación');
+  return ['--tag', intencion, '--message', sha256];
+}
 /** Argumentos completos: código ya construido, variables del alojamiento conservadas y ningún .env heredado. */
-export function argumentosDespliegue(accion: Accion, config: string, vacio: string, variables: readonly string[]) {
+export function argumentosDespliegue(
+  accion: Accion,
+  config: string,
+  vacio: string,
+  extra: { readonly variables: readonly string[]; readonly identidad: readonly string[] },
+) {
+  const { variables, identidad } = extra;
   return [
     'deploy',
     ...(accion === 'ensayar' ? ['--dry-run'] : []),
     '--no-bundle',
     '--keep-vars',
+    ...identidad,
     '--config',
     config,
     ...variables.flatMap((variable) => ['--var', variable]),
@@ -177,6 +199,7 @@ export async function desplegarEntrega(
   ejecutor: EjecutorDespliegue,
 ): Promise<ReciboDespliegue> {
   const { entrega, pendiente, variables, config } = preparar(solicitud);
+  const identidad = identidadDeLaIntencion(solicitud.intencion, solicitud.sha256);
   const recibo = {
     accion: solicitud.accion,
     entorno: solicitud.entorno,
@@ -197,7 +220,7 @@ export async function desplegarEntrega(
     const vacio = join(temporal, 'vacio.env');
     writeFileSync(archivo, JSON.stringify(config), { flag: 'wx', mode: 0o600 });
     writeFileSync(vacio, '', { flag: 'wx', mode: 0o600 });
-    const argumentos = argumentosDespliegue(solicitud.accion, archivo, vacio, variables);
+    const argumentos = argumentosDespliegue(solicitud.accion, archivo, vacio, { variables, identidad });
     const codigo = await ejecutor({ argumentos, cwd: solicitud.raiz, env: entornoWrangler(process.env) });
     assert.equal(codigo, 0, 'Wrangler no terminó correctamente; comprobar el estado remoto antes de repetir');
   } finally {
@@ -231,6 +254,7 @@ async function principal(): Promise<void> {
     instalacion: leerJson(values.instalacion, 'el registro de instalación'),
     acceso: leerJson(values.acceso, 'los parámetros de Access'),
     aplicarMigracion: values['aplicar-migracion'],
+    intencion: values.intencion,
   };
   console.log(JSON.stringify(await desplegarEntrega(solicitud, ejecutorWrangler(RAIZ))));
 }

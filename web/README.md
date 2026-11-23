@@ -7,13 +7,14 @@ Las páginas HTML, los estilos y los módulos de interfaz se mantienen aquí. Lo
 | --- | --- |
 | `scripts/`, `estilos/`, `idiomas/` | Interacción, presentación y textos de la interfaz. |
 | `administracion/` | Interfaz del panel, servida únicamente con sus controles de acceso. |
-| `motor/`, `paquete/`, `firmas/` | Recursos generados del motor, datos y referencias de integridad. No editar. |
-| `datos/`, `recursos/` | Recursos públicos admitidos para las páginas. |
+| `datos/`, `recursos/` | Recursos públicos admitidos para las páginas. `recursos/catalogo-cursos/lector.js` se genera con `node herramientas/web/catalogo-cursos.ts` y no se edita. |
 | `imagenes/`, `tipografias/`, `terceros/` | Material gráfico y bibliotecas con sus condiciones de uso. |
-| `service-worker/` | Componentes de la copia local y su comprobación. |
 
-`service-worker.js` contiene código y listas generadas: las listas se regeneran con las herramientas de web,
-no se corrigen huellas a mano. La [guía de construcción](../docs/construccion-web.md) explica las fuentes,
+El motor empaquetado (`motor/`), el paquete de datos (`paquete/`), el manifiesto del dispositivo
+(`firmas/manifiesto.json`) y el service worker publicado (`service-worker.js`) no están en esta carpeta: los escribe
+la construcción en la web construida (`.web-local/web` o `dist/web`). Las fuentes del service worker están en
+`src/service-worker/` y sus listas de archivos con huella las genera la construcción; no se corrigen huellas a mano.
+La [guía de construcción](../docs/construccion-web.md) explica las fuentes,
 los generadores, la política de caché y las comprobaciones.
 
 `.assetsignore` delimita lo publicable y excluye esta documentación. La construcción produce `dist/` y

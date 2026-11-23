@@ -53,8 +53,8 @@ const FECHA = /^\d{4}-\d{2}-\d{2}$/;
 const FECHA_AAAA_MM_DD = 10;
 
 /**
- * Si el texto es una fecha AAAA-MM-DD de un día que existe: la forma sola deja pasar «2026-99-99», que después da un
- * Date inválido y hace lanzar RangeError a Intl.DateTimeFormat al escribir la edición.
+ * Si el texto es una fecha AAAA-MM-DD de un día que existe: la forma sola deja pasar «2026-99-99», un día imposible
+ * que la página escribiría tal cual como fecha de la edición.
  * @param {unknown} valor
  * @returns {valor is string}
  */

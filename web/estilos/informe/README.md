@@ -18,6 +18,6 @@ genera desde `src/service-worker/` con esas listas y actualiza y comprueba sus h
 - `como-lo-sabemos-y-cierre.css`: Los desplegables del método del informe breve («Detalle de todas las tareas» y los
   contextos de los datos), con sus tablas y listas, y los botones del cierre: imprimir o guardar en PDF, borrar y
   empezar de nuevo.
-- `pantallas-e-impresion.css`: Las tablas del método por debajo de 640 px y la impresión del navegador en A4, siempre
-  en modo día: oculta la cabecera, el menú, el pie y los botones, y conserva en el PDF etiquetado lo que solo oyen los
-  lectores de pantalla. El informe laboral se guarda en PDF mediante la misma impresión nativa: sus dos hojas y sus apartados de consulta, en las páginas A4 que necesite.
+- `pantallas-e-impresion.css`: Las tablas del método por debajo de 640 px y la impresión del navegador en A4: oculta la
+  cabecera, el menú, el pie y los botones, y conserva en el PDF etiquetado lo que solo oyen los
+  lectores de pantalla. El papel blanco y la tinta oscura de cualquier página impresa, sea cual sea el tema de la pantalla, los fija `base-adaptaciones.css`. El informe laboral se guarda en PDF mediante la misma impresión nativa: sus dos hojas y sus apartados de consulta, en las páginas A4 que necesite.

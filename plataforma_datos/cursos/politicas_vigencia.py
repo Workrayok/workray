@@ -19,6 +19,10 @@ from plataforma_datos.cursos.vigencia import CAMPOS_POLITICA, ErrorVigencia
 
 RAIZ_POLITICAS = Path(__file__).parent
 MAX_POLITICA_BYTES = 16 * 1024
+# Estados de `revision_equipo_faro.estado` admitidos al cargar: el criterio aprobado o propuesto por el equipo. Es un
+# registro editorial y no activa ni desactiva ofertas (significado de cada uno en el README de Cursos).
+ESTADOS_REVISION = frozenset({"criterio-aprobado-sin-activacion", "criterio-propuesto-sin-activacion"})
+CAMPOS_REVISION = {"estado", "fecha", "alcance"}
 POLITICAS = {
     ("fundae", "1"): (
         "fuentes/fundae/politica_vigencia_v1.json",
@@ -48,6 +52,10 @@ POLITICAS = {
         "fuentes/fundae/politica_vigencia_v2.json",
         "767f163a66ebd1c9e1d78c95088a2cd3a441e310e21a33b3875a004d227e0952",
     ),
+    ("fundae", "3"): (
+        "fuentes/fundae/politica_vigencia_v3.json",
+        "e60b55992ec68f1b1a84bb2f035b2e5cca520eedceb5d44850617b5d49efcde3",
+    ),
     ("cibervoluntarios", "2"): (
         "fuentes/cibervoluntarios/politica_vigencia_v2.json",
         "cdadbf8529e1328edc6332b779677569ca85098ff73a2d578676146ae1487277",
@@ -59,6 +67,14 @@ POLITICAS = {
     ("hp_life", "2"): (
         "fuentes/hp_life/politica_vigencia_v2.json",
         "f851d38df9b214e9a731c0a36e2ba611670eee7c9ab7e10c12e9d13222f1b822",
+    ),
+    ("cibervoluntarios", "3"): (
+        "fuentes/cibervoluntarios/politica_vigencia_v3.json",
+        "98438af807f77fb9dd1e3c5d5c22e948cb7082d09aed226cf67b1146a3705a9e",
+    ),
+    ("hp_life", "3"): (
+        "fuentes/hp_life/politica_vigencia_v3.json",
+        "453972d7dd8e4b32b606742c9b98b847cca47889b3fa74fbd8df594b34ac1f84",
     ),
     ("barcelonactiva", "3"): (
         "fuentes/barcelonactiva/politica_vigencia_v3.json",
@@ -90,6 +106,24 @@ def _leer_recurso(ruta: Path, esperada: str) -> ObjetoJson:
     if not isinstance(documento, dict):
         raise ErrorVigencia("La política interna debe ser un objeto")
     return documento
+
+
+def _exigir_revision(documento: ObjetoJson) -> None:
+    """Exige un registro de revisión cerrado: estado de ESTADOS_REVISION, sin fecha de activación y con alcance.
+
+    Raises:
+        ErrorVigencia: Si falta, tiene otros campos o un estado desconocido.
+    """
+    revision = documento.get("revision_equipo_faro")
+    if (
+        not isinstance(revision, dict)
+        or set(revision) != CAMPOS_REVISION
+        or revision["estado"] not in ESTADOS_REVISION
+        or revision["fecha"] is not None
+        or not isinstance(revision["alcance"], str)
+        or not revision["alcance"].strip()
+    ):
+        raise ErrorVigencia("La política interna no tiene un estado de revisión admitido")
 
 
 def leer_politica(fuente_id: str, version: str) -> ObjetoJson:
@@ -124,6 +158,7 @@ def leer_politica(fuente_id: str, version: str) -> ObjetoJson:
         )
     ):
         raise ErrorVigencia("Contrato de política interna no coherente")
+    _exigir_revision(documento)
     return {
         "fuente_id": fuente_id,
         "version": version,

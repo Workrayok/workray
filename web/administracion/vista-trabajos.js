@@ -1,8 +1,23 @@
 import { texto as textoPanel } from '../scripts/textos.js';
 import { detallesDelRegistro } from './estado-visible-panel.js';
+import { fechaConUtc, fechaPanel } from './fechas-panel.js';
 /** El trabajo construye un candidato: su resultado no acredita activación ni cobertura de todas las fuentes. */
 /** @typedef {import('../../src/administracion/trabajos.ts').EstadoTrabajos} EstadoTrabajos */
 /** @typedef {import('../../src/administracion/trabajos.ts').TrabajoActualizacion} TrabajoActualizacion */
+/** @typedef {import('./estado-trabajos.js').AccionActualizacion} AccionActualizacion */
+
+/**
+ * El nombre de cada acción de la lista cerrada. Ninguna vía pide todavía las dos últimas, pero el panel sabe
+ * nombrarlas si un trabajo las trae.
+ * @type {Readonly<Record<AccionActualizacion, string>>}
+ */
+export const CLAVE_TEXTO_DE_LA_ACCION = Object.freeze({
+  'actualizar-datos': 'panel.trabajos.buscar',
+  'reintentar-pendientes': 'panel.trabajos.reintentar',
+  'comprobar-programada': 'panel.trabajo.programada',
+  'comprobar-vencidas': 'panel.trabajos.vencidas',
+  'actualizar-cursos': 'panel.trabajos.cursos',
+});
 
 /** @param {EstadoTrabajos|null} trabajos */
 export function trabajoPendiente(trabajos) {
@@ -35,11 +50,11 @@ function parrafo(destino, texto) {
   destino.append(nodo);
 }
 
-function fechaTrabajo(/** @type {number} */ instante) {
-  const fecha = new Date(instante);
-  return Number.isNaN(fecha.getTime()) ? textoPanel('panel.fecha-no-representable') : fecha.toISOString();
+/** Frase de la solicitud para las confirmaciones; su identificador interno queda en el detalle técnico.
+ * @param {Pick<import('../../src/administracion/trabajos.ts').TrabajoActualizacion,'creadoEn'>} trabajo */
+export function detalleDeSolicitud(trabajo) {
+  return textoPanel('panel.trabajo.detalle', { fecha: fechaPanel(trabajo.creadoEn) });
 }
-
 /** @param {HTMLElement} destino @param {EstadoTrabajos|null} trabajos */
 export function mostrarEstadoTrabajos(destino, trabajos) {
   destino.replaceChildren();
@@ -56,17 +71,10 @@ export function mostrarEstadoTrabajos(destino, trabajos) {
   const { resultado, ...campos } = trabajo;
   const detalle = detallesDelRegistro(destino, { revision: trabajos.revision, ...campos, ...resultado });
   parrafo(detalle, textoPanel('panel.solicitud-id', { v0: trabajo.solicitudId }));
-  const acciones = {
-    'actualizar-datos': textoPanel('panel.trabajos.buscar'),
-    'reintentar-pendientes': textoPanel('panel.trabajos.reintentar'),
-    'comprobar-programada': textoPanel('panel.trabajo.programada'),
-  };
-  parrafo(
-    detalle,
-    textoPanel('panel.trabajo.fecha-solicitud', { v0: acciones[trabajo.accion], v1: fechaTrabajo(trabajo.creadoEn) }),
-  );
+  const accion = textoPanel(CLAVE_TEXTO_DE_LA_ACCION[trabajo.accion]);
+  parrafo(detalle, textoPanel('panel.trabajo.fecha-solicitud', { v0: accion, v1: fechaConUtc(trabajo.creadoEn) }));
   if (trabajo.resultado) {
-    parrafo(detalle, textoPanel('panel.trabajo.finalizada', { v0: trabajo.resultado.terminadoEn }));
+    parrafo(detalle, textoPanel('panel.trabajo.finalizada', { v0: fechaConUtc(trabajo.resultado.terminadoEn) }));
     const errores = {
       actualizacion_no_completada: textoPanel('panel.trabajo.error.actualizacion_no_completada'),
       actualizacion_no_admitida: textoPanel('panel.trabajo.error.actualizacion_no_admitida'),

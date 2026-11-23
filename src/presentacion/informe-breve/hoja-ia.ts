@@ -4,16 +4,25 @@
 
 import type { Idioma } from '../../comun/idioma.ts';
 import { fechaEn } from '../../dominio/formato-en-idioma.ts';
-import type { CapacidadBreve, ExposicionBreve, InformeBreve, UsoBreve } from '../../dominio/tipos-informe-breve.ts';
+import { FUENTES_GENERALES } from '../../dominio/hechos-del-informe-breve.ts';
+import type {
+  CapacidadBreve,
+  ExposicionBreve,
+  InformeBreve,
+  TareaBreve,
+  UsoBreve,
+} from '../../dominio/tipos-informe-breve.ts';
 import { escapar } from '../html.ts';
 import { comoFrase, type LenguaHtml } from '../lengua-html.ts';
 import type { TareaConsultable } from './consulta-tareas.ts';
 import { cuadricula, medidor, semicirculo } from './graficos.ts';
 import { type ClaveBreve, texto } from './idioma.ts';
-import { finDelPeriodo } from './periodos.ts';
 import { banda, cierre, confianza, MARCA, sello } from './piezas.ts';
+import { type RepartoEnPapel, repartoEnPapel, type TextosDeLaHoja } from './tareas-en-papel.ts';
+import { contextoIaConGraficos, exposicionEnTresTarjetas, fuenteBreve } from './tarjetas-contexto.ts';
 import {
   FRASE_DE_ATRIBUCION,
+  FRASE_DE_LAS_MENOS_EXPUESTAS,
   fraseDeLaExposicion,
   fraseDeLosMetodos,
   fraseDelMercado,
@@ -23,6 +32,7 @@ import {
   motivoDeLaExposicion,
   motivoDelUso,
   personasDelUso,
+  procedenciaDeLasNotas,
   TITULO_EXPOSICION,
   tituloDelUso,
 } from './textos.ts';
@@ -49,23 +59,29 @@ export interface AmbitoDeLaHoja {
   hojas: number;
 }
 
+/** El código de la ocupación que acompaña a su título: el ESCO o, si no lo hay, el grupo. */
+function codigoDeLaOcupacion(breve: InformeBreve, idioma: Idioma): string {
+  return breve.ocupacion.esco ? `ESCO ${breve.ocupacion.esco}` : texto(idioma, 'Grupo {0}', breve.ocupacion.isco08);
+}
+
 /** La cabecera de la hoja 1: título, ocupación, ámbito y fecha. */
-function cabecera({ breve, titulo, lengua }: AmbitoDeLaHoja): string {
+export function fichaDeLaOcupacion({ breve, titulo, lengua }: AmbitoDeLaHoja): string {
   const idioma = lengua.idioma;
   const codigo = breve.ocupacion.esco
-    ? `ESCO ${breve.ocupacion.esco}`
-    : texto(idioma, 'Grupo {0}', breve.ocupacion.isco08);
-  const hasta = breve.datosHasta
-    ? ` <small>${texto(idioma, 'datos hasta {0}', finDelPeriodo(breve.datosHasta, idioma))}</small>`
-    : '';
-  return `<header class="ib-cabecera">
-  <div class="ib-titular"><span class="ib-antetitulo">${MARCA}<span>${texto(idioma, 'Informe Lightkeeper')}</span></span><h1 id="titulo">${texto(idioma, 'Tu trabajo y la IA')}</h1></div>
-  <dl class="ib-meta">
-    <div><dt>${texto(idioma, 'Ocupación')}</dt><dd>${titulo} <small>${escapar(codigo)}</small></dd></div>
+    ? `<div><dt>ESCO</dt><dd>${escapar(breve.ocupacion.esco)}</dd></div>`
+    : `<div><dt>${{ es: 'Grupo', ca: 'Grup', en: 'Group' }[idioma]}</dt><dd>${escapar(breve.ocupacion.isco08)}</dd></div>`;
+  return `<dl class="ib-meta ib-ficha">
+    <div><dt>${texto(idioma, 'Ocupación')}</dt><dd>${titulo}</dd></div>
+    ${codigo}
     <div><dt>${texto(idioma, 'Ámbito')}</dt><dd>${texto(idioma, 'Cataluña')}</dd></div>
-    <div><dt>${texto(idioma, 'Fecha')}</dt><dd>${escapar(fechaEn(idioma, breve.fecha))}${hasta}</dd></div>
-  </dl>
-</header>`;
+    <div><dt>${texto(idioma, 'Fecha')}</dt><dd>${escapar(fechaEn(idioma, breve.fecha))}</dd></div>
+  </dl>`;
+}
+
+function cabecera(ambito: AmbitoDeLaHoja): string {
+  return `<header class="ib-cabecera ib-cabecera-retrato">
+  <div class="ib-titular"><h1 id="titulo">${texto(ambito.lengua.idioma, 'Tu trabajo y la IA')}</h1></div>${MARCA}
+  </header>${fichaDeLaOcupacion(ambito)}`;
 }
 
 /** El empleo del que habla la frase del mercado: el de su gran grupo (EPA) o el de su grupo del censo. */
@@ -91,8 +107,9 @@ function enPocasPalabras(breve: InformeBreve, lengua: LenguaHtml): string {
     fraseDelMercado(movimientos, idioma),
     texto(idioma, FRASE_DE_ATRIBUCION),
   ].filter((frase): frase is string => frase !== null);
-  return `<section class="ib-bluf" aria-label="${texto(idioma, 'En pocas palabras')}">
-  <span class="ib-etiqueta">${texto(idioma, 'En pocas palabras')}</span>
+  const titulo = { es: 'Qué indican los datos', ca: 'Què indiquen les dades', en: 'What the data show' }[idioma];
+  return `<section class="ib-bluf" aria-label="${titulo}">
+  <span class="ib-etiqueta">${titulo}</span>
   <p>${lengua.texto(frases.join(' '))}</p>
 </section>`;
 }
@@ -105,8 +122,12 @@ function conclusion(
   return `<li class="ib-juicio"><div class="ib-juicio-cabeza"><span class="ib-num">${String(numero).padStart(2, '0')}</span><h2 class="ib-juicio-titulo">${escapar(partes.titulo)}</h2></div><figure class="ib-figura">${partes.figura}</figure><p>${partes.texto}</p><div class="ib-origen">${partes.sellos}</div>${partes.conf}</li>`;
 }
 
-/** Conclusión 01: la exposición de sus tareas. */
+/**
+ * Conclusión 01: la exposición de sus tareas. Si todas las notas son estimaciones de Faro, la escala se presenta como
+ * de Faro con los criterios de la OIT, y el sello de la OIT solo queda si la OIT es uno de los métodos que se citan.
+ */
 function deLaExposicion(exposicion: ExposicionBreve, idioma: Idioma): string {
+  const soloFaro = procedenciaDeLasNotas(exposicion.estimadasPorFaro, exposicion.conNota) === 'faro';
   const sinNota = exposicion.sinNota
     ? ` ${exposicion.sinNota === 1 ? texto(idioma, 'Una de tus tareas no tiene nota y no cuenta') : texto(idioma, '{0} de tus tareas no tienen nota y no cuentan', exposicion.sinNota)}${texto(idioma, ' en la media.')}`
     : '';
@@ -119,9 +140,9 @@ function deLaExposicion(exposicion: ExposicionBreve, idioma: Idioma): string {
   );
   return conclusion(CONCLUSION.exposicion, {
     titulo: texto(idioma, TITULO_EXPOSICION[exposicion.nivel]),
-    texto: `${texto(idioma, 'La OIT puntúa cada tarea de 0 (la IA no puede hacerla) a 100 (podría hacerla entera). La media de tus tareas, según el tiempo que dedicas a cada una, es <b>{0}</b>.', exposicion.valor)}${escapar(sinNota)} ${escapar(fraseDeLosMetodos(exposicion, idioma))}`,
+    texto: `${texto(idioma, soloFaro ? 'Lightkeeper estima cada tarea con los criterios de puntuación de la OIT, de 0 (la IA no puede hacerla) a 100 (podría hacerla entera). La media de tus tareas, según el tiempo que dedicas a cada una, es <b>{0}</b>.' : 'La OIT puntúa cada tarea de 0 (la IA no puede hacerla) a 100 (podría hacerla entera). La media de tus tareas, según el tiempo que dedicas a cada una, es <b>{0}</b>.', exposicion.valor)}${escapar(sinNota)} ${escapar(fraseDeLosMetodos(exposicion, idioma))}`,
     sellos:
-      sello('estudio', texto(idioma, OIT), idioma) +
+      (soloFaro && !exposicion.metodos ? '' : sello('estudio', texto(idioma, OIT), idioma)) +
       sello('tu', texto(idioma, 'tus tiempos'), idioma) +
       sello('faro', '', idioma),
     conf: confianza(exposicion.confianza, motivoDeLaExposicion(exposicion, idioma), false, idioma),
@@ -160,45 +181,162 @@ function deLaCapacidad(capacidad: CapacidadBreve, idioma: Idioma): string {
     titulo: texto(idioma, 'Aún completa pocos trabajos largos'),
     texto: texto(
       idioma,
-      'En una prueba de {0}, el mejor sistema de IA hizo trabajos de ordenador que a una persona le llevan una hora y media. Solo terminó bien <b>{1} de cada 100</b>. Además puede equivocarse o inventar datos, así que su trabajo hay que revisarlo.',
-      capacidad.anio,
+      'La mejor IA resolvió el <b>{0} %</b> de las tareas largas de ordenador. Solo contaba el resultado final.',
       capacidad.deCada100,
     ),
-    sellos: sello('estudio', `OSWorld 2.0, ${capacidad.anio}`, idioma),
-    conf: confianza('media', texto(idioma, 'pruebas de laboratorio, no tu puesto de trabajo.'), false, idioma),
+    sellos: sello('estudio', `${FUENTES_GENERALES.osworld}, ${capacidad.anio}`, idioma),
+    conf: confianza(
+      capacidad.confianza,
+      texto(idioma, 'pruebas de laboratorio, no tu puesto de trabajo.'),
+      false,
+      idioma,
+    ),
     figura: `<div class="ib-cifra-figura">${capacidad.deCada100}<small>${texto(idioma, 'de 100')}</small></div>${medidor(capacidad.deCada100, texto(idioma, '{0} de cada 100 trabajos completados', capacidad.deCada100))}<figcaption>${texto(idioma, 'Trabajos largos completados')}</figcaption>`,
   });
 }
 
-/** Una tarea con su tiempo y su barra de 0 a 100 (más oscura, más expuesta); sin nota, lo dice. */
-function filaDeTarea({ tarea }: TareaConsultable, lengua: LenguaHtml): string {
+/** Las marcas de una tarea junto a su nombre: el sello de Faro si la nota es suya y «Incierta» si lo es. */
+function marcasDeLaTarea(tarea: TareaBreve, idioma: Idioma): string {
+  const marcas = [
+    ...(tarea.origen === 'faro' ? [sello('faro', '', idioma)] : []),
+    ...(tarea.incierta ? [escapar(texto(idioma, 'Incierta'))] : []),
+  ];
+  return marcas.join(' · ');
+}
+
+/**
+ * La celda del nombre de una tarea. Con marcas, el nombre y sus marcas van en dos piezas hermanas de la misma celda,
+ * para que el nombre sea solo el texto de la tarea; sin marcas, la celda es el propio nombre.
+ */
+function celdaDelNombre(tarea: TareaBreve, lengua: LenguaHtml): string {
+  const nombre = `<span class="ib-tarea-nombre">${lengua.dato(tarea.nombre, comoFrase(tarea.nombre))}</span>`;
+  const marcas = marcasDeLaTarea(tarea, lengua.idioma);
+  return marcas
+    ? `<span class="ib-tarea-celda">${nombre} <span class="ib-tarea-marcas">${marcas}</span></span>`
+    : nombre;
+}
+
+/**
+ * Los sellos de la leyenda de las tareas: el de la OIT si alguna nota es suya (o no hay ninguna de Faro) y el de Faro
+ * si alguna nota es una estimación de Faro.
+ */
+function sellosDeLasNotas(tareas: readonly TareaConsultable[], idioma: Idioma): string {
+  const deFaro = tareas.some(({ tarea }) => tarea.origen === 'faro');
+  const deOit = tareas.some(({ tarea }) => tarea.origen === 'oit');
+  return [
+    ...(deOit || !deFaro ? [sello('estudio', texto(idioma, OIT), idioma)] : []),
+    ...(deFaro ? [sello('faro', '', idioma)] : []),
+  ].join(' ');
+}
+
+/**
+ * Una tarea con su tiempo y su barra de 0 a 100 (más oscura, más expuesta); sin nota, lo dice. Si no cabe en la hoja
+ * impresa, la fila lleva data-solo-pantalla: se ve en pantalla y no se imprime (informe-breve.css).
+ */
+function filaDeTarea({ tarea }: TareaConsultable, lengua: LenguaHtml, enPapel: boolean): string {
   const idioma = lengua.idioma;
+  const franjas = {
+    es: { baja: 'Baja', media: 'Media', alta: 'Alta' },
+    ca: { baja: 'Baixa', media: 'Mitjana', alta: 'Alta' },
+    en: { baja: 'Low', media: 'Medium', alta: 'High' },
+  }[idioma];
+  const nivel = tarea.franja ? `<span class="ib-tarea-nivel">${franjas[tarea.franja]}</span>` : '';
   const barra =
     tarea.valor === null
       ? `<span class="ib-tarea-pista" data-sin-nota><span class="ib-sin-nota">${texto(idioma, 'Sin nota')}</span></span><span class="ib-tarea-valor"><span class="ib-guion">—</span></span>`
       : `<span class="ib-tarea-pista" role="img" aria-label="${texto(idioma, '{0} de 100', tarea.valor)}"><span class="ib-tarea-relleno" data-franja="${tarea.franja}" data-ancho="${tarea.valor}"></span></span><span class="ib-tarea-valor">${tarea.valor}</span>`;
-  return `<li class="ib-tarea" data-tiempo="${tarea.tiempo}"><span class="ib-tarea-nombre">${lengua.dato(tarea.nombre, comoFrase(tarea.nombre))}</span><span class="ib-tarea-tiempo">${texto(idioma, TIEMPO[tarea.tiempo])}</span>${barra}</li>`;
+  return `<li class="ib-tarea" data-tiempo="${tarea.tiempo}"${enPapel ? '' : ' data-solo-pantalla'}>${celdaDelNombre(tarea, lengua)}<span class="ib-tarea-tiempo">${texto(idioma, TIEMPO[tarea.tiempo])}</span>${barra}${nivel}</li>`;
 }
 
-/** «Tus tareas, una a una». */
-function tareasUnaAUna(tareas: readonly TareaConsultable[], lengua: LenguaHtml): string {
+/**
+ * La línea de papel que dice cuántas tareas caben en la hoja impresa y dónde están las demás; vacía si caben todas.
+ * Solo se imprime (informe-breve.css).
+ */
+function tareasFueraDelPapel(caben: number, total: number, idioma: Idioma): string {
+  if (caben >= total) {
+    return '';
+  }
+  const apartado = texto(idioma, 'Detalle de todas las tareas');
+  if (caben === 0) {
+    const linea =
+      total === 1
+        ? texto(idioma, 'Tu tarea está en el informe en pantalla, en «{0}».', apartado)
+        : texto(idioma, 'Tus {0} tareas están en el informe en pantalla, en «{1}».', total, apartado);
+    return `<p class="ib-tareas-fuera">${escapar(linea)}</p>`;
+  }
+  const cuantas =
+    caben === 1
+      ? texto(idioma, 'En esta hoja cabe 1 de tus {0} tareas.', total)
+      : texto(idioma, 'En esta hoja caben {0} de tus {1} tareas.', caben, total);
+  const donde = texto(
+    idioma,
+    total - caben === 1
+      ? 'La que falta está en el informe en pantalla, en «{0}».'
+      : 'Las demás están en el informe en pantalla, en «{0}».',
+    apartado,
+  );
+  return `<p class="ib-tareas-fuera">${escapar(`${cuantas} ${donde}`)}</p>`;
+}
+
+/**
+ * «Tus tareas, una a una». En pantalla, todas; en papel, las que caben enteras en la hoja 1 (tareas-en-papel.ts) y,
+ * si falta alguna, la línea que lo dice. Si no cabe ninguna, en papel tampoco van la cabecera de sus columnas ni su
+ * leyenda, que hablan de las filas.
+ */
+function tareasUnaAUna(tareas: readonly TareaConsultable[], enPapel: readonly boolean[], lengua: LenguaHtml): string {
   const idioma = lengua.idioma;
+  const caben = enPapel.filter(Boolean).length;
   return `<section class="ib-bloque-tareas" aria-label="${texto(idioma, 'Tus tareas, una a una')}">
-  <h2 class="ib-seccion"><span>${texto(idioma, 'Tus tareas, una a una')}</span><small>${texto(idioma, 'De 0 a 100: cuánto podría hacer la IA. Es potencial, no lo que ya pasa en tu trabajo.')}</small></h2>
-  <div class="ib-tareas-cabeza"><span>${texto(idioma, 'Tarea')}</span><span>${texto(idioma, 'Tiempo')}</span><span class="ib-escala"><span>0</span><span>50</span><span>100</span></span><span></span></div>
-  <ol class="ib-tareas">${tareas.map((tarea) => filaDeTarea(tarea, lengua)).join('')}</ol>
-  <p class="ib-leyenda-tareas"><i class="ib-l-rampa"></i>${texto(idioma, 'Más oscuro, más expuesta')} ${sello('estudio', texto(idioma, OIT), idioma)} ${sello('tu', texto(idioma, 'el tiempo de cada tarea'), idioma)}</p>
+  <h2 class="ib-seccion"><span>${texto(idioma, 'Tus tareas, una a una')}</span></h2>
+  <p class="ib-subtitulo-tareas">${{ es: 'Cada barra muestra la exposición técnica de una tarea a la IA generativa, de 0 a 100.', ca: 'Cada barra mostra l’exposició tècnica d’una tasca a la IA generativa, de 0 a 100.', en: 'Each bar shows how technically exposed a task is to generative AI, from 0 to 100.' }[idioma]}</p>
+  <div class="ib-tareas-cabeza"${caben ? '' : ' data-solo-pantalla'}><span>${texto(idioma, 'Tarea')}</span><span>${texto(idioma, 'Tiempo')}</span><span class="ib-escala"><span>0</span><span>50</span><span>100</span></span><span></span></div>
+  <ol class="ib-tareas">${tareas.map((tarea, i) => filaDeTarea(tarea, lengua, enPapel[i] === true)).join('')}</ol>${tareasFueraDelPapel(caben, tareas.length, idioma)}
+  <p class="ib-leyenda-tareas"${caben ? '' : ' data-solo-pantalla'}><i class="ib-l-rampa"></i>${texto(idioma, 'Más oscuro, más expuesta')} ${sellosDeLasNotas(tareas, idioma)} ${sello('tu', texto(idioma, 'el tiempo de cada tarea'), idioma)}</p>
+  ${fuenteBreve('Lightkeeper', idioma)}
 </section>`;
 }
 
-/** Lo que sigue siendo tuyo: las tareas menos expuestas y lo que la IA no hace por ti. */
-function loTuyo(breve: InformeBreve, lengua: LenguaHtml): string {
+/** La línea de papel cuando no cabe ninguna de las `total` tareas menos expuestas: en singular si es una sola. */
+function textoDeLasQueNoCaben(idioma: Idioma, total: number, apartado: string): string {
+  return total === 1
+    ? texto(idioma, 'Tu tarea menos expuesta está en el informe en pantalla, en «{0}».', apartado)
+    : texto(idioma, 'Tus {0} tareas menos expuestas están en el informe en pantalla, en «{1}».', total, apartado);
+}
+
+/**
+ * La línea de papel que dice cuántas de las tareas menos expuestas caben en la hoja impresa; vacía si caben todas.
+ * Solo se imprime (informe-breve.css).
+ */
+function menosFueraDelPapel(caben: number, total: number, idioma: Idioma): string {
+  if (caben >= total) {
+    return '';
+  }
+  const apartado = texto(idioma, 'Tus tareas menos expuestas');
+  const linea =
+    caben === 0
+      ? textoDeLasQueNoCaben(idioma, total, apartado)
+      : texto(
+          idioma,
+          'En esta hoja cabe 1 de tus {0} tareas menos expuestas. La otra está en el informe en pantalla, en «{1}».',
+          total,
+          apartado,
+        );
+  return `<p class="ib-tareas-fuera">${escapar(linea)}</p>`;
+}
+
+/**
+ * Lo que sigue siendo tuyo: las tareas menos expuestas y lo que la IA no hace por ti. En papel, las menos expuestas
+ * que caben enteras (tareas-en-papel.ts) y, si falta alguna, la línea que lo dice; en pantalla, todas.
+ */
+function loTuyo(breve: InformeBreve, enPapel: readonly boolean[], lengua: LenguaHtml): string {
   const idioma = lengua.idioma;
-  const menos = breve.menosExpuestas.length
+  const menosEnPapel = enPapel.filter(Boolean).length;
+  const total = breve.menosExpuestas.length;
+  const menos = total
     ? `<section aria-label="${texto(idioma, 'Tus tareas menos expuestas')}">
     <h2 class="ib-seccion"><span>${texto(idioma, 'Tus tareas menos expuestas')}</span></h2>
-    <ul class="ib-menos">${breve.menosExpuestas.map((tarea) => `<li><b class="ib-menos-nombre">${lengua.dato(tarea.nombre, comoFrase(tarea.nombre))}</b></li>`).join('')}</ul>
-    <p class="ib-texto">${texto(idioma, 'Según la OIT, son las que la IA podría hacer en menor parte.')}</p>
+    <ul class="ib-menos">${breve.menosExpuestas.map((tarea, i) => `<li${enPapel[i] ? '' : ' data-solo-pantalla'}><b class="ib-menos-nombre">${lengua.dato(tarea.nombre, comoFrase(tarea.nombre))}</b></li>`).join('')}</ul>${menosFueraDelPapel(menosEnPapel, total, idioma)}
+    <p class="ib-texto">${texto(idioma, FRASE_DE_LAS_MENOS_EXPUESTAS[procedenciaDeLasNotas(breve.menosExpuestas.filter((tarea) => tarea.origen === 'faro').length, breve.menosExpuestas.length)])}</p>
   </section>`
     : '';
   const noHace = LO_QUE_NO_HACE.map(
@@ -215,19 +353,42 @@ function loTuyo(breve: InformeBreve, lengua: LenguaHtml): string {
 }
 
 /**
+ * Lo que la hoja 1 escribe con el título de la ocupación, para estimar el sitio que deja a las tareas en papel.
+ *
+ * @param breve - El informe breve.
+ * @param tituloTexto - El título de la ocupación tal como se ve, escapado y en texto plano.
+ * @param idioma - El idioma del informe.
+ * @returns El título de la ocupación con su código, como lo lleva la cabecera, y el pie.
+ */
+export function textosDeLaHoja(breve: InformeBreve, tituloTexto: string, idioma: Idioma): TextosDeLaHoja {
+  return {
+    idioma,
+    ocupacion: `${tituloTexto} ${codigoDeLaOcupacion(breve, idioma)}`,
+    pie: texto(idioma, 'Lightkeeper · Informe de {0} · Las fuentes, en la hoja 2', tituloTexto),
+  };
+}
+
+/**
  * La hoja 1 entera.
  *
  * @param ambito - El informe breve, el título de la ocupación y la lengua.
  * @returns El HTML de la hoja.
  */
-export function hojaDeLaIa(ambito: AmbitoDeLaHoja): string {
-  const { breve, lengua, tituloVisto, hojas, tareas, ejemplo } = ambito;
-  const idioma = lengua.idioma;
+export function detalleEstadisticoIa({ breve, lengua }: AmbitoDeLaHoja): string {
+  const { idioma } = lengua;
   const conclusiones = [
     breve.exposicion ? deLaExposicion(breve.exposicion, idioma) : '',
     breve.uso ? delUso(breve.uso, lengua) : '',
     deLaCapacidad(breve.capacidad, idioma),
   ].join('');
-  const cuerpo = `${cabecera(ambito)}${enPocasPalabras(breve, lengua)}<section aria-label="${texto(idioma, 'Conclusiones')}"><ol class="ib-juicios">${conclusiones}</ol></section>${tareasUnaAUna(tareas, lengua)}`;
-  return `<section class="hoja ib" aria-label="${texto(idioma, 'Hoja 1, tu trabajo y la IA')}">${banda(1, hojas, idioma, ejemplo)}<div class="ib-cuerpo">${cuerpo}</div>${cierre(loTuyo(breve, lengua), 1, hojas, texto(idioma, 'Lightkeeper · Informe de {0} · Las fuentes, en la hoja 2', tituloVisto))}</section>`;
+  return `<details class="ib-contexto metodo"><summary>${{ es: 'Cómo se calcularon los datos de IA', ca: 'Com es van calcular les dades d’IA', en: 'How the AI data were calculated' }[idioma]}</summary>
+    <ol class="ib-juicios">${conclusiones}</ol></details>`;
+}
+
+export function hojaDeLaIa(ambito: AmbitoDeLaHoja): string {
+  const { breve, lengua, tituloVisto, tituloTexto, hojas, tareas, ejemplo } = ambito;
+  const idioma = lengua.idioma;
+  const reparto: RepartoEnPapel = repartoEnPapel(breve, textosDeLaHoja(breve, tituloTexto, idioma));
+  const cuerpo = `${cabecera(ambito)}${enPocasPalabras(breve, lengua)}${exposicionEnTresTarjetas(breve, lengua)}${tareasUnaAUna(tareas, reparto.tareas, lengua)}${contextoIaConGraficos(breve, lengua)}`;
+  return `<section class="hoja ib" aria-label="${texto(idioma, 'Hoja 1, tu trabajo y la IA')}">${banda(1, hojas, idioma, ejemplo)}<div class="ib-cuerpo">${cuerpo}</div>${cierre(loTuyo(breve, reparto.menos, lengua), 1, hojas, `Lightkeeper · Informe de ${tituloVisto}`)}</section>`;
 }

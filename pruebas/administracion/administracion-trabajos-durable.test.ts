@@ -450,6 +450,28 @@ test('inicio OIDC atraviesa binding, persiste al reiniciar y exige handshake ant
   }
 });
 
+test('el rechazo de otra revisión atraviesa binding una sola vez, persiste y no impide iniciar la autorizada', async (t) => {
+  const m = montaje(t);
+  await preparar(m);
+  await m.uno.reservarTrabajoDeSesion(ACCESO, SOLICITUD, CONFIANZA);
+  const otraRevision = { ...identidad(), sha: 'c'.repeat(TAM_SHA) };
+  assert.equal((await m.uno.anotarInicioRechazado(INICIO, identidad())).estado, 'conflicto');
+  assert.equal(
+    (await m.uno.anotarInicioRechazado(INICIO, { ...otraRevision, repositorioId: '9' })).estado,
+    'conflicto',
+  );
+  assert.equal((await m.uno.anotarInicioRechazado(INICIO, otraRevision)).estado, 'aplicado');
+  const privado = await m.uno.leerTrabajoPrivado();
+  assert.equal(privado.ultimoTrabajo?.inicioRechazado?.motivo, 'revision_no_autorizada');
+  m.reiniciar();
+  assert.deepEqual(await m.dos.leerTrabajoPrivado(), privado);
+  assert.equal((await m.dos.anotarInicioRechazado(INICIO, otraRevision)).estado, 'repetido');
+  assert.deepEqual(await m.dos.leerTrabajoPrivado(), privado);
+  assert.equal(JSON.stringify(await m.uno.leerTrabajoDeSesion(ACCESO)).includes('inicioRechazado'), false);
+  assert.equal((await m.uno.confirmarInicio(INICIO, identidad())).estado, 'aplicado');
+  assert.equal((await m.uno.anotarInicioRechazado(INICIO, otraRevision)).estado, 'conflicto');
+});
+
 test('retirada por sesión vigente usa CAS y bloquea inicios tardíos sin alterar datos públicos', async (t) => {
   const m = montaje(t);
   await preparar(m);

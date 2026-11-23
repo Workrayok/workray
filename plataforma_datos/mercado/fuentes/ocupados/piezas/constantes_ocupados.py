@@ -16,6 +16,7 @@ from plataforma_datos.comun.estadisticas import (
 )
 from plataforma_datos.comun.lugares import COMARCAS_DE_LA_ZONA as COMARCAS
 from plataforma_datos.comun.nucleo import ARCHIVO_DE_PROCEDENCIA, ArchivoDescargable
+from plataforma_datos.mercado.fuentes.ocupados.piezas.rotulos_ocupados import componer, de_los_anios
 from plataforma_datos.ocupaciones.fuentes.clasificaciones.lector import CODIGO_NO_CONSTA as NO_CONSTA
 from plataforma_datos.ocupaciones.fuentes.clasificaciones.lector import TOTAL_OCUPACIONES as TOTAL
 
@@ -99,12 +100,13 @@ NOMENCLATOR: Final[str] = "idescat-comarcas-municipios.json"
 TABLA_69959: Final[str] = "ine-69959-cataluna.json"
 TABLA_69979: Final[str] = "ine-69979-ciudades.json"
 CENSO: Final[str] = f"{API_IDESCAT}/censph"
-ARCHIVOS: Final[list[ArchivoDescargable]] = [
+# Los originales con el periodo como hueco `{periodo}` en su título (rotulos_ocupados); ARCHIVOS los da compuestos.
+PLANTILLAS_DE_ARCHIVOS: Final[list[ArchivoDescargable]] = [
     {
         "archivo": TABLA_17980,
         "nivel": "oficial",
         "titulo": "Idescat, tabla 17980: población ocupada por subgrupos de ocupación (CNO-11, 3 cifras) y sexo. "
-        "Cataluña, 2021–2023",
+        "Cataluña, {periodo}",
         "url": f"{CENSO}/17980/21518/cat/data?lang=es",
         "licencia": LICENCIA_IDESCAT,
     },
@@ -112,21 +114,21 @@ ARCHIVOS: Final[list[ArchivoDescargable]] = [
         "archivo": TABLA_17977["cataluna"],
         "nivel": "oficial",
         "titulo": "Idescat, tabla 17977: población ocupada por subgrupos principales de ocupación (CNO-11, 2 cifras) "
-        "y sexo. Cataluña, 2021–2023",
+        "y sexo. Cataluña, {periodo}",
         "url": f"{CENSO}/17977/21517/cat/data?lang=es",
         "licencia": LICENCIA_IDESCAT,
     },
     {
         "archivo": TABLA_17977["comarca"],
         "nivel": "oficial",
-        "titulo": f"Idescat, tabla 17977, comarcas {DE_LAS_COMARCAS_CON_CODIGO}, 2021–2023",
+        "titulo": f"Idescat, tabla 17977, comarcas {DE_LAS_COMARCAS_CON_CODIGO}, {{periodo}}",
         "url": f"{CENSO}/17977/21517/com/data?lang=es&COM={','.join(COMARCAS)}",
         "licencia": LICENCIA_IDESCAT,
     },
     {
         "archivo": TABLA_17977["municipio"],
         "nivel": "oficial",
-        "titulo": f"Idescat, tabla 17977, municipios de 10.000 habitantes o más {DE_LAS_COMARCAS}, 2021–2023",
+        "titulo": f"Idescat, tabla 17977, municipios de 10.000 habitantes o más {DE_LAS_COMARCAS}, {{periodo}}",
         "url": f"{CENSO}/17977/21517/mun/data?lang=es&MUN={','.join(MUNICIPIOS)}",
         "licencia": LICENCIA_IDESCAT,
     },
@@ -141,7 +143,7 @@ ARCHIVOS: Final[list[ArchivoDescargable]] = [
         "archivo": TABLA_69959,
         "nivel": "oficial",
         "titulo": "INE, tabla 69959: ocupados por comunidad autónoma, sexo y ocupación (CNO-11, 2 cifras). Cataluña, "
-        "Censo anual 2021–2023",
+        "Censo anual {periodo}",
         "url": f"{API_TEMPUS}/69959?{FILTRO_CATALUNA_TEMPUS}&tip=AM",
         "licencia": LICENCIA_INE,
     },
@@ -149,10 +151,21 @@ ARCHIVOS: Final[list[ArchivoDescargable]] = [
         "archivo": TABLA_69979,
         "nivel": "oficial",
         "titulo": "INE, tabla 69979: ocupados por capitales de provincia y principales ciudades, sexo y ocupación "
-        f"(CNO-11, 2 cifras). Nueve ciudades {DE_LAS_COMARCAS}, Censo anual 2021–2023",
+        f"(CNO-11, 2 cifras). Nueve ciudades {DE_LAS_COMARCAS}, Censo anual {{periodo}}",
         "url": f"{API_TEMPUS}/69979?{FILTRO_CIUDADES}&tip=AM",
         "licencia": LICENCIA_INE,
     },
+]
+PLANTILLA_DEL_TITULO: Final[Mapping[str, str]] = {
+    archivo["archivo"]: archivo["titulo"] for archivo in PLANTILLAS_DE_ARCHIVOS if "{periodo}" in archivo["titulo"]
+}
+# Los años de la captura histórica completa, con los que se componen sus títulos.
+ANIOS_HISTORICOS: Final[tuple[str, ...]] = ("2021", "2022", "2023")
+ARCHIVOS: Final[list[ArchivoDescargable]] = [
+    {**archivo, "titulo": de_los_anios(PLANTILLA_DEL_TITULO[archivo["archivo"]], ANIOS_HISTORICOS)}
+    if archivo["archivo"] in PLANTILLA_DEL_TITULO
+    else archivo
+    for archivo in PLANTILLAS_DE_ARCHIVOS
 ]
 # ARCHIVOS conserva el contrato de las capturas históricas completas. Las descargas nuevas descubren primero
 # las categorías en las mismas cuatro tablas, sin /data ni filtro YEAR; cada parte conserva su propio cuerpo HTTP.
@@ -160,19 +173,21 @@ METADATOS_IDESCAT: Final[tuple[ArchivoDescargable, ...]] = tuple(
     {
         **archivo,
         "archivo": f"metadatos-{archivo['archivo']}",
-        "titulo": archivo["titulo"].replace("2021–2023", "calendario completo, metadatos"),
+        "titulo": componer(PLANTILLA_DEL_TITULO[archivo["archivo"]], periodo="calendario completo, metadatos"),
         "url": archivo["url"].replace("/data?", "?"),
     }
     for archivo in ARCHIVOS[:4]
 )
 ARCHIVOS_AUXILIARES: Final[tuple[ArchivoDescargable, ...]] = tuple(ARCHIVOS[4:])
-NOMBRE_FUENTE: Final[str] = "Idescat e INE · personas ocupadas por ocupación (Censo anual 2021–2023)"
+PLANTILLA_NOMBRE_FUENTE: Final[str] = "Idescat e INE · personas ocupadas por ocupación (Censo anual {periodo})"
+NOMBRE_FUENTE: Final[str] = de_los_anios(PLANTILLA_NOMBRE_FUENTE, ANIOS_HISTORICOS)
 LICENCIA: Final[str] = f"Idescat: {LICENCIA_IDESCAT} INE: {LICENCIA_INE}"
-CITA: Final[str] = (
+PLANTILLA_CITA: Final[str] = (
     f"{CITA_IDESCAT} (Población ocupada por subgrupos de ocupación y sexo, tablas 17980 y 17977; 2021: censo de "
-    "población y viviendas del INE; 2022–2023: censo de población anual del INE). Control: "
+    "población y viviendas del INE; {periodo_anual}: censo de población anual del INE). Control: "
     f"{CITA_INE} (Censo anual de población, tablas 69959 y 69979)."
 )
+CITA: Final[str] = de_los_anios(PLANTILLA_CITA, ANIOS_HISTORICOS)
 
 # Cómo nombra cada organismo el sexo y los códigos que no son un grupo de la CNO-11.
 SEXO_IDESCAT: Final[Mapping[str, str]] = {"M": "hombres", "F": "mujeres", "TOTAL": "total"}

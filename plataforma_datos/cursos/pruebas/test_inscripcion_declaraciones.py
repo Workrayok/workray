@@ -45,6 +45,7 @@ class DeclaracionesInscripcion(unittest.TestCase):
                     "titulo": "Programa sintético",
                     "tipo_unidad": "curso",
                     "url": "https://example.org/programa",
+                    "evidencia_materia": None,
                     "vigencia": None,
                 }
             ],
@@ -54,6 +55,7 @@ class DeclaracionesInscripcion(unittest.TestCase):
                     "programa_id": "programa-1",
                     "hechos": proyectar_hechos({}, alcance="edicion"),
                     "referencias": [],
+                    "evidencia_materia": None,
                     "vigencia": estado,
                 }
             ],

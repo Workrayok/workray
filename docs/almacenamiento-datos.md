@@ -68,10 +68,15 @@ se devuelve un código distinto de cero y no se confirma una generación utiliza
 
 ## Integridad y conservación
 
-- Cada archivo se guarda bajo `<prefijo>/blobs/<sha256>`. Los archivos idénticos comparten objeto;
-  al recuperar se crean archivos independientes, sin enlaces entre instalaciones.
+- El manifiesto identifica cada archivo por su ruta, tamaño y SHA-256. Al recuperar, cada ruta recibe
+  su propio archivo, incluso cuando comparte contenido con otra.
 - Cada escritura usa `If-None-Match: *`: nunca reemplaza un objeto existente. El contenido guardado
   se vuelve a leer y se comprueban sus bytes y SHA-256; ni el ETag ni los metadatos sustituyen esa lectura.
+- Además de los objetos por contenido, el almacén admite la referencia
+  `referencias/mantenimiento.json`, los índices `trabajos/<solicitudId>/<revisionReserva>/<runId>.json`
+  y las actas `desbloqueos/<solicitudId>/<revisionReserva>/<runId>.json`, además de la asociación de
+  bloques descrita abajo. Índices, actas y asociaciones solo se crean
+  con `If-None-Match: *`; únicamente la referencia se sustituye, con `If-Match` del ETag de su lectura.
 - Solo después de confirmar todos los archivos se guarda
   `<prefijo>/generaciones/<sha256-del-manifiesto>.json`. Una interrupción puede dejar objetos completos
   sin referencia, pero no confirma una generación incompleta.
@@ -94,6 +99,39 @@ varias generaciones: no se deben borrar blobs por antigüedad sin comprobar toda
 La entidad debe dimensionar el almacenamiento y definir su conservación; no se garantiza que
 una oferta gratuita cubra cualquier volumen o frecuencia de actualización.
 
+### Transferencia de archivos agrupados
+
+S3 guarda cada contenido en un objeto individual cuando el inventario tiene menos de 256 SHA-256
+distintos. A partir de 256, tanto generaciones como artefactos usan el formato `agrupaciones/v1`.
+El cambio reduce las operaciones secuenciales del ciclo diario y conserva la separación temporal
+entre peticiones. La revisión y la huella del manifiesto siguen llegando por el canal de confianza.
+
+El formato v1 ordena los contenidos únicos por SHA-256 hexadecimal. Los de 32 MiB o más viajan por
+separado con su propio SHA. Los pequeños se reúnen por el primer dígito de su SHA y, dentro de cada
+grupo, se concatenan en ese orden. Se inicia otro bloque antes de superar 32 MiB. Cada bloque
+viaja sin compresión por `blobs/<sha256-del-bloque>`, con escritura condicional y lectura íntegra
+de comprobación. El almacenamiento temporal para agrupar o separar contiene un bloque cada vez.
+
+El índice contiene, en orden, los 32 bytes de la huella de cada bloque pequeño. El ejecutor lo guarda
+también por su SHA en `blobs/`. A continuación crea con `If-None-Match: *` uno de estos controles
+y comprueba con un GET que sus bytes coinciden exactamente con los esperados.
+
+- `agrupaciones/v1/generaciones/<sha256-del-manifiesto>.sha256`
+- `agrupaciones/v1/artefactos/<sha256-del-descriptor>.sha256`
+
+El cuerpo son 64 dígitos hexadecimales ASCII en minúsculas con la huella del índice. El marcador
+original `generaciones/…json` o `artefactos/…json` se guarda en último lugar. Una interrupción se
+puede repetir con los mismos datos. Una asociación existente con otro índice hace fallar la operación.
+Al revisar la conservación del bucket deben contarse los controles, sus índices, los bloques y los
+archivos individuales referenciados por las generaciones y los artefactos conservados.
+
+La recuperación verifica el manifiesto y calcula localmente el número de bloques, el tamaño exacto del
+índice y los límites de cada miembro. Solo escribe en rutas del manifiesto validado. Comprueba la huella
+de cada bloque, los bytes y el SHA de cada archivo y la admisión final antes de promover la carpeta.
+Una respuesta confirmada de control ausente permite leer un inventario antiguo por objetos individuales.
+Un fallo de lectura, un índice inválido o un bloque ausente después de encontrar el control interrumpen
+la recuperación. Los transportes anteriores que solo ofrecen GET/PUT por contenido mantienen su formato.
+
 ## Construcciones de Cloudflare
 
 Una [construcción conservada](../config/cloudflare/README.md#construcción-conservada) incluye
@@ -108,8 +146,8 @@ no mantiene una segunda definición de sus rutas ni de sus manifiestos. Se requi
 PATH del ejecutor, con la versión admitida por el producto. La comprobación no recibe los
 secretos del almacén, perfiles ni opciones de Node del entorno.
 
-Antes del primer envío se comprueba el artefacto completo. Sus archivos comparten
-`blobs/<sha256>` con el resto del almacén; al confirmar todos se conserva
+Antes del primer envío se comprueba el artefacto completo. Los archivos individuales, los bloques y
+sus índices comparten `blobs/<sha256>` con el resto del almacén. Al confirmarlos se conserva
 `artefactos/<sha256-del-descriptor>.json`. No se crea otro archivo comprimido ni se sustituyen
 objetos existentes. Para recuperar, primero se valida el descriptor contra la referencia
 esperada y después se crean sus rutas. El directorio nuevo solo se admite tras comprobar
@@ -164,11 +202,23 @@ Los índices de versión 1 siguen siendo legibles y no se reescriben ni se compl
 inventadas. Recuperar un marcador solo acredita sus metadatos: antes de utilizar la construcción
 debe recuperarse y verificarse íntegramente mediante `recuperar_artefacto`.
 
-Si un rechazo no permite conservar una generación íntegra, se guarda su recibo y se activa
-`bloqueoOperativo`, sin mover las bases. El siguiente motor queda detenido para evitar perder el estado
-del intento: hace falta diagnosticar y recuperar expresamente una generación coherente. No hay un
-reinicio automático que borre esa evidencia. Un candidato declarado válido cuya generación no logra
-conservarse tampoco se confirma al servidor. Lo mismo sucede si falla la construcción, su conservación
+Un día rechazado deja el sistema como estaba. Si la generación del intento se puede exportar entera, se
+conserva y pasa a ser la `baseOperativa`; `ultimaValidada` no se mueve. Si no se puede exportar, se
+guardan su recibo y su índice y la referencia conserva su `baseOperativa`, sin bloqueo. Es lo que pasa
+cuando las fuentes publican originales nuevos y el paquete se queda en su versión anterior, que cita los
+de antes. Esa base se recuperó y se verificó entera al empezar el ciclo, así que el ciclo siguiente
+arranca solo desde ella y vuelve a intentarlo. El diario dice qué comprobación impidió conservar el
+intento (véase [por qué se retuvo un ciclo](operacion-manual-datos.md#por-qué-se-retuvo-un-ciclo)).
+
+`bloqueoOperativo` solo puede seguir activo en una referencia que lo traiga de antes. El ciclo que lo
+encuentra hace él mismo lo que hace la orden
+[`levantar_bloqueo`](operacion-manual-datos.md#levantar-el-bloqueo-operativo): recupera y verifica
+entera la `baseOperativa`, deja el acta inmutable en `desbloqueos/`, apaga el bloqueo sin mover bases,
+revisión ni trabajo, y sigue. Si la base no verifica o la referencia cambia durante la verificación, no
+arranca el motor, no escribe nada y termina en fallo con la causa en el diario; entonces hace falta una
+persona. Con el bloqueo activo se pueden reenviar los trabajos que ya tienen índice, también el que dejó
+el bloqueo. Un candidato declarado válido cuya generación no logra conservarse
+tampoco se confirma al servidor. Lo mismo sucede si falla la construcción, su conservación
 o su correspondencia con la generación. El estado local permite el diagnóstico mientras exista el
 directorio privado del job; no se garantiza su conservación al terminar un runner efímero.
 

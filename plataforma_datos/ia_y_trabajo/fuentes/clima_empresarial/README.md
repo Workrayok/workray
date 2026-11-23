@@ -40,7 +40,7 @@ Originales: `clima-empresarial`.
 
 | Conjunto | Clase | Alcance | Operación | Intervalo de consulta (días UTC) |
 | --- | --- | --- | --- | --- |
-| clima_empresarial | cambiante | edicion-conocida | descargar | 7 |
+| clima_empresarial | cambiante | edicion-conocida | descargar | 30 |
 
 El intervalo de consulta no es la frecuencia de publicación ni acredita una tarea instalada.
 Dependencias: ninguna declarada.

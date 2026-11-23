@@ -8,6 +8,8 @@
 // Cada petición se basta sola (protocolo-cursos.ts): lo que una operación «guardaría» en el lado del motor no se puede
 // guardar, porque la siguiente petición puede llegar a otra instancia aislada. Los recursos de la hoja de ruta los
 // lleva el Worker de Cursos en su paquete y el principal los nombra con su referencia (formacionDelWorkerDeCursos).
+// Los dos Workers se publican por separado: si el de Cursos lleva otro paquete que el principal, su respuesta no se usa
+// y la formación figura como no disponible («averiado»), para no mezclar datos de dos versiones en un informe.
 
 import {
   LIMITE_OPERACION_MS,
@@ -17,17 +19,24 @@ import {
   type SinMotor,
 } from '../motor-de-cursos.ts';
 import { esGuardado, esOrigen, type OPERACIONES_DE_CURSOS, type ValorDe } from '../operaciones-de-cursos.ts';
-import { DIRECCION_DE_CURSOS, leerRespuestaDeCursos, type PeticionACursos } from './protocolo-cursos.ts';
+import {
+  DIRECCION_DE_CURSOS,
+  HUELLA_DEL_PAQUETE,
+  leerRespuestaDeCursos,
+  type PeticionACursos,
+} from './protocolo-cursos.ts';
 
 /** Lo que el Worker principal usa del enlace de servicio: su fetch. */
 export interface EnlaceDeCursos {
   fetch(peticion: Request): Promise<Response>;
 }
 
-/** Los tiempos máximos de la puerta, en milisegundos. */
+/** Los tiempos máximos de la puerta, en milisegundos, y el paquete que espera. */
 export interface OpcionesDeLaPuertaCloudflare {
   /** Lo que puede tardar cada operación, con la respuesta entera leída. */
   readonly limiteOperacionMs?: number;
+  /** La huella del paquete del Worker principal; por defecto, la de su construcción (HUELLA_DEL_PAQUETE). */
+  readonly huellaPaquete?: string;
 }
 
 /** El primer estado HTTP de error del servidor. */
@@ -87,6 +96,12 @@ async function pedir(
         const forma = leida === null ? 'sin la forma esperada' : 'con un error del servidor';
         return sin('averiado', `el Worker de Cursos ha respondido ${estado} ${forma} a ${que}`);
       }
+      if (leida.huellaPaquete !== peticion.huellaPaquete) {
+        return sin(
+          'averiado',
+          `el Worker de Cursos lleva el paquete ${leida.huellaPaquete} y el principal el ${peticion.huellaPaquete}: no se usa su respuesta a ${que}`,
+        );
+      }
       return leida.ok ? { disponible: true, valor: leida.valor } : sin(leida.motivo, leida.detalle);
     },
     (error: unknown) => sin('averiado', `el Worker de Cursos no ha respondido a ${que}: ${mensajeDe(error)}`),
@@ -113,7 +128,8 @@ function noSePuedeMandar(nombre: keyof typeof OPERACIONES_DE_CURSOS, argumentos:
  * Crea la puerta del motor de cursos del Worker principal.
  *
  * @param enlace - El enlace de servicio al Worker de Cursos; sin él, el motor está «ausente».
- * @param opciones - El tiempo máximo de cada operación; por defecto, el de las demás puertas.
+ * @param opciones - El tiempo máximo de cada operación (por defecto, el de las demás puertas) y la huella del paquete
+ * que espera (por defecto, la de la construcción).
  * @returns La puerta.
  */
 export function crearPuertaDeCursosCloudflare(
@@ -121,6 +137,7 @@ export function crearPuertaDeCursosCloudflare(
   opciones: OpcionesDeLaPuertaCloudflare = {},
 ): PuertaDelMotor {
   const limiteOperacionMs = opciones.limiteOperacionMs ?? LIMITE_OPERACION_MS;
+  const huellaPaquete = opciones.huellaPaquete ?? HUELLA_DEL_PAQUETE;
   const ausente = sin('ausente', 'el Worker principal no tiene el enlace de servicio al Worker de Cursos');
 
   const operar: PuertaDelMotor['operar'] = async (nombre, argumentos, { limiteMs } = {}) => {
@@ -132,10 +149,10 @@ export function crearPuertaDeCursosCloudflare(
     if (motivo !== null) {
       return sin('averiado', motivo);
     }
-    // Los datos del paquete no viajan: el Worker de Cursos lleva el mismo paquete de la misma construcción.
+    // Los datos del paquete no viajan: viaja su huella, y el Worker de Cursos solo responde con el mismo paquete.
     const resultado = await pedir(
       enlace,
-      { tipo: 'operacion', nombre, argumentos: lista },
+      { tipo: 'operacion', nombre, argumentos: lista, huellaPaquete },
       limiteMs ?? limiteOperacionMs,
     );
     return resultado as ResultadoDelMotor<ValorDe<typeof nombre>>;

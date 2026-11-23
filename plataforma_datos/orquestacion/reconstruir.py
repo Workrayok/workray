@@ -14,7 +14,7 @@ Orden (las dependencias entre fuentes del registro van antes):
   6. cataluna         usa la CNO-11 y se contrasta con la Cambra
   7. ocupados         serie del censo (Idescat e INE); se contrasta con la Cambra y con cataluna
   8. censo            Censo 2021 por municipio y perfil del grupo; se contrasta con cataluna y con ocupados
-  9. tich             uso de IA generativa por ocupación (TIC-H 2025); pasa a la CNO-11 con las clasificaciones
+  9. tich             uso de IA generativa por ocupación (TIC-H admitida); pasa a la CNO-11 con las clasificaciones
  10. salarios         salario medio por gran grupo en Cataluña y por subgrupo en España (EES 2022)
  11. formacion        parte de las ocupaciones ESCO validadas
  12. consorci         cursos para personas que trabajan; cuenta cuántos llegan al catálogo del SEPE de formación
@@ -45,7 +45,7 @@ Orden (las dependencias entre fuentes del registro van antes):
  37. territorios      nombres de los países en castellano y en catalán y sus códigos ISO (Unicode CLDR); independiente
  38. mundo_eurostat   IA en empresas y personas por país europeo (Eurostat); se contrasta con tich y empresas
  39. ilostat          empleo por gran grupo ISCO-08 en cada país (OIT); usa territorios; contrasta con mundo_eurostat
- 40. tic_llars        la IA generativa en Cataluña, base usuarios de internet (Idescat, TIC-H del INE); independiente
+ 40. tic_llars        la IA generativa en Cataluña, base usuarios de internet (Idescat, TIC-H del INE); usa tich
  41. clima_empresarial  la IA y las competencias en los establecimientos de Cataluña (Idescat); independiente
  42. ue_eurostat      la UE-27 en conjunto: IA, capacidades digitales y especialistas en TIC (Eurostat); independiente
  43. decada_digital   texto literal de las metas para 2030 (Decisión (UE) 2022/2481, art. 4); independiente
@@ -57,8 +57,12 @@ Orden (las dependencias entre fuentes del registro van antes):
  49. ia_nacional_che  empresas de 5 o más que usan IA en Suiza (BFS, encuesta de innovación del KOF); independiente
  50. ia_nacional_isr  empresas de 10 o más asalariados que usan IA en Israel (CBS, junio de 2025); independiente
  51. ia_nacional_kor  personas que han usado alguna vez IA generativa en Corea del Sur (MSIT); independiente
- 52. datos_globales   compone datos-globales.json con mundo_eurostat, ue_eurostat, decada_digital, eurobarometro…
- 53. plataforma_datos/orquestacion/exportar_paquete.py  exige todas las validaciones anteriores
+ 52. epa              personas ocupadas en Cataluña por gran grupo (INE, EPA, tabla 65314); independiente
+ 53. eaes             ganancia media anual por grupo de ocupación y sexo en España (INE, EAES 28186); independiente
+ 54. ofertas          puestos ofertados del SOC y Feina Activa, libro mensual del Observatori del Treball; independiente
+ 55. enlaces          webs del Consorci, fichas del SOC y programas del SEPE, con su código HTTP; tras consorci
+ 56. datos_globales   compone datos-globales.json con mundo_eurostat, ue_eurostat, decada_digital, eurobarometro…
+ 57. plataforma_datos/orquestacion/exportar_paquete.py  exige todas las validaciones anteriores
 Por defecto solo ejecuta las etapas locales (preparar y validar), sin red. Con --descargar, ejecuta antes la etapa
 descargar de cada fuente: las que tienen descarga automática consultan sus direcciones oficiales; las demás comprueban
 sus originales y explican cómo se obtienen. Un original que ya no coincide con su procedencia detiene la descarga: se
@@ -87,6 +91,7 @@ import plataforma_datos.cursos.fuentes.cibervoluntarios.lector as cibervoluntari
 import plataforma_datos.cursos.fuentes.citilab.lector as citilab
 import plataforma_datos.cursos.fuentes.claude_academy.lector as claude_academy
 import plataforma_datos.cursos.fuentes.consorci.lector as consorci
+import plataforma_datos.cursos.fuentes.enlaces.lector as enlaces
 import plataforma_datos.cursos.fuentes.formacion.lector as formacion
 import plataforma_datos.cursos.fuentes.fundae.lector as fundae
 import plataforma_datos.cursos.fuentes.hp_life.lector as hp_life
@@ -111,11 +116,14 @@ import plataforma_datos.ia_y_trabajo.fuentes.tich.lector as tich
 import plataforma_datos.ia_y_trabajo.fuentes.ue_eurostat.lector as ue_eurostat
 import plataforma_datos.mercado.fuentes.cataluna.lector as cataluna
 import plataforma_datos.mercado.fuentes.censo.lector as censo
+import plataforma_datos.mercado.fuentes.eaes.lector as eaes
 import plataforma_datos.mercado.fuentes.empresas.lector as empresas
+import plataforma_datos.mercado.fuentes.epa.lector as epa
 import plataforma_datos.mercado.fuentes.ilostat.lector as ilostat
 import plataforma_datos.mercado.fuentes.necesidades.lector as necesidades
 import plataforma_datos.mercado.fuentes.observatori.lector as observatori
 import plataforma_datos.mercado.fuentes.ocupados.lector as ocupados
+import plataforma_datos.mercado.fuentes.ofertas.lector as ofertas
 import plataforma_datos.mercado.fuentes.perfiles.lector as perfiles
 import plataforma_datos.mercado.fuentes.salarios.lector as salarios
 import plataforma_datos.mercado.fuentes.sectores.lector as sectores
@@ -180,6 +188,10 @@ FUENTES_EN_ORDEN: tuple[tuple[str, ModuleType], ...] = (
     ("ia_nacional_che", ia_nacional_che),
     ("ia_nacional_isr", ia_nacional_isr),
     ("ia_nacional_kor", ia_nacional_kor),
+    ("epa", epa),
+    ("eaes", eaes),
+    ("ofertas", ofertas),
+    ("enlaces", enlaces),
     ("datos_globales", datos_globales),
 )
 ORDEN = tuple(nombre for nombre, _ in FUENTES_EN_ORDEN)

@@ -1,6 +1,6 @@
 // Textos fijos del informe en catalán, con la misma estructura que los castellanos (textos-informe.ts): catalán
 // estándar (IEC, ortografía de 2016), de tú como el castellano y con los términos de la web (web/idiomas/ca.js):
-// «ocupació», «tasca», «feina», franjas «alt, mitjà, baix». Traducido con IA.
+// «ocupació», «tasca», «feina», franjas «alt, mitjà, baix».
 
 import { porcentaje } from '../comun/formato.ts';
 import {
@@ -42,6 +42,15 @@ function textoConfirmacion({ grupo, secundario, tituloEsco, palabra, propuestoPo
 }
 
 /** Los textos del informe en catalán. */
+/**
+ * La palabra con su artículo femenino: «l’» ante vocal o hache muda (l’alta, l’hora) y «la» en los demás casos. Ante i
+ * y u átonas no se apostrofa (la universitat, la humitat); como la grafía no marca siempre si son tónicas, solo se
+ * apostrofa ante las acentuadas (l’índia). Las palabras que recibe son los nombres de las franjas.
+ */
+export function ambArticleFemeni(paraula: string): string {
+  return /^h?[aeoàèéòóíú]/iu.test(paraula) ? `l’${paraula}` : `la ${paraula}`;
+}
+
 export const TEXTOS_INFORME_CA: TextosInforme = {
   nivelGradiente: {
     gradiente_4: 'molt alta (nivell 4 de 4)',
@@ -153,10 +162,15 @@ export const TEXTOS_INFORME_CA: TextosInforme = {
     deLasQueTienenDatos: ' de les que tenen dades',
     detalleOit: 'Estimació de l’OIT · amb el seu rang',
     detalleOitYFaro: 'Estimació de l’OIT i de Lightkeeper',
+    detalleFaro: 'Estimació de Lightkeeper amb els criteris de puntuació de l’OIT',
     segunOit: 'Segons l’OIT',
     segunOitYFaro: 'Segons l’OIT i l’estimació de Lightkeeper',
+    segunFaro: 'Segons l’estimació de Lightkeeper',
     ningunaAlta: (deLas) => `Cap de les teves tasques${deLas} no té la nota a la franja alta.`,
     ningunaAltaTexto: 'El seu rang pot arribar a altres franges; consulta cada tasca.',
+    franjas: { baja: 'baixa', media: 'mitjana', alta: 'alta' },
+    loQueMasCambiaEntreFranjas: (tareas, desde, hasta, varias) =>
+      `El que més pot canviar: ${tareas}; ${varias ? 'el marge d’alguna' : 'el seu marge'} va de la franja ${desde} a ${ambArticleFemeni(hasta)}.`,
     loQueMasCambia: (tareas) => `El que més pot canviar: ${tareas}.`,
     loQueMasCambiaTexto: (segunQuien) =>
       `${segunQuien}, les seves notes són a la franja alta d’exposició potencial a la IA generativa. Això no demostra que una eina concreta pugui fer-les correctament.`,

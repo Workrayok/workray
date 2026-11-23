@@ -1,6 +1,8 @@
 // Resumen de lecturas ya recibidas por el cliente; no consulta ni cambia la sesión.
 import { texto } from '../scripts/textos.js';
+import { fechaPanel } from './fechas-panel.js';
 import { resumirSaludDatos } from './salud-datos.js';
+import { mostrarServicio } from './servicio-panel.js';
 
 /** @typedef {import('./cliente.js').EstadoClientePanel} EstadoClientePanel */
 /** @typedef {{nombre:string,estado:string,tono:'verde'|'ambar'|'rojo'|'pendiente',enlace:string|null}} Tarjeta */
@@ -66,9 +68,7 @@ function actualizacion(estado) {
   if (registro.fase === 'rechazada') {
     tono = 'rojo';
   }
-  const fecha = new Date(registro.actualizadoEn);
-  const detalle = Number.isNaN(fecha.getTime()) ? texto('panel.fecha-no-representable') : fecha.toISOString();
-  return { ...tarjeta, estado: `${t(`activacion.${registro.fase}`)} · ${detalle}`, tono };
+  return { ...tarjeta, estado: `${t(`activacion.${registro.fase}`)} · ${fechaPanel(registro.actualizadoEn)}`, tono };
 }
 /** @param {EstadoClientePanel} estado @param {boolean} [sinConexion] @returns {Tarjeta[]} */
 export function resumirTablero(estado, sinConexion = false) {
@@ -105,8 +105,10 @@ function crearTarjeta(tarjeta) {
   nodo.append(luz, nombre, valor);
   return nodo;
 }
-/** @param {EstadoClientePanel} estado @param {boolean} sinConexion */
+/** El resumen de cuatro tarjetas y, debajo, el estado de los datos por tema y las revisiones que tocan.
+ * @param {EstadoClientePanel} estado @param {boolean} sinConexion */
 export function mostrarTablero(estado, sinConexion) {
+  mostrarServicio(estado, sinConexion);
   const tablero = document.getElementById('tablero-salud');
   if (!tablero) {
     return;

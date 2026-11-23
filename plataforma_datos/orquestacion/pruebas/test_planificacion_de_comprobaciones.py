@@ -45,6 +45,10 @@ AUTOMATICAS = (
     "ia_nacional_che",
     "ia_nacional_isr",
     "ia_nacional_kor",
+    "epa",
+    "eaes",
+    "ofertas",
+    "enlaces",
 )
 
 
@@ -80,12 +84,13 @@ class PruebaPlanificacionComprobaciones(unittest.TestCase):
                 "hp_life",
                 "cibervoluntarios",
                 "claude_academy",
+                "enlaces",
             },
         )
         for conjunto in conjuntos:
             if conjunto.operacion == "descargar":
                 self.assertIsNotNone(conjunto.fuente)
-                self.assertIn(conjunto.intervalo_dias, (1, 7))
+                self.assertIn(conjunto.intervalo_dias, (1, 7, 30))
             else:
                 self.assertIsNone(conjunto.intervalo_dias)
 
@@ -144,24 +149,24 @@ class PruebaPlanificacionComprobaciones(unittest.TestCase):
         )
         self.assertEqual(plan.modulos, plan.fuentes)
 
-    def test_limite_semanal_independiente_de_frecuencia_editorial(self) -> None:
-        """La sonda anual vence por días de calendario, sin confundir detección con admisión de otra edición."""
+    def test_limite_de_30_dias_independiente_de_frecuencia_editorial(self) -> None:
+        """La sonda anual vence a los 30 días de calendario, sin confundir detección con admisión de otra edición."""
         intentos = self.recientes()
-        intentos["tich"] = AHORA - timedelta(days=6)
+        intentos["tich"] = AHORA - timedelta(days=29)
         self.assertEqual(planificacion.planificar(AHORA, intentos).fuentes, ())
-        intentos["tich"] = AHORA - timedelta(days=7) + timedelta(microseconds=1)
+        intentos["tich"] = AHORA - timedelta(days=30) + timedelta(microseconds=1)
         self.assertEqual(planificacion.planificar(AHORA, intentos).fuentes, ("tich",))
         for fuente in ("tich", "tic_llars", "salarios"):
             self.assertNotIn(fuente, planificacion.planificar(AHORA, intentos).revisiones)
 
-    def test_cola_variable_no_salta_consulta_diaria_o_semanal(self) -> None:
+    def test_cola_variable_no_salta_consulta_diaria_ni_de_30_dias(self) -> None:
         """Llegar a las 04:16 tras un intento a las 04:17 no posterga otro día las consultas que vencen."""
         ahora = AHORA.replace(hour=4, minute=16)
         intentos = {conjunto.id: ahora for conjunto in planificacion.CONJUNTOS}
         for identificador in ("soc-oferta", "consorci", "citilab"):
             intentos[identificador] = ahora - timedelta(days=1) + timedelta(minutes=1)
         self.assertEqual(planificacion.planificar(ahora, intentos).fuentes, ("formacion", "consorci", "citilab"))
-        intentos["tich"] = ahora - timedelta(days=7) + timedelta(minutes=1)
+        intentos["tich"] = ahora - timedelta(days=30) + timedelta(minutes=1)
         self.assertEqual(
             planificacion.planificar(ahora, intentos).fuentes, ("tich", "formacion", "consorci", "citilab")
         )
@@ -173,7 +178,7 @@ class PruebaPlanificacionComprobaciones(unittest.TestCase):
         for fuente in ("nombres", "ia_nacional_gbr", "ia_nacional_bra"):
             with self.subTest(fuente=fuente):
                 self.assertEqual(conjuntos[fuente].alcance, "descubre-edicion")
-                self.assertEqual(conjuntos[fuente].intervalo_dias, 7)
+                self.assertEqual(conjuntos[fuente].intervalo_dias, 30)
                 self.assertNotIn(fuente, plan.revisiones)
         for fuente in ("ia_nacional_isl", "ia_nacional_che", "ia_nacional_isr", "ia_nacional_kor"):
             self.assertIn(fuente, plan.revisiones)
@@ -204,7 +209,7 @@ class PruebaPlanificacionComprobaciones(unittest.TestCase):
                     if sin_intento:
                         del intentos[vencida]
                     else:
-                        intentos[vencida] -= timedelta(days=7)
+                        intentos[vencida] -= timedelta(days=30)
                     plan = planificacion.planificar(AHORA, intentos)
                     self.assertEqual(plan.fuentes, ("cataluna", "observatori"))
                     self.assertEqual(plan.modulos, plan.fuentes)

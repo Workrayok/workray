@@ -71,6 +71,7 @@ def firma_evaluador() -> ObjetoJson:
             normalizar_destinatarios,
             huella_json,
             oferta_continua,
+            vigencia.retirada_proveedor,
             matricula_actual,
             cabeceras_actuales,
         )
@@ -444,12 +445,9 @@ def comprobar_referencia_de_cambio(fila: sqlite3.Row, evaluaciones: dict[int, sq
 
 
 def _cambio(conexion: sqlite3.Connection, fila: sqlite3.Row) -> ObjetoJson:
-    actual = conexion.execute("SELECT * FROM evaluaciones_vigencia WHERE id=?", (fila["evaluacion_id"],)).fetchone()
-    anterior = (
-        None
-        if fila["anterior_id"] is None
-        else conexion.execute("SELECT * FROM evaluaciones_vigencia WHERE id=?", (fila["anterior_id"],)).fetchone()
-    )
+    consulta = "SELECT * FROM evaluaciones_vigencia WHERE id=?"
+    actual = conexion.execute(consulta, (fila["evaluacion_id"],)).fetchone()
+    anterior = None if fila["anterior_id"] is None else conexion.execute(consulta, (fila["anterior_id"],)).fetchone()
     comprobar_referencia_de_cambio(fila, {e["id"]: e for e in (actual, anterior) if e is not None})
     return {
         "id": fila["id"],

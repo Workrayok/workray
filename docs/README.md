@@ -4,6 +4,15 @@
 English. The other manuals were written for Faro 1.0.0, the app Lightkeeper derives from, and are in Spanish, like the
 code they document; they still apply to Lightkeeper. Each entry below says what the manual covers.
 
+## First time here
+
+Read in this order: the [README](../README.md) (what Lightkeeper is, the folder map and how to install, test and
+serve it); [Arquitectura](arquitectura.md) (principles, parts, the path of a query and of a data point, quality and a
+glossary); the [engines](../motores/README.md) and the [application code](../src/README.md); the
+[web journey](../web/scripts/recorrido/README.md); the [data platform](../plataforma_datos/README.md) and the
+[official package](../datos/README.md); [Construcción web](construccion-web.md) and [Despliegue](despliegue.md); and
+the [verification harness](../scripts/README.md) and the [tests](../pruebas/README.md).
+
 ## The Keeper
 
 - [Hybrid AI](hybrid-ai.md): how the Keeper uses Firebase AI Logic, the routing between Gemini Nano and the cloud,

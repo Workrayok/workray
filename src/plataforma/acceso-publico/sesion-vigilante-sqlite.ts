@@ -1,7 +1,18 @@
 /** Evaluación y lectura del vigilante bajo la autoridad de sesión compartida. */
+
+import type { EstadoAvisoVigilante } from '../../administracion/aviso-vigilante.ts';
 import type { ConfiguracionProgramada } from '../../administracion/configuracion-programada.ts';
 import type { ConfiguracionVigilante } from '../../administracion/configuracion-vigilante.ts';
+import type { ResultadoEnvioAviso } from '../../administracion/envio-aviso.ts';
+import type { EnvioPorCanal } from '../../administracion/envio-por-canal.ts';
 import type { AccesoSesionPanel } from '../../administracion/sesion.ts';
+import {
+  type EntradaAvisoVigilante,
+  leerAvisoPorCanalSqlite,
+  leerAvisoVigilanteSqlite,
+  prepararAvisoVigilanteSqlite,
+  registrarEnvioAvisoSqlite,
+} from './aviso-vigilante-sqlite.ts';
 import { AlmacenSesionPanelSqlite } from './sesion-sqlite.ts';
 import {
   comprobarObservacionVigilanteEnTransaccion,
@@ -40,6 +51,26 @@ export class AlmacenSesionVigilanteSqlite extends AlmacenSesionPanelSqlite {
         ahora,
       ),
     }));
+  }
+  /** Evaluación del evento programado: sin sesión humana, con la misma transacción y el reloj de la autoridad. */
+  async prepararAvisoVigilante(entrada: EntradaAvisoVigilante, panel: string) {
+    return this.conTrabajos((ahora) => prepararAvisoVigilanteSqlite(this.sql, entrada, { ahora, panel }));
+  }
+  async registrarEnvioAviso(
+    entrada: Readonly<{
+      envio: ResultadoEnvioAviso;
+      siguiente: EstadoAvisoVigilante;
+      canales?: readonly EnvioPorCanal[];
+    }>,
+  ) {
+    return this.conTrabajos((ahora) => registrarEnvioAvisoSqlite(this.sql, entrada, ahora));
+  }
+  async leerAvisoVigilante() {
+    return this.conTrabajos(() => leerAvisoVigilanteSqlite(this.sql));
+  }
+  /** Lo ya avisado y el último intento de cada canal, para el estado que ve el panel. */
+  async leerAvisoPorCanal() {
+    return this.conTrabajos(() => leerAvisoPorCanalSqlite(this.sql));
   }
   async historialVigilanteDeSesion(
     acceso: AccesoSesionPanel,
