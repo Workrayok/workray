@@ -266,6 +266,8 @@ const ENLACES_INFORMATIVOS: Readonly<Record<string, readonly string[]>> = {
     'https://www.life-global.org/es/help',
     'https://ciber.be/introduccion-ecommerce',
   ],
+  // El aviso de reCAPTCHA que Google pide en el permiso de nube, con su privacidad y sus condiciones (ui/consent.js).
+  'scripts/keeper/ui/consent.js': ['https://policies.google.com/privacy', 'https://policies.google.com/terms'],
   ...Object.fromEntries(
     EXTENSIONES.flatMap(({ excepcionesCsp }) => Object.entries(excepcionesCsp.enlacesInformativos)),
   ),
