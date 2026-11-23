@@ -3,6 +3,7 @@
 // documentos incrustados, javascript: y recursos de otro origen; en los scripts (también el service worker), insertar
 // HTML fuera del punto documentado, evaluar código, escribir un atributo style y pedir algo a otro origen.
 
+import { RECAPTCHA_DEL_KEEPER } from '../../src/plataforma/cabeceras-web.ts';
 import { EXTENSIONES } from '../../src/plataforma/extensiones.ts';
 import { sinComentariosJs } from './comentarios-js.ts';
 import { aperturas, type Etiqueta, etiquetasDe, sinComentariosHtml } from './etiquetas.ts';
@@ -270,13 +271,22 @@ const ENLACES_INFORMATIVOS: Readonly<Record<string, readonly string[]>> = {
   ),
 };
 const ACCESO_DE_RED = /\b(?:fetch|XMLHttpRequest|WebSocket|EventSource|sendBeacon|importScripts)\b|\bimport\s*\(/;
+/**
+ * Las direcciones de otro origen que un guion nombra sin pedirlas, porque la CSP ya las admite: la política default
+ * de reCAPTCHA (scripts/keeper/recaptcha.js) compara con ellas las direcciones de guion que le llegan; las carga el SDK
+ * de App Check. Solo valen las que empiezan por una ruta de script-src de RECAPTCHA_DEL_KEEPER.
+ */
+const ADMITIDAS_POR_LA_CSP: Readonly<Record<string, readonly string[]>> = {
+  'scripts/keeper/recaptcha.js': RECAPTCHA_DEL_KEEPER.guiones,
+};
 
 /** Las direcciones de recursos de otro origen no están permitidas en los guiones del producto. */
 function problemasDeOtroOrigen(script: string, js: string): string[] {
   const enlaces = ACCESO_DE_RED.test(sinComentariosJs(js)) ? [] : (ENLACES_INFORMATIVOS[script] ?? []);
   const externas = [...js.matchAll(DIRECCION_EXTERNA)]
     .map(([, direccion = '']) => direccion)
-    .filter((direccion) => !ESPACIOS_DE_NOMBRES.has(direccion) && !enlaces.includes(direccion));
+    .filter((direccion) => !ESPACIOS_DE_NOMBRES.has(direccion) && !enlaces.includes(direccion))
+    .filter((direccion) => !(ADMITIDAS_POR_LA_CSP[script] ?? []).some((ruta) => direccion.startsWith(ruta)));
   return externas.length ? [`${script}: pide un recurso de otro origen (${externas.join(', ')})`] : [];
 }
 

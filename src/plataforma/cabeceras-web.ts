@@ -9,7 +9,7 @@
 
 import { SEGUNDOS_POR_DIA } from '../comun/tiempo.ts';
 import { HUELLA_DEL_MAPA_DE_MODULOS } from './mapa-de-modulos.ts';
-import { CACHE_DEL_PAQUETE } from './paquete-publicado.ts';
+import { archivoDelPaquetePublicado, CACHE_DEL_PAQUETE } from './paquete-publicado.ts';
 
 /** Días de una semana. */
 const DIAS_DE_UNA_SEMANA = 7;
@@ -53,6 +53,26 @@ const PERMISOS_DENEGADOS = [
 export const PORTADA = '/inicio.html';
 
 /**
+ * El recorrido activo (web/scripts/menu-recorrido.js): el servidor de Node lo responde en esta ruta, y la web estática
+ * lo lleva como archivo con el mismo contenido (herramientas/web/alojamiento-firebase.ts), porque allí siempre es el
+ * real. No se guarda en ninguna caché: el modo lo puede cambiar el panel sin publicar otra versión.
+ */
+export const RUTA_DEL_MODO_DEL_RECORRIDO = '/modo-recorrido.json';
+/** El estado del recorrido real, el único de la web estática. */
+export const MODO_DEL_RECORRIDO_REAL = Object.freeze({ version: 1, revision: 0, modo: 'real' });
+/**
+ * La disponibilidad de las secciones de la web (web/scripts/secciones.js, src/service-worker/secciones.js): el servidor
+ * de Node la lee de su autoridad (node/secciones-v3.ts) y la web estática la lleva como archivo, con la política inicial
+ * (herramientas/web/alojamiento-firebase.ts). Tampoco se guarda en ninguna caché.
+ */
+export const RUTA_DE_LAS_SECCIONES = '/secciones-v3.json';
+/** Lo que no se guarda: el modo del recorrido, las secciones y las respuestas que no son archivos de la web. */
+export const SIN_CACHE = 'no-store';
+
+/** Un archivo de la web se puede guardar, pero antes de usarlo hay que preguntar al servidor si sigue valiendo. */
+export const CACHE_DE_LA_WEB = 'no-cache';
+
+/**
  * El catálogo de las API del sitio (RFC 9727), que sirve plataforma/catalogo-de-apis.ts. Las páginas lo enlazan con
  * rel="api-catalog" (RFC 8288) para que un programa encuentre la API sin conocerla de antemano.
  */
@@ -90,10 +110,10 @@ export const VIGENCIA_DE_LOS_AVISOS_S: number = DIAS_DE_UNA_SEMANA * SEGUNDOS_PO
 export const POLITICAS_DE_CONFIANZA = ['faro-guiones', 'faro-informe'] as const;
 
 /**
- * Los únicos orígenes ajenos a los que la web puede conectarse (connect-src), todos del Keeper y todos de Google: el
- * SDK de Firebase (web/terceros/firebase/) solo los llama cuando la persona ha permitido la nube; sin ese permiso, la
- * web no pide nada a otro origen. Son conexiones (fetch con CORS), no guiones ni marcos: script-src y frame-src no
- * cambian, porque App Check va con su token de depuración y un proveedor propio que no carga reCAPTCHA.
+ * Los orígenes de las API del Keeper a los que la web puede conectarse (connect-src), todos de Google: el SDK de
+ * Firebase (web/terceros/firebase/) solo los llama cuando la persona ha permitido la nube; sin ese permiso, la web no
+ * pide nada a otro origen. Son conexiones (fetch con CORS), no guiones ni marcos; lo que App Check carga en la web
+ * publicada (reCAPTCHA) está en RECAPTCHA_DEL_KEEPER.
  * - firebasevertexai: la puerta de Firebase AI Logic, que lleva el texto ya limpio de datos personales a Gemini y
  *   devuelve su respuesta.
  * - content-firebaseappcheck: App Check cambia el token de depuración por el token que esa puerta exige en cada
@@ -112,28 +132,50 @@ export const ORIGENES_DEL_KEEPER: readonly string[] = Object.freeze([
 ]);
 
 /**
+ * Lo que carga App Check en la web publicada, donde su proveedor es reCAPTCHA Enterprise (Fraud Defense): solo las
+ * rutas /recaptcha/ que da la documentación de reCAPTCHA para una CSP sin nonce
+ * (https://docs.cloud.google.com/recaptcha/docs/faq, «Content Security Policy»). Su guion se carga de www.google.com y
+ * su versión de www.gstatic.com; su marco invisible es de www.google.com o recaptcha.google.com; y sus peticiones van a
+ * www.google.com. Los tres sirven CORP cross-origin y el marco, COEP require-corp: el aislamiento de origen no cambia.
+ * La web solo lo carga cuando la persona ha permitido la nube (web/scripts/keeper/firebase.js).
+ */
+export const RECAPTCHA_DEL_KEEPER = Object.freeze({
+  guiones: Object.freeze(['https://www.google.com/recaptcha/', 'https://www.gstatic.com/recaptcha/']),
+  marcos: Object.freeze(['https://www.google.com/recaptcha/', 'https://recaptcha.google.com/recaptcha/']),
+  conexiones: Object.freeze(['https://www.google.com/recaptcha/']),
+});
+
+/**
+ * Las políticas de Trusted Types que necesita reCAPTCHA, que no se pueden cambiar porque son código de Google:
+ * - goog#html: la que crea su propio guion (recaptcha__<idioma>.js) para su HTML y las direcciones de sus marcos;
+ * - default: su cargador (enterprise.js) y el SDK de App Check asignan la dirección del guion como texto, y el
+ *   navegador solo lo admite a través de la política default. La crea web/scripts/keeper/recaptcha.js, que admite
+ *   únicamente esas dos direcciones de guion y nada de HTML.
+ */
+export const POLITICAS_DE_RECAPTCHA = ['default', 'goog#html'] as const;
+
+/**
  * Política de seguridad de contenidos (CSP): recursos propios e imágenes data:, con el mapa de módulos en línea
- * admitido por su huella (herramientas/web/integridad.ts), y conexiones al propio sitio y a los ORIGENES_DEL_KEEPER.
- * Niega objetos incrustados, etiquetas base y que Faro se cargue dentro de un marco. Con Trusted Types exige las
- * políticas de POLITICAS_DE_CONFIANZA para HTML y guiones. report-to pide avisos de bloqueo al punto propio, que
- * conserva solo los campos técnicos definidos en avisos-del-navegador.ts.
+ * admitido por su huella (herramientas/web/integridad.ts), conexiones al propio sitio y a los ORIGENES_DEL_KEEPER, y lo
+ * que carga reCAPTCHA (RECAPTCHA_DEL_KEEPER). Niega objetos incrustados, etiquetas base y que Faro se cargue dentro de
+ * un marco. Con Trusted Types exige las políticas de POLITICAS_DE_CONFIANZA (y las de reCAPTCHA) para HTML y guiones.
+ * report-to pide avisos de bloqueo al punto propio, que conserva solo los campos técnicos definidos en
+ * avisos-del-navegador.ts.
  *
  * @param huellaDelMapa - Las huellas SHA-256 de los mapas de módulos en línea, separadas por espacios.
- * @param conexiones - Los orígenes ajenos admitidos en connect-src: los del Keeper; ninguno en la activación privada.
+ * @param conElKeeper - Si la página puede usar la nube del Keeper; no en la activación privada, que no admite nada ajeno.
  * @returns La política de contenidos.
  */
-export function politicaDeContenidos(
-  huellaDelMapa: string,
-  conexiones: readonly string[] = ORIGENES_DEL_KEEPER,
-): string {
+export function politicaDeContenidos(huellaDelMapa: string, conElKeeper = true): string {
+  const recaptcha = conElKeeper ? RECAPTCHA_DEL_KEEPER : { guiones: [], marcos: [], conexiones: [] };
   return [
     "default-src 'self'",
-    ['script-src', "'self'", huellaDelMapa].filter((parte) => parte !== '').join(' '),
-    "frame-src 'none'",
+    ['script-src', "'self'", huellaDelMapa, ...recaptcha.guiones].filter((parte) => parte !== '').join(' '),
+    recaptcha.marcos.length ? `frame-src ${recaptcha.marcos.join(' ')}` : "frame-src 'none'",
     "style-src 'self'",
     "img-src 'self' data:",
     "font-src 'self'",
-    ['connect-src', "'self'", ...conexiones].join(' '),
+    ['connect-src', "'self'", ...(conElKeeper ? ORIGENES_DEL_KEEPER : []), ...recaptcha.conexiones].join(' '),
     "manifest-src 'self'",
     "worker-src 'self'",
     "object-src 'none'",
@@ -141,7 +183,7 @@ export function politicaDeContenidos(
     "base-uri 'none'",
     "form-action 'self'",
     "require-trusted-types-for 'script'",
-    `trusted-types ${POLITICAS_DE_CONFIANZA.join(' ')}`,
+    `trusted-types ${[...POLITICAS_DE_CONFIANZA, ...(conElKeeper ? POLITICAS_DE_RECAPTCHA : [])].join(' ')}`,
     `report-to ${PUNTO_DE_AVISOS}`,
   ].join('; ');
 }
@@ -283,10 +325,10 @@ export const CARPETAS_PUBLICAS_CON_HUELLA: readonly string[] = Object.freeze(['j
  * entrada), y los trozos de esbuild, `<nombre>-<8 letras de su huella>.js`. Los
  * guiones estables de la zona (`scripts-recorrido-paso-informe.js`) no la llevan y no entran.
  */
-const NOMBRE_CON_HUELLA = /^[a-z0-9-]+-(?:[0-9a-f]{16}|[A-Z2-7]{8})\.js$/;
+export const NOMBRE_CON_HUELLA = /^[a-z0-9-]+-(?:[0-9a-f]{16}|[A-Z2-7]{8})\.js$/;
 
 /** Un guion con la huella de su contenido en el nombre, en una carpeta pública: otro contenido, otro nombre. */
-function conHuellaEnElNombre(ruta: string): boolean {
+export function conHuellaEnElNombre(ruta: string): boolean {
   const carpeta = CARPETAS_PUBLICAS_CON_HUELLA.find((publica) => ruta.startsWith(`/${publica}`));
   return carpeta !== undefined && NOMBRE_CON_HUELLA.test(ruta.slice(carpeta.length + 1));
 }
@@ -310,7 +352,7 @@ export function cabecerasDeLaWeb(huellaDelMapa: string): CabecerasDeLaWeb {
   const web =
     huellaDelMapa === HUELLA_DEL_MAPA_DE_MODULOS ? CABECERAS_WEB : cabecerasWeb(politicaDeContenidos(huellaDelMapa));
   // La activación de credenciales no carga el Keeper: su CSP no admite ningún origen ajeno ni el punto de avisos.
-  const privada = politicaDeContenidos(huellaDelMapa, []).replace(`; report-to ${PUNTO_DE_AVISOS}`, '');
+  const privada = politicaDeContenidos(huellaDelMapa, false).replace(`; report-to ${PUNTO_DE_AVISOS}`, '');
   // Lo que lleva cada página .html y lo que lleva un guion con la huella de su contenido en el nombre (inmutable).
   const deLaPagina: Readonly<Record<string, string>> = { ...web, ...cabecerasDePagina('.html') };
   const conHuella: Readonly<Record<string, string>> = { ...web, 'cache-control': CACHE_DEL_PAQUETE };
@@ -354,6 +396,31 @@ function cabecerasDeRuta(
 
 /** Las de la web publicada: las huellas de mapa-de-modulos.ts. */
 const DE_LA_WEB_PUBLICADA = cabecerasDeLaWeb(HUELLA_DEL_MAPA_DE_MODULOS);
+
+/**
+ * Las cabeceras con que se sirve un archivo de la web en esa ruta, salvo el tipo de contenido de su extensión: las de
+ * la ruta con la caché de la web; el paquete, con las de toda respuesta y guardado sin volver a preguntar; y el modo del
+ * recorrido y las secciones, sin guardar. Las usan el servidor de Node y la configuración de Firebase Hosting, que así
+ * coinciden.
+ *
+ * @param cabeceras - Las cabeceras de la web que se sirve (cabecerasDeLaWeb).
+ * @param ruta - La ruta del archivo.
+ * @returns Sus cabeceras.
+ */
+export function cabecerasDeArchivo(cabeceras: CabecerasDeLaWeb, ruta: string): Readonly<Record<string, string>> {
+  if (archivoDelPaquetePublicado(ruta) !== null) {
+    return { ...cabeceras.web, 'cache-control': CACHE_DEL_PAQUETE };
+  }
+  if (ruta === RUTA_DEL_MODO_DEL_RECORRIDO || ruta === RUTA_DE_LAS_SECCIONES) {
+    return { ...cabeceras.web, 'cache-control': SIN_CACHE };
+  }
+  const propio = tipoPropioDe(ruta);
+  return {
+    'cache-control': CACHE_DE_LA_WEB,
+    ...cabeceras.paraRuta(ruta),
+    ...(propio === null ? {} : { 'content-type': propio }),
+  };
+}
 
 /**
  * Las cabeceras de una ruta de la web publicada; para otra web, `cabecerasDeLaWeb(huella).paraRuta`.

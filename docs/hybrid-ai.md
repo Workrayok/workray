@@ -104,7 +104,8 @@ node --import=./pruebas/ayudas/sin-red.ts --test pruebas/web-keeper/routing.test
 | `pruebas/web-keeper/courses.test.ts` | The course-advice tasks: only courses of the list the engine found, at most three and without repeats; a reason with a figure, a price or an address its sheet does not have is dropped; only admitted search values; the route (device, cloud only with permission and scrubbed, never a Catalan reason in Spanish). |
 | `pruebas/web-keeper/prompts.test.ts` | How answers are checked: invented tasks and reused quotes are dropped, malformed answers give nothing, task numbers that do not exist are ignored; the report instructions. |
 | `pruebas/web-keeper/facts.test.ts` | The facts sheet over a real report: dates and periods in the person's language, official names quoted, no Spanish keyword without its English label. |
-| `pruebas/web-keeper/config.test.ts` | The example configuration has the shape the loader reads, and its placeholders never count as a configuration. |
+| `pruebas/web-keeper/config.test.ts` | The example configuration has the shape the loader reads, its placeholders never count as a configuration, and App Check is in exactly one of its two modes (debug token or site key). |
+| `pruebas/web-keeper/app-check.test.ts` | Production App Check with the SDK double: the reCAPTCHA Enterprise provider with the site key and automatic renewal, no debug token, and a Trusted Types default policy that admits only the two reCAPTCHA script addresses. |
 | `pruebas/web-keeper/ui-*.test.ts` | The interface: the status line, the "What I understood" card, the engine's questions as a conversation (fallback to the engine's question and to the buttons, and the engine receiving exactly the chosen option), the course box (fallback to the engine's matches without reasons, and a clear sentence when nothing fits), the task proposals in the journey, the line under "Full briefing" with its step line, and the photo of a CV or a job offer (no model, formats and size, confirmation before anything enters the journey, discarding, its 30-second limit, Catalan, no storage, and the parity of its texts in the three languages). |
 
 At the network level, `pruebas/plataforma/csp-origenes-del-keeper.test.ts` fixes that the site's Content Security
@@ -125,7 +126,8 @@ other destination.
 | [`web/scripts/keeper/prompts.js`](../web/scripts/keeper/prompts.js), [`conversation.js`](../web/scripts/keeper/conversation.js), [`courses.js`](../web/scripts/keeper/courses.js) | Every instruction and JSON schema, and the checks on each answer; the conversation tasks and the course-advice tasks in their own files. |
 | [`web/scripts/keeper/facts.js`](../web/scripts/keeper/facts.js), [`labels.js`](../web/scripts/keeper/labels.js), [`wording.js`](../web/scripts/keeper/wording.js) | The facts sheet a report task may use, the English labels of the report's coded values, and the dates and official names written for the person's language. |
 | [`web/scripts/keeper/privacy.js`](../web/scripts/keeper/privacy.js) | The scrubbing before the cloud. |
-| [`web/scripts/keeper/config.js`](../web/scripts/keeper/config.js) | Reads `keeper.config.json` from the site's own origin. |
+| [`web/scripts/keeper/config.js`](../web/scripts/keeper/config.js) | Reads `keeper.config.json` from the site's own origin, with App Check in debug mode (local) or with the reCAPTCHA Enterprise site key (published site). |
+| [`web/scripts/keeper/recaptcha.js`](../web/scripts/keeper/recaptcha.js) | The Trusted Types `default` policy for reCAPTCHA Enterprise: it admits only the two reCAPTCHA script addresses. |
 | [`web/scripts/keeper/ui/`](../web/scripts/keeper/ui/) | The interface: status line, consent dialog, source badge, "What I understood" card, task proposals, the "What would you like to learn?" course box (`courses.js`, with its logic in `course-search.js`) and the "Ask the Keeper" panel. |
 | [`web/terceros/firebase/`](../web/terceros/firebase/) | The ESM builds of `firebase@13.3.0`, served from this site, with their license and provenance. |
 
@@ -163,8 +165,9 @@ The device route needs no Firebase project. The cloud route does:
 3. Register a web app when the console asks, and copy its `firebaseConfig` object.
 4. App Check: Firebase AI Logic rejects every request without a valid App Check token. In **Security > App Check >
    APIs**, check that Firebase AI Logic is enforced. Then, in **App Check > Apps**, open the web app's menu, choose
-   **Manage debug tokens** and add a debug token. Workray uses App Check only with that debug token and a custom
-   provider that is never called, so no reCAPTCHA script is loaded.
+   **Manage debug tokens** and add a debug token. For local development, Workray uses App Check with that debug token
+   and a custom provider that is never called, so no reCAPTCHA script is loaded. The published site uses reCAPTCHA
+   Enterprise instead ([Production App Check](#production-app-check)).
 5. Copy the example configuration and fill it in with the `firebaseConfig` values and the debug token:
 
    ```sh
@@ -179,8 +182,10 @@ The device route needs no Firebase project. The cloud route does:
    }
    ```
 
-   `apiKey`, `projectId`, `appId` and `appCheckDebugToken` are required; values that still start with `<` count as
-   missing, and without them the cloud stays "not configured". `web/keeper.config.json` is ignored by Git.
+   `apiKey`, `projectId`, `appId` and one App Check field are required: `appCheckDebugToken` for local development,
+   or `appCheckSiteKey` on the published site; a debug token wins when both are present. Values that still start with
+   `<` count as missing, and without them the cloud stays "not configured". `web/keeper.config.json` is ignored by
+   Git, and the publishable build replaces it (see below).
 6. Optionally, create these parameters in **Remote Config** and publish them. Until a fetch succeeds, and always
    before the person's permission, the defaults in the code apply.
 
@@ -198,17 +203,43 @@ defaults.
 The site's `connect-src` admits exactly the origins the Keeper's cloud route uses, and only these:
 `https://firebasevertexai.googleapis.com` (the model), `https://content-firebaseappcheck.googleapis.com` (App Check),
 `https://firebaseremoteconfig.googleapis.com` and `https://firebaseinstallations.googleapis.com` (Remote Config). The
-SDK modules are served from the site itself, so `script-src` does not change.
+SDK modules are served from the site itself. The only other origins are the `/recaptcha/` paths of reCAPTCHA
+Enterprise, for production App Check.
+
+### Production App Check
+
+The published site protects the cloud with App Check and the reCAPTCHA Enterprise provider (the console calls it
+Fraud Defense), with a score-based site key for the site's domains. The site key is public; there is no secret key to
+configure.
+
+- **What the build publishes.** `npm run construir` writes the published `keeper.config.json`: the Firebase project of
+  the local file and the site key (`appCheckSiteKey`), never the debug token. It refuses to produce an output that
+  contains the local debug token in any file ([Deployment](despliegue.md)).
+- **What runs in the browser.** Only after the person allows the cloud, `firebase.js` initializes App Check with
+  `ReCaptchaEnterpriseProvider` and `isTokenAutoRefreshEnabled: true`, as the
+  [App Check documentation](https://firebase.google.com/docs/app-check/web/recaptcha-enterprise-provider) sets it:
+  the SDK renews the token at about half its lifetime. The SDK then loads
+  `https://www.google.com/recaptcha/enterprise.js?render=explicit`, which loads its versioned script from
+  `https://www.gstatic.com/recaptcha/` and an invisible frame from `https://www.google.com/recaptcha/`.
+- **Content Security Policy.** `script-src`, `frame-src` and `connect-src` admit the paths that the
+  [reCAPTCHA documentation](https://docs.cloud.google.com/recaptcha/docs/faq) gives for a policy without nonces:
+  `https://www.google.com/recaptcha/` and `https://www.gstatic.com/recaptcha/` for scripts,
+  `https://www.google.com/recaptcha/` and `https://recaptcha.google.com/recaptcha/` for frames, and
+  `https://www.google.com/recaptcha/` for connections. There is still no inline script.
+- **Trusted Types.** Both the App Check SDK and the reCAPTCHA loader assign their script address as a plain string,
+  which an enforced Trusted Types policy only accepts through a policy named `default`.
+  [`recaptcha.js`](../web/scripts/keeper/recaptcha.js) creates it with one rule: those two script addresses, and no
+  HTML or script text. reCAPTCHA's own script creates its policy, `goog#html`. Both names are declared in the CSP.
+- **Cross-origin isolation.** COOP and COEP do not change. reCAPTCHA serves its scripts with
+  `Cross-Origin-Resource-Policy: cross-origin`, and its frame with `Cross-Origin-Embedder-Policy: require-corp`.
 
 ## Production hardening
 
 - **The App Check debug token is for local development only.** It grants access to the project's Firebase AI Logic
   quota to whoever holds it. Never commit `web/keeper.config.json`, never publish a site with a debug token in it, and
   revoke tokens in the console when they are no longer needed.
-- **A production App Check provider is a deliberate change.** For the web, Firebase lists reCAPTCHA Enterprise. Using
-  it means loading Google's reCAPTCHA script and frames, which requires deliberate changes to the site's
-  Content Security Policy (`script-src`, `frame-src`, `connect-src`), its Trusted Types policies and its
-  Cross-Origin-Embedder-Policy. Workray does not include that path today.
+- **The published site uses reCAPTCHA Enterprise** ([Production App Check](#production-app-check)). Never add
+  `localhost` to the reCAPTCHA key's domains: local development uses the debug token.
 - **Restrict the Firebase API key by API and rely on App Check, not on the referrer.** The site sends
   `Referrer-Policy: no-referrer`, so an HTTP-referrer restriction on the key would block every request. Restrict the
   key to the APIs it needs in the Google Cloud console instead, and keep App Check enforced.

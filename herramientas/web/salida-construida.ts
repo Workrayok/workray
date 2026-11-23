@@ -1,5 +1,6 @@
-// La salida publicable: la web estática construida, en web/, y su descriptor artefacto.json, que acredita integridad
-// (bytes, paquete y manifiesto del dispositivo), no autenticidad. Su promoción sustituye la salida con reserva y respaldo.
+// La salida publicable: la web estática construida, en web/, la configuración de su alojamiento (firebase.json y
+// .firebaserc, alojamiento-firebase.ts) y su descriptor artefacto.json, que acredita integridad (bytes, paquete y
+// manifiesto del dispositivo), no autenticidad. Su promoción sustituye la salida con reserva y respaldo.
 import { createHash } from 'node:crypto';
 import fs, { type Stats } from 'node:fs';
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
@@ -7,6 +8,7 @@ import { ARCHIVO_EXCLUSIONES_WEB, exclusionesDeArchivos } from '../../src/comun/
 import { paqueteDeManifiesto } from '../../src/plataforma/node/paquete-publicado.ts';
 import { versionDelPaquete } from '../../src/plataforma/paquete-publicado.ts';
 import { leerManifiesto } from '../../web/scripts/firmas/manifiesto-firmado.js';
+import { CONFIGURACION_DE_HOSTING, PROYECTOS_DE_FIREBASE } from './alojamiento-firebase.ts';
 
 /** El descriptor de la salida, junto a web/: lo que se publica es solo la carpeta web/. */
 export const DESCRIPTOR_SALIDA = 'artefacto.json';
@@ -21,6 +23,8 @@ const HEX40 = /^[0-9a-f]{40}$/;
 const HEX16 = /^[0-9a-f]{16}$/;
 const ERROR = 'Salida construida no verificable';
 const ERROR_PROMOCION = 'No se puede promover la salida construida';
+/** Los únicos archivos fuera de web/: la configuración del alojamiento, que no se publica como parte de la web. */
+const ARCHIVOS_DEL_ALOJAMIENTO: ReadonlySet<string> = new Set([PROYECTOS_DE_FIREBASE, CONFIGURACION_DE_HOSTING]);
 
 interface Archivo {
   readonly ruta: string;
@@ -86,7 +90,10 @@ function archivoDe(entrada: unknown): Archivo {
   const a = objeto(entrada, 'ruta,bytes,sha256');
   // biome-ignore lint/suspicious/noControlCharactersInRegex: las rutas rechazan explícitamente caracteres de control.
   exigir(typeof a.ruta === 'string' && a.ruta.length <= MAX_RUTA && !/[\\:\x00-\x1f\x7f]/u.test(a.ruta));
-  exigir(a.ruta.startsWith('web/') && a.ruta.split('/').every((p) => p !== '' && p !== '.' && p !== '..'));
+  exigir(
+    (a.ruta.startsWith('web/') || ARCHIVOS_DEL_ALOJAMIENTO.has(a.ruta)) &&
+      a.ruta.split('/').every((p) => p !== '' && p !== '.' && p !== '..'),
+  );
   exigir(typeof a.bytes === 'number' && Number.isSafeInteger(a.bytes) && a.bytes >= 0 && a.bytes <= MAX_ARCHIVO);
   exigir(typeof a.sha256 === 'string' && HEX64.test(a.sha256));
   return { ruta: a.ruta, bytes: a.bytes, sha256: a.sha256 };
@@ -185,14 +192,20 @@ export function comprobarSalidaConstruida(destino: string, sha256Esperado: strin
 
 /**
  * Escribe en `destino`, que no debe existir, los archivos publicables de la web comprobada (sin lo que excluye su
- * .assetsignore, como hace el servidor local) y su descriptor, y la comprueba antes de devolver su resumen. La revisión
- * la declara quien construye: aquí no se acredita Git ni una firma digital.
+ * .assetsignore, como hace el servidor local), la configuración de su alojamiento, si se pide, y su descriptor, y la
+ * comprueba antes de devolver su resumen. La revisión la declara quien construye: aquí no se acredita Git ni una firma
+ * digital. `contexto.alojamiento` da los archivos del alojamiento (ARCHIVOS_DEL_ALOJAMIENTO) para las rutas publicadas
+ * de la web.
  */
 export function exportarSalidaConstruida(
   destino: string,
   revisionCodigo: string,
   huellaPaquete: string,
-  contexto: { readonly web: string; readonly paquete: string },
+  contexto: {
+    readonly web: string;
+    readonly paquete: string;
+    readonly alojamiento?: (archivos: readonly string[]) => ReadonlyMap<string, string>;
+  },
 ): ResumenSalida {
   exigir(HEX40.test(revisionCodigo) && HEX16.test(huellaPaquete));
   exigir(!estado(destino));
@@ -204,6 +217,13 @@ export function exportarSalidaConstruida(
     fs.mkdirSync(dirname(join(destino, 'web', ruta)), { recursive: true });
     fs.writeFileSync(join(destino, 'web', ruta), bytes, { flag: 'wx' });
     archivos.push({ ruta: `web/${ruta}`, bytes: bytes.byteLength, sha256: sha(bytes) });
+  }
+  const deLaWeb = archivos.map(({ ruta }) => ruta.slice('web/'.length));
+  for (const [nombre, texto] of [...(contexto.alojamiento?.(deLaWeb) ?? [])].sort(([a], [b]) => (a < b ? 1 : -1))) {
+    exigir(ARCHIVOS_DEL_ALOJAMIENTO.has(nombre));
+    const bytes = Buffer.from(texto);
+    fs.writeFileSync(join(destino, nombre), bytes, { flag: 'wx' });
+    archivos.unshift({ ruta: nombre, bytes: bytes.byteLength, sha256: sha(bytes) });
   }
   const descriptor: DescriptorSalida = {
     version: 1,

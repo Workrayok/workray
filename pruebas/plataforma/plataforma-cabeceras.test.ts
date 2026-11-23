@@ -23,7 +23,12 @@ import { HUELLA_DEL_MAPA_DE_MODULOS } from '../../src/plataforma/mapa-de-modulos
 test('la CSP solo admite el mapa actual por huella y mantiene aislamiento y permisos denegados', () => {
   assert.doesNotMatch(POLITICA_DE_CONTENIDOS, /unsafe-inline|unsafe-eval|unsafe-hashes|\*/);
   assert.equal(HUELLA_DEL_MAPA_DE_MODULOS, '', 'la plantilla neutra no admite guiones en línea');
-  assert.ok(POLITICA_DE_CONTENIDOS.includes("script-src 'self';"));
+  // Sin guiones en línea: los únicos ajenos son los de reCAPTCHA (App Check de la web publicada).
+  assert.ok(
+    POLITICA_DE_CONTENIDOS.includes(
+      "script-src 'self' https://www.google.com/recaptcha/ https://www.gstatic.com/recaptcha/;",
+    ),
+  );
   assert.ok(POLITICA_DE_CONTENIDOS.endsWith(`report-to ${PUNTO_DE_AVISOS}`));
   assert.equal(CABECERAS_WEB['cross-origin-embedder-policy'], 'require-corp');
   assert.equal(CABECERAS_WEB['cross-origin-opener-policy'], 'same-origin');
@@ -81,14 +86,17 @@ test('añadir cabeceras conserva estado, texto y cuerpo y añade HSTS sin mutar 
   assert.equal(original.headers.get('strict-transport-security'), null);
 });
 
-test('la web admite únicamente recursos propios, conexiones solo al Keeper y ningún marco externo', () => {
+test('la web admite recursos propios, conexiones solo al Keeper y, de fuera, solo los guiones y marcos de reCAPTCHA', () => {
   const directivas = new Map(
     POLITICA_DE_CONTENIDOS.split('; ').map((linea) => {
       const [nombre, ...valores] = linea.split(' ');
       return [nombre, valores.join(' ')];
     }),
   );
-  assert.equal(directivas.get('script-src'), "'self'");
+  assert.equal(
+    directivas.get('script-src'),
+    "'self' https://www.google.com/recaptcha/ https://www.gstatic.com/recaptcha/",
+  );
   assert.equal(
     directivas.get('connect-src'),
     [
@@ -97,9 +105,13 @@ test('la web admite únicamente recursos propios, conexiones solo al Keeper y ni
       'https://content-firebaseappcheck.googleapis.com',
       'https://firebaseremoteconfig.googleapis.com',
       'https://firebaseinstallations.googleapis.com',
+      'https://www.google.com/recaptcha/',
     ].join(' '),
   );
-  assert.equal(directivas.get('frame-src'), "'none'");
+  assert.equal(
+    directivas.get('frame-src'),
+    'https://www.google.com/recaptcha/ https://recaptcha.google.com/recaptcha/',
+  );
 });
 
 test('la activación privada no conserva caché ni hereda emisores de avisos o precarga', async () => {

@@ -95,7 +95,8 @@ The cloud route is implemented and covered by tests with a stand-in SDK; this RE
 | [`web/scripts/keeper/keeper.js`](web/scripts/keeper/keeper.js) | The facade the interface uses: state, download of the on-device model, consent and the four tasks. |
 | [`web/scripts/keeper/`](web/scripts/keeper/README.md) | The rest of the module, described in its README: prompts and JSON schemas (`prompts.js`), the fact sheet built from a report (`facts.js`), the scrubbing before the cloud (`privacy.js`), on-device availability (`device.js`) and the interface (`ui/`). |
 | [`web/terceros/firebase/`](web/terceros/firebase/) | The four ESM modules of `firebase@13.3.0`, served from the site itself, with their license and a `procedencia.json` that records every change. [`herramientas/terceros/firebase.ts`](herramientas/terceros/firebase.ts) (`npm run terceros:firebase`) reproduces the copy from npm and checks its hashes. |
-| [`web/keeper.config.example.json`](web/keeper.config.example.json) | The shape of the Firebase configuration for the cloud route. |
+| [`web/keeper.config.example.json`](web/keeper.config.example.json) | The shape of the Firebase configuration for the cloud route: the debug token for local development, or the reCAPTCHA Enterprise site key of the published site. |
+| [`web/scripts/keeper/recaptcha.js`](web/scripts/keeper/recaptcha.js) | The Trusted Types `default` policy for production App Check: it admits only the two reCAPTCHA Enterprise script addresses. |
 | [`pruebas/web-keeper/`](pruebas/web-keeper/) | The Keeper's tests, 87 in 10 files: routing, Firebase with a stand-in SDK, facade, privacy, prompts, fact sheet, configuration and interface. |
 | [`src/plataforma/cabeceras-web.ts`](src/plataforma/cabeceras-web.ts) | The Content Security Policy: `connect-src` admits exactly the four Firebase origins the Keeper needs. |
 | [`src/seguridad/privacidad.ts`](src/seguridad/privacidad.ts) | The personal data filter shared by the engine and the Keeper. |
@@ -181,8 +182,22 @@ Without a complete `web/keeper.config.json`, the cloud counts as not configured 
 only. The file is ignored by Git. Never commit it: the App Check debug token grants access to your project. The
 [Firebase section of `docs/hybrid-ai.md`](docs/hybrid-ai.md#firebase-for-the-cloud) covers the optional Remote Config
 parameters (cloud model, cloud switch, on-device text limit);
-[Production hardening](docs/hybrid-ai.md#production-hardening) explains what a public deployment needs instead of a
-debug token.
+[Production App Check](docs/hybrid-ai.md#production-app-check) explains how the published site uses reCAPTCHA
+Enterprise instead of a debug token.
+
+### Publishing on Firebase Hosting
+
+`npm run construir` writes the publishable output to `dist/`: the static web (`dist/web/`), its Firebase Hosting
+configuration (`dist/firebase.json` and `dist/.firebaserc`, generated from the same headers the local server sends)
+and the published `keeper.config.json`, without the debug token. `npm run probar:hosting` serves `dist/` in the
+Firebase Hosting emulator, with no Node server and no network, and walks the site in Chromium. Publishing is a manual
+command, run from `dist/` with a Firebase CLI session that has access to the project:
+
+```sh
+cd dist && ../node_modules/.bin/firebase deploy --only hosting --project rewire-2
+```
+
+[`docs/despliegue.md`](docs/despliegue.md) has the details.
 
 ## Tests
 

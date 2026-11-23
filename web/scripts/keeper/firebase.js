@@ -12,6 +12,7 @@
 // addresses they call live there, not in this file.
 
 import { expectedLanguages } from './device.js';
+import { allowRecaptchaScripts } from './recaptcha.js';
 import { DEFAULT_LIMITS } from './routing.js';
 
 /** @import { KeeperConfig } from './config.js' */
@@ -206,27 +207,48 @@ function deviceOnlyAi(gateway) {
 }
 
 /**
- * The cloud app, protected by App Check. Called only with the person's permission.
+ * The App Check options of a configuration, in one of its two modes (config.js).
  *
- * App Check runs in debug mode: the token registered in the Firebase console is exchanged for an App Check token
- * when a request needs one. In debug mode the SDK never calls the provider, so the CustomProvider below exists only
- * because `initializeAppCheck` requires one; no reCAPTCHA script is ever loaded. Auto-refresh is off: with it on,
- * the SDK would request a token as soon as it is initialized and keep renewing it in the background; off, a token is
- * requested only when a Keeper task actually goes to the cloud. App Check must be initialized before `getAI`, which
- * captures it.
- * @param {Gateway} gateway @param {KeeperConfig} config @returns {Promise<{ app: FirebaseApp, ai: AI }>}
+ * - Local development, with a debug token: the token registered in the Firebase console is exchanged for an App Check
+ *   token when a request needs one. In debug mode the SDK never calls the provider, so the CustomProvider exists only
+ *   because `initializeAppCheck` requires one; no reCAPTCHA script is loaded. Auto-refresh is off, so a token is
+ *   requested only when a Keeper task actually goes to the cloud.
+ * - The published site, with the site key: the reCAPTCHA Enterprise provider scores the browser and its token is
+ *   exchanged for an App Check token. Auto-refresh is on, as the App Check documentation sets it: the SDK renews the
+ *   token at about half its lifetime (one hour in the console), so a long conversation never waits for a new one.
+ *   It runs only inside the cloud app, after the person's permission, and stops when the app is deleted.
+ * @param {Gateway} gateway @param {KeeperConfig} config
+ * @param {Awaited<ReturnType<Sdk['appCheck']>>} appCheckSdk
  */
-function cloudApp(gateway, config) {
-  const { sdk, scope } = gateway;
-  gateway.cloud ??= Promise.all([sdk.app(), sdk.appCheck(), sdk.ai()]).then(([appSdk, appCheckSdk, aiSdk]) => {
-    const app = appSdk.initializeApp(config.firebase, CLOUD_APP);
-    /** @type {Record<string, unknown>} */ (scope).FIREBASE_APPCHECK_DEBUG_TOKEN = config.appCheckDebugToken;
-    appCheckSdk.initializeAppCheck(app, {
+function appCheckOptions(gateway, config, appCheckSdk) {
+  const { appCheckDebugToken, appCheckSiteKey } = config;
+  if (appCheckDebugToken) {
+    /** @type {Record<string, unknown>} */ (gateway.scope).FIREBASE_APPCHECK_DEBUG_TOKEN = appCheckDebugToken;
+    return {
       provider: new appCheckSdk.CustomProvider({
         getToken: () => Promise.reject(new Error('App Check runs in debug mode: the provider is not used.')),
       }),
       isTokenAutoRefreshEnabled: false,
-    });
+    };
+  }
+  // reCAPTCHA assigns its script addresses as strings: the site's Trusted Types admit exactly those (recaptcha.js).
+  allowRecaptchaScripts(gateway.scope);
+  return {
+    provider: new appCheckSdk.ReCaptchaEnterpriseProvider(/** @type {string} */ (appCheckSiteKey)),
+    isTokenAutoRefreshEnabled: true,
+  };
+}
+
+/**
+ * The cloud app, protected by App Check (appCheckOptions). Called only with the person's permission. App Check must
+ * be initialized before `getAI`, which captures it.
+ * @param {Gateway} gateway @param {KeeperConfig} config @returns {Promise<{ app: FirebaseApp, ai: AI }>}
+ */
+function cloudApp(gateway, config) {
+  const { sdk } = gateway;
+  gateway.cloud ??= Promise.all([sdk.app(), sdk.appCheck(), sdk.ai()]).then(([appSdk, appCheckSdk, aiSdk]) => {
+    const app = appSdk.initializeApp(config.firebase, CLOUD_APP);
+    appCheckSdk.initializeAppCheck(app, appCheckOptions(gateway, config, appCheckSdk));
     return { app, ai: aiSdk.getAI(app, { backend: new aiSdk.GoogleAIBackend() }) };
   });
   gateway.cloud.catch(() => {

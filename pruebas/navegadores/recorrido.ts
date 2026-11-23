@@ -13,6 +13,8 @@ import { inflateSync } from 'node:zlib';
 import type { Page } from 'playwright-core';
 import { ESTADO_HTTP } from '../../src/comun/estados-http.ts';
 import { IDENTIDAD_WEB } from '../../src/comun/identidad-web.ts';
+import ca from '../../web/idiomas/ca.js';
+import es from '../../web/idiomas/es.js';
 import { apartadoCensalDelEjemplo } from './apartado-censal.ts';
 import { huella } from './artefacto.ts';
 import type { Fixture } from './fixture.ts';
@@ -88,10 +90,12 @@ export async function informe(pagina: Page, idioma: Idioma): Promise<void> {
   // La bienvenida mantiene la presentación sobre papel y permite contar cualquier ocupación.
   const aspecto = await pagina.locator('.rc-cuerpo .rc').evaluate((hilo) => getComputedStyle(hilo).backgroundImage);
   assert.equal(aspecto, 'none', 'El hilo no vuelve a la trama anterior');
-  // El nombre conserva su texto propio; la bienvenida lo presenta en mayúsculas mediante CSS.
+  // El nombre conserva su texto propio, el de la marca en el diccionario del idioma; la bienvenida lo presenta en
+  // mayúsculas mediante CSS.
+  const nombre = { es, ca }[idioma]['recorrido.autor.faro'] ?? '';
   const autor = pagina.locator('#conversacion .rc-autor').first();
-  assert.equal((await autor.textContent())?.trim(), 'Faro');
-  assert.equal((await autor.innerText()).trim(), 'FARO');
+  assert.equal((await autor.textContent())?.trim(), nombre);
+  assert.equal((await autor.innerText()).trim(), nombre.toLocaleUpperCase(idioma));
   assert.equal(await pagina.locator('.rc-demo-guiada, .rc-demo-bloqueada').count(), 0);
   assert.ok(await pagina.locator('#mensaje').isEditable(), 'La ocupación se escribe libremente');
   await pagina

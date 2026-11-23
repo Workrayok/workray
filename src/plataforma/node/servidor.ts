@@ -38,12 +38,16 @@ import {
   esRutaMantenimiento,
 } from '../administracion.ts';
 import {
+  CACHE_DE_LA_WEB,
   type CabecerasDeLaWeb,
+  cabecerasDeArchivo,
   cabecerasDeLaWeb,
+  MODO_DEL_RECORRIDO_REAL,
   POLITICA_DE_LA_API,
   PORTADA,
   RUTA_CATALOGO_DE_APIS,
   RUTA_DE_AVISOS,
+  RUTA_DEL_MODO_DEL_RECORRIDO,
   tipoPropioDe,
 } from '../cabeceras-web.ts';
 import { respuestaDelCatalogo } from '../catalogo-de-apis.ts';
@@ -74,8 +78,6 @@ const TIPOS: Readonly<Record<string, string>> = {
   '.txt': 'text/plain; charset=utf-8',
   '.pdf': 'application/pdf',
 };
-/** Un archivo de la web se puede guardar, pero antes de usarlo hay que preguntar al servidor si sigue valiendo. */
-const CACHE_DE_LA_WEB = 'no-cache';
 /** Una respuesta de la API no se guarda en ninguna parte. */
 const CACHE_DE_UN_PROBLEMA = 'no-store';
 /** La dirección con que se leen la ruta y la consulta de una petición en forma de origen («/api/salud?q=1»). */
@@ -203,8 +205,7 @@ function servirArchivo(web: Web, ruta: string, res: ServerResponse): void {
   enviarArchivo(
     archivo,
     {
-      'cache-control': CACHE_DE_LA_WEB,
-      ...web.cabeceras.paraRuta(publicada),
+      ...cabecerasDeArchivo(web.cabeceras, publicada),
       'content-type': tipoPropioDe(publicada) ?? TIPOS[extname(archivo)] ?? 'application/octet-stream',
     },
     res,
@@ -630,17 +631,14 @@ function servidaPorElServidor(opciones: Servido, propias: Propias, destino: URL,
     case RUTA_SECURITY_TXT:
       servirSecurityTxt(opciones, propias.seguridad, req, res);
       return true;
-    case '/modo-recorrido.json': {
+    case RUTA_DEL_MODO_DEL_RECORRIDO: {
       const permitido = req.method === 'GET' || req.method === 'HEAD';
       res.writeHead(permitido ? ESTADO_HTTP.correcto : ESTADO_HTTP.metodoNoAdmitido, {
-        ...opciones.cabeceras.web,
-        'cache-control': 'no-store',
+        ...cabecerasDeArchivo(opciones.cabeceras, RUTA_DEL_MODO_DEL_RECORRIDO),
         'content-type': 'application/json; charset=utf-8',
         ...(permitido ? {} : { allow: 'GET, HEAD' }),
       });
-      res.end(
-        permitido && req.method === 'GET' ? JSON.stringify({ version: 1, revision: 0, modo: 'real' }) : undefined,
-      );
+      res.end(permitido && req.method === 'GET' ? JSON.stringify(MODO_DEL_RECORRIDO_REAL) : undefined);
       return true;
     }
     case '/capacidades-panel.json':

@@ -1,5 +1,7 @@
-// La CSP abre exactamente los orígenes declarados del Keeper, y solo en connect-src: el resto de la política, el
-// aislamiento y los permisos son los heredados, y la activación privada no admite ningún origen ajeno.
+// La CSP abre exactamente los orígenes declarados del Keeper en connect-src y, para App Check en la web publicada, las
+// rutas /recaptcha/ de reCAPTCHA Enterprise en script-src, frame-src y connect-src, con sus dos políticas de Trusted
+// Types: el resto de la política, el aislamiento y los permisos son los heredados, y la activación privada no admite
+// ningún origen ajeno.
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
@@ -10,7 +12,9 @@ import {
   conCabecerasWeb,
   ORIGENES_DEL_KEEPER,
   POLITICA_DE_CONTENIDOS,
+  POLITICAS_DE_RECAPTCHA,
   politicaDeContenidos,
+  RECAPTCHA_DEL_KEEPER,
 } from '../../src/plataforma/cabeceras-web.ts';
 
 const KEEPER = [
@@ -40,10 +44,24 @@ const HEREDADA: readonly (readonly [string, string])[] = [
   ['report-to', 'avisos'],
 ];
 
-/** La heredada con el único cambio admitido: connect-src con los orígenes del Keeper. */
-const CON_EL_KEEPER = HEREDADA.map(([nombre, valor]): [string, string] =>
-  nombre === 'connect-src' ? [nombre, [valor, ...KEEPER].join(' ')] : [nombre, valor],
-);
+/** Lo que carga reCAPTCHA, según su documentación para una CSP sin nonce (docs.cloud.google.com/recaptcha/docs/faq). */
+const RECAPTCHA = {
+  guiones: ['https://www.google.com/recaptcha/', 'https://www.gstatic.com/recaptcha/'],
+  marcos: ['https://www.google.com/recaptcha/', 'https://recaptcha.google.com/recaptcha/'],
+  conexiones: ['https://www.google.com/recaptcha/'],
+};
+
+/** La heredada con los únicos cambios admitidos: los orígenes del Keeper y lo que carga reCAPTCHA. */
+const CAMBIOS_DEL_KEEPER: Readonly<Record<string, string>> = {
+  'script-src': ["'self'", ...RECAPTCHA.guiones].join(' '),
+  'frame-src': RECAPTCHA.marcos.join(' '),
+  'connect-src': ["'self'", ...KEEPER, ...RECAPTCHA.conexiones].join(' '),
+  'trusted-types': 'faro-guiones faro-informe default goog#html',
+};
+const CON_EL_KEEPER = HEREDADA.map(([nombre, valor]): [string, string] => [
+  nombre,
+  CAMBIOS_DEL_KEEPER[nombre] ?? valor,
+]);
 
 const PERMISOS_HEREDADOS = [
   'accelerometer',
@@ -87,14 +105,31 @@ test('los orígenes del Keeper son exactamente cuatro orígenes https de Google,
   }
 });
 
-test('frente a la política heredada solo cambia connect-src, y solo con los orígenes del Keeper', () => {
+test('lo que carga reCAPTCHA son solo sus rutas /recaptcha/ de Google, por https y sin comodines', () => {
+  assert.deepEqual(
+    { ...RECAPTCHA_DEL_KEEPER },
+    { guiones: RECAPTCHA.guiones, marcos: RECAPTCHA.marcos, conexiones: RECAPTCHA.conexiones },
+  );
+  assert.deepEqual([...POLITICAS_DE_RECAPTCHA], ['default', 'goog#html']);
+  for (const direccion of [...RECAPTCHA.guiones, ...RECAPTCHA.marcos, ...RECAPTCHA.conexiones]) {
+    const url = new URL(direccion);
+    assert.equal(url.protocol, 'https:', direccion);
+    assert.equal(url.pathname, '/recaptcha/', direccion);
+    assert.doesNotMatch(direccion, /\*/, direccion);
+  }
+});
+
+test('frente a la política heredada solo cambian los orígenes del Keeper y lo que carga reCAPTCHA', () => {
   assert.deepEqual(directivas(POLITICA_DE_CONTENIDOS), CON_EL_KEEPER);
   const conMapa = directivas(politicaDeContenidos(HUELLA_SINTETICA));
   assert.deepEqual(
     conMapa,
-    CON_EL_KEEPER.map(([nombre, valor]) => [nombre, nombre === 'script-src' ? `${valor} ${HUELLA_SINTETICA}` : valor]),
+    CON_EL_KEEPER.map(([nombre, valor]) => [
+      nombre,
+      nombre === 'script-src' ? `'self' ${HUELLA_SINTETICA} ${RECAPTCHA.guiones.join(' ')}` : valor,
+    ]),
   );
-  for (const [nombre, valor] of conMapa.filter(([directiva]) => directiva !== 'connect-src')) {
+  for (const [nombre, valor] of conMapa.filter(([directiva]) => !(directiva in CAMBIOS_DEL_KEEPER))) {
     assert.doesNotMatch(valor, /https?:|googleapis|gstatic|google\.com|\*/, nombre);
   }
 });

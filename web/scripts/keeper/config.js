@@ -2,6 +2,12 @@
 // is not versioned (web/keeper.config.example.json is): each deployment brings its own Firebase project. Without it
 // the cloud is "not configured" and the Keeper works on the device only, which needs no Firebase project at all.
 //
+// App Check has two explicit modes, and the file says which one applies:
+//   - local development: `appCheckDebugToken`, the debug token registered in the Firebase console. It stays on the
+//     developer's machine: the publishable build replaces the file (herramientas/web/alojamiento-firebase.ts).
+//   - the published site: `appCheckSiteKey`, the public reCAPTCHA Enterprise site key of the deployment.
+// A debug token wins when both are present, so a local copy never needs reCAPTCHA (which refuses localhost).
+//
 // Reading the file is a same-origin request. Nothing here contacts Google.
 
 /**
@@ -12,7 +18,8 @@
 /**
  * @typedef {Object} KeeperConfig
  * @property {FirebaseOptions} firebase
- * @property {string} appCheckDebugToken The App Check debug token registered in the Firebase console.
+ * @property {string} [appCheckDebugToken] Local development: the App Check debug token registered in the console.
+ * @property {string} [appCheckSiteKey] The published site: the reCAPTCHA Enterprise site key of App Check.
  */
 
 const CONFIG_URL = new URL('../../keeper.config.json', import.meta.url);
@@ -31,15 +38,16 @@ function filled(value) {
 
 /**
  * The configuration in a parsed file, or null if it cannot reach the cloud. Firebase AI Logic rejects every request
- * without a valid App Check token, so a project without an App Check token is not a usable configuration either.
+ * without a valid App Check token, so a project with neither a debug token nor a site key is not a usable
+ * configuration either. Only the App Check field of the mode that applies is kept.
  * @param {unknown} value @returns {KeeperConfig | null}
  */
 export function parseKeeperConfig(value) {
   if (typeof value !== 'object' || value === null) {
     return null;
   }
-  const { firebase, appCheckDebugToken } = /** @type {Record<string, unknown>} */ (value);
-  if (typeof firebase !== 'object' || firebase === null || !filled(appCheckDebugToken)) {
+  const { firebase, appCheckDebugToken, appCheckSiteKey } = /** @type {Record<string, unknown>} */ (value);
+  if (typeof firebase !== 'object' || firebase === null) {
     return null;
   }
   const options = /** @type {Record<string, unknown>} */ (firebase);
@@ -47,7 +55,11 @@ export function parseKeeperConfig(value) {
   if (!filled(apiKey) || !filled(projectId) || !filled(appId)) {
     return null;
   }
-  return { firebase: { ...options, apiKey, projectId, appId }, appCheckDebugToken: appCheckDebugToken.trim() };
+  const project = { firebase: { ...options, apiKey, projectId, appId } };
+  if (filled(appCheckDebugToken)) {
+    return { ...project, appCheckDebugToken: appCheckDebugToken.trim() };
+  }
+  return filled(appCheckSiteKey) ? { ...project, appCheckSiteKey: appCheckSiteKey.trim() } : null;
 }
 
 /**

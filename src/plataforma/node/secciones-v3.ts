@@ -8,10 +8,11 @@ import { abrirSqlAdministrativoNode } from '../acceso-publico/node.ts';
 import { leerSeccionesConAutoridad } from '../acceso-publico/secciones-autoridad-sqlite.ts';
 import { AlmacenPublicoSqlite } from '../acceso-publico/sqlite.ts';
 import type { AdministracionMontada } from '../administracion.ts';
+import { RUTA_DE_LAS_SECCIONES } from '../cabeceras-web.ts';
 import { comprobarSeccionWeb, PLAZO_SECCIONES_MS, RUTA_SECCIONES, respuestaDeSecciones } from '../secciones-web.ts';
 import { RUTAS } from './rutas.ts';
 
-export const RUTA_SECCIONES_V3 = '/secciones-v3.json';
+export const RUTA_SECCIONES_V3 = RUTA_DE_LAS_SECCIONES;
 interface OpcionesSecciones {
   readonly web: string;
   readonly administracion?: AdministracionMontada;

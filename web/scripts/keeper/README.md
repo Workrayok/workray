@@ -22,7 +22,8 @@ only with the person's permission. The design, the routing table, the privacy gu
 | `wording.js` | Dates, periods and official names written for the person's language. |
 | `photo.js` | A photo of a CV or a job offer, read only on the device through the Prompt API (no SDK, no network path), and the scrubbing of what was read. |
 | `privacy.js` | Personal-data scrubbing before the cloud; fails closed. |
-| `config.js` | Reads `keeper.config.json` (shape: `web/keeper.config.example.json`). |
+| `config.js` | Reads `keeper.config.json` (shape: `web/keeper.config.example.json`): App Check with the debug token (local development) or with the reCAPTCHA Enterprise site key (published site). |
+| `recaptcha.js` | The Trusted Types `default` policy for reCAPTCHA Enterprise, created only on the cloud route: it admits the two reCAPTCHA script addresses and nothing else. |
 | `ui/` | The interface: the choice of where the AI works (device, cloud or none, remembered), status line, consent dialog, badges, the "What I understood" card, the engine's questions as a conversation (`question.js`), the course box of the roadmap (`courses.js`, `course-search.js`), the photo of a CV or a job offer (`photo.js`), task proposals, report panel and the line under its "Full briefing" (`briefing.js`). |
 
 ## Contract of the facade

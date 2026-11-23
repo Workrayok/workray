@@ -17,6 +17,13 @@ import { paqueteParaPublicar } from '../../src/plataforma/node/paquete-publicado
 import { RUTAS } from '../../src/plataforma/node/rutas.ts';
 import { ejecutar, orden } from '../comun/opciones.ts';
 import { publicarPaquete } from '../publicar-paquete.ts';
+import {
+  archivosDeHosting,
+  CONFIGURACION_DEL_KEEPER,
+  comprobarSinTokenDeDepuracion,
+  configuracionPublicadaDelKeeper,
+  ESTADO_PUBLICADO,
+} from './alojamiento-firebase.ts';
 import { BARRERA } from './barrera-publicacion.ts';
 import { CARPETA_DEL_MOTOR, listarArchivos } from './carpeta-del-motor.ts';
 import { comprobarArtefactos } from './comprobar-artefactos.ts';
@@ -120,16 +127,25 @@ function escribir(web: string, archivo: string, contenido: string | Uint8Array):
   writeFileSync(destino, contenido, { flag: 'wx' });
 }
 
-/** Captura la selección antes de generar los archivos derivados en una raíz propia vacía. */
-function copiarRecursos(web: string): void {
+/**
+ * Captura la selección antes de generar los archivos derivados en una raíz propia vacía. La web publicable (no la
+ * local) lleva la configuración del Keeper de producción, sin el token de depuración, y el modo del recorrido y las
+ * secciones como archivos, porque en Firebase Hosting no hay servidor que los responda (alojamiento-firebase.ts). Van antes de los
+ * manifiestos y de la copia sin conexión, que así los cuentan con sus bytes publicados.
+ */
+function copiarRecursos(web: string, publicable: boolean): void {
   const biblioteca = archivosDeBiblioteca();
   for (const archivo of archivosPublicados()) {
     const generado = biblioteca.get(`web/${archivo}`);
-    escribir(
-      web,
-      archivo,
-      recursoPublicado(archivo, generado === undefined ? leerRecurso(archivo) : Buffer.from(generado)),
-    );
+    const bytes = generado === undefined ? leerRecurso(archivo) : Buffer.from(generado);
+    if (publicable && archivo === CONFIGURACION_DEL_KEEPER) {
+      escribir(web, archivo, configuracionPublicadaDelKeeper(DECODIFICADOR.decode(bytes)));
+      continue;
+    }
+    escribir(web, archivo, recursoPublicado(archivo, bytes));
+  }
+  for (const [archivo, contenido] of publicable ? ESTADO_PUBLICADO : []) {
+    escribir(web, archivo, contenido);
   }
   // La fuente de la barrera no se publica con su nombre: la preparación la renombra por su huella (prepararGuion).
   escribir(web, BARRERA.fuente, recursoPublicado(BARRERA.fuente, leerRecurso(BARRERA.fuente)));
@@ -199,11 +215,15 @@ interface Candidata {
 }
 
 /** El mismo camino para la salida publicable y para la web local: mapas, SRI y marcador se inyectan aquí, no en web/. */
-async function construirCandidata(temporal: string, huellaPaquete: string | undefined): Promise<Candidata> {
+async function construirCandidata(
+  temporal: string,
+  huellaPaquete: string | undefined,
+  publicable: boolean,
+): Promise<Candidata> {
   comprobarHuella(huellaPaquete, paqueteParaPublicar(RUTAS.paquete).version);
   const web = join(temporal, 'web');
   const revisiones = capturarRevisiones();
-  copiarRecursos(web);
+  copiarRecursos(web, publicable);
   const cursos = prepararDiagnosticoClasificacion(web, undefined, revisiones.editorial, revisiones.materias);
   prepararListadoCursos(web, cursos);
   const paquete = await empaquetar(
@@ -237,14 +257,27 @@ export async function construirWeb(
   }
   const temporal = mkdtempSync(join(realpathSync(tmpdir()), 'faro-construccion-'));
   try {
-    const { contexto, paquete, version } = await construirCandidata(temporal, opciones.huellaPaquete);
+    const { contexto, paquete, version, huellaMapaModulos } = await construirCandidata(
+      temporal,
+      opciones.huellaPaquete,
+      true,
+    );
     const grafo = opciones.grafoEmitido ?? join(dirname(destino), `${basename(destino)}.${RESUMEN_DEL_GRAFO}`);
     writeFileSync(grafo, `${JSON.stringify(paquete.resumen, null, 1)}\n`);
+    // Firebase Hosting sirve la web con las cabeceras del servidor de Node, generadas para estos archivos.
+    const alojamiento = (archivos: readonly string[]) => archivosDeHosting(archivos, huellaMapaModulos);
+    // El token de depuración de App Check no sale del entorno local: ni su campo ni su valor llegan a la salida.
+    const local = lstatSync(join(RUTAS.web, CONFIGURACION_DEL_KEEPER), { throwIfNoEntry: false })
+      ? readFileSync(join(RUTAS.web, CONFIGURACION_DEL_KEEPER), 'utf8')
+      : undefined;
     if (opciones.soloNuevo) {
-      return exportarSalidaConstruida(destino, revisionCodigo, version, contexto);
+      const nueva = exportarSalidaConstruida(destino, revisionCodigo, version, { ...contexto, alojamiento });
+      comprobarSinTokenDeDepuracion(destino, local);
+      return nueva;
     }
     const salida = join(temporal, 'salida');
-    const resumen = exportarSalidaConstruida(salida, revisionCodigo, version, contexto);
+    const resumen = exportarSalidaConstruida(salida, revisionCodigo, version, { ...contexto, alojamiento });
+    comprobarSinTokenDeDepuracion(salida, local);
     promoverSalidaConstruida(salida, destino, resumen.sha256Artefacto);
     return resumen;
   } finally {
@@ -291,7 +324,7 @@ export async function construirWebLocal(destino: string = WEB_LOCAL): Promise<We
   let temporal: string | undefined;
   try {
     temporal = mkdtempSync(join(realpathSync(tmpdir()), 'faro-construccion-'));
-    const { version, huellaMapaModulos } = await construirCandidata(temporal, undefined);
+    const { version, huellaMapaModulos } = await construirCandidata(temporal, undefined, false);
     cpSync(join(temporal, 'web'), join(etapa, 'web'), { recursive: true, errorOnExist: true });
     const descriptor = { huellaDeFuentes, huellaMapaModulos, version };
     writeFileSync(join(etapa, DESCRIPTOR_LOCAL), `${JSON.stringify(descriptor, null, 1)}\n`, { flag: 'wx' });

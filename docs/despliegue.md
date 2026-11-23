@@ -15,9 +15,17 @@ La orden construye la web desde las fuentes, la comprueba (mapas de módulos, SR
 motor) y deja en `dist/`:
 
 - `dist/web/`: la web publicable, sin lo que excluye `web/.assetsignore` (documentación, declaraciones, código de
-  servidor y pruebas).
+  servidor y pruebas). Lleva la configuración del Keeper de la web publicada (`keeper.config.json` con el proyecto de
+  Firebase y la clave del sitio de App Check, sin el token de depuración), el modo del recorrido
+  (`modo-recorrido.json`) y la disponibilidad de las secciones (`secciones-v3.json`, la política inicial con la
+  autoridad fija del sitio publicado), que en local responde el servidor de Node.
+- `dist/firebase.json` y `dist/.firebaserc`: la configuración de Firebase Hosting (sitio `workray` del proyecto
+  `rewire-2`), generada en la misma construcción (`herramientas/web/alojamiento-firebase.ts`).
 - `dist/artefacto.json`: el descriptor de la salida, con la revisión del código, la huella del paquete y la huella y
-  el tamaño de cada archivo de `dist/web/`. No se publica.
+  el tamaño de cada archivo de `dist/web/` y de los dos de Firebase. No se publica.
+
+La construcción se niega a dejar una salida que contenga el token de depuración de App Check de la configuración
+local, en cualquier archivo.
 
 La orden devuelve `sha256Artefacto`, la huella del descriptor. Con ella se comprueba una copia trasladada antes de
 publicarla:
@@ -32,14 +40,51 @@ están en [Construcción web](construccion-web.md).
 ## Cabeceras
 
 La seguridad de la web depende de sus cabeceras: CSP con las huellas de los mapas de módulos, Trusted Types,
-aislamiento de origen cruzado (COOP y COEP) y la marca `X-Faro-Portal: publico` en la respuesta de `inicio.html`, que
-permite navegar sin red desde la copia del dispositivo. El servidor local las pone todas
-(`src/plataforma/cabeceras-web.ts`). Un alojamiento estático tiene que declararlas en su propia configuración.
+aislamiento de origen cruzado (COOP y COEP), los avisos del navegador, la integridad de los guiones en modo informe y
+la caché. Su única fuente es `src/plataforma/cabeceras-web.ts`: el servidor de Node las pone en cada respuesta y la
+construcción escribe con ellas las reglas de `dist/firebase.json`, archivo por archivo. Cada archivo cae en una sola
+regla, así que lo que sirve Hosting no depende del orden en que aplica las reglas, y la construcción comprueba, ruta
+por ruta, que coinciden con las del servidor de Node (`pruebas/web-publicacion/alojamiento-firebase.test.ts` lo fija).
+
+- Lo que lleva la huella de su contenido en el nombre (`js/`, `motor/trozos/`) y el paquete de datos
+  (`paquete/<huella>/`) se guardan un año sin volver a preguntar (`immutable`); lo demás, `no-cache`; el modo del
+  recorrido y las secciones, `no-store`.
+- Lo que el servidor de Node nunca sirve como archivo (el panel real en `administracion/`, el mantenimiento y las
+  rutas de la API) va en el `ignore` de `firebase.json`: Hosting no lo publica.
+- La raíz del sitio redirige a `inicio.html`, como en local. Es la única respuesta sin las cabeceras de la web:
+  Hosting no aplica sus reglas de cabeceras a una redirección, que no tiene cuerpo; la portada sí las lleva.
+
+En la web publicada, App Check usa reCAPTCHA Enterprise. Por eso la CSP admite sus rutas `/recaptcha/` en `script-src`,
+`frame-src` y `connect-src`, y Trusted Types admite dos políticas más, `goog#html` (la de reCAPTCHA) y `default` (la de
+`web/scripts/keeper/recaptcha.js`, que solo deja pasar las dos direcciones del guion de reCAPTCHA). El aislamiento de
+origen no cambia: reCAPTCHA sirve sus guiones y su marco con las cabeceras que exige COEP. La web solo carga reCAPTCHA
+cuando la persona ha permitido la nube ([IA híbrida](hybrid-ai.md#production-app-check)).
+
+## Probar lo que se publica
+
+```sh
+npm run probar:hosting
+```
+
+Levanta el emulador de Firebase Hosting (`firebase-tools`, en las dependencias de desarrollo) sobre `dist/`, sin el
+servidor de Node, en `http://127.0.0.1:5057`. Comprueba las cabeceras reales de cada archivo publicado, que lo
+reservado no se sirve y que la salida no lleva el token de depuración. Después recorre en Chromium la portada, el
+panel de muestra y el recorrido hasta el informe, sin ninguna violación de CSP ni de Trusted Types, y recarga el
+recorrido desde la copia sin conexión con el emulador apagado. El emulador arranca con un proyecto de demostración y
+sin la sesión de Firebase del equipo, y el navegador corta toda petición a otro origen: nada sale del equipo.
 
 ## Publicar
 
-El repositorio no incluye la configuración de Firebase Hosting ni una orden de publicación. Lo que se publica es la
-carpeta `dist/web/` de una construcción comprobada con su `sha256Artefacto`.
+La publicación es una orden manual, después de construir y probar, con una sesión de Firebase CLI que tenga acceso al
+proyecto (`firebase login`):
+
+```sh
+npm run construir
+npm run probar:hosting
+cd dist && ../node_modules/.bin/firebase deploy --only hosting --project rewire-2
+```
+
+Publica `dist/web/` en el sitio `workray` (https://workray.web.app) con las cabeceras de `dist/firebase.json`.
 
 ## Actualizar los datos
 

@@ -102,6 +102,12 @@ function projectModules(script: SdkScript, record: (name: string, ...args: unkno
           this.options = options;
         }
       },
+      ReCaptchaEnterpriseProvider: class ReCaptchaEnterpriseProvider {
+        readonly siteKey: string;
+        constructor(siteKey: string) {
+          this.siteKey = siteKey;
+        }
+      },
       initializeAppCheck: (app: unknown, options: unknown) => record('initializeAppCheck', app, options),
     },
     remoteConfig: {
