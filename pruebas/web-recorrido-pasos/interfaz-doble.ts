@@ -67,6 +67,14 @@ export function enviar(texto: string) {
   }
   return observadas.modo.alEnviar(texto);
 }
+/** Como en compositor.js, lo que se envía como si se hubiera escrito sigue el camino del modo en curso. */
+export function enviarComoEscrito(texto: string) {
+  if (!observadas.modo || !texto.trim()) {
+    return false;
+  }
+  void enviar(texto);
+  return true;
+}
 export function barraLlena(letras: number) {
   return letras <= 0;
 }

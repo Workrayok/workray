@@ -13,12 +13,17 @@
 //      otherwise the device writes it one section at a time, each within its window (briefing.js).
 //   4. A task whose text the person reads as it is (`phrase` in the conversation, `brief` as a document) is never
 //      written in another language: without the cloud, it does not run and the journey says why.
+//   5. A photo (of a CV or a job offer) is read only on the device, with or without the cloud permission. The
+//      scrubber (privacy.js) cleans text, not images: nothing could remove the name, face or address in a picture
+//      before it left the device. Without the on-device model the photo is not read, and the person can paste the
+//      text instead, which then follows rules 1 to 3 like anything they write.
 
 /**
  * The tasks of the Keeper. `brief` is the full written summary of a report: a long document, written in the cloud
  * when it can be, and otherwise on the device by sections.
  * `phrase` says an engine question like a person; `read` maps a free answer to one of its options (conversation.js).
- * @typedef {'interpret' | 'match' | 'explain' | 'ask' | 'brief' | 'phrase' | 'read'} Task
+ * `photo` reads the tasks in a photo of a CV or a job offer (photo.js).
+ * @typedef {'interpret' | 'match' | 'explain' | 'ask' | 'brief' | 'phrase' | 'read' | 'photo'} Task
  */
 /**
  * What `LanguageModel.availability()` reports for the on-device model.
@@ -59,7 +64,7 @@
 /**
  * Why a task runs where it runs.
  * @typedef {'on-device' | 'on-device-with-cloud-net' | 'language-fallback' | 'language-needs-cloud'
- *   | 'long-document' | 'document-in-parts' | 'exceeds-device-window' | 'no-device-model'} RunReason
+ *   | 'long-document' | 'document-in-parts' | 'exceeds-device-window' | 'no-device-model' | 'image-on-device'} RunReason
  */
 /**
  * A task that runs: where, with which inference mode, why, and the language the model will actually write in (it
@@ -179,10 +184,28 @@ function withoutDeviceModel(device, outputLanguage, blocker) {
 }
 
 /**
+ * A photo, which only the device may read (rule 5). The cloud conditions are not even looked at. A language the
+ * device does not write is replaced by the closest one it writes (Spanish for Catalan, which the engine reads too).
+ * @param {DeviceState} device @param {string} outputLanguage @returns {RouteDecision}
+ */
+function photoRoute(device, outputLanguage) {
+  if (device === 'available') {
+    const deviceLanguage = deviceLanguageFor(outputLanguage);
+    return { route: 'device', mode: 'ONLY_ON_DEVICE', reason: 'image-on-device', outputLanguage: deviceLanguage };
+  }
+  return device === 'downloadable' || device === 'downloading'
+    ? { route: 'offer-download', mode: null, reason: 'no-model' }
+    : { route: 'off', mode: null, reason: 'no-model' };
+}
+
+/**
  * Decides where a task runs.
  * @param {RouteInput} input @returns {RouteDecision}
  */
 export function decideRoute({ task, outputLanguage, chars, device, cloud, limits }) {
+  if (task === 'photo') {
+    return photoRoute(device, outputLanguage);
+  }
   const { deviceMaxChars, cloudMaxChars } = { ...DEFAULT_LIMITS, ...limits };
   const blocker = cloudBlocker(cloud);
   if (chars > cloudMaxChars) {

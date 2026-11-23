@@ -12,7 +12,8 @@ export const TEXTOS_PORTADA = {
     'Els primers raigs del sol treuen el cap per sobre de l’horitzó de la Terra, vistos des de l’Estació Espacial Internacional.',
   'inicio.como.titulo': 'Tres passos. Dades oficials. Les teves paraules.',
   'inicio.como.paso-1.titulo': 'Explica a {ia} a què et dediques',
-  'inicio.como.paso-1.texto': 'Amb les teves paraules, en català, castellà o anglès.',
+  'inicio.como.paso-1.texto':
+    'Amb les teves paraules, en català, castellà o anglès. O ensenya a {ia} una foto del teu currículum o d’una oferta.',
   'inicio.como.paso-2.titulo': 'Troba la teva ocupació oficial',
   'inicio.como.paso-2.texto':
     'Quatre motors al teu dispositiu relacionen la teva feina amb la classificació oficial. {ia} et pregunta quan alguna cosa no és clara.',
@@ -21,7 +22,7 @@ export const TEXTOS_PORTADA = {
     'Cada tasca amb la seva exposició a la IA, el mercat laboral de la teva feina i formació gratuïta que pots començar aquesta setmana.',
   'inicio.hibrido.titulo': 'Híbrida per disseny.',
   'inicio.hibrido.dispositivo.quien': 'Gemini Nano a Chrome · a través de Firebase AI Logic',
-  'inicio.hibrido.dispositivo.1': 'Llegir la teva història',
+  'inicio.hibrido.dispositivo.1': 'Llegir la teva història i el teu currículum',
   'inicio.hibrido.dispositivo.2': 'Fer-te preguntes i entendre les teves respostes',
   'inicio.hibrido.dispositivo.3': 'Explicar-te el teu informe i respondre les teves preguntes',
   'inicio.hibrido.dispositivo.4': 'Funciona sense connexió. Gratuït. Res no surt del teu ordinador.',

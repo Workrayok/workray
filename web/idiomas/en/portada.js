@@ -12,7 +12,8 @@ export const TEXTOS_PORTADA = {
     'The first rays of the sun rise above Earth’s horizon, seen from the International Space Station.',
   'inicio.como.titulo': 'Three steps. Official data. Your words.',
   'inicio.como.paso-1.titulo': 'Tell {ia} what you do',
-  'inicio.como.paso-1.texto': 'In your own words, in English, Spanish or Catalan.',
+  'inicio.como.paso-1.texto':
+    'In your own words, in English, Spanish or Catalan. Or show {ia} a photo of your CV or a job offer.',
   'inicio.como.paso-2.titulo': 'Find your official occupation',
   'inicio.como.paso-2.texto':
     'Four engines on your device match your work to the official classification. {ia} asks when something is unclear.',
@@ -21,7 +22,7 @@ export const TEXTOS_PORTADA = {
     'Each task with its exposure to AI, the job market for your work, and free training you can start this week.',
   'inicio.hibrido.titulo': 'Hybrid by design.',
   'inicio.hibrido.dispositivo.quien': 'Gemini Nano in Chrome · through Firebase AI Logic',
-  'inicio.hibrido.dispositivo.1': 'Reading your story',
+  'inicio.hibrido.dispositivo.1': 'Reading your story and your CV',
   'inicio.hibrido.dispositivo.2': 'Asking you questions and understanding your answers',
   'inicio.hibrido.dispositivo.3': 'Explaining your report and answering your questions',
   'inicio.hibrido.dispositivo.4': 'Works offline. Free. Nothing leaves your computer.',

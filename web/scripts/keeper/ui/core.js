@@ -75,6 +75,17 @@
  * @typedef {{ route: 'cloud' | 'device' } | Off} BriefingRoute
  */
 /**
+ * What a photo shows: the person's CV or a job offer. @typedef {'cv' | 'offer'} PhotoKind
+ */
+/**
+ * What the Keeper read in a photo, on this device, in `language` (Spanish for a Catalan page).
+ * @typedef {{ source: 'device', text: string, language: string }} PhotoReading
+ */
+/**
+ * Where a photo would be read now: only ever on this device.
+ * @typedef {{ route: 'device', language: string } | Off} PhotoRoute
+ */
+/**
  * The public contract of the Keeper core.
  * @typedef {Object} KeeperApi
  * @property {() => Promise<KeeperState>} keeperState
@@ -93,6 +104,12 @@
  * @property {(question: string, facts: string, options: ReportOptions) => Promise<Answer | Off>} askAboutReport
  * @property {(facts: string, options: ReportOptions) => Promise<Briefing | Off>} briefReport
  * @property {(uiLanguage: string) => Promise<BriefingRoute>} briefingRoute
+ * @property {(uiLanguage: string) => Promise<PhotoRoute>} photoRoute
+ * @property {(photo: Blob, options: { kind: PhotoKind, uiLanguage: string, signal?: AbortSignal })
+ *   => Promise<PhotoReading | (Off & { aborted?: true })>} readPhoto
+ * @property {(photo: Blob) => Promise<{ format: string } | { problem: 'format' | 'size' }>} checkPhoto
+ * @property {number} MAX_PHOTO_MB The largest photo read, in MB, as the person is told.
+ * @property {readonly string[]} PHOTO_FORMATS
  * @property {(brief: unknown, uiLanguage: string) => string} factsFromReport
  */
 /**

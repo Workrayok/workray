@@ -1,5 +1,8 @@
 // Doble del núcleo del Keeper (web/scripts/keeper/keeper.js) con su contrato público: responde lo preparado y guarda
 // lo que la interfaz le pide. Ninguna prueba de la interfaz carga un modelo ni toca la red.
+
+// La comprobación de formato y tamaño es pura: el doble usa la del núcleo, para no repetir sus reglas.
+import { checkPhoto, MAX_PHOTO_MB, PHOTO_FORMATS } from '../../web/scripts/keeper/photo.js';
 import type {
   Answer,
   AnswerChoice,
@@ -7,6 +10,8 @@ import type {
   KeeperApi,
   KeeperState,
   Off,
+  PhotoReading,
+  PhotoRoute,
   Phrased,
   Story,
   TaskMatch,
@@ -41,6 +46,10 @@ export interface Preparado {
   trozos: string[];
   /** Dónde diría el núcleo que se escribe ahora el resumen completo. */
   rutaDelResumen: BriefingRoute;
+  /** Dónde se leería ahora una foto. */
+  rutaDeLaFoto: PhotoRoute;
+  /** Lo que el núcleo lee en la foto; con SIN_FIN, la lectura solo termina cuando se cancela, como la real. */
+  foto: PhotoReading | Off | typeof SIN_FIN;
 }
 
 export const EN_EL_DISPOSITIVO: KeeperState = { device: 'available', cloud: 'needs-consent' };
@@ -91,6 +100,32 @@ function permisoYDescarga(preparado: Preparado, llamadas: Llamada[]) {
   } satisfies Partial<KeeperApi>;
 }
 
+/** Lo que el doble responde de la foto si la prueba no prepara otra cosa: se leería aquí, pero la lectura falla. */
+const FOTO_DE_PARTIDA: Pick<Preparado, 'rutaDeLaFoto' | 'foto'> = {
+  rutaDeLaFoto: { route: 'device', language: 'en' },
+  foto: { off: 'failed' },
+};
+
+/** La foto del doble: su ruta, su lectura (que con SIN_FIN solo acaba al cancelarse) y las reglas del núcleo. */
+function fotoDelDoble(preparado: Preparado, llamadas: Llamada[]) {
+  return {
+    // Como briefingRoute, preguntar la ruta de la foto no se anota.
+    photoRoute: async () => preparado.rutaDeLaFoto,
+    readPhoto: (foto: Blob, opciones: { signal?: AbortSignal }) => {
+      llamadas.push({ tarea: 'leer-foto', texto: foto.type, opciones });
+      if (preparado.foto !== SIN_FIN) {
+        return Promise.resolve(preparado.foto);
+      }
+      return new Promise<Off & { aborted: true }>((resolve) => {
+        opciones.signal?.addEventListener('abort', () => resolve({ off: 'failed', aborted: true }));
+      });
+    },
+    checkPhoto,
+    MAX_PHOTO_MB,
+    PHOTO_FORMATS,
+  } satisfies Partial<KeeperApi>;
+}
+
 /** Un Keeper de prueba, con lo que ha recibido (`llamadas`) y lo que responderá (`preparado`, que se puede cambiar). */
 export function keeperDoble(inicial: Partial<Preparado> = {}) {
   const preparado: Preparado = {
@@ -103,6 +138,7 @@ export function keeperDoble(inicial: Partial<Preparado> = {}) {
     lectura: { off: 'failed' },
     trozos: [],
     rutaDelResumen: { route: 'cloud' },
+    ...FOTO_DE_PARTIDA,
     ...inicial,
   };
   const llamadas: Llamada[] = [];
@@ -138,6 +174,7 @@ export function keeperDoble(inicial: Partial<Preparado> = {}) {
     // Preguntar la ruta no es una tarea de la IA: no se anota entre las llamadas.
     briefingRoute: async () => preparado.rutaDelResumen,
     factsFromReport: (breve, idioma) => `HECHOS(${idioma}):${JSON.stringify(breve)}`,
+    ...fotoDelDoble(preparado, llamadas),
   };
   return { keeper, preparado, llamadas };
 }

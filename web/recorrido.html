@@ -601,6 +601,13 @@
                         ><path d="M7 3H3v4M13 3h4v4M7 17H3v-4M13 17h4v-4" /></svg
                       ><span id="ampliar-texto" data-texto="recorrido.compositor.ampliar">Ampliar</span></button
                     >
+                    <!-- La foto de un currículum o de una oferta (scripts/keeper/ui/photo.js): solo en el paso 1, y se
+                         lee solo en el dispositivo. Oculta sin JavaScript y si la persona eligió seguir sin IA. -->
+                    <button type="button" class="rc-control kp-photo" id="keeper-photo" hidden
+                      ><svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"
+                        ><path d="M3 6.5h3l1.5-2h5L14 6.5h3v9.5H3z" /><circle cx="10" cy="11" r="2.8" /></svg
+                      ><span data-texto="keeper.photo.button">Foto de tu currículum o de una oferta</span></button
+                    >
                   </div>
                   <div class="rc-caja-envio">
                     <span class="rc-teclas" id="rc-teclas" aria-hidden="true" data-texto="recorrido.compositor.enter"
