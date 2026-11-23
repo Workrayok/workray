@@ -161,6 +161,21 @@ const RELATOS = {
     "Ensenyar a les persones que s'incorporen com funcionen els programes de l'oficina",
     "Resoldre incidències amb els enviaments: trucar a l'empresa de transport i avisar el client",
   ],
+  // El inglés solo se mide en los casos del pie (CASOS_DEL_PIE): el mismo relato de oficina, con la misma medida.
+  en: [
+    'Answer customer phone calls and write down their requests on the follow-up sheet',
+    "Prepare the week's orders and check that they match the supplier's delivery note",
+    'Review the invoices received, sort them by supplier and pass them on to accounting',
+    'Reply to the office emails and forward each query to the person in charge of it',
+    "Organise the management's diary, the meetings and the sales team's travel plans",
+    'File the signed contracts on paper and digitally, with their expiry date noted',
+    'Welcome visitors, let the right person know and hand out the visitor passes',
+    'Update the customer database when their contact or payment details change',
+    'Prepare the monthly sales reports with charts for the team meeting',
+    'Ask several suppliers for quotes and compare prices, lead times and payment terms',
+    'Show new starters how the office software works and where to find things',
+    'Sort out delivery problems: call the courier company and let the customer know',
+  ],
 };
 
 /** El tiempo y la nota con su margen (de 0 a 1) de las tareas estimadas de los casos largos, que se reparten por turnos. */
