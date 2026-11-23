@@ -29,7 +29,7 @@ const GUION = '/guion-5f0c1a2b.js';
 const DATOS = '/datos-3b8e04d7.json';
 const IMAGEN = '/imagen-9d3e7a41.webp';
 /** Una imagen válida (WebKit no conserva la que no puede decodificar): la fotografía de la portada. */
-const FOTOGRAFIA = readFileSync(new URL('../../web/imagenes/fotografias/faro-penmon.webp', import.meta.url));
+const FOTOGRAFIA = readFileSync(new URL('../../web/imagenes/fotografias/primera-luz.webp', import.meta.url));
 const REVALIDABLE = '/revalidable.css';
 const INMUTABLES = [GUION, IMAGEN, DATOS];
 const RECURSOS = {

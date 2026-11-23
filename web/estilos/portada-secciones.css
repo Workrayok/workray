@@ -1,123 +1,178 @@
-/* Accesos a las secciones (inicio.html). */
-.explorar {
-  max-width: var(--ancho-sitio);
-  margin-inline: auto;
+/* Debajo de la apertura (inicio.html), lo que hace falta para entender Workray de un vistazo: «How it works» en tres
+   pasos, «Hybrid by design» con sus dos lados (el sol cálido es el dispositivo y el azul, la nube: los colores de las
+   insignias de origen, estilos/insignia-origen.css) e «Inside Workray» con sus cuatro motores. */
+
+.portada-bloque {
+  padding: 72px 7vw;
+  scroll-margin-top: 24px;
+  border-bottom: 1px solid var(--color-linea);
 }
 
-.explorar {
-  padding: 66px 32px 72px;
-  scroll-margin-top: 30px;
-}
-
-.explorar-cabecera {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-end;
-  gap: 24px;
-  margin-bottom: 26px;
-}
-
-.explorar-cabecera h2 {
-  margin: 0;
-  font-size: clamp(1.65rem, 2.6vw, 2.4rem);
+.portada-rotulo {
+  margin: 0 0 10px;
+  color: var(--color-acento);
+  font-family: var(--fuente-mono);
+  font-size: var(--texto-minimo);
   font-weight: 500;
-  line-height: 1.18;
-  letter-spacing: -0.04em;
-}
-
-/* Las tres historias: una tarjeta con fotografía por sección */
-.historias {
-  display: grid;
-  grid-template-columns: 1.22fr 1fr 1fr;
-  gap: 16px;
-}
-
-.historia {
-  position: relative;
-  isolation: isolate;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  min-height: 395px;
-  padding: 25px;
-  overflow: hidden;
-  color: var(--blanco);
-  text-decoration: none;
-  background: var(--foto-tarjeta);
-}
-
-.historia > img {
-  position: absolute;
-  inset: 0;
-  z-index: -2;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.historia::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: var(--degradado-tarjeta);
-}
-
-.historia-ia img {
-  object-position: 58% center;
-}
-
-.historia-faro img {
-  object-position: 50% 58%;
-}
-
-.historia-proceso img {
-  object-position: 56% 40%;
-}
-
-.historia-numero {
-  display: flex;
-  align-items: center;
-  min-height: 32px;
-}
-
-.historia-numero > span:first-child {
-  font: var(--texto-minimo) var(--fuente-mono);
-  letter-spacing: 0.08em;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
 }
 
-.historia-texto {
-  padding-top: 95px;
-}
-
-.historia-texto h3 {
-  margin: 0 0 11px;
-  font-size: clamp(1.4rem, 2.1vw, 2rem);
+.portada-titulo {
+  margin: 0 0 18px;
+  font-size: clamp(2.125rem, 3.6vw, 3.25rem);
   font-weight: 500;
-  line-height: 1.12;
-  letter-spacing: -0.035em;
+  line-height: 1.06;
+  letter-spacing: -0.045em;
 }
 
-.historia-texto p {
-  max-width: 29ch;
-  min-height: 4.9em;
+.portada-titulo-siguiente {
+  margin-top: 72px;
+}
+
+.portada-entrada {
+  max-width: 560px;
   margin: 0;
-  color: var(--foto-texto);
-  font-size: 0.84rem;
-  line-height: 1.65;
+  color: var(--color-tenue);
 }
 
-.historia-accion {
-  display: block;
-  margin-top: 22px;
-  padding-top: 16px;
+/* Los tres pasos, separados por un filete vertical. */
+.portada-pasos {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  margin: 34px 0 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--color-linea);
+}
+
+.portada-pasos > li {
+  margin-right: 28px;
+  padding: 26px 28px 8px 0;
+  border-right: 1px solid var(--color-linea);
+}
+
+.portada-pasos > li:last-child {
+  border-right: 0;
+}
+
+.portada-paso-numero {
+  color: var(--color-acento);
+  font-family: var(--fuente-mono);
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+
+.portada-pasos h3 {
+  margin: 10px 0 8px;
+  font-size: 1.375rem;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+}
+
+.portada-pasos p {
+  margin: 0;
+  color: var(--color-tenue);
+  font-size: 1rem;
+}
+
+/* Los dos lados de la IA híbrida. */
+.portada-hibrido {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+  margin-top: 34px;
+}
+
+.portada-lado {
+  padding: 28px;
+  background: var(--color-panel);
+  border: 1px solid var(--color-linea);
+  border-radius: 20px;
+}
+
+.portada-lado h3 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 6px;
+  font-size: 1.3125rem;
+  font-weight: 500;
+}
+
+.portada-lado-marca {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  background: var(--ia-dispositivo);
+  border-radius: 50%;
+}
+
+.portada-lado[data-source="cloud"] .portada-lado-marca {
+  background: var(--ia-nube);
+}
+
+.portada-lado-quien {
+  margin: 0 0 16px;
+  color: var(--color-tenue);
+  font-family: var(--fuente-mono);
   font-size: var(--texto-minimo);
-  border-top: 1px solid var(--foto-linea);
 }
 
-.historia:hover .historia-accion {
-  text-decoration: underline;
-  text-underline-offset: 4px;
-  border-color: var(--blanco);
+.portada-lado ul {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding-left: 18px;
+  color: var(--color-tenue);
+}
+
+.portada-franja {
+  margin: 18px 0 0;
+  padding: 16px 20px;
+  color: var(--color-tenue);
+  font-size: 0.9375rem;
+  background: var(--color-hundido);
+  border-radius: 14px;
+}
+
+/* Los cuatro motores, en tarjetas. */
+.portada-motores {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 14px;
+  margin: 30px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.portada-motores > li {
+  padding: 18px;
+  color: var(--color-tenue);
+  font-size: 0.875rem;
+  background: var(--color-panel);
+  border: 1px solid var(--color-linea);
+  border-radius: 16px;
+}
+
+.portada-motores b {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--color-tinta);
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.portada-motor-ficha {
+  display: block;
+  margin-top: 10px;
+  color: var(--color-acento);
+  font-family: var(--fuente-mono);
+  font-size: var(--texto-minimo);
+}
+
+@media (forced-colors: active) {
+  .portada-lado-marca {
+    background: CanvasText;
+  }
 }

@@ -4,7 +4,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import ca from '../../web/idiomas/ca.js';
 import es from '../../web/idiomas/es.js';
-import { registrarDiccionario } from '../../web/scripts/textos.js';
+import { conMarcadoresDelDiccionario, registrarDiccionario } from '../../web/scripts/textos.js';
 import { entradaConSri } from '../ayudas/web-construida.ts';
 import { abrirEtapas, Pieza } from './etapas-doble.ts';
 
@@ -173,7 +173,11 @@ test('el HTML dice lo mismo que el diccionario castellano, y el catalán tiene c
     const clave = String(pieza.dataset.texto);
     const original = es[clave];
     assert.ok(original && ca[clave], clave);
-    const esperado = original.replace(/\{(\d)\}/g, (_, n) => pieza.children[Number(n)]?.textContent ?? '');
+    // {ia} lo rellena el propio diccionario (marca.ia); {0}, {1}…, los elementos que la pieza lleva dentro.
+    const esperado = conMarcadoresDelDiccionario(original, (otra) => es[otra]).replace(
+      /\{(\d)\}/g,
+      (_, n) => pieza.children[Number(n)]?.textContent ?? '',
+    );
     assert.equal(normal(pieza.textContent), normal(esperado), clave);
     assert.deepEqual(ca[clave].match(/\{\d\}/g), original.match(/\{\d\}/g), clave);
   }

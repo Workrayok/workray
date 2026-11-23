@@ -8,7 +8,7 @@ const CLAVE_TEMA = 'faro-tema';
 const TEMA_CLARO = 'claro';
 const TEMA_OSCURO = 'oscuro';
 /** El color de la barra del navegador en cada tema: el fondo de su tema en tokens.css (copia de tema-inicial.js). */
-const COLORES_DE_LA_BARRA = { claro: '#f4f3f0', oscuro: '#111317' };
+const COLORES_DE_LA_BARRA = { claro: '#f2f5f9', oscuro: '#06080c' };
 
 /** El tema que se ve ahora: el de <html data-tema>, y el claro si no dice otra cosa. @returns {string} */
 function temaActual() {

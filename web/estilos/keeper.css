@@ -24,8 +24,7 @@
 }
 
 /* La marca dice si el Keeper está en marcha: llena, en marcha; hueca, apagado. Lo dice también la frase. */
-.kp-status-mark,
-.kp-badge-mark {
+.kp-status-mark {
   flex: none;
   width: 7px;
   height: 7px;
@@ -84,7 +83,7 @@
   transform-origin: left center;
 }
 
-/* ---------- Insignia de origen: dónde se hizo cada respuesta ---------- */
+/* ---------- Pie de cada respuesta: su insignia de origen (estilos/insignia-origen.css) y la nota ---------- */
 
 .kp-foot {
   display: flex;
@@ -92,26 +91,6 @@
   align-items: center;
   gap: 6px 10px;
   margin: 12px 0 0;
-}
-
-.kp-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 1px 7px;
-  color: var(--rc-tenue);
-  font-family: var(--fuente-mono);
-  font-size: var(--texto-minimo);
-  line-height: 1.6;
-  white-space: nowrap;
-  border: 1px solid var(--rc-linea);
-  border-radius: 3px;
-}
-
-/* En el dispositivo, la marca llena; en la nube, hueca. El rótulo lo dice con palabras. */
-.kp-badge[data-source="device"] .kp-badge-mark {
-  background: var(--color-semaforo-bien);
-  border-color: var(--color-semaforo-bien);
 }
 
 .kp-note {
@@ -411,8 +390,7 @@
     background: Highlight;
   }
 
-  .kp-status[data-keeper="on"] .kp-status-mark,
-  .kp-badge[data-source="device"] .kp-badge-mark {
+  .kp-status[data-keeper="on"] .kp-status-mark {
     background: CanvasText;
     border-color: CanvasText;
   }

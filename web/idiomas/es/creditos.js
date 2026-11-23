@@ -199,13 +199,9 @@ export const TEXTOS_CREDITOS = {
   'creditos.fuente.uned-abierta.uso':
     'Cursos gratuitos en línea de competencias digitales. Workray escribe sus propias fichas y enlaza el curso.',
   'creditos.imagenes.aprendizaje.tema': 'Un bolígrafo sobre un cuaderno',
-  'creditos.imagenes.aprendizaje.uso': 'Acceso a «Cómo funciona».',
+  'creditos.imagenes.aprendizaje.uso': 'Cabecera de «Qué es Workray».',
   'creditos.imagenes.autoria': 'Fotografía de {0} · {1}',
   'creditos.imagenes.dominio-publico': 'Dominio público',
-  'creditos.imagenes.faro-penmon.tema': 'Faro de Trwyn Du, Penmon (Gales)',
-  'creditos.imagenes.faro-penmon.uso': 'Portada de inicio y del informe.',
-  'creditos.imagenes.faro-portland.tema': 'Portland Head Light, Cape Elizabeth (Estados Unidos)',
-  'creditos.imagenes.faro-portland.uso': 'Acceso y cabecera de «Qué es Workray».',
   'creditos.imagenes.intro':
     'Las fotografías proceden de Unsplash y se usan con su licencia, que no exige crédito: lo damos igualmente. Solo se han redimensionado y convertido a WebP.',
   'creditos.imagenes.licencia': 'Licencia de Unsplash',

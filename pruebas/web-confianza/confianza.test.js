@@ -222,7 +222,7 @@ const ADMITIDOS = Object.freeze([
   '<button type="button" class="desplegar" aria-expanded="true" aria-controls="f1" hidden data-detalle>x</button>',
   '<svg class="icono" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path d="M1 1h3"/></svg>',
   '<svg viewBox="0 0 42 42"><circle cx="21" cy="21" r="16" fill="none" stroke-width="5" stroke-dasharray="40 60" stroke-dashoffset="25"></circle><text x="21" y="21" text-anchor="middle" class="n">4</text><rect x="0" y="0" width="10" height="2" rx="1" class="b"></rect></svg>',
-  '<img src="imagenes/fotografias/faro-penmon.webp" srcset="imagenes/fotografias/faro-penmon-800.webp 800w, imagenes/fotografias/faro-penmon.webp 1800w" sizes="(max-width: 700px) 100vw, 1040px" alt="" width="1800" height="1200" />',
+  '<img src="imagenes/fotografias/primera-luz.webp" srcset="imagenes/fotografias/primera-luz-800.webp 800w, imagenes/fotografias/primera-luz.webp 1800w" sizes="(max-width: 700px) 100vw, 1040px" alt="" width="1800" height="1200" />',
   '<template data-aprendizaje>{&quot;plan&quot;:[1,2]}</template>',
   '<fieldset class="opciones" hidden><legend class="solo-lectores">Opción</legend><button type="button" aria-pressed="true" data-opcion="una">Una</button></fieldset>',
   '<table><caption class="solo-lectores">Datos</caption><thead><tr><th scope="col">A</th></tr></thead><tbody><tr><td class="n">1</td></tr></tbody></table>',

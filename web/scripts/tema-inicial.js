@@ -10,7 +10,7 @@
   const CLAVE_TEMA = 'faro-tema';
   const TEMAS = ['claro', 'oscuro'];
   const TEMA_PREDETERMINADO = 'oscuro';
-  const COLORES_DE_LA_BARRA = { claro: '#f4f3f0', oscuro: '#111317' };
+  const COLORES_DE_LA_BARRA = { claro: '#f2f5f9', oscuro: '#06080c' };
 
   /** @returns {keyof typeof COLORES_DE_LA_BARRA | null} El tema guardado, si es uno de TEMAS. */
   const temaElegido = () => {

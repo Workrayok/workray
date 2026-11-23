@@ -81,22 +81,6 @@ export const TEXTOS_PAGINAS = {
   'inicio.buscar.vacio': 'Workray no encuentra esa sección. Prueba con «IA», «trabajo» o «formación».',
   'inicio.descripcion':
     'Entiende cómo puede cambiar tu trabajo con la inteligencia artificial, tarea a tarea, y consulta la formación oficial relacionada con tu ocupación.',
-  'inicio.explorar.titulo': 'Elige por dónde empezar.',
-  'inicio.historia.faro.numero': '02 / Conocer',
-  'inicio.historia.faro.texto': 'Una herramienta para explorar cambios en tu trabajo y opciones de formación.',
-  'inicio.historia.ia.numero': '01 / Entender',
-  'inicio.historia.ia.texto': 'Qué es, cómo aprende y qué precauciones tomar, con un desafío al final.',
-  'inicio.historia.proceso.numero': '03 / Prepararte',
-  'inicio.historia.proceso.texto':
-    'Guías, informes y notas de fuentes oficiales, de lo más sencillo a lo más avanzado.',
-  'inicio.portada.ejemplo': 'Ver un informe de ejemplo',
-  'inicio.portada.foto': 'Faro de Trwyn Du en Penmon, Gales, rodeado por el mar en calma bajo un cielo azul y rosado.',
-  'inicio.portada.hecho.dispositivo': 'Lo que escribes se queda en tu dispositivo',
-  'inicio.portada.hecho.gratis': 'Gratis',
-  'inicio.portada.hecho.registro': 'Sin registro',
-  'inicio.portada.intro': 'Descubre cómo la IA puede cambiar el trabajo y decide en qué quieres formarte.',
-  'inicio.portada.titulo-1': 'IA y tu futuro',
-  'inicio.portada.titulo-2': 'profesional.',
   'inicio.titulo': 'Workray · IA y tu futuro profesional',
 
   // Los textos de «Qué es Workray» (que-es-faro.html) están en es/faro.js.

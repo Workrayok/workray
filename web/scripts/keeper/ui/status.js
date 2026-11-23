@@ -1,20 +1,22 @@
 // The Keeper's status indicator: one quiet line that is always true. It says whether the Keeper is ready and where
 // it works, offers the on-device model when the browser can download it (the download is the person's gesture),
 // offers the cloud when that is the only way, and lets the person withdraw the cloud permission. When there is
-// nothing to say and nothing to offer, it is not shown at all.
+// nothing to say and nothing to offer, it is not shown at all. Beside the choice of where the AI works (choice.js),
+// it also says when the person chose the journey by hand, lets them change the choice, and keeps quiet while the
+// choice itself is on screen, which already says everything the line would.
 
 import { crear } from '../../dom.js';
 import { escribir, escribirAtributo } from '../../idioma.js';
 import { traducible } from '../../textos.js';
 import { askCloudConsent, withdrawCloudConsent } from './consent.js';
-import { downloadModel, keeperNow, watchKeeper } from './core.js';
+import { downloadModel, keeperChoice, keeperHasOptions, keeperNow, reopenKeeperChoice, watchKeeper } from './core.js';
 
 /** @import { Traducible } from '../../textos.js' */
-/** @import { Snapshot } from './core.js' */
+/** @import { Choice, Snapshot } from './core.js' */
 
 /**
  * What the person can do from the indicator.
- * @typedef {'download' | 'allow' | 'withdraw'} StatusAction
+ * @typedef {'download' | 'allow' | 'withdraw' | 'choose'} StatusAction
  */
 /**
  * What the indicator shows: its sentence (if any), whether the Keeper is on, the download progress (0 to 1) while
@@ -28,7 +30,10 @@ const ACTIONS = Object.freeze({
   download: { key: 'keeper.status.download', run: () => void downloadModel() },
   allow: { key: 'keeper.status.allow', run: () => void askCloudConsent() },
   withdraw: { key: 'keeper.status.withdraw', run: () => void withdrawCloudConsent() },
+  choose: { key: 'keeper.choice.change', run: reopenKeeperChoice },
 });
+/** What the indicator shows when there is nothing to show. @type {StatusView} */
+const EMPTY = Object.freeze({ label: null, on: false, progress: null, actions: [] });
 
 /**
  * The sentence of the indicator: where the Keeper is ready, or what is happening with the model.
@@ -49,13 +54,10 @@ function statusLabel(snapshot) {
 }
 
 /**
- * What the indicator shows for a snapshot. Pure: the same snapshot always gives the same view.
- * @param {Snapshot | null} snapshot @returns {StatusView}
+ * What the indicator says and offers about the model and the cloud.
+ * @param {Snapshot} snapshot @returns {StatusView}
  */
-export function statusView(snapshot) {
-  if (!snapshot) {
-    return { label: null, on: false, progress: null, actions: [] };
-  }
+function offersView(snapshot) {
   const downloading = snapshot.progress !== null || snapshot.device === 'downloading';
   const onDevice = snapshot.device === 'available';
   /** @type {StatusAction[]} */
@@ -79,6 +81,25 @@ export function statusView(snapshot) {
 }
 
 /**
+ * What the indicator shows for a snapshot and the person's choice (null: none made, or the indicator is not beside
+ * the choice). Pure: the same snapshot and choice always give the same view.
+ * @param {Snapshot | null} snapshot @param {Choice | null} [choice] @returns {StatusView}
+ */
+export function statusView(snapshot, choice = null) {
+  if (!snapshot) {
+    return EMPTY;
+  }
+  // Only a choice already made can be changed; without options, reopening the choice would offer nothing.
+  /** @type {StatusAction[]} */
+  const change = choice !== null && keeperHasOptions(snapshot) ? ['choose'] : [];
+  if (choice === 'none') {
+    return { label: traducible('keeper.choice.status.none'), on: false, progress: null, actions: change };
+  }
+  const view = offersView(snapshot);
+  return { ...view, actions: [...view.actions, ...change] };
+}
+
+/**
  * Whether the indicator has nothing to say and nothing to offer: then the page looks as it does without the Keeper.
  * @param {StatusView} view @returns {boolean}
  */
@@ -87,10 +108,11 @@ export function statusIsEmpty(view) {
 }
 
 /**
- * The progress line of the download: it follows the real progress and never loops.
+ * The progress line of the download: it follows the real progress and never loops. The choice of where the AI
+ * works (choice.js) shows the same line.
  * @param {number} progress @returns {HTMLElement}
  */
-function progressLine(progress) {
+export function progressLine(progress) {
   const fill = crear('span', { className: 'kp-progress-fill' });
   fill.style?.setProperty('--kp-progress', String(Math.min(1, Math.max(0, progress))));
   const line = crear('span', { className: 'kp-progress' }, fill);
@@ -125,17 +147,31 @@ function paintStatus(host, view) {
 }
 
 /**
- * Shows the Keeper's status in `host` and keeps it true as the state changes. Returns the function that stops it.
- * @param {HTMLElement} host @returns {() => void}
+ * The view of an indicator: beside the choice, it knows the person's choice and keeps quiet while the choice is on
+ * screen; elsewhere (the report's panel), it says what it always said.
+ * @param {Snapshot | null} snapshot @param {(() => boolean) | undefined} besideChoice @returns {StatusView}
  */
-export function mountKeeperStatus(host) {
+function viewBeside(snapshot, besideChoice) {
+  if (!besideChoice) {
+    return statusView(snapshot);
+  }
+  return besideChoice() ? EMPTY : statusView(snapshot, keeperChoice(snapshot));
+}
+
+/**
+ * Shows the Keeper's status in `host` and keeps it true as the state changes. Returns the function that stops it.
+ * With `besideChoice` (the journey's indicator, next to the choice of where the AI works), the indicator offers to
+ * change the choice and stays hidden while `besideChoice()` says the choice is on screen.
+ * @param {HTMLElement} host @param {{ besideChoice?: () => boolean }} [options] @returns {() => void}
+ */
+export function mountKeeperStatus(host, { besideChoice } = {}) {
   host.setAttribute('role', 'group');
   escribirAtributo(host, 'aria-label', traducible('keeper.status.name'));
   /** @param {Snapshot | null} snapshot */
   const paint = (snapshot) => {
     // Repainting replaces the button the person has just used: the focus stays on the indicator's first control.
     const hadFocus = document.activeElement?.parentElement === host;
-    paintStatus(host, statusView(snapshot));
+    paintStatus(host, viewBeside(snapshot, besideChoice));
     if (hadFocus) {
       host.querySelector('button')?.focus();
     }

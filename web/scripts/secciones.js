@@ -77,8 +77,8 @@ function ocultarUnidad(unidad) {
   ocultados.add(unidad);
 }
 /**
- * Oculta la unidad semántica del acceso: no deja un li vacío, una tarjeta sin destino ni el grupo de acciones de la
- * apertura de Inicio sin sus enlaces («Empezar» y el informe de ejemplo son los dos del recorrido).
+ * Oculta la unidad semántica del acceso: no deja un li vacío ni el grupo de acciones de la apertura de Inicio sin su
+ * enlace al recorrido («Start»; «How it works» lleva a la misma portada y se oculta con él).
  */
 function aplicarEnlaces() {
   for (const elemento of ocultados) {
@@ -89,33 +89,12 @@ function aplicarEnlaces() {
     if (!(enlace instanceof HTMLAnchorElement) || accesoASeccionDisponible(enlace)) {
       continue;
     }
-    const unidad =
-      enlace.closest('.menu-lista > li, .buscador-resultados > li, .historia, .apertura-acciones') ?? enlace;
+    const unidad = enlace.closest('.menu-lista > li, .buscador-resultados > li, .apertura-acciones') ?? enlace;
     if (unidad instanceof HTMLElement) {
       ocultarUnidad(unidad);
     }
   }
-  aplicarPortada();
   document.dispatchEvent(new Event('faro-secciones'));
-}
-/** Sin tarjetas, tampoco quedan una introducción vacía ni un enlace a esa introducción. */
-function aplicarPortada() {
-  const tarjetas = [...document.querySelectorAll('.historias > a[href]')];
-  if (
-    !tarjetas.length ||
-    tarjetas.some((tarjeta) => tarjeta instanceof HTMLElement && accesoASeccionDisponible(tarjeta))
-  ) {
-    return;
-  }
-  const explorar = document.getElementById('explorar');
-  if (explorar instanceof HTMLElement) {
-    ocultarUnidad(explorar);
-  }
-  for (const enlace of document.querySelectorAll('a[href="#explorar"]')) {
-    if (enlace instanceof HTMLElement) {
-      ocultarUnidad(enlace);
-    }
-  }
 }
 /** @param {HTMLElement} contenido @param {boolean} bloqueada */
 function avisoDeSecciones(contenido, bloqueada) {

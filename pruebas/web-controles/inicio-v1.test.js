@@ -104,10 +104,10 @@ test('entrada y recarga animan, retorno por menú y atrás no; consume marca', (
 });
 /** Los idiomas de la web: castellano, catalán e inglés, una opción por cada uno en el menú de idiomas. */
 const IDIOMAS_DE_LA_WEB = 3;
-test('Inicio conserva foto corregida y no incluye buscador', () => {
+test('Inicio abre con la foto de la primera luz y no incluye buscador', () => {
   const html = leer('inicio.html');
-  assert.match(html, /faro-penmon-800\.webp/);
-  assert.match(html, /faro-penmon\.webp/);
+  assert.match(html, /primera-luz-800\.webp 800w/);
+  assert.match(html, /primera-luz\.webp 1800w/);
   assert.doesNotMatch(html, /buscador-(?:franja|secciones|boton)|id="buscador"/);
   // La portada usa el mismo menú de idiomas con bandera que el resto de páginas (antes tenía sus propios botones):
   // se compara con el del recorrido para que no vuelvan a divergir.
@@ -116,28 +116,6 @@ test('Inicio conserva foto corregida y no incluye buscador', () => {
   assert.ok(referencia, 'El recorrido ofrece el menú de idiomas con bandera');
   assert.equal(html.match(selector)?.[0], referencia[0], 'Inicio ofrece el mismo selector de idioma que el recorrido');
   assert.equal((html.match(/data-cambiar-idioma=/g) || []).length, IDIOMAS_DE_LA_WEB);
-});
-test('tarjetas sin soporte de observador siguen visibles', () => {
-  const clases = new Set(['inicio-permitido']);
-  const tarjetas = Array.from({ length: 3 }, () => ({ classList: { add() {} } }));
-  const imagen = { complete: true, addEventListener() {} };
-  const contexto = {
-    document: {
-      documentElement: {
-        classList: {
-          contains: (/** @type {string} */ x) => clases.has(x),
-          add: (/** @type {string} */ x) => clases.add(x),
-          remove: (/** @type {string} */ x) => clases.delete(x),
-        },
-      },
-      querySelector: () => imagen,
-      querySelectorAll: () => tarjetas,
-    },
-    window: {},
-    setTimeout() {},
-  };
-  vm.runInNewContext(leer('scripts/inicio-animacion.js'), contexto);
-  assert.equal(clases.has('inicio-observar'), false);
 });
 test('si el módulo no llega, el plazo vuelve a mostrar el texto', () => {
   const clases = new Set();
@@ -166,74 +144,33 @@ test('si el módulo no llega, el plazo vuelve a mostrar el texto', () => {
   /** @type {() => void} */ (/** @type {unknown} */ (vencimiento))();
   assert.equal(clases.has('inicio-esperar'), false);
 });
-test('una tarjeta intersectada se revela una vez y se deja de observar', () => {
-  const clases = new Set(['inicio-permitido', 'inicio-esperar']);
-  const reveladas = new Set();
-  /** @type {((entradas: {target: {classList: {add: (x: string) => unknown}}, isIntersecting: boolean}[]) => void) | undefined} */
-  let aviso;
-  let bajas = 0;
-  const tarjeta = { classList: { add: (/** @type {string} */ x) => reveladas.add(x) } };
-  class Observador {
-    constructor(
-      /** @type {(entradas: {target: {classList: {add: (x: string) => unknown}}, isIntersecting: boolean}[]) => void} */ cb,
-    ) {
-      aviso = cb;
-    }
-    observe() {}
-    unobserve() {
-      bajas++;
-    }
-  }
-  const contexto = {
-    document: {
-      documentElement: {
-        classList: {
-          contains: (/** @type {string} */ x) => clases.has(x),
-          add: (/** @type {string} */ x) => clases.add(x),
-          remove: (/** @type {string} */ x) => clases.delete(x),
+test('la apertura espera a la foto y se abre una sola vez, también si la foto falla', () => {
+  for (const suceso of ['load', 'error']) {
+    const clases = new Set(['inicio-permitido', 'inicio-esperar']);
+    /** @type {Map<string, () => void>} */
+    const avisos = new Map();
+    const imagen = {
+      complete: false,
+      addEventListener: (/** @type {string} */ nombre, /** @type {() => void} */ fn) => avisos.set(nombre, fn),
+    };
+    const contexto = {
+      document: {
+        documentElement: {
+          classList: {
+            contains: (/** @type {string} */ x) => clases.has(x),
+            add: (/** @type {string} */ x) => clases.add(x),
+            remove: (/** @type {string} */ x) => clases.delete(x),
+          },
         },
+        querySelector: () => imagen,
       },
-      querySelector: () => ({ complete: true }),
-      querySelectorAll: () => [tarjeta],
-    },
-    window: { IntersectionObserver: Observador },
-    IntersectionObserver: Observador,
-  };
-  vm.runInNewContext(leer('scripts/inicio-animacion.js'), contexto);
-  assert.ok(clases.has('inicio-abrir'));
-  assert.ok(clases.has('inicio-observar'));
-  assert.ok(aviso);
-  aviso([{ target: tarjeta, isIntersecting: false }]);
-  assert.equal(bajas, 0);
-  aviso([{ target: tarjeta, isIntersecting: true }]);
-  assert.ok(reveladas.has('historia-visible'));
-  assert.equal(bajas, 1);
-});
-test('fallo al observar deja las tarjetas visibles', () => {
-  const clases = new Set(['inicio-permitido']);
-  class Observador {
-    observe() {
-      throw Error('observación no disponible');
-    }
-    disconnect() {}
+    };
+    vm.runInNewContext(leer('scripts/inicio-animacion.js'), contexto);
+    assert.ok(clases.has('inicio-esperar'), 'espera a la foto');
+    /** @type {() => void} */ (avisos.get(suceso))();
+    assert.ok(clases.has('inicio-abrir'), suceso);
+    assert.equal(clases.has('inicio-esperar'), false);
   }
-  const contexto = {
-    document: {
-      documentElement: {
-        classList: {
-          contains: (/** @type {string} */ x) => clases.has(x),
-          add: (/** @type {string} */ x) => clases.add(x),
-          remove: (/** @type {string} */ x) => clases.delete(x),
-        },
-      },
-      querySelector: () => ({ complete: true }),
-      querySelectorAll: () => [{}],
-    },
-    window: { IntersectionObserver: Observador },
-    IntersectionObserver: Observador,
-  };
-  vm.runInNewContext(leer('scripts/inicio-animacion.js'), contexto);
-  assert.equal(clases.has('inicio-observar'), false);
 });
 test('Inicio conserva el arranque común y el título original', () => {
   const html = leer('inicio.html');

@@ -69,6 +69,10 @@
  * What the interface knows right now: the core's state, whether the cloud is allowed, and the model download.
  * @typedef {KeeperState & { allowed: boolean, progress: number | null, failed: boolean }} Snapshot
  */
+/**
+ * Where the person chose to let the AI work: on this device, in the cloud, or nowhere (the journey by hand).
+ * @typedef {'device' | 'cloud' | 'none'} Choice
+ */
 
 /** The core, once requested: null when it could not be loaded. @type {Promise<KeeperApi | null> | null} */
 let loading = null;
@@ -78,6 +82,21 @@ let snapshot = null;
 let unsubscribe = null;
 /** Whoever paints something that depends on the snapshot. @type {Set<(snapshot: Snapshot | null) => void>} */
 const watchers = new Set();
+
+/**
+ * Where the choice of "device" or "none" is kept, beside the cloud permission (keeper.js, CONSENT_KEY) and in the
+ * same way. The `faro-` prefix puts it among what "Erase everything" erases. The cloud choice is not stored here:
+ * it is the cloud permission itself, so there is only one truth about the cloud.
+ */
+export const CHOICE_KEY = 'faro-keeper-eleccion';
+/** The choices stored under CHOICE_KEY. */
+const STORED_CHOICES = Object.freeze(['device', 'none']);
+/** The choice when the browser's storage cannot be used: it then lasts for this page only. @type {Choice | null} */
+let rememberedChoice = null;
+/** Whether the person asked, from the status, to choose again: the choice is offered even though one was made. */
+let choosingAgain = false;
+/** The cloud states in which the person can choose the cloud: it waits for their permission, or already has it. */
+const CLOUD_OFFERED = new Set(['needs-consent', 'ready']);
 
 /**
  * The Keeper core, loaded on first use. A failure is remembered as null: the Keeper is then off for this page.
@@ -102,6 +121,7 @@ export function useKeeper(keeper) {
   unsubscribe?.();
   unsubscribe = null;
   loading = keeper ? Promise.resolve(keeper) : null;
+  choosingAgain = false;
   publish(null);
 }
 
@@ -165,11 +185,13 @@ export function watchKeeper(watcher) {
 }
 
 /**
- * Whether the Keeper can take a task now: the model is on this device, or the cloud is ready and allowed.
+ * Whether the Keeper can take a task now: the person did not choose to continue without AI, and the model is on
+ * this device or the cloud is ready and allowed.
  * @param {Snapshot | null} [state] @returns {boolean}
  */
 export function keeperCanWork(state = snapshot) {
-  return state !== null && (state.device === 'available' || state.cloud === 'ready');
+  const usable = state !== null && (state.device === 'available' || state.cloud === 'ready');
+  return usable && keeperChoice(state) !== 'none';
 }
 
 /**
@@ -219,4 +241,75 @@ export async function setCloudAllowed(allowed) {
   }
   await (allowed ? keeper.allowCloud() : keeper.forbidCloud());
   await refreshKeeper();
+}
+
+/**
+ * The person's choice, or null while they have not made one. The cloud permission is the cloud choice, also when
+ * it was given before the choice existed; "device" and "none" are read from CHOICE_KEY and take precedence, because
+ * a task may still ask for the cloud later (the full briefing) without changing where the person wants the AI.
+ * @param {Snapshot | null} [state] @returns {Choice | null}
+ */
+export function keeperChoice(state = snapshot) {
+  /** @type {string | null} */
+  let stored;
+  try {
+    stored = globalThis.localStorage.getItem(CHOICE_KEY);
+  } catch {
+    stored = rememberedChoice;
+  }
+  if (stored !== null && STORED_CHOICES.includes(stored)) {
+    return /** @type {Choice} */ (stored);
+  }
+  return state?.allowed ? 'cloud' : null;
+}
+
+/**
+ * Records the person's choice and publishes it. Choosing the device or the journey by hand withdraws a cloud
+ * permission given before: both promise that nothing leaves this device. The cloud choice is the permission itself,
+ * so the caller asks for it first (consent.js) and here only the stored choice is cleared.
+ * @param {Choice} choice @returns {Promise<void>}
+ */
+export async function chooseKeeper(choice) {
+  rememberedChoice = choice === 'cloud' ? null : choice;
+  try {
+    if (choice === 'cloud') {
+      globalThis.localStorage.removeItem(CHOICE_KEY);
+    } else {
+      globalThis.localStorage.setItem(CHOICE_KEY, choice);
+    }
+  } catch {
+    // Storage is blocked: the choice is remembered for this page.
+  }
+  choosingAgain = false;
+  if (choice !== 'cloud' && snapshot?.allowed) {
+    await setCloudAllowed(false);
+  } else {
+    publish(snapshot);
+  }
+}
+
+/**
+ * Offers the choice again, as the person asked from the status; the current choice stays until they make another.
+ * @returns {void}
+ */
+export function reopenKeeperChoice() {
+  choosingAgain = true;
+  publish(snapshot);
+}
+
+/**
+ * Whether there is anything to choose now: the model is on this device or can come to it, or the cloud can be used.
+ * Without either, the AI cannot work here and offering a choice would only offer the journey by hand.
+ * @param {Snapshot | null} state @returns {boolean}
+ */
+export function keeperHasOptions(state) {
+  return state !== null && (state.device !== 'unavailable' || CLOUD_OFFERED.has(state.cloud));
+}
+
+/**
+ * Whether the choice is waiting for the person: none was made yet, or they asked to choose again.
+ * @returns {boolean}
+ */
+export function keeperChoicePending() {
+  return choosingAgain || keeperChoice() === null;
 }

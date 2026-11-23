@@ -8,13 +8,13 @@
       content="Qué pasa con lo que escribes en Workray y cómo borrarlo."
       data-texto-content="informacion-y-creditos.descripcion"
     />
-    <meta name="theme-color" content="#111317" />
+    <meta name="theme-color" content="#06080c" />
     <meta name="apple-mobile-web-app-title" content="Workray" />
     <!-- En iPhone y iPad instalada: barra de estado opaca y negra, como el modo noche con el que abre Workray (el
          sistema no admite una por tema; donde lo admite, el color lo pone el theme-color de arriba). -->
     <meta name="apple-mobile-web-app-status-bar-style" content="black" />
     <title data-texto="informacion-y-creditos.titulo">Tus datos · Workray</title>
-    <link rel="icon" href="imagenes/identidad/faro-editorial-icon.svg" type="image/svg+xml" />
+    <link rel="icon" href="imagenes/identidad/workray-icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="imagenes/identidad/icon-180.png" />
     <link rel="manifest" href="manifest.webmanifest" crossorigin="use-credentials" />
     <script src="scripts/tema-inicial.js"></script>
@@ -47,11 +47,10 @@
       <a class="marca" href="inicio.html">
         <span class="solo-lectores" data-texto="comun.marca.inicio">Workray, inicio</span>
         <span class="marca-nombre" aria-hidden="true"
-          ><span class="marca-inicial"
-            >L<svg class="marca-luz" viewBox="0 0 18 8" focusable="false" aria-hidden="true"
-              ><path d="M1 4h16" /></svg
-            ></span
-          >IGHTKEEPER</span
+          ><svg class="marca-logo" viewBox="0 0 64 64" focusable="false" aria-hidden="true"
+            ><path class="marca-horizonte" d="M4 46C18 26 46 26 60 46" />
+            <circle class="marca-sol" cx="13" cy="35.5" r="6.6" /></svg
+          ><span class="marca-palabra">WORKRAY</span></span
         >
       </a>
       <div class="cabecera-herramientas">
@@ -187,9 +186,10 @@
             sin conexión.</li
           >
           <li data-texto="informacion-y-creditos.datos.local"
-            >Los motores de Workray procesan lo que escribes en este dispositivo, y nada de lo que escribes se envía
-            a un servidor de Workray. El filtro quita los datos personales que reconoce, también antes de que Workray AI envíe nada a la nube. Puede no reconocerlos todos: no escribas tu nombre, el de tu empresa, datos de
-            salud ni datos de otras personas.</li
+            >Los motores de Workray procesan lo que escribes en este dispositivo, y nada de lo que escribes se envía a
+            un servidor de Workray. El filtro quita los datos personales que reconoce, también antes de que Workray AI
+            envíe nada a la nube. Puede no reconocerlos todos: no escribas tu nombre, el de tu empresa, datos de salud
+            ni datos de otras personas.</li
           >
           <li data-texto="informacion-y-creditos.datos.5"
             >Workray no guarda tu informe ni lo comparte con empleadores ni con servicios públicos: lo ves tú y, si
@@ -201,10 +201,10 @@
             texto del recorrido ni el contenido libre del aviso.</li
           >
           <li data-texto="informacion-y-creditos.datos.encuesta"
-            >Si participas en el piloto de Workray, puede que te den un enlace de invitación para responder una
-            encuesta breve al terminar el recorrido. La encuesta es anónima: el código del enlace no lleva tu nombre, no
-            se guarda con tus respuestas y deja de servir en cuanto lo usas. Workray solo guarda cuántas personas
-            han elegido cada respuesta.</li
+            >Si participas en el piloto de Workray, puede que te den un enlace de invitación para responder una encuesta
+            breve al terminar el recorrido. La encuesta es anónima: el código del enlace no lleva tu nombre, no se
+            guarda con tus respuestas y deja de servir en cuanto lo usas. Workray solo guarda cuántas personas han
+            elegido cada respuesta.</li
           >
           <li data-texto="informacion-y-creditos.datos.invitacion"
             >Si llegas con una invitación del piloto, su código se guarda solo en esta pestaña hasta que respondes la
@@ -228,13 +228,14 @@
       <section class="bloque" aria-labelledby="t-keeper"
         ><h2 id="t-keeper" data-texto="informacion-y-creditos.keeper.titulo">Workray AI y la nube</h2
         ><p data-texto="informacion-y-creditos.keeper.dispositivo"
-          >Workray AI es la IA generativa de Workray. Cuando tu navegador ofrece un modelo en el dispositivo (Chrome
-          con Gemini Nano), Workray AI trabaja en este dispositivo y nada sale de él.</p
+          >Workray AI es la IA generativa de Workray. Cuando tu navegador ofrece un modelo en el dispositivo (Chrome con
+          Gemini Nano), Workray AI trabaja en este dispositivo y nada sale de él.</p
         ><p data-texto="informacion-y-creditos.keeper.nube"
-          >Cuando el dispositivo no puede, Workray AI queda en pausa hasta que le permites usar la nube. Con ese permiso,
-          lo que escribes sobre tu trabajo y los datos de tu informe sobre los que preguntas se envían a Gemini, de
-          Google, a través de Firebase AI Logic. Los documentos largos, como el resumen completo de tu informe, se
-          escriben siempre en la nube, con ese mismo permiso. No se envía nada a Google antes de que lo permitas.</p
+          >Cuando el dispositivo no puede, Workray AI queda en pausa hasta que le permites usar la nube. Con ese
+          permiso, lo que escribes sobre tu trabajo y los datos de tu informe sobre los que preguntas se envían a
+          Gemini, de Google, a través de Firebase AI Logic. Los documentos largos, como el resumen completo de tu
+          informe, se escriben siempre en la nube, con ese mismo permiso. No se envía nada a Google antes de que lo
+          permitas.</p
         ><p data-texto="informacion-y-creditos.keeper.limpieza"
           >Antes de enviar nada, Workray quita los datos personales que reconoce: correos, teléfonos, documentos de
           identidad y similares. Puede no reconocerlos todos, así que evita escribir nombres, datos de salud o
@@ -251,9 +252,9 @@
             >condiciones de servicio de la API de Gemini</a
           >.</p
         ><p data-texto="informacion-y-creditos.keeper.control"
-          >Cada respuesta de Workray AI dice dónde se hizo: «En este dispositivo» o «Gemini en la nube». Puedes retirar el
-          permiso cuando quieras con «Retirar el permiso de nube», junto al estado de Workray AI, o con «Borrar todo». Sin
-          Workray AI, Workray sigue funcionando y puedes hacer el recorrido completo a mano. Workray AI puede
+          >Cada respuesta de Workray AI dice dónde se hizo: «En este dispositivo» o «Gemini en la nube». Puedes retirar
+          el permiso cuando quieras con «Retirar el permiso de nube», junto al estado de Workray AI, o con «Borrar
+          todo». Sin Workray AI, Workray sigue funcionando y puedes hacer el recorrido completo a mano. Workray AI puede
           equivocarse: los datos del informe salen de fuentes oficiales y Workray AI solo los explica.</p
         ></section
       >
@@ -291,11 +292,11 @@
       <section class="bloque" aria-labelledby="t-derechos"
         ><h2 id="t-derechos" data-texto="informacion-y-creditos.derechos.titulo">Control y derechos</h2
         ><p data-texto="informacion-y-creditos.derechos.texto"
-          >El botón «Borrar todo» elimina los datos que Workray guarda en este navegador, también el permiso de
-          nube; no elimina los PDF que hayas guardado, los registros del alojamiento ni el texto que Workray AI ya haya
-          enviado a Google, que Google trata según sus condiciones. Puedes dirigirte a la entidad responsable para
-          ejercer los derechos de acceso, rectificación, supresión, oposición, limitación y portabilidad cuando
-          correspondan, y reclamar ante la autoridad de protección de datos competente. Consulta la
+          >El botón «Borrar todo» elimina los datos que Workray guarda en este navegador, también el permiso de nube; no
+          elimina los PDF que hayas guardado, los registros del alojamiento ni el texto que Workray AI ya haya enviado a
+          Google, que Google trata según sus condiciones. Puedes dirigirte a la entidad responsable para ejercer los
+          derechos de acceso, rectificación, supresión, oposición, limitación y portabilidad cuando correspondan, y
+          reclamar ante la autoridad de protección de datos competente. Consulta la
           <a
             href="https://www.aepd.es/derechos-y-deberes/ejerce-tus-derechos"
             target="_blank"

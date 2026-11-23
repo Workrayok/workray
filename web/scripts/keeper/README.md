@@ -19,7 +19,7 @@ only with the person's permission. The design, the routing table, the privacy gu
 | `wording.js` | Dates, periods and official names written for the person's language. |
 | `privacy.js` | Personal-data scrubbing before the cloud; fails closed. |
 | `config.js` | Reads `keeper.config.json` (shape: `web/keeper.config.example.json`). |
-| `ui/` | The interface: status line, consent dialog, badges, the "What I understood" card, task proposals, report panel. |
+| `ui/` | The interface: the choice of where the AI works (device, cloud or none, remembered), status line, consent dialog, badges, the "What I understood" card, task proposals, report panel. |
 
 ## Contract of the facade
 

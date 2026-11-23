@@ -1,14 +1,14 @@
 {
   "id": "./",
-  "name": "Lightkeeper · La teva feina i la IA",
-  "short_name": "Lightkeeper",
-  "description": "Lightkeeper: explica la teva feina i descobreix, tasca a tasca, què pot canviar la IA generativa segons l’OIT, amb dades de Catalunya i formació oficial. No guarda el que escrius.",
+  "name": "Workray · La teva feina i la IA",
+  "short_name": "Workray",
+  "description": "Workray: explica la teva feina i descobreix, tasca a tasca, què pot canviar la IA generativa segons l’OIT, amb dades de Catalunya i formació oficial. No guarda el que escrius.",
   "lang": "ca",
   "start_url": "./inicio.html",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#111317",
-  "theme_color": "#111317",
+  "background_color": "#06080c",
+  "theme_color": "#06080c",
   "icons": [
     {
       "src": "imagenes/identidad/icon-192.png",

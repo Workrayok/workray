@@ -8,13 +8,13 @@
       content="Entiende cómo puede cambiar tu trabajo con la inteligencia artificial, tarea a tarea, y consulta la formación oficial relacionada con tu ocupación."
       data-texto-content="inicio.descripcion"
     />
-    <meta name="theme-color" content="#111317" />
-    <meta name="apple-mobile-web-app-title" content="Lightkeeper" />
-    <!-- En iPhone y iPad instalada: barra de estado opaca y negra, como el modo noche con el que abre Lightkeeper (el
+    <meta name="theme-color" content="#06080c" />
+    <meta name="apple-mobile-web-app-title" content="Workray" />
+    <!-- En iPhone y iPad instalada: barra de estado opaca y negra, como el modo noche con el que abre Workray (el
          sistema no admite una por tema; donde lo admite, el color lo pone el theme-color de arriba). -->
     <meta name="apple-mobile-web-app-status-bar-style" content="black" />
-    <title data-texto="inicio.titulo">Lightkeeper · IA y tu futuro profesional</title>
-    <link rel="icon" href="imagenes/identidad/faro-editorial-icon.svg" type="image/svg+xml" />
+    <title data-texto="inicio.titulo">Workray · IA y tu futuro profesional</title>
+    <link rel="icon" href="imagenes/identidad/workray-icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="imagenes/identidad/icon-180.png" />
     <link rel="manifest" href="manifest.webmanifest" crossorigin="use-credentials" />
     <script src="scripts/tema-inicial.js"></script>
@@ -47,13 +47,12 @@
         <span></span><span></span><span></span>
       </button>
       <a class="marca" href="inicio.html">
-        <span class="solo-lectores" data-texto="comun.marca.inicio">Lightkeeper, inicio</span>
+        <span class="solo-lectores" data-texto="comun.marca.inicio">Workray, inicio</span>
         <span class="marca-nombre" aria-hidden="true"
-          ><span class="marca-inicial"
-            >L<svg class="marca-luz" viewBox="0 0 18 8" focusable="false" aria-hidden="true"
-              ><path d="M1 4h16" /></svg
-            ></span
-          >IGHTKEEPER</span
+          ><svg class="marca-logo" viewBox="0 0 64 64" focusable="false" aria-hidden="true"
+            ><path class="marca-horizonte" d="M4 46C18 26 46 26 60 46" />
+            <circle class="marca-sol" cx="13" cy="35.5" r="6.6" /></svg
+          ><span class="marca-palabra">WORKRAY</span></span
         >
       </a>
       <div class="cabecera-herramientas">
@@ -143,7 +142,7 @@
           ></li
         >
         <li
-          ><a href="que-es-faro.html"><span class="menu-destino">Lightkeeper</span></a></li
+          ><a href="que-es-faro.html"><span class="menu-destino">Workray</span></a></li
         >
         <li
           ><a href="recorrido.html"><span class="menu-destino" data-texto="comun.seccion.empezar">Empezar</span></a></li
@@ -171,13 +170,13 @@
     <main id="contenido">
       <section class="apertura" aria-labelledby="apertura-titulo">
         <div class="apertura-imagen">
-          <!-- En un móvil la foto se dibuja hasta 510 px de alto con object-fit: cover (portada-adaptaciones.css), más
-               ancha que la pantalla: por eso sizes declara 1400 px por debajo de 700 px y se elige la de 1800w. -->
+          <!-- En un móvil la foto se dibuja con object-fit: cover a todo el alto de la apertura, más ancha que la
+               pantalla: por eso sizes declara 1400 px por debajo de 700 px y se elige la de 1800w. -->
           <img
-            src="imagenes/fotografias/faro-penmon.webp"
-            srcset="imagenes/fotografias/faro-penmon-800.webp 800w, imagenes/fotografias/faro-penmon.webp 1800w"
+            src="imagenes/fotografias/primera-luz.webp"
+            srcset="imagenes/fotografias/primera-luz-800.webp 800w, imagenes/fotografias/primera-luz.webp 1800w"
             sizes="(max-width: 700px) 1400px, 100vw"
-            alt="Faro de Trwyn Du en Penmon, Gales, rodeado por el mar en calma bajo un cielo azul y rosado."
+            alt="Los primeros rayos del sol asoman sobre el horizonte de la Tierra, vistos desde la Estación Espacial Internacional."
             data-texto-alt="inicio.portada.foto"
             width="1800"
             height="1200"
@@ -185,104 +184,147 @@
           />
         </div>
         <div class="apertura-cuerpo">
+          <p class="apertura-etiqueta" data-texto="inicio.portada.etiqueta">IA híbrida · en tu dispositivo</p>
           <h1 id="apertura-titulo" class="apertura-marca"
             ><span class="solo-lectores"
-              >Lightkeeper. <span data-texto="inicio.portada.titulo-1">IA y tu futuro</span>
-              <span data-texto="inicio.portada.titulo-2">profesional.</span></span
-            ><span class="marca-nombre" aria-hidden="true"
-              ><span class="marca-inicial"
-                >L<svg class="marca-luz" viewBox="0 0 18 8" focusable="false" aria-hidden="true"
-                  ><path d="M1 4h16" /></svg
-                ></span
-              >IGHTKEEPER</span
-            ></h1
+              >Workray.
+              <span data-texto="inicio.portada.lema">La radiografía de tu trabajo en la era de la IA.</span></span
+            ><span class="apertura-palabra" aria-hidden="true">WORKRAY</span></h1
+          >
+          <p class="apertura-lema" aria-hidden="true" data-texto="inicio.portada.lema"
+            >La radiografía de tu trabajo en la era de la IA.</p
           >
           <p class="apertura-entradilla" data-texto="inicio.portada.intro"
-            >Descubre cómo la IA puede cambiar el trabajo y decide en qué quieres formarte.</p
+            >Cuéntale a Workray AI a qué te dedicas. Tu historia se queda en tu dispositivo, y la nube solo ayuda cuando
+            dices que sí.</p
           >
-          <!-- biome-ignore lint/a11y/noRedundantRoles: Safari no anuncia como lista una lista sin viñetas. -->
-          <ul class="apertura-hechos" role="list">
-            <li data-texto="inicio.portada.hecho.gratis">Gratis</li>
-            <li data-texto="inicio.portada.hecho.registro">Sin registro</li>
-            <li data-texto="inicio.portada.hecho.dispositivo">Lo que escribes se queda en tu dispositivo</li>
-          </ul>
           <!-- Con el recorrido cerrado desde el panel, secciones.js oculta el grupo entero, como el enlace del menú. -->
           <div class="apertura-acciones"
             ><a class="boton-empezar" href="recorrido.html"
               ><span data-texto="comun.seccion.empezar">Empezar</span
-              ><svg viewBox="0 0 16 10" aria-hidden="true" focusable="false"
-                ><path d="M1 5h13M9.5 1.5 13 5l-3.5 3.5" /></svg
-              ></a
-            ><a class="apertura-ejemplo" href="informe-ejemplo.html" data-texto="inicio.portada.ejemplo"
-              >Ver un informe de ejemplo</a
-            ></div
+              ><svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3 8h10M9 4l4 4-4 4" /></svg></a
+            ><a class="apertura-como" href="#como-funciona" data-texto="inicio.portada.como">Cómo funciona</a></div
           >
         </div>
       </section>
 
-      <section id="explorar" class="explorar" aria-labelledby="explorar-titulo">
-        <div class="explorar-cabecera">
-          <h2 id="explorar-titulo" data-texto="inicio.explorar.titulo">Elige por dónde empezar.</h2>
+      <section id="como-funciona" class="portada-bloque" aria-labelledby="como-titulo">
+        <p class="portada-rotulo" data-texto="inicio.portada.como">Cómo funciona</p>
+        <h2 id="como-titulo" class="portada-titulo" data-texto="inicio.como.titulo"
+          >Tres pasos. Datos oficiales. Tus palabras.</h2
+        >
+        <!-- biome-ignore lint/a11y/noRedundantRoles: Safari no anuncia como lista una lista sin viñetas. -->
+        <ol class="portada-pasos" role="list">
+          <li
+            ><span class="portada-paso-numero" aria-hidden="true">01</span
+            ><h3 data-texto="inicio.como.paso-1.titulo">Cuéntale a Workray AI a qué te dedicas</h3
+            ><p data-texto="inicio.como.paso-1.texto">Con tus propias palabras, en castellano, catalán o inglés.</p></li
+          >
+          <li
+            ><span class="portada-paso-numero" aria-hidden="true">02</span
+            ><h3 data-texto="inicio.como.paso-2.titulo">Encuentra tu ocupación oficial</h3
+            ><p data-texto="inicio.como.paso-2.texto"
+              >Cuatro motores en tu dispositivo relacionan tu trabajo con la clasificación oficial. Workray AI te
+              pregunta cuando algo no está claro.</p
+            ></li
+          >
+          <li
+            ><span class="portada-paso-numero" aria-hidden="true">03</span
+            ><h3 data-texto="inicio.como.paso-3.titulo">Recibe tu informe y un plan</h3
+            ><p data-texto="inicio.como.paso-3.texto"
+              >Cada tarea con su exposición a la IA, el mercado laboral de tu trabajo y formación gratuita que puedes
+              empezar esta semana.</p
+            ></li
+          >
+        </ol>
+
+        <h2 class="portada-titulo portada-titulo-siguiente" data-texto="inicio.hibrido.titulo">Híbrida por diseño.</h2>
+        <div class="portada-hibrido">
+          <div class="portada-lado" data-source="device">
+            <h3
+              ><span class="portada-lado-marca" aria-hidden="true"></span
+              ><span data-texto="keeper.source.device">En este dispositivo</span></h3
+            >
+            <p class="portada-lado-quien" data-texto="inicio.hibrido.dispositivo.quien"
+              >Gemini Nano en Chrome · a través de Firebase AI Logic</p
+            >
+            <ul>
+              <li data-texto="inicio.hibrido.dispositivo.1">Leer tu historia</li>
+              <li data-texto="inicio.hibrido.dispositivo.2">Hacerte preguntas y entender tus respuestas</li>
+              <li data-texto="inicio.hibrido.dispositivo.3">Explicarte tu informe y responder a tus preguntas</li>
+              <li data-texto="inicio.hibrido.dispositivo.4"
+                >Funciona sin conexión. Gratis. Nada sale de tu ordenador.</li
+              >
+            </ul>
+          </div>
+          <div class="portada-lado" data-source="cloud">
+            <h3
+              ><span class="portada-lado-marca" aria-hidden="true"></span
+              ><span data-texto="keeper.source.cloud">Gemini en la nube</span></h3
+            >
+            <p class="portada-lado-quien" data-texto="inicio.hibrido.nube.quien"
+              >Solo con tu permiso · protegida por App Check</p
+            >
+            <ul>
+              <li data-texto="inicio.hibrido.nube.1">Los documentos largos, como el resumen completo de tu informe</li>
+              <li data-texto="inicio.hibrido.nube.2">El catalán, que el modelo del dispositivo aún no escribe</li>
+              <li data-texto="inicio.hibrido.nube.3">Los dispositivos sin modelo propio, como los móviles</li>
+              <li data-texto="inicio.hibrido.nube.4">Antes de enviar nada, se quitan los datos personales.</li>
+            </ul>
+          </div>
         </div>
-        <div class="historias">
-          <a class="historia historia-ia" href="entender-ia.html">
-            <img
-              src="imagenes/fotografias/trabajo-800.webp"
-              srcset="imagenes/fotografias/trabajo-800.webp 800w, imagenes/fotografias/trabajo.webp 1400w"
-              sizes="(max-width: 700px) 100vw, 45vw"
-              alt=""
-              width="1400"
-              height="788"
-              loading="lazy"
-              decoding="async"
-            />
-            <div class="historia-numero"><span data-texto="inicio.historia.ia.numero">01 / Entender</span></div>
-            <div class="historia-texto"
-              ><h3 data-texto="comun.seccion.ia">Qué es la IA</h3
-              ><p data-texto="inicio.historia.ia.texto"
-                >Qué es, cómo aprende y qué precauciones tomar, con un desafío al final.</p
-              ><span class="historia-accion" data-texto="comun.accion.entender-ia">Entender la IA</span></div
-            >
-          </a>
-          <a class="historia historia-faro" href="que-es-faro.html">
-            <img
-              src="imagenes/fotografias/faro-portland-800.webp"
-              srcset="imagenes/fotografias/faro-portland-800.webp 800w, imagenes/fotografias/faro-portland.webp 1607w"
-              sizes="(max-width: 700px) 100vw, 30vw"
-              alt=""
-              width="1607"
-              height="2409"
-              loading="lazy"
-              decoding="async"
-            />
-            <div class="historia-numero"><span data-texto="inicio.historia.faro.numero">02 / Conocer</span></div>
-            <div class="historia-texto"
-              ><h3 data-texto="comun.titulo.faro">Qué es Lightkeeper</h3
-              ><p data-texto="inicio.historia.faro.texto"
-                >Una herramienta para explorar cambios en tu trabajo y opciones de formación.</p
-              ><span class="historia-accion" data-texto="comun.accion.conocer-faro">Conocer Lightkeeper</span></div
-            >
-          </a>
-          <a class="historia historia-proceso" href="biblioteca.html">
-            <img
-              src="imagenes/fotografias/aprendizaje-800.webp"
-              srcset="imagenes/fotografias/aprendizaje-800.webp 800w, imagenes/fotografias/aprendizaje.webp 1400w"
-              sizes="(max-width: 700px) 100vw, 30vw"
-              alt=""
-              width="1400"
-              height="2104"
-              loading="lazy"
-              decoding="async"
-            />
-            <div class="historia-numero"><span data-texto="inicio.historia.proceso.numero">03 / Prepararte</span></div>
-            <div class="historia-texto"
-              ><h3 data-texto="comun.seccion.biblioteca">Biblioteca</h3
-              ><p data-texto="inicio.historia.proceso.texto"
-                >Guías, informes y notas de fuentes oficiales, de lo más sencillo a lo más avanzado.</p
-              ><span class="historia-accion" data-texto="comun.accion.ir-biblioteca">Ir a la Biblioteca</span></div
-            >
-          </a>
-        </div>
+        <p class="portada-franja" data-texto="inicio.hibrido.franja"
+          >Cada respuesta dice dónde se hizo:
+          <span class="kp-badge" data-source="device"
+            ><span class="kp-badge-mark" aria-hidden="true"></span
+            ><span data-texto="keeper.source.device">En este dispositivo</span></span
+          >
+          o
+          <span class="kp-badge" data-source="cloud"
+            ><span class="kp-badge-mark" aria-hidden="true"></span
+            ><span data-texto="keeper.source.cloud">Gemini en la nube</span></span
+          >. Sin Workray AI, cada paso sigue funcionando a mano.</p
+        >
+
+        <h2 class="portada-titulo portada-titulo-siguiente" data-texto="inicio.motores.titulo">Dentro de Workray.</h2>
+        <p class="portada-entrada" data-texto="inicio.motores.entrada"
+          >Workray AI es quien traduce. Las decisiones salen de motores deterministas que funcionan en tu navegador.</p
+        >
+        <!-- biome-ignore lint/a11y/noRedundantRoles: Safari no anuncia como lista una lista sin viñetas. -->
+        <ul class="portada-motores" role="list">
+          <li
+            ><b data-texto="inicio.motores.vectores.nombre">Vectores semánticos</b
+            ><span data-texto="inicio.motores.vectores.texto"
+              >Destilados de EmbeddingGemma, de Google, y ajustados con los textos oficiales de ESCO y de la OIT.</span
+            ><span class="portada-motor-ficha" data-texto="inicio.motores.vectores.ficha"
+              >256 dimensiones · int8 · en el dispositivo</span
+            ></li
+          >
+          <li
+            ><b data-texto="inicio.motores.clasificador.nombre">Clasificador de frases</b
+            ><span data-texto="inicio.motores.clasificador.texto"
+              >Lee cómo habla de verdad la gente de su trabajo y vota por un grupo de ocupaciones.</span
+            ><span class="portada-motor-ficha" data-texto="inicio.motores.clasificador.ficha"
+              >regresión logística · en el dispositivo</span
+            ></li
+          >
+          <li
+            ><b data-texto="inicio.motores.preguntas.nombre">Preguntas bayesianas</b
+            ><span data-texto="inicio.motores.preguntas.texto"
+              >Elige la pregunta que más le dice, y Workray AI la hace con palabras sencillas.</span
+            ><span class="portada-motor-ficha" data-texto="inicio.motores.preguntas.ficha"
+              >ganancia de información esperada</span
+            ></li
+          >
+          <li
+            ><b data-texto="marca.ia">Workray AI</b
+            ><span data-texto="inicio.motores.ia.texto"
+              >Gemini Nano en tu dispositivo y Gemini en la nube con tu permiso. Un solo SDK.</span
+            ><span class="portada-motor-ficha" data-texto="inicio.motores.ia.ficha"
+              >Firebase AI Logic · híbrida</span
+            ></li
+          >
+        </ul>
       </section>
     </main>
 
@@ -292,10 +334,10 @@
           ><a href="creditos.html" data-texto="comun.pie.creditos">Créditos</a
           ><a href="informacion-y-creditos.html#t-datos" data-texto="comun.pie.datos">Tus datos</a
           ><a href="accesibilidad.html" data-texto="comun.pie.accesibilidad">Accesibilidad</a
-          ><a href="verificable.html" data-texto="comun.pie.verificable">Lightkeeper verificable</a
-          ><a class="pie-doctor" href="doctor.html" data-texto="comun.pie.doctor">Comprobar Lightkeeper</a
-          ><a class="pie-instalar" href="instalar.html" data-texto="comun.pie.instalar">Instalar Lightkeeper</a></nav
-        ><p class="pie-derechos" data-texto="comun.pie.derechos">© 2026 equipo de Lightkeeper</p></div
+          ><a href="verificable.html" data-texto="comun.pie.verificable">Workray verificable</a
+          ><a class="pie-doctor" href="doctor.html" data-texto="comun.pie.doctor">Comprobar Workray</a
+          ><a class="pie-instalar" href="instalar.html" data-texto="comun.pie.instalar">Instalar Workray</a></nav
+        ><p class="pie-derechos" data-texto="comun.pie.derechos">© 2026 equipo de Workray</p></div
       >
     </footer>
   </body>

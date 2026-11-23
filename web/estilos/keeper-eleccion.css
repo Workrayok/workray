@@ -1,0 +1,118 @@
+/* Dónde trabaja la IA (scripts/keeper/ui/choice.js): tres opciones sobre la caja de escritura al abrir el recorrido,
+   «On this device», «Gemini in the cloud» y «Continue without AI», con la composición de los dos lados de la maqueta
+   aprobada (final.css, .lado): tarjetas sobre la superficie, titulada cada una con la insignia de su origen
+   (insignia-origen.css, la misma de cada respuesta) y quién hace el trabajo en letra mono. La opción elegida (o la
+   preseleccionada, el modelo listo en el dispositivo) lleva el borde de su color y su botón es el principal.
+   Colores, solo con variables: --ia-dispositivo y --ia-nube (tokens.css) y las del recorrido; esta hoja no escribe
+   ningún color. Movimiento: solo la línea de la descarga, que sigue el avance real (keeper.css). */
+
+.kp-choice {
+  margin: 0 0 16px;
+  color: var(--rc-tinta);
+}
+
+.kp-choice[hidden] {
+  display: none;
+}
+
+.kp-choice-title {
+  margin: 0 0 4px;
+  font-size: 1.25rem;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+
+.kp-choice-lead {
+  margin: 0 0 14px;
+  color: var(--rc-tenue);
+}
+
+/* Tres columnas cuando caben; si no, una debajo de otra, sin partir ninguna tarjeta. */
+.kp-choice-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+  gap: 12px;
+}
+
+.kp-choice-option {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 20px;
+  background: var(--rc-superficie);
+  border: 1px solid var(--rc-linea);
+  border-radius: 20px;
+}
+
+/* El color de cada origen, el de su insignia, marca la opción elegida. «Without AI» no tiene origen: va en tinta. */
+.kp-choice-option[data-option="device"] {
+  --kp-choice-color: var(--ia-dispositivo);
+}
+
+.kp-choice-option[data-option="cloud"] {
+  --kp-choice-color: var(--ia-nube);
+}
+
+.kp-choice-option[data-selected="true"] {
+  border-color: var(--kp-choice-color, var(--rc-tinta));
+  box-shadow: inset 0 0 0 1px var(--kp-choice-color, var(--rc-tinta));
+}
+
+.kp-choice-name {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 500;
+}
+
+.kp-choice-who {
+  margin: 0;
+  color: var(--rc-tenue);
+  font-family: var(--fuente-mono);
+  font-size: var(--texto-minimo);
+  letter-spacing: 0.01em;
+}
+
+.kp-choice-text {
+  margin: 0;
+}
+
+.kp-choice-note {
+  margin: 0;
+  color: var(--rc-tenue);
+  font-size: var(--texto-minimo);
+}
+
+/* El botón, al pie de su tarjeta: los tres quedan a la misma altura aunque los textos midan distinto. */
+.kp-choice-button {
+  align-self: flex-start;
+  margin-top: auto;
+}
+
+/* La descarga, a lo ancho de su tarjeta y con el color del dispositivo. */
+.kp-choice .kp-progress {
+  inline-size: 100%;
+}
+
+.kp-choice .kp-progress-fill {
+  background: var(--ia-dispositivo);
+}
+
+@media (forced-colors: active) {
+  .kp-choice-option[data-selected="true"] {
+    border-color: Highlight;
+    box-shadow: inset 0 0 0 1px Highlight;
+  }
+}
+
+@media (max-width: 759px) {
+  .kp-choice-option {
+    padding: 16px;
+  }
+}
+
+/* La elección es de la pantalla: el informe impreso no la lleva. */
+@media print {
+  .kp-choice {
+    display: none;
+  }
+}

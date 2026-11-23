@@ -22,6 +22,7 @@ import { TEXTOS_INSTALACION } from './ca/instalacion.js';
 import { TEXTOS_KEEPER } from './ca/keeper.js';
 import { TEXTOS_LECTURAS } from './ca/lecturas.js';
 import { TEXTOS_PAGINAS } from './ca/paginas.js';
+import { TEXTOS_PORTADA } from './ca/portada.js';
 import { TEXTOS_RECORRIDO } from './ca/recorrido.js';
 import { TEXTOS_SECCIONES } from './ca/secciones.js';
 
@@ -39,6 +40,7 @@ export default {
   ...TEXTOS_VIGILANTE,
   ...TEXTOS_CATALOGO_CURSOS,
   ...TEXTOS_PAGINAS,
+  ...TEXTOS_PORTADA,
   ...TEXTOS_SECCIONES,
   ...TEXTOS_FARO,
   ...TEXTOS_GUIA_IA,

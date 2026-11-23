@@ -1,14 +1,17 @@
-// Starts the Keeper's interface in the journey: the status indicator beside the box where the person writes, and
-// the first reading of the Keeper's state. A page without the indicator's place does not load the Keeper at all.
+// Starts the Keeper's interface in the journey: the choice of where the AI works, above the box where the person
+// writes; the status indicator below it; and the first reading of the Keeper's state. A page without the indicator's
+// place does not load the Keeper at all.
 
+import { choiceIsOpen, mountKeeperChoice } from './choice.js';
 import { startKeeper } from './core.js';
 import { mountKeeperStatus } from './status.js';
 
-/** The id of the indicator's place in the page (recorrido.html). */
+/** The ids of the indicator's place and of the choice's place in the page (recorrido.html). */
 const STATUS_ID = 'keeper-status';
+const CHOICE_ID = 'keeper-choice';
 
 /**
- * Mounts the status indicator and starts following the Keeper. Nothing here touches the network: the core only
+ * Mounts the choice and the status indicator, and starts following the Keeper. Nothing here touches the network: the core only
  * looks at what this browser offers and at the permission the person already gave.
  * @returns {void}
  */
@@ -17,6 +20,12 @@ export function startKeeperUi() {
   if (!host) {
     return;
   }
-  mountKeeperStatus(host);
+  const choiceHost = document.getElementById(CHOICE_ID);
+  if (choiceHost) {
+    mountKeeperChoice(choiceHost);
+    mountKeeperStatus(host, { besideChoice: choiceIsOpen });
+  } else {
+    mountKeeperStatus(host);
+  }
   void startKeeper();
 }

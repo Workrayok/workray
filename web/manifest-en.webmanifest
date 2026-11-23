@@ -1,14 +1,14 @@
 {
   "id": "./",
-  "name": "Lightkeeper · Your work and AI",
-  "short_name": "Lightkeeper",
-  "description": "Lightkeeper: describe your work and see, task by task, what generative AI could change according to the ILO, with job market data for Catalonia and official training. It does not keep what you write.",
+  "name": "Workray · Your work and AI",
+  "short_name": "Workray",
+  "description": "Workray: describe your work and see, task by task, what generative AI could change according to the ILO, with job market data for Catalonia and official training. It does not keep what you write.",
   "lang": "en",
   "start_url": "./inicio.html",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#f4f3f0",
-  "theme_color": "#f4f3f0",
+  "background_color": "#06080c",
+  "theme_color": "#06080c",
   "icons": [
     {
       "src": "imagenes/identidad/icon-192.png",

@@ -67,12 +67,12 @@ test('Cursos sigue a Biblioteca en el menú común y solo marca su propia págin
 
 test('Inicio conserva sus accesos sin buscador y los informes enlazan a sus resultados', () => {
   const inicio = leer('inicio.html');
-  // «03 / Prepararte» lleva a la Biblioteca.
-  assert.match(inicio, /<a class="historia historia-proceso" href="biblioteca\.html">/);
-  assert.doesNotMatch(inicio, /<a class="historia[^"]*" href="que-es-faro\.html#como-funciona">/);
-  assert.match(inicio, /<a class="historia historia-ia" href="entender-ia\.html">/);
-  assert.match(inicio, /<a class="historia historia-faro" href="que-es-faro\.html">/);
-  assert.match(inicio, /<a href="recorrido\.html"/);
+  // Las secciones se abren desde el menú de Inicio; su portada explica el producto sin tarjetas de acceso.
+  const menu = /<nav id="menu"[^>]*>[\s\S]*?<\/nav>/.exec(inicio)?.[0] ?? '';
+  for (const destino of ['entender-ia.html', 'que-es-faro.html', 'recorrido.html', 'biblioteca.html']) {
+    assert.match(menu, new RegExp(`<a href="${destino.replace('.', '\\.')}"`), destino);
+  }
+  assert.doesNotMatch(inicio, /class="historia/);
   assert.match(leer('que-es-faro.html'), /id="como-funciona"/);
   assert.doesNotMatch(inicio, /buscador-(?:franja|boton|secciones)|id="buscador"/);
   // El enlace al informe lleva a cómo leerlo (pestaña «Qué obtienes»).
