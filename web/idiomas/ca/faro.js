@@ -43,7 +43,7 @@ export const TEXTOS_FARO = {
   'que-es-faro.nuevo.keeper-dispositivo':
     'Quan el teu navegador ofereix un model al dispositiu (Chrome amb Gemini Nano), {ia} treballa en aquest dispositiu i no en surt res.',
   'que-es-faro.nuevo.keeper-nube':
-    'Quan el dispositiu no pot, {ia} queda en pausa fins que li permets fer servir el núvol. Amb el teu permís, el text s’envia a Gemini, de Google, a través de Firebase AI Logic, després que Workray n’hagi tret les dades personals que reconeix, com ara correus, telèfons i documents d’identitat. El resum complet del teu informe és un document llarg: en català, {ia} l’escriu sempre al núvol, amb aquest mateix permís, perquè el model del dispositiu no escriu en català.',
+    'Quan el dispositiu no pot, {ia} queda en pausa fins que li permets fer servir el núvol. Amb el teu permís, el text s’envia a Gemini, de Google, a través de Firebase AI Logic, després que Workray n’hagi tret les dades personals que reconeix, com ara correus, telèfons i documents d’identitat. El resum complet del teu informe és un document llarg: amb aquest mateix permís i amb connexió s’escriu al núvol; si no, {ia} l’escriu en aquest dispositiu, per parts, amb Gemini Nano. En català s’escriu només al núvol, perquè Gemini Nano no escriu en català.',
   'que-es-faro.nuevo.keeper-control':
     'Cada resposta de {ia} diu on s’ha fet: «En aquest dispositiu» o «Gemini al núvol». Pots retirar el permís quan vulguis, al costat de l’estat de {ia}. El que fa Google amb el text que rep s’explica a {0}.',
   'que-es-faro.nuevo.guardado':

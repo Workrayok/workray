@@ -84,7 +84,7 @@ export const TEXTOS_CREDITOS = {
   'creditos.bibliotecas.country-flag-icons.uso':
     'Las banderas de los países de «El mundo», salvo las de diseño propio de Workray, y la bandera británica del selector de idioma',
   'creditos.bibliotecas.firebase.uso':
-    'La conexión de {ia} con Firebase AI Logic: el modelo del dispositivo en Chrome y, solo con tu permiso, Gemini en la nube. Son cuatro módulos del paquete, copiados con los cambios que describe su registro.',
+    'La conexión de {ia} con Firebase AI Logic: el modelo del dispositivo en Chrome y, solo con tu permiso, Gemini en la nube, protegido en la web publicada con Firebase App Check. Son cuatro módulos del paquete, copiados con los cambios que describe su registro.',
   'creditos.bibliotecas.firebase.avisos': 'Procedencia y cambios',
   'creditos.modelos.gemini.uso':
     'El modelo de {ia} en la nube. Solo se usa con tu permiso, a través de Firebase AI Logic.',
@@ -92,6 +92,10 @@ export const TEXTOS_CREDITOS = {
   'creditos.modelos.gemini-nano.uso':
     'El modelo de {ia} en este dispositivo, cuando Chrome lo ofrece. Lo descarga y lo ejecuta Chrome; Workray no lo distribuye.',
   'creditos.modelos.gemini-nano.condiciones': 'Política de usos prohibidos de la IA generativa',
+  'creditos.servicios.recaptcha.uso':
+    'Comprueba, a través de Firebase App Check, que las peticiones de {ia} a Gemini salen de la web publicada de Workray. Solo se carga con tu permiso de nube.',
+  'creditos.servicios.recaptcha.privacidad': 'Política de privacidad de Google',
+  'creditos.servicios.recaptcha.condiciones': 'Condiciones de servicio de Google',
   'creditos.bibliotecas.noble.uso': 'Criptografía para comprobar las firmas de la web de Workray',
   'creditos.bibliotecas.qrcode-generator.uso': 'El código QR de «Pasar a otro dispositivo»',
   'creditos.citar': 'Cómo citar Workray',

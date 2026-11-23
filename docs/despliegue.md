@@ -18,7 +18,8 @@ motor) y deja en `dist/`:
   servidor y pruebas). Lleva la configuración del Keeper de la web publicada (`keeper.config.json` con el proyecto de
   Firebase y la clave del sitio de App Check, sin el token de depuración), el modo del recorrido
   (`modo-recorrido.json`) y la disponibilidad de las secciones (`secciones-v3.json`, la política inicial con la
-  autoridad fija del sitio publicado), que en local responde el servidor de Node.
+  autoridad fija del sitio publicado), que en local responde el servidor de Node, y `404.html`, la página de una
+  dirección que no existe (ver «Cabeceras»).
 - `dist/firebase.json` y `dist/.firebaserc`: la configuración de Firebase Hosting (sitio `workray` del proyecto
   `rewire-2`), generada en la misma construcción (`herramientas/web/alojamiento-firebase.ts`).
 - `dist/artefacto.json`: el descriptor de la salida, con la revisión del código, la huella del paquete y la huella y
@@ -53,6 +54,10 @@ por ruta, que coinciden con las del servidor de Node (`pruebas/web-publicacion/a
   rutas de la API) va en el `ignore` de `firebase.json`: Hosting no lo publica.
 - La raíz del sitio redirige a `inicio.html`, como en local. Es la única respuesta sin las cabeceras de la web:
   Hosting no aplica sus reglas de cabeceras a una redirección, que no tiene cuerpo; la portada sí las lleva.
+- A una dirección que no existe, Hosting responde con 404 y su `404.html`, un nombre fijo que no se configura. La
+  construcción lo escribe en `dist/web/` copiando byte a byte la `no-existe.html` ya construida, que sigue siendo la
+  única fuente. Hosting le aplica las reglas del nombre `/404.html`, no las de la dirección pedida, y esa regla lleva
+  las cabeceras con que el servidor de Node responde esa página: las de toda página, sin caché (`no-store`).
 
 En la web publicada, App Check usa reCAPTCHA Enterprise. Por eso la CSP admite sus rutas `/recaptcha/` en `script-src`,
 `frame-src` y `connect-src`, y Trusted Types admite dos políticas más, `goog#html` (la de reCAPTCHA) y `default` (la de

@@ -1,10 +1,11 @@
 // Firebase Hosting sirve la web estática con las cabeceras del servidor de Node (herramientas/web/alojamiento-firebase.ts):
 // ruta por ruta, las reglas de firebase.json dan las mismas cabeceras que responde el servidor de Node sobre la misma
-// web, cada ruta cae en una sola regla, lo que Node reserva no se publica, y la salida no lleva el token de depuración
-// de App Check.
+// web, cada ruta cae en una sola regla, lo que Node reserva no se publica, una dirección que no existe recibe la misma
+// página y las mismas cabeceras que en Node, y la salida no lleva el token de depuración de App Check.
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { get, type IncomingHttpHeaders } from 'node:http';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { test } from 'node:test';
@@ -15,8 +16,11 @@ import {
   cabecerasDeHosting,
   comprobarSinTokenDeDepuracion,
   configuracionPublicadaDelKeeper,
+  copiarPaginaDeError,
   ESTADO_PUBLICADO,
+  PAGINA_DE_ERROR_DE_HOSTING,
 } from '../../herramientas/web/alojamiento-firebase.ts';
+import { ESTADO_HTTP } from '../../src/comun/estados-http.ts';
 import { crearServidor } from '../../src/plataforma/node/servidor.ts';
 import { CACHE_DEL_PAQUETE } from '../../src/plataforma/paquete-publicado.ts';
 import { leerSeccionesPublicas } from '../../web/scripts/secciones-publicas.js';
@@ -150,6 +154,68 @@ test('el alojamiento es el sitio workray del proyecto rewire-2, con la raíz red
     secciones: documento.secciones,
     autoridad: ALOJAMIENTO.autoridadDeLasSecciones,
   });
+});
+
+/** Una petición GET al servidor local con las cabeceras de un navegador que carga una página. */
+function cargarPagina(
+  puerto: number,
+  ruta: string,
+): Promise<{ estado: number; texto: string; cabeceras: IncomingHttpHeaders }> {
+  const navegacion = { accept: 'text/html', 'sec-fetch-mode': 'navigate', 'sec-fetch-dest': 'document' };
+  return new Promise((ok, mal) => {
+    get({ host: '127.0.0.1', port: puerto, path: ruta, headers: navegacion }, (respuesta) => {
+      let texto = '';
+      respuesta.setEncoding('utf8');
+      respuesta.on('data', (trozo: string) => {
+        texto += trozo;
+      });
+      respuesta.on('end', () => ok({ estado: respuesta.statusCode ?? 0, texto, cabeceras: respuesta.headers }));
+    }).on('error', mal);
+  });
+}
+
+test('a una dirección que no existe, Hosting da la página no-existe.html como 404.html, con las cabeceras de Node', async () => {
+  const raiz = mkdtempSync(join(tmpdir(), 'faro-hosting-404-'));
+  const web = join(raiz, 'web');
+  mkdirSync(web);
+  assert.throws(() => copiarPaginaDeError(web), /ENOENT/);
+  writeFileSync(join(web, 'no-existe.html'), '<h1>Esta página no existe</h1>');
+  copiarPaginaDeError(web);
+  const pagina = readFileSync(join(web, 'no-existe.html'), 'utf8');
+  assert.equal(readFileSync(join(web, PAGINA_DE_ERROR_DE_HOSTING), 'utf8'), pagina);
+  // Una web cuya fuente ya trae un 404.html no se publica: la página de error tiene una sola fuente.
+  assert.throws(() => copiarPaginaDeError(web), /EEXIST/);
+  const publicados = [...ARCHIVOS, 'no-existe.html', PAGINA_DE_ERROR_DE_HOSTING];
+  const { hosting } = JSON.parse(
+    archivosDeHosting(publicados, HUELLA).get('firebase.json') ?? '',
+  ) as ConfiguracionDeHosting;
+  const ruta = `/${PAGINA_DE_ERROR_DE_HOSTING}`;
+  assert.equal(hosting.headers.filter(({ regex }) => new RegExp(regex, 'u').test(ruta)).length, 1);
+  const servidor = crearServidor({
+    web,
+    puerto: 0,
+    anfitrion: '127.0.0.1',
+    huellaMapaModulos: HUELLA,
+    archivoAutoridadSecciones: join(raiz, 'autoridad.sqlite'),
+    api: async () => new Response(null, { status: 404 }),
+  });
+  try {
+    servidor.listen(0, '127.0.0.1');
+    await once(servidor, 'listening');
+    const direccion = servidor.address();
+    assert.ok(direccion && typeof direccion !== 'string');
+    const node = await cargarPagina(direccion.port, '/cursoss.html');
+    assert.equal(node.estado, ESTADO_HTTP.noEncontrado);
+    assert.equal(node.texto, pagina);
+    const deNode = Object.fromEntries(Object.entries(node.cabeceras).map(([nombre, valor]) => [nombre, String(valor)]));
+    // Hosting aplica a la respuesta las reglas de /404.html (superstatic, middleware/missing.js).
+    assert.deepEqual(comparables(cabecerasDeHosting(hosting.headers, ruta), false), comparables(deNode, false));
+    assert.equal(cabecerasDeHosting(hosting.headers, ruta)['cache-control'], 'no-store');
+  } finally {
+    servidor.closeAllConnections();
+    await new Promise<void>((ok) => servidor.close(() => ok()));
+    rmSync(raiz, { recursive: true, force: true });
+  }
 });
 
 const LOCAL = JSON.stringify({

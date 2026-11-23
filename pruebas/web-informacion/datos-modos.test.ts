@@ -48,9 +48,16 @@ const VERDAD_DEL_KEEPER = {
     /queda en pausa hasta que le permites usar la nube/,
     /Gemini, de Google, a través de Firebase AI Logic/,
     /No se envía nada a Google antes de que lo permitas/,
+    /en este dispositivo, por partes, con Gemini Nano/,
+    /En catalán se escribe solo en la nube/,
+    /oferta de empleo se lee solo en este dispositivo/,
+    /puedes pegar el texto/,
     /correos, teléfonos, documentos de identidad/,
     /nivel gratuito/,
     /mejorar sus productos/,
+    /reCAPTCHA Enterprise, de Google, a través de Firebase App Check/,
+    /la cookie de Google _GRECAPTCHA/,
+    /Sin el permiso de nube, no se carga/,
     /«En este dispositivo» o «Gemini en la nube»/,
     /Retirar el permiso de nube/,
     /recorrido completo a mano/,
@@ -61,9 +68,16 @@ const VERDAD_DEL_KEEPER = {
     /queda en pausa fins que li permets fer servir el núvol/,
     /Gemini, de Google, a través de Firebase AI Logic/,
     /No s’envia res a Google abans que ho permetis/,
+    /en aquest dispositiu, per parts, amb Gemini Nano/,
+    /En català s’escriu només al núvol/,
+    /oferta de feina es llegeix només en aquest dispositiu/,
+    /pots enganxar-ne el text/,
     /correus, telèfons, documents d’identitat/,
     /nivell gratuït/,
     /millorar els seus productes/,
+    /reCAPTCHA Enterprise, de Google, a través de Firebase App Check/,
+    /la galeta de Google _GRECAPTCHA/,
+    /Sense el permís de núvol, no es carrega/,
     /«En aquest dispositiu» o «Gemini al núvol»/,
     /Retirar el permís de núvol/,
     /recorregut complet a mà/,
@@ -74,9 +88,16 @@ const VERDAD_DEL_KEEPER = {
     /stays off until you allow it to use the cloud/,
     /Gemini, from Google, through Firebase AI Logic/,
     /Nothing is sent to Google before you allow it/,
+    /on this device, one part at a time, with Gemini Nano/,
+    /In Catalan it is written only in the cloud/,
+    /job offer is read only on this device/,
+    /you can paste the text/,
     /email addresses, phone numbers, identity documents/,
     /free tier/,
     /improve its products/,
+    /reCAPTCHA Enterprise, from Google, through Firebase App Check/,
+    /the Google cookie _GRECAPTCHA/,
+    /Without cloud permission, it is not loaded/,
     /“On this device” or “Gemini in the cloud”/,
     /Withdraw cloud permission/,
     /whole journey by hand/,
@@ -87,7 +108,7 @@ const clavesDelKeeper = [
   ...(seccionDelKeeper?.[1] ?? '').matchAll(/data-texto="(informacion-y-creditos\.keeper\.[\w.-]+)"/g),
 ].map(([, clave]) => clave ?? '');
 
-test('la página de privacidad explica entero el Keeper: dispositivo, permiso, Google, limpieza, nivel gratuito y retirada', () => {
+test('la página de privacidad explica entero el Keeper: dispositivo, permiso, resumen, fotos, limpieza, Google, reCAPTCHA y retirada', () => {
   assert.ok(seccionDelKeeper, 'sección «El Keeper y la nube»');
   assert.doesNotMatch(seccionDelKeeper[0], /\bhidden\b/);
   assert.deepEqual(clavesDelKeeper, [
@@ -95,8 +116,10 @@ test('la página de privacidad explica entero el Keeper: dispositivo, permiso, G
     'informacion-y-creditos.keeper.dispositivo',
     'informacion-y-creditos.keeper.nube',
     'informacion-y-creditos.keeper.limpieza',
+    'informacion-y-creditos.keeper.fotos',
     'informacion-y-creditos.keeper.google',
     'informacion-y-creditos.keeper.google.enlace',
+    'informacion-y-creditos.keeper.recaptcha',
     'informacion-y-creditos.keeper.control',
   ]);
   for (const [idioma, diccionario] of [

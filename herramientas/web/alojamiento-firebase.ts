@@ -5,9 +5,11 @@
 // cabeceras y cada grupo es una regla; las reglas no se solapan, así que lo servido no depende del orden en que
 // Hosting las aplica, y ninguna ruta necesita quitar una cabecera que otra regla haya puesto (activar-acceso.html no
 // lleva las de los avisos). Al generarla se comprueba ruta por ruta (comprobarHosting). Lo que el servidor de Node
-// nunca sirve como archivo (el panel real, el mantenimiento y las rutas de la API) Hosting tampoco lo publica.
+// nunca sirve como archivo (el panel real, el mantenimiento y las rutas de la API) Hosting tampoco lo publica. A una
+// dirección que no existe, Hosting responde con la misma página que Node, no-existe.html, publicada también como su
+// 404.html (PAGINA_DE_ERROR_DE_HOSTING).
 
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { constants, copyFileSync, existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { politicaSeccionesInicial } from '../../src/administracion/secciones-web.js';
 import {
@@ -24,6 +26,7 @@ import {
   RUTA_DE_LAS_SECCIONES,
   RUTA_DEL_MODO_DEL_RECORRIDO,
 } from '../../src/plataforma/cabeceras-web.ts';
+import { cabecerasDeLaPaginaNoExiste, PAGINA_NO_EXISTE } from '../../src/plataforma/pagina-no-existe.ts';
 
 /** El proyecto de Firebase, el sitio de Hosting de Workray y lo que la web publicada necesita de ellos. */
 export const ALOJAMIENTO = Object.freeze({
@@ -90,9 +93,30 @@ function claveDe(cabeceras: Cabeceras): string {
   return JSON.stringify(Object.entries(cabeceras).sort(([a], [b]) => (a < b ? -1 : 1)));
 }
 
-/** Las cabeceras de un archivo: las del servidor de Node para esa ruta. */
+/**
+ * La página que Hosting da, con 404, a una dirección sin archivo. Su nombre es fijo y no se configura. Hosting le aplica
+ * las reglas de cabeceras de ese nombre, no las de la dirección pedida (superstatic, middleware/missing.js), así que
+ * su regla lleva las cabeceras con que Node responde la página no-existe.html.
+ */
+export const PAGINA_DE_ERROR_DE_HOSTING = '404.html';
+
+/** Las cabeceras de un archivo: las del servidor de Node para esa ruta, o las de su 404 para la página de error. */
 function esperadas(cabeceras: CabecerasDeLaWeb, ruta: string): Cabeceras {
-  return cabecerasDeArchivo(cabeceras, ruta);
+  return ruta === `/${PAGINA_DE_ERROR_DE_HOSTING}`
+    ? cabecerasDeLaPaginaNoExiste(cabeceras)
+    : cabecerasDeArchivo(cabeceras, ruta);
+}
+
+/**
+ * Escribe en la web publicable la página de error de Hosting: la no-existe.html ya construida y comprobada, copiada
+ * byte a byte, de modo que su única fuente sigue siendo web/no-existe.html. Va antes de exportar la salida, que así la
+ * cuenta en su descriptor y en las reglas de cabeceras.
+ *
+ * @param web - La carpeta de la web construida.
+ * @throws {Error} Si falta no-existe.html o la web ya tiene un 404.html.
+ */
+export function copiarPaginaDeError(web: string): void {
+  copyFileSync(join(web, PAGINA_NO_EXISTE.slice(1)), join(web, PAGINA_DE_ERROR_DE_HOSTING), constants.COPYFILE_EXCL);
 }
 
 /** Una carpeta de la web: sus archivos directos, sus subcarpetas y todos los archivos que contiene. */

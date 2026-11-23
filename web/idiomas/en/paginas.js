@@ -499,12 +499,16 @@ export const TEXTOS_PAGINAS = {
   'informacion-y-creditos.keeper.dispositivo':
     '{ia} is the generative AI in Workray. When your browser offers an on-device model (Chrome with Gemini Nano), {ia} works on this device and nothing leaves it.',
   'informacion-y-creditos.keeper.nube':
-    'When this device cannot, {ia} stays off until you allow it to use the cloud. With that permission, what you write about your work and the facts of your report that you ask about are sent to Gemini, from Google, through Firebase AI Logic. Long documents, such as the full briefing of your report, are written in the cloud with that same permission and a connection; otherwise {ia} writes them on this device, one part at a time. Nothing is sent to Google before you allow it.',
+    'When this device cannot, {ia} stays off until you allow it to use the cloud. With that permission, what you write about your work and the facts of your report that you ask about are sent to Gemini, from Google, through Firebase AI Logic. The full briefing of your report is written in the cloud with that same permission and a connection; otherwise {ia} writes it on this device, one part at a time, with Gemini Nano. In Catalan it is written only in the cloud, because Gemini Nano does not write Catalan. Nothing is sent to Google before you allow it.',
   'informacion-y-creditos.keeper.limpieza':
     'Before anything is sent, Workray removes the personal data it recognizes: email addresses, phone numbers, identity documents and similar. It may not recognize all of it, so avoid writing names, health information or details about other people.',
+  'informacion-y-creditos.keeper.fotos':
+    'A photo of a CV or of a job offer is read only on this device, with Gemini Nano, and never leaves it. If your browser does not offer Gemini Nano, you can paste the text instead: Workray cleans it and sends it to the cloud only with your permission.',
   'informacion-y-creditos.keeper.google':
     'Google processes the text it receives under its own terms. On the free tier of the Gemini Developer API, the one Firebase AI Logic offers at no cost, Google states that what is sent may be used to improve its products. See the {0}.',
   'informacion-y-creditos.keeper.google.enlace': 'Gemini API terms of service',
+  'informacion-y-creditos.keeper.recaptcha':
+    'With cloud permission, the published Workray site also uses reCAPTCHA Enterprise, from Google, through Firebase App Check, to check that requests to Gemini come from this site. reCAPTCHA assesses the browser and stores the Google cookie _GRECAPTCHA in it. Without cloud permission, it is not loaded.',
   'informacion-y-creditos.keeper.control':
     'Each answer from {ia} says where it was made: “On this device” or “Gemini in the cloud”. You can withdraw the permission whenever you want with “Withdraw cloud permission”, next to {ia}’s status, or with “Erase everything”. Without {ia}, Workray still works and you can do the whole journey by hand. {ia} can be wrong: the data in the report comes from official sources, and {ia} only explains it.',
   'informacion-y-creditos.alojamiento.titulo': 'When you connect to the website',

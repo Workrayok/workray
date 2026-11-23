@@ -374,6 +374,17 @@
   margin-top: 10px;
 }
 
+/* El aviso de reCAPTCHA que pide Google (consent.js): letra menor y tenue, con sus dos enlaces subrayados. */
+.kp-consent .kp-consent-recaptcha {
+  color: var(--rc-tenue);
+  font-size: var(--texto-minimo);
+}
+
+.kp-consent-recaptcha a {
+  color: inherit;
+  text-decoration: underline;
+}
+
 /* ---------- Movimiento, de una sola vez ---------- */
 
 @media (prefers-reduced-motion: no-preference) {

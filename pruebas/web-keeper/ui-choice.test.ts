@@ -170,6 +170,18 @@ test('la nube abre el diálogo de permiso de siempre y solo queda elegida con «
   const [dialogo] = dialogos();
   assert.ok(dialogo?.open);
   assert.equal(dialogo.id, 'keeper-consent');
+  // Con la nube, la web publicada carga reCAPTCHA, que oculta su distintivo: su aviso y sus dos enlaces van aquí.
+  assert.match(
+    dialogo.textContent,
+    /This site is protected by reCAPTCHA and the Google Privacy Policy and Terms of Service apply\./,
+  );
+  assert.deepEqual(
+    // crear() pone href como propiedad del enlace, no como atributo, también en el DOM doble.
+    [...dialogo.querySelectorAll('.kp-consent-recaptcha a')].map(
+      (enlace) => (enlace as unknown as { href: string }).href,
+    ),
+    ['https://policies.google.com/privacy', 'https://policies.google.com/terms'],
+  );
   dialogo.returnValue = 'decline';
   dialogo.close();
   await avanzar();

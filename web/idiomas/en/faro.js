@@ -42,7 +42,7 @@ export const TEXTOS_FARO = {
   'que-es-faro.nuevo.keeper-dispositivo':
     'When your browser offers an on-device model (Chrome with Gemini Nano), {ia} works on this device and nothing leaves it.',
   'que-es-faro.nuevo.keeper-nube':
-    'When this device cannot, {ia} stays off until you allow it to use the cloud. With your permission, the text is sent to Gemini, from Google, through Firebase AI Logic, after Workray removes the personal data it recognizes, such as email addresses, phone numbers and identity documents. The full briefing of your report is a long document: with that same permission and a connection it is written in the cloud; otherwise {ia} writes it on this device, one part at a time.',
+    'When this device cannot, {ia} stays off until you allow it to use the cloud. With your permission, the text is sent to Gemini, from Google, through Firebase AI Logic, after Workray removes the personal data it recognizes, such as email addresses, phone numbers and identity documents. The full briefing of your report is a long document: with that same permission and a connection it is written in the cloud; otherwise {ia} writes it on this device, one part at a time, with Gemini Nano. In Catalan it is written only in the cloud, because Gemini Nano does not write Catalan.',
   'que-es-faro.nuevo.keeper-control':
     'Each answer from {ia} says where it was made: “On this device” or “Gemini in the cloud”. You can withdraw the permission whenever you want, next to {ia}’s status. What Google does with the text it receives is explained in {0}.',
   'que-es-faro.nuevo.guardado':

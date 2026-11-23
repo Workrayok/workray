@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import { pipeline } from 'node:stream/promises';
 import { ESTADO_HTTP } from '../../comun/estados-http.ts';
 import type { CabecerasDeLaWeb } from '../cabeceras-web.ts';
-import { PAGINA_NO_EXISTE, seSirveLaPaginaNoExiste } from '../pagina-no-existe.ts';
+import { cabecerasDeLaPaginaNoExiste, PAGINA_NO_EXISTE, seSirveLaPaginaNoExiste } from '../pagina-no-existe.ts';
 import { responderTexto } from './envio-de-archivos.ts';
 
 /** La web que se sirve: su carpeta y sus cabeceras. */
@@ -44,9 +44,8 @@ export function enviarPaginaNoExiste(web: WebServida, res: ServerResponse): void
   archivo.once('open', () => {
     archivo.off('error', alNoAbrir);
     res.writeHead(ESTADO_HTTP.noEncontrado, {
-      ...web.cabeceras.paraRuta(PAGINA_NO_EXISTE),
+      ...cabecerasDeLaPaginaNoExiste(web.cabeceras),
       'content-type': 'text/html; charset=utf-8',
-      'cache-control': 'no-store',
     });
     pipeline(archivo, res).catch(() => res.destroy());
   });

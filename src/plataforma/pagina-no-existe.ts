@@ -3,6 +3,7 @@
  * en el servidor local. Solo la carga de una página con GET: un guion, una API, un recurso o un HEAD reciben el 404 de
  * siempre. La página no es una dirección propia: pedida por su nombre, también es una dirección que no existe.
  */
+import { type CabecerasDeLaWeb, SIN_CACHE } from './cabeceras-web.ts';
 import { esCargaDePagina, type PeticionLeida } from './navegacion.ts';
 
 /** El archivo de la web con la página que explica que la dirección no existe. */
@@ -18,4 +19,14 @@ export const PAGINA_NO_EXISTE = '/no-existe.html';
  */
 export function seSirveLaPaginaNoExiste(peticion: PeticionLeida, ruta: string, existe: boolean): boolean {
   return esCargaDePagina(peticion) && (!existe || ruta === PAGINA_NO_EXISTE);
+}
+
+/**
+ * Las cabeceras con que se responde la página: las suyas, sin guardar, porque la recibe cualquier dirección que no
+ * existe. Las usan el servidor local y Firebase Hosting, que la publica como su 404.html (alojamiento-firebase.ts).
+ *
+ * @param cabeceras - Las cabeceras de la web que se sirve.
+ */
+export function cabecerasDeLaPaginaNoExiste(cabeceras: CabecerasDeLaWeb): Readonly<Record<string, string>> {
+  return { ...cabeceras.paraRuta(PAGINA_NO_EXISTE), 'cache-control': SIN_CACHE };
 }

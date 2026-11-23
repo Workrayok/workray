@@ -1,6 +1,9 @@
 // The cloud permission dialog. Nothing is sent to Google before the person allows it here; the dialog says what is
 // sent, to whom, that recognizable personal data is removed first, and that the permission can be withdrawn. It is a
 // native <dialog>, built once and reused: closing it in any way other than "Allow the cloud" changes nothing.
+// With the permission, the published site loads reCAPTCHA Enterprise through App Check (recaptcha.js), which hides
+// reCAPTCHA's badge; Google then asks for its notice, with its privacy policy and terms, in the user flow. This dialog
+// is that moment, so the notice goes here (RECAPTCHA_NOTICE), and the privacy page tells the rest.
 
 import { crear, pulsaFuera } from '../../dom.js';
 import { escribir } from '../../idioma.js';
@@ -14,6 +17,32 @@ const TITLE_ID = 'keeper-consent-title';
 const ALLOW = 'allow';
 /** The paragraphs of the dialog, in order: what is sent and to whom, what is removed, and what stays the same. */
 const PARAGRAPHS = Object.freeze(['keeper.consent.what', 'keeper.consent.clean', 'keeper.consent.rest']);
+
+/** Google's privacy policy and terms of service, which the reCAPTCHA notice links to. */
+const GOOGLE_PRIVACY = 'https://policies.google.com/privacy';
+const GOOGLE_TERMS = 'https://policies.google.com/terms';
+
+/**
+ * The reCAPTCHA notice Google asks for when its badge is hidden, with its two links. It is written in five parts so
+ * that each language keeps its own word order around the links.
+ * @returns {HTMLParagraphElement}
+ */
+function recaptchaNotice() {
+  /** @param {string} href @param {string} key */
+  const link = (href, key) =>
+    escribir(crear('a', { href, target: '_blank', rel: 'noopener noreferrer' }), traducible(key));
+  /** @param {string} key */
+  const part = (key) => escribir(crear('span'), traducible(key));
+  return crear(
+    'p',
+    { className: 'kp-consent-recaptcha' },
+    part('keeper.consent.recaptcha.before'),
+    link(GOOGLE_PRIVACY, 'keeper.consent.recaptcha.privacy'),
+    part('keeper.consent.recaptcha.between'),
+    link(GOOGLE_TERMS, 'keeper.consent.recaptcha.terms'),
+    part('keeper.consent.recaptcha.after'),
+  );
+}
 
 /**
  * A button that closes the dialog with `value`.
@@ -34,6 +63,7 @@ function consentDialog() {
     { method: 'dialog' },
     escribir(crear('h2', { id: TITLE_ID }), traducible('keeper.consent.title')),
     ...PARAGRAPHS.map((key) => escribir(crear('p'), traducible(key))),
+    recaptchaNotice(),
     crear(
       'div',
       { className: 'rc-dialogo-acciones' },

@@ -52,9 +52,9 @@ const categorias = todos(documento, (e) => e.tagName === 'section' && tieneClase
 const fichas = (raiz: Elemento) => todos(raiz, (e) => e.tagName === 'li' && tieneClase(e, 'credito'));
 /**
  * Créditos de la página, incluida la atribución del modelo del que derivan los vectores, el SDK de Firebase, los dos
- * modelos del Keeper y la fotografía de la NASA de la portada.
+ * modelos del Keeper, reCAPTCHA Enterprise de App Check y la fotografía de la NASA de la portada.
  */
-const TOTAL_DE_CREDITOS = 78;
+const TOTAL_DE_CREDITOS = 79;
 /** Fragmentos de créditos que enlazan, como mínimo, el informe y las demás páginas. */
 const MINIMO_DE_FRAGMENTOS_ENLAZADOS = 12;
 /** Anclas públicas de fuentes citadas por la presentación anterior; sus enlaces conservan destino. */
@@ -241,7 +241,7 @@ test('créditos: colaboradores y marco del proyecto, sin fórmulas de patrocinio
   assert.ok(!ids.has('f-cambra') && !ids.has('f-odee'));
 });
 
-test('créditos: el código es Apache-2.0 y el Keeper acredita el SDK de Firebase y sus dos modelos de Google', () => {
+test('créditos: el código es Apache-2.0 y el Keeper acredita el SDK de Firebase, sus dos modelos de Google y reCAPTCHA', () => {
   const reutilizar = todos(documento, (e) => atributo(e, 'data-texto') === 'creditos.reutilizar.1')[0] as Elemento;
   for (const [dic, patron] of [
     [es, /^Código: licencia Apache 2\.0\./],
@@ -257,7 +257,7 @@ test('créditos: el código es Apache-2.0 y el Keeper acredita el SDK de Firebas
   assert.ok(google, 'grupo Google');
   assert.deepEqual(
     fichas(google).map((li) => atributo(li, 'id')),
-    ['f-firebase', 'f-gemini', 'f-gemini-nano'],
+    ['f-firebase', 'f-gemini', 'f-gemini-nano', 'f-recaptcha-enterprise'],
   );
   const firebase = fichas(google)[0] as Elemento;
   assert.match(limpio(firebase), /firebase 13\.3\.0/);

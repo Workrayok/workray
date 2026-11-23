@@ -22,6 +22,7 @@ import {
   CONFIGURACION_DEL_KEEPER,
   comprobarSinTokenDeDepuracion,
   configuracionPublicadaDelKeeper,
+  copiarPaginaDeError,
   ESTADO_PUBLICADO,
 } from './alojamiento-firebase.ts';
 import { BARRERA } from './barrera-publicacion.ts';
@@ -262,6 +263,8 @@ export async function construirWeb(
       opciones.huellaPaquete,
       true,
     );
+    // Hosting da su 404.html a una dirección sin archivo: es la no-existe.html construida (alojamiento-firebase.ts).
+    copiarPaginaDeError(contexto.web);
     const grafo = opciones.grafoEmitido ?? join(dirname(destino), `${basename(destino)}.${RESUMEN_DEL_GRAFO}`);
     writeFileSync(grafo, `${JSON.stringify(paquete.resumen, null, 1)}\n`);
     // Firebase Hosting sirve la web con las cabeceras del servidor de Node, generadas para estos archivos.
