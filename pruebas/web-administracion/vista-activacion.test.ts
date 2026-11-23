@@ -277,9 +277,9 @@ test('ninguna fase de la activación se queda sin texto en ningún idioma del pa
 });
 
 const MANO_ES =
-  'Faro no volverá a intentarlo solo: para publicar estos datos, hazlo a mano siguiendo la guía de actualización remota.';
+  'Workray no volverá a intentarlo solo: para publicar estos datos, hazlo a mano siguiendo la guía de actualización remota.';
 const MANO_CA =
-  'Faro no ho tornarà a intentar sol: per publicar aquestes dades, fes-ho a mà seguint la guia d’actualització remota.';
+  'Workray no ho tornarà a intentar sol: per publicar aquestes dades, fes-ho a mà seguint la guia d’actualització remota.';
 const PREVIO_ES =
   'Se ha cerrado sola porque algo cambió en el alojamiento de la web antes de publicar, y la web no se llegó a modificar.';
 const PREVIO_CA =
@@ -293,8 +293,8 @@ const ABANDONOS = {
   },
   'rechazo-previo': {
     reintento: 'previsto',
-    es: `${PREVIO_ES} Faro volverá a intentarlo solo en la próxima actualización.`,
-    ca: `${PREVIO_CA} Faro ho tornarà a intentar sol en la propera actualització.`,
+    es: `${PREVIO_ES} Workray volverá a intentarlo solo en la próxima actualización.`,
+    ca: `${PREVIO_CA} Workray ho tornarà a intentar sol en la propera actualització.`,
   },
   'rechazo-previo sin reintento': {
     reintento: null,
@@ -308,8 +308,8 @@ const ABANDONOS = {
   },
   'rechazo-previo sin artefacto': {
     reintento: 'sin-artefacto',
-    es: 'Faro no ha podido volver a intentarlo porque el paquete ya no se conserva. Para publicar estos datos, hazlo a mano siguiendo la guía de actualización remota.',
-    ca: 'Faro no ho ha pogut tornar a intentar perquè el paquet ja no es conserva. Per publicar aquestes dades, fes-ho a mà seguint la guia d’actualització remota.',
+    es: 'Workray no ha podido volver a intentarlo porque el paquete ya no se conserva. Para publicar estos datos, hazlo a mano siguiendo la guía de actualización remota.',
+    ca: 'Workray no ho ha pogut tornar a intentar perquè el paquet ja no es conserva. Per publicar aquestes dades, fes-ho a mà seguint la guia d’actualització remota.',
   },
   'rechazo-proveedor': {
     reintento: null,
@@ -431,14 +431,14 @@ test('durante un reintento y tras un rechazo por la web cambiada, el panel dice 
   const textos = {
     es: {
       curso: 'Hay datos validados sin publicar desde',
-      cursoFin: 'Faro está volviendo a intentar publicarlos.',
+      cursoFin: 'Workray está volviendo a intentar publicarlos.',
       cambiada:
         'No se ha vuelto a intentar porque la web ha cambiado desde que se cerró la publicación, y así no se deshace lo que se haya publicado entre medias. Para publicar estos datos, hazlo a mano siguiendo la guía de actualización remota.',
       anteriores: 'la web sigue mostrando los anteriores',
     },
     ca: {
       curso: 'Hi ha dades validades sense publicar des de',
-      cursoFin: 'Faro està tornant a intentar publicar-les.',
+      cursoFin: 'Workray està tornant a intentar publicar-les.',
       cambiada:
         'No s’ha tornat a intentar perquè el web ha canviat des que es va tancar la publicació, i així no es desfà el que s’hagi publicat entremig. Per publicar aquestes dades, fes-ho a mà seguint la guia d’actualització remota.',
       anteriores: 'el web continua mostrant les anteriors',
@@ -472,7 +472,7 @@ const CIERRE = {
   es: {
     boton: 'Cerrar esta publicación',
     'en-curso':
-      'Has pedido cerrar esta publicación. Faro lo hará cuando termine la actualización que acaba de poner en marcha; verás aquí el resultado.',
+      'Has pedido cerrar esta publicación. Workray lo hará cuando termine la actualización que acaba de poner en marcha; verás aquí el resultado.',
     'sin-constancia':
       'La actualización que tenía que cerrar esta publicación ha terminado, pero el cierre todavía no consta. Si dentro de unos minutos sigue igual, vuelve a pedirlo.',
     'no-cumplido': 'El cierre que pediste no se ha llegado a hacer. Puedes volver a pedirlo.',
@@ -484,7 +484,7 @@ const CIERRE = {
   ca: {
     boton: 'Tanca aquesta publicació',
     'en-curso':
-      'Has demanat tancar aquesta publicació. Faro ho farà quan acabi l’actualització que acaba de posar en marxa; en veuràs aquí el resultat.',
+      'Has demanat tancar aquesta publicació. Workray ho farà quan acabi l’actualització que acaba de posar en marxa; en veuràs aquí el resultat.',
     'sin-constancia':
       'L’actualització que havia de tancar aquesta publicació ha acabat, però el tancament encara no consta. Si d’aquí a uns minuts continua igual, torna-ho a demanar.',
     'no-cumplido': 'El tancament que vas demanar no s’ha arribat a fer. Pots tornar-ho a demanar.',

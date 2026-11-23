@@ -9,6 +9,7 @@
 import './sitio.js';
 import { crear, porId } from './dom.js';
 import { alCambiarIdioma } from './idioma.js';
+import { prepararPaqueteSinConexion } from './paquete-sin-conexion.js';
 import { texto } from './textos.js';
 import { comprobarLoServido, entornoDelNavegador } from './verificable/comprobacion.js';
 
@@ -78,6 +79,27 @@ function pintar() {
 }
 
 /**
+ * Esta página lee el paquete de datos del motor, y el service worker solo lo sirve de su copia, nunca de la red; en el
+ * navegador, esa copia la piden solo las páginas que usan los datos (instalacion.js, «Copia de los datos del motor»).
+ * Con el service worker delante, se pide antes de comparar: lo que se pida del paquete mientras se guarda espera a que
+ * acabe ese intento (src/service-worker/paquete.js, desdeLaCopiaDelPaquete), y se compara lo que el motor leería. Sin
+ * él, los archivos llegan del servidor y no hay que esperar; la copia queda pedida para cuando se active.
+ * @returns {Promise<void>} Se cumple al enviar la petición; no falla.
+ */
+function pedirLaCopiaDelPaquete() {
+  if (!('serviceWorker' in navigator)) {
+    return Promise.resolve();
+  }
+  const pedida = prepararPaqueteSinConexion().catch(() => {
+    // La copia no se ha podido pedir: se compara lo que se sirva, y el resultado lo dice archivo por archivo.
+  });
+  return navigator.serviceWorker.controller ? pedida : Promise.resolve();
+}
+
+/** La petición de la copia, hecha al abrir la página; cada comprobación espera a que se haya enviado. */
+const copiaPedida = pedirLaCopiaDelPaquete();
+
+/**
  * Comprueba y lo enseña; mientras, el botón espera y el estado lo dice. Si algo falla por el camino, el fallo llega a
  * la consola y «Volver a comprobar» vuelve a estar disponible: nunca se queda deshabilitado.
  * @param {{ enfocar: boolean }} opciones `enfocar`, si la persona lo ha pedido: entonces el foco va al resultado
@@ -87,6 +109,7 @@ async function comprobar({ enfocar }) {
   repetir.disabled = true;
   estado.textContent = texto('verificable.estado.comprobando');
   try {
+    await copiaPedida;
     ultima = await comprobarLoServido(entornoDelNavegador());
     pintar();
     if (enfocar) {

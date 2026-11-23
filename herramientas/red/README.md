@@ -25,16 +25,4 @@ destinos, cuerpo, llamadas de retorno y verificación TLS de `http`/`https`; sob
 primer envío. Los procesos hijos de Playwright heredan el preload por `execArgv`. APT recibe únicamente
 una UA genérica mediante `configurar-apt.ts`: no se le atribuye soporte de las tres pistas.
 
-`identidad-wrangler.cjs` se precarga solo al lanzar el CLI privado. Antes de cargarlo comprueba la versión
-y los SHA del lanzador y del paquete construido, fijados en `compatibilidad-wrangler.json`. La implementación comprobada
-publica sus agentes mediante `Object.defineProperty` en `undici.globalDispatcher.1` y `.2`. El adaptador
-intercepta exclusivamente esas publicaciones y conserva sus descriptores, delegando en el agente original;
-no sustituye TLS, credenciales, firmas, destinos ni opciones ajenas. El registro de cabeceras de fetch y el
-vector plano de dispatch se validan y reciben el mismo cuarteto. Un formato distinto se rechaza antes de
-delegar. También se aplica el preload de `http`/`https`. Esta mutación global existe solo en ese proceso.
-
-Una actualización de Wrangler exige revisar el transporte del paquete construido nuevo y repetir las pruebas sin red
-antes de cambiar sus huellas. No basta con actualizar una versión ni interceptar `globalThis.fetch`.
-No se modifica `node_modules`, no se ejecutan despliegues en las pruebas y no se concede una excepción
-de identidad a APIs con credenciales. Las pruebas de compatibilidad cargan el paquete construido como biblioteca con
-HOME temporal y sockets prohibidos. Las capturas y recibos históricos conservan su identidad observada.
+Las capturas y recibos históricos conservan su identidad observada.

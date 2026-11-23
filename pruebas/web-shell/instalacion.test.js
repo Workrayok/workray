@@ -162,12 +162,27 @@ test('sin trabajo pendiente activa la versión y recarga; el primer control no r
   assert.equal(p.document.documentElement.dataset.actualizando, '');
 });
 
-test('primera instalación prepara datos sin activar ni recargar una versión anterior', async (contexto) => {
+// Los datos del motor se piden solo donde se usan (instalacion.js, «Copia de los datos del motor»): una página normal
+// registra el service worker sin pedir el paquete; con Faro instalado, cualquier página lo pide.
+test('primera instalación en una página normal: ni activa ni recarga, y no pide el paquete', async (contexto) => {
   const p = await escenario(contexto, { controlada: false });
   assert.deepEqual(p.registro.waiting.mensajes, []);
-  assert.deepEqual(p.registro.active.mensajes, [{ type: 'PREPARAR_PAQUETE' }]);
+  assert.deepEqual(p.registro.active.mensajes, []);
   p.contenedor.dispatchEvent(new Event('controllerchange'));
   assert.equal(p.recargar.mock.callCount(), 0);
+});
+
+test('abierto como aplicación: cualquier página pide la copia del paquete', async (contexto) => {
+  const p = await escenario(contexto, { controlada: false, comoAplicacion: true });
+  assert.deepEqual(p.registro.active.mensajes, [{ type: 'PREPARAR_PAQUETE' }]);
+});
+
+test('al instalarse (appinstalled), la página pide la copia del paquete', async (contexto) => {
+  const p = await escenario(contexto, { controlada: false });
+  assert.deepEqual(p.registro.active.mensajes, []);
+  p.ventana.dispatchEvent(new Event('appinstalled'));
+  await asentar(contexto);
+  assert.deepEqual(p.registro.active.mensajes, [{ type: 'PREPARAR_PAQUETE' }]);
 });
 
 for (const opciones of [{ paso: '2' }, { paso: '1', escrito: 'Trabajo sin enviar' }]) {

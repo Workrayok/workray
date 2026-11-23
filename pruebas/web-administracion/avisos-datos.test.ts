@@ -57,8 +57,8 @@ test('la edición nueva se pinta con su año y su día, es información y no cam
       ca: 'Edició 2026 publicada, encara sense les microdades. Observat: fa 25 dies, el 20 d’oct. del 2026.',
     },
     'pendiente-de-incorporar': {
-      es: 'Edición 2026 publicada con sus microdatos; Faro sigue mostrando la anterior. Observado: hace 25 días, el 20 oct. 2026.',
-      ca: 'Edició 2026 publicada amb les microdades; Faro continua mostrant l’anterior. Observat: fa 25 dies, el 20 d’oct. del 2026.',
+      es: 'Edición 2026 publicada con sus microdatos; Workray sigue mostrando la anterior. Observado: hace 25 días, el 20 oct. 2026.',
+      ca: 'Edició 2026 publicada amb les microdades; Workray continua mostrant l’anterior. Observat: fa 25 dies, el 20 d’oct. del 2026.',
     },
   } as const;
   for (const estado of ESTADOS_EDICION_NUEVA.filter((e) => e !== 'detenida-por-controles')) {

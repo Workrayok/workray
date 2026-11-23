@@ -17,17 +17,26 @@ body:not([data-paso="1"]) .kp-photo {
   align-items: center;
 }
 
-/* Una página con renglones, dibujada con fondos: es decorativa y no muestra la foto, que no se enseña ni se guarda. */
+/* Una página con renglones, dibujada con fondos: es decorativa y no muestra la foto, que no se enseña ni se guarda.
+   Como la miniatura del diseño B: un título y siete renglones, el tercero y el séptimo más cortos. Cada renglón es
+   una capa con su sitio, y no un degradado repetido, porque WebKit imprime en negro los degradados repetidos. */
 .kp-photo-page {
+  --kp-renglon: linear-gradient(var(--rc-linea), var(--rc-linea));
+  --kp-renglon-largo: calc(100% - 24px);
   display: block;
   width: 88px;
   height: 112px;
   border: 1px solid var(--rc-linea);
   border-radius: 10px;
   background:
-    linear-gradient(var(--rc-tenue), var(--rc-tenue)) 12px 14px / 55% 7px no-repeat,
-    repeating-linear-gradient(to bottom, var(--rc-linea) 0 5px, transparent 5px 13px) 12px 32px / calc(100% - 24px)
-    calc(100% - 44px) no-repeat,
+    linear-gradient(var(--rc-tenue), var(--rc-tenue)) 12px 12px / 55% 7px no-repeat,
+    var(--kp-renglon) 12px 26px / var(--kp-renglon-largo) 5px no-repeat,
+    var(--kp-renglon) 12px 37px / var(--kp-renglon-largo) 5px no-repeat,
+    var(--kp-renglon) 12px 48px / 40% 5px no-repeat,
+    var(--kp-renglon) 12px 59px / var(--kp-renglon-largo) 5px no-repeat,
+    var(--kp-renglon) 12px 70px / var(--kp-renglon-largo) 5px no-repeat,
+    var(--kp-renglon) 12px 81px / var(--kp-renglon-largo) 5px no-repeat,
+    var(--kp-renglon) 12px 92px / 40% 5px no-repeat,
     var(--rc-superficie);
 }
 
