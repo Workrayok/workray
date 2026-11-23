@@ -227,8 +227,8 @@ test('construcción completa conserva fuentes y datos, verifica la salida y excl
     comprobarMotorSinJson(join(destino, 'web/motor'));
     assert.deepEqual(
       readdirSync(destino).sort(),
-      ['artefacto.json', 'web'],
-      'la salida es la web estática y su descriptor',
+      ['.firebaserc', 'artefacto.json', 'firebase.json', 'web'],
+      'la salida es la web estática, su descriptor y la configuración de Firebase Hosting',
     );
     comprobarServicioPublico(destino);
   } finally {

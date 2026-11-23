@@ -25,6 +25,7 @@ import {
   type ConfiguracionDeHosting,
   cabecerasDeHosting,
   comprobarSinTokenDeDepuracion,
+  PAGINA_DE_ERROR_DE_HOSTING,
 } from '../../herramientas/web/alojamiento-firebase.ts';
 import { ESTADO_HTTP } from '../../src/comun/estados-http.ts';
 import { IDENTIDAD_WEB } from '../../src/comun/identidad-web.ts';
@@ -111,8 +112,12 @@ async function esperarAlEmulador(emulador: ChildProcess): Promise<void> {
   throw new Error('El emulador de Hosting no respondió a tiempo');
 }
 
-/** Cada archivo publicado responde 200 con las cabeceras de firebase.json; la raíz redirige a la portada. */
-async function comprobarCabeceras(rutas: readonly string[], reglas: ConfiguracionDeHosting) {
+/**
+ * Cada archivo publicado responde con las cabeceras de firebase.json: 200, salvo la página de error de Hosting
+ * (PAGINA_DE_ERROR_DE_HOSTING), que Hosting sirve con 404 también cuando se pide por su nombre. Una dirección que no
+ * existe da esa misma página, con 404 y sus cabeceras. La raíz redirige a la portada.
+ */
+async function comprobarCabeceras(rutas: readonly string[], reglas: ConfiguracionDeHosting, web: string) {
   const pendientes = [...rutas];
   const distintas: string[] = [];
   const trabajar = async () => {
@@ -121,13 +126,26 @@ async function comprobarCabeceras(rutas: readonly string[], reglas: Configuracio
       const esperadas = cabecerasDeHosting(reglas.hosting.headers, ruta);
       const servidas = Object.fromEntries([...respuesta.headers].filter(([nombre]) => !DEL_TRANSPORTE.test(nombre)));
       const faltan = Object.entries(esperadas).filter(([nombre, valor]) => servidas[nombre] !== valor);
-      if (respuesta.status !== ESTADO_HTTP.correcto || faltan.length > 0) {
+      const estado = ruta === `/${PAGINA_DE_ERROR_DE_HOSTING}` ? ESTADO_HTTP.noEncontrado : ESTADO_HTTP.correcto;
+      if (respuesta.status !== estado || faltan.length > 0) {
         distintas.push(`${ruta} (${respuesta.status}): ${faltan.map(([nombre]) => nombre).join(', ')}`);
       }
     }
   };
   await Promise.all(Array.from({ length: PETICIONES_A_LA_VEZ }, trabajar));
   assert.deepEqual(distintas, [], 'Hosting sirve estas rutas sin las cabeceras de firebase.json');
+  const inexistente = await fetch(`${ORIGEN}/no-hay-tal-pagina`, { redirect: 'manual' });
+  assert.equal(inexistente.status, ESTADO_HTTP.noEncontrado, 'Una dirección que no existe da 404');
+  const deError = cabecerasDeHosting(reglas.hosting.headers, `/${PAGINA_DE_ERROR_DE_HOSTING}`);
+  const sinSusCabeceras = Object.entries(deError).filter(
+    ([nombre, valor]) => inexistente.headers.get(nombre) !== valor,
+  );
+  assert.deepEqual(sinSusCabeceras, [], 'La 404 lleva las cabeceras de la página de error');
+  assert.equal(
+    await inexistente.text(),
+    readFileSync(join(web, PAGINA_DE_ERROR_DE_HOSTING), 'utf8'),
+    'La 404 es la página propia de la web (no-existe.html), no la genérica de Hosting',
+  );
   const raiz = await fetch(`${ORIGEN}/`, { method: 'HEAD', redirect: 'manual' });
   assert.equal(raiz.status, ESTADO_HTTP.encontradoEnOtraDireccion);
   assert.equal(new URL(raiz.headers.get('location') ?? '', ORIGEN).pathname, '/inicio.html');
@@ -259,7 +277,7 @@ const emulador = arrancarEmulador(directorio, temporal);
 try {
   await esperarAlEmulador(emulador);
   const publicadas = deLaWeb.filter((ruta) => !ocultas.includes(ruta));
-  await comprobarCabeceras(publicadas, configuracion);
+  await comprobarCabeceras(publicadas, configuracion, join(directorio, 'web'));
   await comprobarConfiguracion();
   const recorrido = await recorrerEnChromium(emulador, temporal);
   console.log(
