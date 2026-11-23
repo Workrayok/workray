@@ -5,9 +5,9 @@ externo ni a IA durante el uso. El catalán y el inglés están traducidos con I
 castellano y requieren revisión lingüística humana antes de atribuirles una revisión profesional. El inglés usa la
 ortografía americana.
 
-- `es.js`, `ca.js` y `en.js` reúnen las dieciséis partes de cada lengua en un objeto plano, conservando su orden.
+- `es.js`, `ca.js` y `en.js` reúnen las veintiuna partes de cada lengua en un objeto plano, conservando su orden.
 - `es/`, `ca/` y `en/` agrupan esas partes (páginas, la guía «Qué es la IA», créditos, datos globales, instalación,
-  recorrido, lecturas, formación, panel y las demás) y dos más que importan otras partes: `panel-recorrido.js`
+  recorrido, lecturas, formación, panel, la muestra del panel y las demás) y dos más que importan otras partes: `panel-recorrido.js`
   (desde `panel.js`) y `errores-recorrido.js` (desde `recorrido.js`).
 - `cargar.js` importa el idioma solicitado y lo registra en [textos.js](../scripts/textos.js).
 

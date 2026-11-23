@@ -1,0 +1,952 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta
+      name="description"
+      content="Demostración de solo lectura del panel de control de Workray, con datos de ejemplo y sin inicio de sesión real."
+      data-texto-content="muestra.descripcion"
+    />
+    <meta name="theme-color" content="#06080c" />
+    <meta name="apple-mobile-web-app-title" content="Workray" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black" />
+    <title data-texto="muestra.titulo">Panel de control · Workray</title>
+    <link rel="icon" href="imagenes/identidad/workray-icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="imagenes/identidad/icon-180.png" />
+    <link rel="manifest" href="manifest.webmanifest" crossorigin="use-credentials" />
+    <script src="scripts/tema-inicial.js"></script>
+    <script src="scripts/idioma-inicial.js"></script>
+    <link rel="stylesheet" href="estilos/tipografias.css" />
+    <link rel="stylesheet" href="estilos/tokens.css" />
+    <link rel="stylesheet" href="estilos/base.css" />
+    <link rel="stylesheet" href="estilos/panel-muestra.css" />
+    <script type="module" src="scripts/panel-muestra.js"></script>
+    <!-- Precarga lo que sitio.js necesita para escribir los textos (idioma-inicial.js precarga el diccionario) y los
+         módulos de la navegación de esta página. -->
+    <link rel="modulepreload" href="idiomas/cargar.js" />
+    <link rel="modulepreload" href="scripts/idioma.js" />
+    <link rel="modulepreload" href="scripts/textos.js" />
+    <link rel="modulepreload" href="scripts/version.js" />
+    <link rel="modulepreload" href="scripts/sitio.js" />
+    <link rel="modulepreload" href="scripts/panel-muestra/vistas.js" />
+    <link rel="modulepreload" href="scripts/panel-muestra/busqueda.js" />
+  </head>
+  <body class="pm">
+    <a class="salto" href="#contenido" data-texto="comun.saltar">Saltar al contenido</a>
+    <!-- Los iconos del panel, una sola vez: cada uso los cita con <use>. El estado nunca va solo en el color: cada icono
+         va con su palabra. -->
+    <svg class="pm-simbolos" aria-hidden="true" focusable="false">
+      <symbol id="pm-bien" viewBox="0 0 16 16"
+        ><circle cx="8" cy="8" r="7" fill="currentColor" />
+        <path class="pm-trazo-claro" d="M4.8 8.2l2.1 2.1 4.3-4.4" /></symbol
+      >
+      <symbol id="pm-curso" viewBox="0 0 16 16"
+        ><circle cx="8" cy="8" r="7" fill="currentColor" /><path class="pm-trazo-claro" d="M8 4.6V8l2.4 1.5" /></symbol
+      >
+      <symbol id="pm-atencion" viewBox="0 0 16 16"
+        ><path d="M8 1.2l7.2 12.9H.8z" fill="currentColor" />
+        <path class="pm-trazo-claro" d="M8 6v3.6M8 11.6v.1" /></symbol
+      >
+      <symbol id="pm-fallo" viewBox="0 0 16 16"
+        ><circle cx="8" cy="8" r="7" fill="currentColor" />
+        <path class="pm-trazo-claro" d="M5.6 5.6l4.8 4.8M10.4 5.6l-4.8 4.8" /></symbol
+      >
+      <symbol id="pm-nada" viewBox="0 0 16 16"
+        ><circle class="pm-trazo" cx="8" cy="8" r="6.2" /><path class="pm-trazo" d="M5 8h6" /></symbol
+      >
+      <symbol id="pm-chev" viewBox="0 0 16 16"><path class="pm-trazo" d="M6 3.5L10.5 8 6 12.5" /></symbol>
+      <symbol id="pm-i-inicio" viewBox="0 0 16 16"
+        ><path class="pm-trazo" d="M2 7.2L8 2l6 5.2V14H9.8v-4H6.2v4H2z" /></symbol
+      >
+      <symbol id="pm-i-salud" viewBox="0 0 16 16"><path class="pm-trazo" d="M1.5 8.5h3l1.5-4 3 8 1.6-4h3.9" /></symbol>
+      <symbol id="pm-i-datos" viewBox="0 0 16 16"
+        ><ellipse class="pm-trazo" cx="8" cy="3.6" rx="5.5" ry="2" />
+        <path
+          class="pm-trazo"
+          d="M2.5 3.6v8.8c0 1.1 2.5 2 5.5 2s5.5-.9 5.5-2V3.6M2.5 8c0 1.1 2.5 2 5.5 2s5.5-.9 5.5-2"
+        /></symbol
+      >
+      <symbol id="pm-i-web" viewBox="0 0 16 16"
+        ><circle class="pm-trazo" cx="8" cy="8" r="6.3" />
+        <path
+          class="pm-trazo"
+          d="M1.7 8h12.6M8 1.7c1.8 2 2.5 4 2.5 6.3S9.8 12.3 8 14.3M8 1.7C6.2 3.7 5.5 5.7 5.5 8s.7 4.3 2.5 6.3"
+        /></symbol
+      >
+      <symbol id="pm-i-accesos" viewBox="0 0 16 16"
+        ><circle class="pm-trazo" cx="5.5" cy="8" r="3.2" />
+        <path class="pm-trazo" d="M8.7 8h6M12 8v2.3M14 8v1.8" /></symbol
+      >
+      <symbol id="pm-i-avisos" viewBox="0 0 16 16"
+        ><path class="pm-trazo" d="M4 11V7a4 4 0 0 1 8 0v4l1.3 1.6H2.7zM6.5 14h3" /></symbol
+      >
+      <symbol id="pm-i-encuesta" viewBox="0 0 16 16"><path class="pm-trazo" d="M2.5 2.5h11v8H6.5L2.5 13.5z" /></symbol>
+      <symbol id="pm-i-registro" viewBox="0 0 16 16"
+        ><path class="pm-trazo" d="M3 2.5h10v11H3zM5.5 5.5h5M5.5 8h5M5.5 10.5h3" /></symbol
+      >
+      <symbol id="pm-i-recargar" viewBox="0 0 16 16"
+        ><path class="pm-trazo" d="M13 8a5 5 0 1 1-1.5-3.6M13 2.5v3h-3" /></symbol
+      >
+      <symbol id="pm-i-bajar" viewBox="0 0 16 16"
+        ><path class="pm-trazo" d="M8 2.5v8M4.5 7L8 10.5 11.5 7M3 13.5h10" /></symbol
+      >
+      <symbol id="pm-i-play" viewBox="0 0 16 16"><path class="pm-trazo" d="M5 3.2l8 4.8-8 4.8z" /></symbol>
+      <symbol id="pm-i-lupa" viewBox="0 0 16 16"
+        ><circle class="pm-trazo" cx="7" cy="7" r="4.5" /><path class="pm-trazo" d="M10.4 10.4L14 14" /></symbol
+      >
+      <symbol id="pm-i-menu" viewBox="0 0 16 16"><path class="pm-trazo" d="M2.5 4h11M2.5 8h11M2.5 12h11" /></symbol>
+    </svg>
+
+    <!-- La barra del panel es la de la maqueta v3; a la izquierda, el menú de Workray de todas las páginas, para volver
+         al producto. Plegar la navegación lateral está al pie del lateral. -->
+    <header class="pm-app">
+      <button
+        class="menu-boton"
+        type="button"
+        aria-label="Abrir menú"
+        data-texto-aria-label="comun.menu.abrir"
+        aria-expanded="false"
+        aria-controls="menu"
+      >
+        <span></span><span></span><span></span>
+      </button>
+      <a class="pm-nombre" href="inicio.html"
+        ><svg class="marca-logo" viewBox="0 0 64 64" focusable="false" aria-hidden="true"
+          ><path class="marca-horizonte" d="M4 46C18 26 46 26 60 46" />
+          <circle class="marca-sol" cx="13" cy="35.5" r="6.6" /></svg
+        ><strong>WORKRAY</strong><span data-texto="muestra.nombre">Panel de control</span></a
+      >
+      <label class="pm-buscar"
+        ><svg class="pm-i" aria-hidden="true" focusable="false"><use href="#pm-i-lupa" /></svg>
+        <input
+          type="search"
+          id="pm-buscar"
+          autocomplete="off"
+          placeholder="Buscar en el panel: secciones, registro…"
+          data-texto-placeholder="muestra.buscar.ejemplo"
+          aria-label="Buscar en el panel"
+          data-texto-aria-label="muestra.buscar"
+          aria-controls="pm-lateral"
+        /><kbd aria-hidden="true">⌘K</kbd></label
+      >
+      <p class="pm-etiqueta" data-texto="muestra.etiqueta">Demo · solo lectura</p>
+      <p class="pm-sesion"
+        ><i aria-hidden="true"></i
+        ><span data-texto="muestra.sesion"
+          >Sesión única <span class="pm-mono">S-Q9TR</span> · desde <span class="pm-mono">09:32</span></span
+        ></p
+      >
+      <div class="idioma" data-selector-idioma>
+        <button
+          class="idioma-boton"
+          type="button"
+          id="idioma-boton"
+          aria-label="Idioma: Castellano"
+          data-texto-aria-label="comun.idioma.boton"
+          aria-haspopup="menu"
+          aria-expanded="false"
+          aria-controls="idioma-opciones"
+        >
+          <img
+            class="idioma-bandera idioma-bandera-es"
+            src="imagenes/identidad/bandera-espana.svg"
+            alt=""
+            width="24"
+            height="16"
+          />
+          <img
+            class="idioma-bandera idioma-bandera-ca"
+            src="imagenes/identidad/bandera-catalunya.svg"
+            alt=""
+            width="24"
+            height="16"
+          />
+          <img class="idioma-bandera idioma-bandera-en" src="imagenes/banderas/gbr.svg" alt="" width="24" height="16" />
+        </button>
+        <div class="idioma-opciones" id="idioma-opciones" role="menu" aria-labelledby="idioma-boton" hidden>
+          <button type="button" role="menuitemradio" aria-checked="true" data-cambiar-idioma="es" lang="es"
+            ><img class="idioma-bandera" src="imagenes/identidad/bandera-espana.svg" alt="" width="24" height="16" />
+            <span>Castellano</span></button
+          >
+          <button type="button" role="menuitemradio" aria-checked="false" data-cambiar-idioma="ca" lang="ca"
+            ><img class="idioma-bandera" src="imagenes/identidad/bandera-catalunya.svg" alt="" width="24" height="16" />
+            <span>Català</span></button
+          >
+          <button type="button" role="menuitemradio" aria-checked="false" data-cambiar-idioma="en" lang="en"
+            ><img class="idioma-bandera" src="imagenes/banderas/gbr.svg" alt="" width="24" height="16" />
+            <span>English</span></button
+          >
+        </div>
+      </div>
+      <button
+        class="tema-boton pm-icono"
+        type="button"
+        aria-label="Cambiar a modo día"
+        title="Modo día / noche"
+        data-texto-title="comun.tema.titulo"
+      >
+        <svg class="icono-sol" viewBox="0 0 24 24" aria-hidden="true" focusable="false"
+          ><circle cx="12" cy="12" r="4" />
+          <path
+            d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"
+          /></svg
+        >
+        <svg class="icono-luna" viewBox="0 0 24 24" aria-hidden="true" focusable="false"
+          ><path d="M20 14.3A8.5 8.5 0 0 1 9.7 4 8.5 8.5 0 1 0 20 14.3Z" /></svg
+        >
+      </button>
+      <a
+        class="pm-avatar"
+        href="inicio.html"
+        aria-label="Salir de la demostración"
+        data-texto-aria-label="muestra.salir"
+        title="Salir de la demostración"
+        data-texto-title="muestra.salir"
+        >A</a
+      >
+    </header>
+
+    <div class="menu-velo" id="menu-velo" hidden></div>
+    <nav id="menu" class="menu" hidden aria-label="Menú principal" data-texto-aria-label="comun.menu.nombre">
+      <ul class="menu-lista">
+        <li
+          ><a href="inicio.html"><span class="menu-destino" data-texto="comun.seccion.inicio">Inicio</span></a></li
+        >
+        <li
+          ><a href="entender-ia.html"
+            ><span class="menu-destino" data-texto="comun.seccion.ia">Qué es la IA</span></a
+          ></li
+        >
+        <li
+          ><a href="que-es-faro.html"><span class="menu-destino">Workray</span></a></li
+        >
+        <li
+          ><a href="recorrido.html"><span class="menu-destino" data-texto="comun.seccion.empezar">Empezar</span></a></li
+        >
+        <li
+          ><a href="biblioteca.html"
+            ><span class="menu-destino" data-texto="comun.seccion.biblioteca">Biblioteca</span></a
+          ></li
+        >
+        <li
+          ><a href="cursos.html"><span class="menu-destino" data-texto="comun.seccion.cursos">Cursos</span></a></li
+        >
+        <li
+          ><a href="datos-globales.html"
+            ><span class="menu-destino" data-texto="comun.seccion.datos-globales">Datos globales</span></a
+          ></li
+        >
+        <li data-pasar-entrada hidden
+          ><button type="button" class="menu-pasar" data-pasar-dispositivo
+            ><span class="menu-destino" data-texto="comun.menu.pasar">Pasar a otro dispositivo</span></button
+          ></li
+        >
+      </ul>
+    </nav>
+    <div class="pm-cuerpo" id="pm-cuerpo">
+      <nav
+        class="pm-lateral"
+        id="pm-lateral"
+        aria-label="Navegación del panel de control"
+        data-texto-aria-label="muestra.nav.nombre"
+      >
+        <button class="pm-nav" type="button" data-ir="inicio" aria-current="page"
+          ><svg class="pm-i" aria-hidden="true" focusable="false"><use href="#pm-i-inicio" /></svg
+          ><span data-texto="muestra.nav.inicio">Inicio</span></button
+        >
+        <button class="pm-nav" type="button" data-ir="salud"
+          ><svg class="pm-i" aria-hidden="true" focusable="false"><use href="#pm-i-salud" /></svg
+          ><span data-texto="muestra.nav.salud">Estado del servicio</span><span class="pm-cuenta">1</span></button
+        >
+        <div class="pm-sep"></div>
+        <button class="pm-nav" type="button" data-grupo="datos" aria-expanded="true" aria-controls="pm-grupo-datos"
+          ><svg class="pm-i" aria-hidden="true" focusable="false"><use href="#pm-i-datos" /></svg
+          ><span data-texto="muestra.nav.datos">Datos</span
+          ><svg class="pm-i pm-flecha" aria-hidden="true" focusable="false"><use href="#pm-chev" /></svg></button
+        >
+        <div class="pm-sub" id="pm-grupo-datos" data-de="datos">
+          <button class="pm-nav" type="button" data-ir="fuentes"
+            ><span data-texto="muestra.nav.fuentes">Fuentes</span></button
+          >
+          <button class="pm-nav" type="button" data-ir="actualizaciones"
+            ><span data-texto="muestra.nav.actualizaciones">Actualizaciones</span></button
+          >
+          <button class="pm-nav" type="button" data-ir="publicaciones"
+            ><span data-texto="muestra.nav.publicaciones">Publicaciones</span></button
+          >
+          <button class="pm-nav" type="button" data-ir="revision"
+            ><span data-texto="muestra.nav.revision">Revisión editorial</span></button
+          >
+        </div>
+        <button class="pm-nav" type="button" data-grupo="web" aria-expanded="false" aria-controls="pm-grupo-web"
+          ><svg class="pm-i" aria-hidden="true" focusable="false"><use href="#pm-i-web" /></svg
+          ><span data-texto="muestra.nav.web">Web</span
+          ><svg class="pm-i pm-flecha" aria-hidden="true" focusable="false"><use href="#pm-chev" /></svg></button
+        >
+        <div class="pm-sub" id="pm-grupo-web" data-de="web" hidden>
+          <button class="pm-nav" type="button" data-ir="secciones"
+            ><span data-texto="muestra.nav.secciones">Secciones</span></button
+          >
+          <button class="pm-nav" type="button" data-ir="conectividad"
+            ><span data-texto="muestra.nav.conectividad">Conectividad</span></button
+          >
+        </div>
+        <button class="pm-nav" type="button" data-grupo="accesos" aria-expanded="false" aria-controls="pm-grupo-accesos"
+          ><svg class="pm-i" aria-hidden="true" focusable="false"><use href="#pm-i-accesos" /></svg
+          ><span data-texto="muestra.nav.accesos">Accesos</span
+          ><svg class="pm-i pm-flecha" aria-hidden="true" focusable="false"><use href="#pm-chev" /></svg></button
+        >
+        <div class="pm-sub" id="pm-grupo-accesos" data-de="accesos" hidden>
+          <button class="pm-nav" type="button" data-ir="administradores"
+            ><span data-texto="muestra.nav.administradores">Administradores</span></button
+          >
+          <button class="pm-nav" type="button" data-ir="instituciones"
+            ><span data-texto="muestra.nav.instituciones">Instituciones</span></button
+          >
+          <button class="pm-nav" type="button" data-ir="claves"
+            ><span data-texto="muestra.nav.claves">Claves de acceso</span></button
+          >
+        </div>
+        <button class="pm-nav" type="button" data-ir="avisos"
+          ><svg class="pm-i" aria-hidden="true" focusable="false"><use href="#pm-i-avisos" /></svg
+          ><span data-texto="muestra.nav.avisos">Avisos</span></button
+        >
+        <button class="pm-nav" type="button" data-ir="encuesta"
+          ><svg class="pm-i" aria-hidden="true" focusable="false"><use href="#pm-i-encuesta" /></svg
+          ><span data-texto="muestra.nav.encuesta">Encuesta</span></button
+        >
+        <div class="pm-sep"></div>
+        <button class="pm-nav" type="button" data-ir="registro"
+          ><svg class="pm-i" aria-hidden="true" focusable="false"><use href="#pm-i-registro" /></svg
+          ><span data-texto="muestra.nav.registro">Registro del panel</span></button
+        >
+        <div class="pm-sep"></div>
+        <button
+          class="pm-nav pm-plegar"
+          type="button"
+          id="pm-plegar"
+          aria-label="Plegar la navegación"
+          data-texto-aria-label="muestra.plegar"
+          aria-controls="pm-cuerpo"
+          aria-expanded="true"
+          ><svg class="pm-i" aria-hidden="true" focusable="false"><use href="#pm-i-menu" /></svg
+          ><span data-texto="muestra.plegar">Plegar la navegación</span></button
+        >
+        <p class="pm-buscar-vacio" id="pm-buscar-vacio" role="status" data-texto="muestra.buscar.vacio" hidden
+          >Ninguna sección se llama así.</p
+        >
+      </nav>
+
+      <main id="contenido" class="pm-pagina">
+        <!-- Migas, título y entradilla son de todas las vistas: el título cambia con la vista, y así la página tiene un
+             solo h1. Al cambiar de vista el foco va al título, para que el lector de pantalla diga dónde se está. -->
+        <p class="pm-migas"
+          ><span id="pm-migas-casa" data-texto="muestra.nombre">Panel de control</span
+          ><a href="#contenido" id="pm-migas-raiz" data-ir="inicio" data-texto="muestra.nombre" hidden
+            >Panel de control</a
+          ><span class="pm-miga" id="pm-migas-grupo" hidden></span
+          ><span class="pm-miga" id="pm-migas-actual" hidden></span></p
+        >
+        <h1 id="pm-titulo" tabindex="-1" data-texto="muestra.nav.inicio">Inicio</h1>
+        <p class="pm-entradilla" id="pm-entradilla" data-texto="muestra.inicio.sub"
+          >El estado de Workray de un vistazo. Lo que requiere atención aparece primero.</p
+        >
+        <p class="pm-aviso" id="pm-aviso" role="status"></p>
+
+        <!-- ================= Inicio y estado del servicio ================= -->
+        <section data-vista="inicio" aria-labelledby="pm-titulo">
+          <div class="pm-ordenes" role="toolbar" aria-label="Órdenes" data-texto-aria-label="muestra.ordenes">
+            <button type="button" data-sin-cambios
+              ><svg class="pm-i" aria-hidden="true" focusable="false"><use href="#pm-i-recargar" /></svg
+              ><span data-texto="muestra.orden.actualizar">Actualizar</span></button
+            >
+            <button type="button" data-sin-cambios
+              ><svg class="pm-i" aria-hidden="true" focusable="false"><use href="#pm-i-play" /></svg
+              ><span data-texto="muestra.orden.actualizar-datos">Actualizar datos ahora</span></button
+            >
+            <button type="button" data-sin-cambios
+              ><svg class="pm-i" aria-hidden="true" focusable="false"><use href="#pm-i-bajar" /></svg
+              ><span data-texto="muestra.orden.exportar-informe">Exportar informe</span></button
+            >
+            <span class="pm-derecha" data-texto="muestra.inicio.comprobado"
+              >Comprobado a las <span class="pm-mono">09:47</span></span
+            >
+          </div>
+
+          <div class="pm-rejilla">
+            <article class="pm-panel pm-kpi pm-c3 pm-kpi-atencion">
+              <span class="pm-rotulo"
+                ><svg class="pm-i pm-est-atencion" aria-hidden="true" focusable="false"><use href="#pm-atencion" /></svg
+                ><span data-texto="muestra.kpi.estado">Estado general</span></span
+              >
+              <span class="pm-cifra" data-texto="muestra.kpi.estado.cifra">1 aviso</span>
+              <span class="pm-pie" data-texto="muestra.kpi.estado.pie">8 de 9 áreas funcionan bien</span>
+            </article>
+            <article class="pm-panel pm-kpi pm-c3">
+              <span class="pm-rotulo" data-texto="muestra.kpi.cursos">Cursos publicados</span>
+              <span class="pm-cifra">512</span>
+              <span class="pm-pie" data-texto="muestra.kpi.cursos.pie">Paquete de ayer</span>
+            </article>
+            <article class="pm-panel pm-kpi pm-c3">
+              <span class="pm-rotulo" data-texto="muestra.kpi.fuentes">Fuentes</span>
+              <span class="pm-cifra">23 / 24</span>
+              <span class="pm-pie" data-texto="muestra.kpi.fuentes.pie">La fuente B conserva su copia de ayer</span>
+            </article>
+            <article class="pm-panel pm-kpi pm-c3">
+              <span class="pm-rotulo" data-texto="muestra.kpi.actualizacion">Actualización diaria</span>
+              <span class="pm-cifra" data-texto="muestra.kpi.actualizacion.cifra">En curso</span>
+              <span class="pm-pie" data-texto="muestra.kpi.actualizacion.pie"
+                >Desde las <span class="pm-mono">09:10</span> · la próxima, mañana a las
+                <span class="pm-mono">05:15</span></span
+              >
+            </article>
+
+            <section class="pm-panel pm-c8" id="pm-salud" aria-labelledby="pm-t-salud" tabindex="-1">
+              <header
+                ><h2 id="pm-t-salud" data-texto="muestra.salud.titulo">Estado del servicio</h2
+                ><button class="pm-enlace" type="button" data-ir="salud" data-texto="muestra.salud.ver-todo"
+                  >Ver todo</button
+                ></header
+              >
+              <div class="pm-tabla">
+                <table>
+                  <thead>
+                    <tr>
+                      <th data-texto="muestra.salud.area">Área</th>
+                      <th data-texto="muestra.salud.estado">Estado</th>
+                      <th data-texto="muestra.salud.detalle">Detalle</th>
+                      <th data-texto="muestra.salud.comprobado">Comprobado</th>
+                      <th><span class="solo-lectores" data-texto="muestra.salud.abrir">Abrir</span></th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr class="pm-fila-atencion">
+                      <td class="pm-servicio"
+                        ><svg class="pm-i" aria-hidden="true" focusable="false"><use href="#pm-i-datos" /></svg
+                        ><span data-texto="muestra.area.fuentes">Fuentes</span></td
+                      >
+                      <td
+                        ><span class="pm-est pm-est-atencion"
+                          ><svg class="pm-i" aria-hidden="true" focusable="false"><use href="#pm-atencion" /></svg
+                          ><span data-texto="muestra.estado.atencion">Atención</span></span
+                        ></td
+                      >
+                      <td class="pm-detalle" data-texto="muestra.area.fuentes.detalle">La fuente B no responde</td>
+                      <td class="pm-cuando pm-mono">09:10</td>
+                      <td class="pm-ir"
+                        ><svg class="pm-i" aria-hidden="true" focusable="false"><use href="#pm-chev" /></svg></td
+                      >
+                    </tr>
+                    <tr>
+                      <td class="pm-servicio"
+                        ><svg class="pm-i" aria-hidden="true" focusable="false"><use href="#pm-i-play" /></svg
+                        ><span data-texto="muestra.area.actualizacion">Actualización diaria</span></td
+                      >
+                      <td
+                        ><span class="pm-est pm-est-curso"
+                          ><svg class="pm-i" aria-hidden="true" focusable="false"><use href="#pm-curso" /></svg
+                          ><span data-texto="muestra.estado.curso">En curso</span></span
+                        ></td
+                      >
+                      <td class="pm-detalle" data-texto="muestra.area.actualizacion.detalle"
+                        >Preparando los datos de hoy</td
+                      >
+                      <td class="pm-cuando pm-mono">09:10</td>
+                      <td class="pm-ir"
+                        ><svg class="pm-i" aria-hidden="true" focusable="false"><use href="#pm-chev" /></svg></td
+                      >
+                    </tr>
+                    <tr>
+                      <td class="pm-servicio"
+                        ><svg class="pm-i" aria-hidden="true" focusable="false"><use href="#pm-i-datos" /></svg
+                        ><span data-texto="muestra.area.datos">Datos publicados</span></td
+                      >
+                      <td
+                        ><span class="pm-est pm-est-bien"
+                          ><svg class="pm-i" aria-hidden="true" focusable="false"><use href="#pm-bien" /></svg
+                          ><span data-texto="muestra.estado.bien">Bien</span></span
+                        ></td
+                      >
+                      <td class="pm-detalle" data-texto="muestra.area.datos.detalle"
+                        ><span>512</span>
+                        cursos · paquete de ayer</td
+                      >
+                      <td class="pm-cuando pm-mono">09:06</td>
+                      <td class="pm-ir"
+                        ><svg class="pm-i" aria-hidden="true" focusable="false"><use href="#pm-chev" /></svg></td
+                      >
+                    </tr>
+                    <tr>
+                      <td class="pm-servicio"
+                        ><svg class="pm-i" aria-hidden="true" focusable="false"><use href="#pm-i-web" /></svg
+                        ><span data-texto="muestra.area.web">Web pública</span></td
+                      >
+                      <td
+                        ><span class="pm-est pm-est-bien"
+                          ><svg class="pm-i" aria-hidden="true" focusable="false"><use href="#pm-bien" /></svg
+                          ><span data-texto="muestra.estado.bien">Bien</span></span
+                        ></td
+                      >
+                      <td class="pm-detalle" data-texto="muestra.area.web.detalle">9 de 9 secciones visibles</td>
+                      <td class="pm-cuando pm-mono">09:47</td>
+                      <td class="pm-ir"
+                        ><svg class="pm-i" aria-hidden="true" focusable="false"><use href="#pm-chev" /></svg></td
+                      >
+                    </tr>
+                    <tr>
+                      <td class="pm-servicio"
+                        ><svg class="pm-i" aria-hidden="true" focusable="false"><use href="#pm-i-accesos" /></svg
+                        ><span data-texto="muestra.area.accesos">Accesos</span></td
+                      >
+                      <td
+                        ><span class="pm-est pm-est-bien"
+                          ><svg class="pm-i" aria-hidden="true" focusable="false"><use href="#pm-bien" /></svg
+                          ><span data-texto="muestra.estado.bien">Bien</span></span
+                        ></td
+                      >
+                      <td class="pm-detalle" data-texto="muestra.area.accesos.detalle"
+                        >3 administradores (1 pendiente) · 3 instituciones</td
+                      >
+                      <td class="pm-cuando pm-mono">09:47</td>
+                      <td class="pm-ir"
+                        ><svg class="pm-i" aria-hidden="true" focusable="false"><use href="#pm-chev" /></svg></td
+                      >
+                    </tr>
+                    <tr>
+                      <td class="pm-servicio"
+                        ><svg class="pm-i" aria-hidden="true" focusable="false"><use href="#pm-i-registro" /></svg
+                        ><span data-texto="muestra.area.panel">Panel de control</span></td
+                      >
+                      <td
+                        ><span class="pm-est pm-est-bien"
+                          ><svg class="pm-i" aria-hidden="true" focusable="false"><use href="#pm-bien" /></svg
+                          ><span data-texto="muestra.estado.bien">Bien</span></span
+                        ></td
+                      >
+                      <td class="pm-detalle" data-texto="muestra.area.panel.detalle"
+                        >Sesión única tuya · 1 intento rechazado hoy</td
+                      >
+                      <td class="pm-cuando pm-mono">09:47</td>
+                      <td class="pm-ir"
+                        ><svg class="pm-i" aria-hidden="true" focusable="false"><use href="#pm-chev" /></svg></td
+                      >
+                    </tr>
+                    <tr>
+                      <td class="pm-servicio"
+                        ><svg class="pm-i" aria-hidden="true" focusable="false"><use href="#pm-i-encuesta" /></svg
+                        ><span data-texto="muestra.area.encuesta">Encuesta</span></td
+                      >
+                      <td
+                        ><span class="pm-est pm-est-bien"
+                          ><svg class="pm-i" aria-hidden="true" focusable="false"><use href="#pm-bien" /></svg
+                          ><span data-texto="muestra.estado.bien">Bien</span></span
+                        ></td
+                      >
+                      <td class="pm-detalle" data-texto="muestra.area.encuesta.detalle"
+                        >Visible en la web · ronda «Piloto» · 0 respuestas</td
+                      >
+                      <td class="pm-cuando pm-mono">09:47</td>
+                      <td class="pm-ir"
+                        ><svg class="pm-i" aria-hidden="true" focusable="false"><use href="#pm-chev" /></svg></td
+                      >
+                    </tr>
+                    <tr>
+                      <td class="pm-servicio"
+                        ><svg class="pm-i" aria-hidden="true" focusable="false"><use href="#pm-i-avisos" /></svg
+                        ><span data-texto="muestra.area.avisos">Avisos por correo</span></td
+                      >
+                      <td
+                        ><span class="pm-est pm-est-nada"
+                          ><svg class="pm-i" aria-hidden="true" focusable="false"><use href="#pm-nada" /></svg
+                          ><span data-texto="muestra.estado.sin-activar">Sin activar</span></span
+                        ></td
+                      >
+                      <td class="pm-detalle" data-texto="muestra.area.avisos.detalle">Falta verificar la dirección</td>
+                      <td class="pm-cuando pm-mono">—</td>
+                      <td class="pm-ir"
+                        ><svg class="pm-i" aria-hidden="true" focusable="false"><use href="#pm-chev" /></svg></td
+                      >
+                    </tr>
+                    <tr>
+                      <td class="pm-servicio"
+                        ><svg class="pm-i" aria-hidden="true" focusable="false"><use href="#pm-i-web" /></svg
+                        ><span data-texto="muestra.area.conectividad">Conectividad</span></td
+                      >
+                      <td
+                        ><span class="pm-est pm-est-nada"
+                          ><svg class="pm-i" aria-hidden="true" focusable="false"><use href="#pm-nada" /></svg
+                          ><span data-texto="muestra.estado.sin-activar">Sin activar</span></span
+                        ></td
+                      >
+                      <td class="pm-detalle" data-texto="muestra.area.conectividad.detalle">API, MCP y A2A cerradas</td>
+                      <td class="pm-cuando pm-mono">—</td>
+                      <td class="pm-ir"
+                        ><svg class="pm-i" aria-hidden="true" focusable="false"><use href="#pm-chev" /></svg></td
+                      >
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </section>
+
+            <div class="pm-c4 pm-columna">
+              <section class="pm-panel" aria-labelledby="pm-t-atencion">
+                <header
+                  ><h2 id="pm-t-atencion" data-texto="muestra.atencion.titulo">Requiere atención</h2
+                  ><span class="pm-est pm-est-atencion">2</span></header
+                >
+                <ul class="pm-lista">
+                  <li
+                    ><svg class="pm-i pm-est-atencion" aria-hidden="true" focusable="false"
+                      ><use href="#pm-atencion" /></svg
+                    ><span class="pm-que" data-texto="muestra.atencion.fuente">La fuente B no responde</span
+                    ><span class="pm-por" data-texto="muestra.atencion.fuente.por"
+                      >Su alojamiento pide una comprobación antirrobots. Se conserva su copia de ayer.</span
+                    ><span class="pm-acc"
+                      ><button
+                        class="pm-boton pm-boton-pri"
+                        type="button"
+                        data-sin-cambios
+                        data-texto="muestra.atencion.fuente.accion"
+                        >Ver la fuente</button
+                      ></span
+                    ></li
+                  >
+                  <li
+                    ><svg class="pm-i pm-est-nada" aria-hidden="true" focusable="false"><use href="#pm-nada" /></svg
+                    ><span class="pm-que" data-texto="muestra.atencion.avisos">Avisos por correo sin activar</span
+                    ><span class="pm-por" data-texto="muestra.atencion.avisos.por"
+                      >Si la actualización falla, hoy no te llegaría ningún correo.</span
+                    ><span class="pm-acc"
+                      ><button
+                        class="pm-boton"
+                        type="button"
+                        data-sin-cambios
+                        data-texto="muestra.atencion.avisos.accion"
+                        >Activar avisos</button
+                      ></span
+                    ></li
+                  >
+                </ul>
+              </section>
+              <section class="pm-panel" aria-labelledby="pm-t-actividad">
+                <header
+                  ><h2 id="pm-t-actividad" data-texto="muestra.actividad.titulo">Actividad reciente</h2
+                  ><button
+                    class="pm-enlace"
+                    type="button"
+                    data-ir="registro"
+                    data-texto="muestra.actividad.ver-registro"
+                    >Ver registro</button
+                  ></header
+                >
+                <ul class="pm-lista pm-actividad">
+                  <li
+                    ><span class="pm-hora pm-mono">09:41</span
+                    ><span
+                      ><span class="pm-est pm-est-fallo" data-texto="muestra.estado.rechazado">Rechazado</span>
+                      ·
+                      <span data-texto="muestra.actividad.rechazado"
+                        ><span>equipo@example.org</span>
+                        intentó abrir el panel</span
+                      ></span
+                    ></li
+                  >
+                  <li
+                    ><span class="pm-hora pm-mono">09:32</span
+                    ><span data-texto="muestra.actividad.sesion"
+                      ><span>admin@example.org</span>
+                      abrió la sesión única <span class="pm-mono">S-Q9TR</span></span
+                    ></li
+                  >
+                  <li
+                    ><span class="pm-hora pm-mono">09:10</span
+                    ><span data-texto="muestra.actividad.actualizacion">Empezó la actualización de datos</span></li
+                  >
+                  <li
+                    ><span class="pm-hora pm-mono">09:06</span
+                    ><span data-texto="muestra.actividad.revision"
+                      >Se publicó la revisión <span class="pm-mono">4c1e7a2</span></span
+                    ></li
+                  >
+                </ul>
+                <footer data-texto="muestra.actividad.pie">Se guarda 90 días</footer>
+              </section>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================= Registro del panel ================= -->
+        <section data-vista="registro" aria-labelledby="pm-titulo" hidden>
+          <div class="pm-ordenes" role="toolbar" aria-label="Órdenes" data-texto-aria-label="muestra.ordenes">
+            <button type="button" data-sin-cambios
+              ><svg class="pm-i" aria-hidden="true" focusable="false"><use href="#pm-i-recargar" /></svg
+              ><span data-texto="muestra.orden.actualizar">Actualizar</span></button
+            >
+            <button type="button" data-sin-cambios
+              ><svg class="pm-i" aria-hidden="true" focusable="false"><use href="#pm-i-bajar" /></svg
+              ><span data-texto="muestra.orden.exportar-csv">Exportar CSV</span></button
+            >
+            <span class="pm-derecha" data-texto="muestra.registro.resumen">90 días · 7 filas hoy</span>
+          </div>
+          <div class="pm-panel pm-tabla">
+            <table>
+              <thead>
+                <tr>
+                  <th data-texto="muestra.registro.cuando">Fecha y hora</th>
+                  <th data-texto="muestra.registro.usuario">Usuario</th>
+                  <th data-texto="muestra.registro.actividad">Actividad</th>
+                  <th data-texto="muestra.registro.entrada">Entrada</th>
+                  <th data-texto="muestra.registro.sesion">Sesión</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td class="pm-cuando" data-texto="muestra.registro.hoy">Hoy <span class="pm-mono">09:41</span></td>
+                  <td>equipo@example.org</td>
+                  <td
+                    ><span class="pm-est pm-est-fallo"
+                      ><svg class="pm-i" aria-hidden="true" focusable="false"><use href="#pm-fallo" /></svg
+                      ><span data-texto="muestra.estado.rechazado">Rechazado</span></span
+                    >
+                    ·
+                    <span data-texto="muestra.registro.rechazado"
+                      >intentó abrir el panel mientras lo tenía <span>admin@example.org</span></span
+                    ></td
+                  >
+                  <td class="pm-mono">E-4HXD</td>
+                  <td class="pm-mono">—</td>
+                </tr>
+                <tr class="pm-fila-entrada">
+                  <td class="pm-cuando" data-texto="muestra.registro.hoy">Hoy <span class="pm-mono">09:40</span></td>
+                  <td>equipo@example.org</td>
+                  <td data-texto="muestra.registro.entro">Entró en el panel</td>
+                  <td class="pm-mono">E-4HXD</td>
+                  <td class="pm-mono">—</td>
+                </tr>
+                <tr>
+                  <td class="pm-cuando" data-texto="muestra.registro.hoy">Hoy <span class="pm-mono">09:32</span></td>
+                  <td>admin@example.org</td>
+                  <td
+                    ><span class="pm-est pm-est-bien"
+                      ><svg class="pm-i" aria-hidden="true" focusable="false"><use href="#pm-bien" /></svg
+                      ><span data-texto="muestra.estado.abierta">Abierta</span></span
+                    >
+                    · <span data-texto="muestra.registro.abrio">abrió la sesión única</span></td
+                  >
+                  <td class="pm-mono">E-7K2M</td>
+                  <td class="pm-mono">S-Q9TR</td>
+                </tr>
+                <tr class="pm-fila-entrada">
+                  <td class="pm-cuando" data-texto="muestra.registro.hoy">Hoy <span class="pm-mono">09:31</span></td>
+                  <td>admin@example.org</td>
+                  <td data-texto="muestra.registro.entro">Entró en el panel</td>
+                  <td class="pm-mono">E-7K2M</td>
+                  <td class="pm-mono">—</td>
+                </tr>
+                <tr>
+                  <td class="pm-cuando" data-texto="muestra.registro.hoy">Hoy <span class="pm-mono">09:27</span></td>
+                  <td>equipo@example.org</td>
+                  <td
+                    ><span class="pm-est pm-est-atencion"
+                      ><svg class="pm-i" aria-hidden="true" focusable="false"><use href="#pm-curso" /></svg
+                      ><span data-texto="muestra.estado.caducada">Caducada</span></span
+                    >
+                    · <span data-texto="muestra.registro.caducada">se cerró sola por inactividad</span></td
+                  >
+                  <td class="pm-mono">E-2PLN</td>
+                  <td class="pm-mono">S-WX3P</td>
+                </tr>
+                <tr>
+                  <td class="pm-cuando" data-texto="muestra.registro.hoy">Hoy <span class="pm-mono">09:12</span></td>
+                  <td>equipo@example.org</td>
+                  <td
+                    ><span class="pm-est pm-est-bien"
+                      ><svg class="pm-i" aria-hidden="true" focusable="false"><use href="#pm-bien" /></svg
+                      ><span data-texto="muestra.estado.abierta">Abierta</span></span
+                    >
+                    · <span data-texto="muestra.registro.abrio">abrió la sesión única</span></td
+                  >
+                  <td class="pm-mono">E-2PLN</td>
+                  <td class="pm-mono">S-WX3P</td>
+                </tr>
+                <tr>
+                  <td class="pm-cuando" data-texto="muestra.registro.hoy">Hoy <span class="pm-mono">08:58</span></td>
+                  <td>admin@example.org</td>
+                  <td
+                    ><span class="pm-est pm-est-nada"
+                      ><svg class="pm-i" aria-hidden="true" focusable="false"><use href="#pm-nada" /></svg
+                      ><span data-texto="muestra.estado.cerrada">Cerrada</span></span
+                    >
+                    · <span data-texto="muestra.registro.cerro">cerró la sesión</span></td
+                  >
+                  <td class="pm-mono">E-9QRT</td>
+                  <td class="pm-mono">S-HJ6V</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- ================= Administradores ================= -->
+        <section data-vista="administradores" aria-labelledby="pm-titulo" hidden>
+          <div class="pm-ordenes" role="toolbar" aria-label="Órdenes" data-texto-aria-label="muestra.ordenes">
+            <button type="button" id="pm-mostrar-alta" aria-controls="pm-alta"
+              ><svg class="pm-i" aria-hidden="true" focusable="false"><use href="#pm-i-accesos" /></svg
+              ><span data-texto="muestra.orden.anadir-administrador">Añadir administrador</span></button
+            >
+            <button type="button" data-sin-cambios
+              ><svg class="pm-i" aria-hidden="true" focusable="false"><use href="#pm-i-bajar" /></svg
+              ><span data-texto="muestra.orden.exportar-csv">Exportar CSV</span></button
+            >
+            <span class="pm-derecha" data-texto="muestra.administradores.resumen"
+              >3 administradores · 1 invitación pendiente</span
+            >
+          </div>
+          <div class="pm-rejilla">
+            <section class="pm-panel pm-c8" aria-labelledby="pm-t-administradores">
+              <header
+                ><h2 id="pm-t-administradores" data-texto="muestra.administradores.titulo"
+                  >Administradores registrados</h2
+                ></header
+              >
+              <div class="pm-tabla">
+                <table>
+                  <thead>
+                    <tr>
+                      <th data-texto="muestra.administradores.usuario">Usuario</th>
+                      <th data-texto="muestra.administradores.estado">Estado</th>
+                      <th data-texto="muestra.administradores.anadido">Añadido</th>
+                      <th data-texto="muestra.administradores.ultima">Última entrada</th>
+                      <th><span class="solo-lectores" data-texto="muestra.administradores.acciones">Acciones</span></th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td class="pm-servicio"
+                        >admin@example.org
+                        <span class="pm-tu" data-texto="muestra.administradores.tu">· tú</span></td
+                      >
+                      <td
+                        ><span class="pm-est pm-est-bien"
+                          ><svg class="pm-i" aria-hidden="true" focusable="false"><use href="#pm-bien" /></svg
+                          ><span data-texto="muestra.estado.activo">Activo</span></span
+                        ></td
+                      >
+                      <td class="pm-detalle" data-texto="muestra.administradores.instalacion">En la instalación</td>
+                      <td class="pm-cuando" data-texto="muestra.registro.hoy"
+                        >Hoy <span class="pm-mono">09:31</span></td
+                      >
+                      <td class="pm-cuando">—</td>
+                    </tr>
+                    <tr>
+                      <td class="pm-servicio">equipo@example.org</td>
+                      <td
+                        ><span class="pm-est pm-est-bien"
+                          ><svg class="pm-i" aria-hidden="true" focusable="false"><use href="#pm-bien" /></svg
+                          ><span data-texto="muestra.estado.activo">Activo</span></span
+                        ></td
+                      >
+                      <td class="pm-detalle" data-texto="muestra.administradores.por"
+                        >Por <span>admin@example.org</span></td
+                      >
+                      <td class="pm-cuando" data-texto="muestra.registro.hoy"
+                        >Hoy <span class="pm-mono">09:40</span></td
+                      >
+                      <td
+                        ><button
+                          class="pm-boton"
+                          type="button"
+                          data-sin-cambios
+                          data-texto="muestra.administradores.retirar"
+                          >Retirar</button
+                        ></td
+                      >
+                    </tr>
+                    <tr>
+                      <td class="pm-servicio">centro@example.edu</td>
+                      <td
+                        ><span class="pm-est pm-est-curso"
+                          ><svg class="pm-i" aria-hidden="true" focusable="false"><use href="#pm-curso" /></svg
+                          ><span data-texto="muestra.estado.pendiente">Pendiente</span></span
+                        ></td
+                      >
+                      <td class="pm-detalle" data-texto="muestra.administradores.por"
+                        >Por <span>admin@example.org</span></td
+                      >
+                      <td class="pm-detalle" data-texto="muestra.administradores.sin-entrar">Aún no ha entrado</td>
+                      <td
+                        ><button
+                          class="pm-boton"
+                          type="button"
+                          data-sin-cambios
+                          data-texto="muestra.administradores.retirar"
+                          >Retirar</button
+                        ></td
+                      >
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+              <footer data-texto="muestra.administradores.pie"
+                >El último administrador activo no se puede retirar. Cada alta y cada retirada quedan en el registro del
+                panel.</footer
+              >
+            </section>
+            <section class="pm-panel pm-c4" id="pm-alta" aria-labelledby="pm-t-alta">
+              <header><h2 id="pm-t-alta" data-texto="muestra.alta.titulo">Añadir administrador</h2></header>
+              <!-- Sin <form>: no hay nada que enviar, y así ni el navegador ni un gestor de contraseñas ofrecen guardar
+                   lo escrito. -->
+              <div class="pm-alta">
+                <label class="pm-campo"
+                  ><span data-texto="muestra.alta.correo">Correo electrónico</span>
+                  <input
+                    type="email"
+                    id="pm-alta-correo"
+                    autocomplete="off"
+                    placeholder="nombre@institucion.example"
+                    data-texto-placeholder="muestra.alta.ejemplo"
+                  /></label
+                >
+                <p class="pm-explicacion" data-texto="muestra.alta.explicacion"
+                  >La persona podrá entrar en cuanto confirme su correo con el código que le llegará al entrar por
+                  primera vez. Hasta entonces figura como «Pendiente».</p
+                >
+                <div class="pm-acc">
+                  <button class="pm-boton pm-boton-pri" type="button" data-sin-cambios data-texto="muestra.alta.anadir"
+                    >Añadir</button
+                  >
+                  <button class="pm-boton" type="button" id="pm-alta-cancelar" data-texto="muestra.alta.cancelar"
+                    >Cancelar</button
+                  >
+                </div>
+              </div>
+            </section>
+          </div>
+        </section>
+
+        <!-- Los demás apartados no tienen contenido propio: su título y su entradilla, que dice qué enseña la
+             demostración, son los comunes de arriba. -->
+
+        <p class="pm-nota" data-texto="muestra.nota"
+          >Demostración de solo lectura con datos de ejemplo: no hay inicio de sesión real y nada de lo que pulsas se
+          guarda ni se envía. El panel de verdad funciona en el servidor que aloja la institución.</p
+        >
+      </main>
+    </div>
+
+    <footer class="pie">
+      <div class="pie-fila"
+        ><nav aria-label="Información y ayuda" data-texto-aria-label="comun.pie.nombre"
+          ><a href="creditos.html" data-texto="comun.pie.creditos">Créditos</a
+          ><a href="informacion-y-creditos.html#t-datos" data-texto="comun.pie.datos">Tus datos</a
+          ><a href="accesibilidad.html" data-texto="comun.pie.accesibilidad">Accesibilidad</a
+          ><a href="verificable.html" data-texto="comun.pie.verificable">Workray verificable</a
+          ><a class="pie-doctor" href="doctor.html" data-texto="comun.pie.doctor">Comprobar Workray</a
+          ><a class="pie-instalar" href="instalar.html" data-texto="comun.pie.instalar">Instalar Workray</a></nav
+        ><p class="pie-derechos" data-texto="comun.pie.derechos">© 2026 equipo de Workray</p></div
+      >
+    </footer>
+  </body>
+</html>
