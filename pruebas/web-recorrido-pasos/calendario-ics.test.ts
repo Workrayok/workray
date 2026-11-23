@@ -83,11 +83,12 @@ function eventos(texto: string) {
     .map((bloque) => bloque.slice(0, bloque.indexOf('END:VEVENT')));
 }
 
-test('cada tipo de evento lleva su nota: el día de estudio lo propone Faro; la sesión la publica el proveedor', () => {
+test('cada tipo de evento lleva su nota: el día de estudio lo propone Lightkeeper; la sesión la publica el proveedor', () => {
   for (const idioma of ['es', 'ca'] as const) {
     const [estudio, sesion] = eventos(calendarioDelPlan(planDePrueba(idioma), cronogramaSintetico()));
     assert.ok(estudio && sesion);
-    const propuesta = idioma === 'ca' ? /Dia d’estudi proposat per Faro/u : /Día de estudio propuesto por Faro/u;
+    const propuesta =
+      idioma === 'ca' ? /Dia d’estudi proposat per Lightkeeper/u : /Día de estudio propuesto por Lightkeeper/u;
     const publicada =
       idioma === 'ca'
         ? /Sessió publicada pel proveïdor\. Confirma la data i l’horari amb el proveïdor\./u
@@ -95,7 +96,7 @@ test('cada tipo de evento lleva su nota: el día de estudio lo propone Faro; la 
     assert.match(estudio, propuesta);
     assert.doesNotMatch(estudio, publicada);
     assert.match(sesion, publicada);
-    assert.doesNotMatch(sesion, propuesta, 'Una sesión del proveedor no es una propuesta de Faro');
+    assert.doesNotMatch(sesion, propuesta, 'Una sesión del proveedor no es una propuesta de Lightkeeper');
     assert.match(estudio, /TRANSP:TRANSPARENT/u, 'Un día de estudio no ocupa la agenda');
     assert.match(sesion, /TRANSP:OPAQUE/u, 'Una sesión publicada ocupa su hora');
   }

@@ -176,18 +176,22 @@ function enLaPagina(html: string, situacion: Situacion, instante = ANTES_DEL_EST
   return { idioma: raiz.lang, ...estado };
 }
 
-/** Resultado de la aplicación e idioma de las pantallas públicas. La dirección y la elección guardada son comunes. */
+/**
+ * Resultado de la aplicación e idioma de las pantallas públicas. La dirección y la elección guardada son comunes. Sin
+ * elección guardada, la aplicación abre en catalán con un navegador en `ca`, en castellano con uno en `es` y en inglés
+ * en cualquier otro caso, también cuando el navegador no declara idiomas.
+ */
 const CASOS: [string, Situacion, Resultado, 'ca' | 'es'][] = [
   [
     'primera visita con el navegador en inglés',
     { direccion: 'https://faro.invalid/', idiomas: ['en'] },
-    { idioma: 'es', direccion: 'https://faro.invalid/', guardado: null },
+    { idioma: 'en', direccion: 'https://faro.invalid/', guardado: null },
     'ca',
   ],
   [
     'primera visita sin idiomas del navegador',
     { direccion: 'https://faro.invalid/' },
-    { idioma: 'es', direccion: 'https://faro.invalid/', guardado: null },
+    { idioma: 'en', direccion: 'https://faro.invalid/', guardado: null },
     'ca',
   ],
   [

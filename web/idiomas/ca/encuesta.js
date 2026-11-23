@@ -5,14 +5,15 @@
  * @type {Readonly<Record<string, string>>}
  */
 export const TEXTOS_ENCUESTA = {
-  'encuesta.titulo': 'Enquesta · Faro',
-  'encuesta.descripcion': 'Explica’ns amb unes poques respostes tancades què t’ha semblat Faro. L’enquesta és anònima.',
+  'encuesta.titulo': 'Enquesta · Lightkeeper',
+  'encuesta.descripcion':
+    'Explica’ns amb unes poques respostes tancades què t’ha semblat Lightkeeper. L’enquesta és anònima.',
   'encuesta.rotulo': 'Enquesta',
-  'encuesta.titulo-principal': 'La teva opinió sobre Faro',
+  'encuesta.titulo-principal': 'La teva opinió sobre Lightkeeper',
   'encuesta.entradilla':
-    'Aquesta enquesta ens ajuda a saber si Faro t’ha estat útil i què hem de millorar. Són cinc preguntes tancades i es responen en menys de dos minuts. És anònima: no et demanem el nom ni cap dada sobre tu, i Faro només guarda quantes vegades s’ha triat cada resposta. Respondre és voluntari: pots deixar-la quan vulguis sense enviar res. Pots llegir {0}.',
+    'Aquesta enquesta ens ajuda a saber si Lightkeeper t’ha estat útil i què hem de millorar. Són cinc preguntes tancades i es responen en menys de dos minuts. És anònima: no et demanem el nom ni cap dada sobre tu, i Lightkeeper només guarda quantes vegades s’ha triat cada resposta. Respondre és voluntari: pots deixar-la quan vulguis sense enviar res. Pots llegir {0}.',
   'encuesta.entradilla-profesional':
-    'Aquesta enquesta recull la teva valoració com a professional d’orientació després de fer servir Faro a les teves sessions. Són cinc preguntes tancades i es responen en uns dos minuts. És anònima i voluntària: no et demanem el nom ni el de la teva entitat, i Faro només guarda quantes vegades s’ha triat cada resposta.',
+    'Aquesta enquesta recull la teva valoració com a professional d’orientació després de fer servir Lightkeeper a les teves sessions. Són cinc preguntes tancades i es responen en uns dos minuts. És anònima i voluntària: no et demanem el nom ni el de la teva entitat, i Lightkeeper només guarda quantes vegades s’ha triat cada resposta.',
   'encuesta.entradilla.enlace': 'com es protegeixen les teves respostes',
   'encuesta.codigo.titulo': 'El teu codi',
   'encuesta.codigo.ayuda':
@@ -27,7 +28,7 @@ export const TEXTOS_ENCUESTA = {
   'encuesta.escala.4': 'Força',
   'encuesta.escala.5': 'Molt',
   'encuesta.participante.titulo': 'Les teves respostes',
-  'encuesta.participante.informe': 'Has pogut veure el teu informe de Faro?',
+  'encuesta.participante.informe': 'Has pogut veure el teu informe de Lightkeeper?',
   'encuesta.participante.informe.visto': 'Sí, he vist el meu informe',
   'encuesta.participante.informe.sin-ver': 'No he pogut arribar a veure’l',
   'encuesta.participante.ocupacion': 'L’ocupació que apareix al teu informe es correspon amb la teva feina?',
@@ -36,7 +37,7 @@ export const TEXTOS_ENCUESTA = {
   'encuesta.participante.ocupacion.no': 'No',
   'encuesta.participante.comprension':
     'Fins a quin punt t’ha ajudat el teu informe a entendre com pot canviar la IA les tasques de la teva feina?',
-  'encuesta.participante.formacion': 'Fins a quin punt t’ha ajudat Faro a decidir quina formació buscar?',
+  'encuesta.participante.formacion': 'Fins a quin punt t’ha ajudat Lightkeeper a decidir quina formació buscar?',
   'encuesta.participante.formacion.sin-ver': 'No he arribat a veure la proposta de formació',
   'encuesta.participante.dificultad': 'Quina part t’ha costat més?',
   'encuesta.participante.dificultad.describir-trabajo': 'Descriure la meva feina',
@@ -46,13 +47,13 @@ export const TEXTOS_ENCUESTA = {
   'encuesta.participante.dificultad.nada': 'Res en especial',
   'encuesta.profesional.titulo': 'La teva valoració com a professional',
   'encuesta.profesional.ayuda-orientacion':
-    'Fins a quin punt t’ha ajudat Faro en la teva feina d’orientació amb les persones que has atès?',
+    'Fins a quin punt t’ha ajudat Lightkeeper en la teva feina d’orientació amb les persones que has atès?',
   'encuesta.profesional.explicar-cambio':
-    'Fins a quin punt t’ha ajudat Faro a explicar com pot canviar la IA les tasques de cada persona?',
+    'Fins a quin punt t’ha ajudat Lightkeeper a explicar com pot canviar la IA les tasques de cada persona?',
   'encuesta.profesional.encaje-formacion':
-    'Fins a quin punt encaixa la formació que proposa Faro amb el que necessitaven aquestes persones?',
-  'encuesta.profesional.fiabilidad': 'Fins a quin punt et sembla fiable la informació que mostra Faro?',
-  'encuesta.profesional.mejora': 'Què milloraries primer per fer servir Faro a les teves sessions?',
+    'Fins a quin punt encaixa la formació que proposa Lightkeeper amb el que necessitaven aquestes persones?',
+  'encuesta.profesional.fiabilidad': 'Fins a quin punt et sembla fiable la informació que mostra Lightkeeper?',
+  'encuesta.profesional.mejora': 'Què milloraries primer per fer servir Lightkeeper a les teves sessions?',
   'encuesta.profesional.mejora.explicacion-informe': 'L’explicació de l’informe',
   'encuesta.profesional.mejora.ocupacion': 'L’ocupació que proposa',
   'encuesta.profesional.mejora.datos-fuentes': 'Les dades i les seves fonts',
@@ -71,8 +72,8 @@ export const TEXTOS_ENCUESTA = {
   'encuesta.estado.sin-conexion':
     'No s’han pogut enviar les teves respostes. Comprova la connexió i torna-ho a provar: continuen marcades.',
   'encuesta.estado.no-disponible':
-    'Ara mateix Faro no pot rebre respostes. Torna-ho a provar d’aquí a uns minuts: continuen marcades.',
+    'Ara mateix Lightkeeper no pot rebre respostes. Torna-ho a provar d’aquí a uns minuts: continuen marcades.',
   'encuesta.gracias.titulo': 'Gràcies pel teu temps',
   'encuesta.gracias.texto':
-    'Les teves respostes s’han sumat a les de la resta; Faro no guarda què ha respost cada persona. El teu codi ja no serveix i pots tancar aquesta pàgina.',
+    'Les teves respostes s’han sumat a les de la resta; Lightkeeper no guarda què ha respost cada persona. El teu codi ja no serveix i pots tancar aquesta pàgina.',
 };

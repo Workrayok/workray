@@ -323,9 +323,10 @@ test('en inglés, la razón del nivel se lee en inglés y sin marca de otro idio
   const sinRevision = catalogo.ofertas[0];
   assert.ok(sinRevision);
   pintarOfertas(lista, catalogo, [sinRevision]);
-  assert.match(
-    lista.querySelector('small')?.textContent ?? '',
-    /Level to be confirmed\. There is no difficulty review/u,
+  // Sin nivel, la etiqueta ya dice que está por confirmar: la nota solo explica por qué, como en castellano.
+  assert.equal(
+    lista.querySelector('small')?.textContent,
+    'There is no difficulty review linked to this offer. Check the course program and its requirements.',
   );
   assert.ok(!d.creados.some((nodo) => nodo.lang));
   fijarIdioma('es');

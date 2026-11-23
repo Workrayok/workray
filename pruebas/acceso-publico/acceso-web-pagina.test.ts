@@ -88,8 +88,10 @@ test('los recursos sin aceptación de HTML reciben un 403 vacío', async () => {
 
 test('el acceso usa el logotipo de la portada, con su tipografía, y vuelve a la portada al pulsarlo', async () => {
   const { PORTADA_PUBLICA } = await import('../../src/plataforma/cloudflare/portada-publica.ts');
+  // La portada y el acceso son las pantallas del despliegue de Faro en Cloudflare, que esta web no sirve: conservan el
+  // logotipo y los textos de Faro tal cual, como fija también textos-entrada.test.ts.
   const logotipo =
-    /<span class="entrada-logo" aria-label="Lightkeeper">(<span class="entrada-f">L<svg[\s\S]*?<\/svg><\/span>IGHTKEEPER)<\/span>/.exec(
+    /<span class="entrada-logo" aria-label="Faro">(<span class="entrada-f">F<svg[\s\S]*?<\/svg><\/span>ARO)<\/span>/.exec(
       PORTADA_PUBLICA,
     )?.[1];
   const reglas = /\.entrada-logo\{[^}]*\}\.entrada-f\{[^}]*\}\.entrada-f svg\{[^}]*\}/.exec(PORTADA_PUBLICA)?.[0];
@@ -97,7 +99,7 @@ test('el acceso usa el logotipo de la portada, con su tipografía, y vuelve a la
   assert.ok(logotipo && reglas && sora);
   assert.ok(
     PAGINA_ACCESO_WEB.includes(
-      `<a class="entrada-logo" id="volver-portada" href="/" aria-label="Lightkeeper, torna a la portada">${logotipo}</a>`,
+      `<a class="entrada-logo" id="volver-portada" href="/" aria-label="Faro, torna a la portada">${logotipo}</a>`,
     ),
   );
   const estilo = /<style>([\s\S]*?)<\/style>/.exec(PAGINA_ACCESO_WEB)?.[1] ?? '';

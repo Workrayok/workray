@@ -98,9 +98,11 @@ function estructura(nodo: Nodo): unknown[] {
   if (esLineaDePapel(nodo)) {
     return [];
   }
-  const atributos = (nodo.attrs ?? []).filter(
-    ({ name }) => !['lang', 'aria-label', 'data-titulo-pdf', 'data-solo-pantalla'].includes(name),
-  );
+  // El «title» es texto que la persona lee al pasar por encima («OIT + Lightkeeper», «ILO + Lightkeeper»): se traduce,
+  // así que se compara que esté en el mismo sitio, no su valor.
+  const atributos = (nodo.attrs ?? [])
+    .filter(({ name }) => !['lang', 'aria-label', 'data-titulo-pdf', 'data-solo-pantalla'].includes(name))
+    .map((atributo) => (atributo.name === 'title' ? { name: 'title', value: '' } : atributo));
   return [
     ...(atributos.length ? [{ etiqueta: nodo.tagName, atributos }] : []),
     ...(nodo.childNodes ?? []).flatMap(estructura),
@@ -147,7 +149,7 @@ test('el informe breve inglés traduce las dos hojas, narrativas, tablas, leyend
     'Your job and AI',
     'The tasks of your occupation',
     'Your tasks, one by one',
-    'The job market',
+    'Your job market',
     'Hiring',
     'Contracts per year',
     'Who works in your occupation',

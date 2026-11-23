@@ -231,7 +231,7 @@ engine.
 
 | Folder | Contents |
 | --- | --- |
-| [`web/`](web/) | The PWA: pages, styles, interface scripts (`scripts/`), the Keeper (`scripts/keeper/`), the dictionaries of the three languages (`idiomas/`) and bundled third-party code (`terceros/`). |
+| [`web/`](web/) | The PWA: pages, styles, interface scripts (`web/scripts/`), the Keeper (`web/scripts/keeper/`), the dictionaries of the three languages (`web/idiomas/`) and bundled third-party code (`web/terceros/`). |
 | [`motores/`](motores/) | The occupation engine (`ocupaciones/`) and the training engine (`cursos/`), with their own tests. |
 | [`src/`](src/) | Domain logic, reports, the service worker, security and the platform adapters (local server and Cloudflare). |
 | [`compartido/`](compartido/) | Contracts shared between components. |

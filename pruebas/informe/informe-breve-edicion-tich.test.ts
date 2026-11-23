@@ -70,10 +70,10 @@ function filaDeLasPersonas(idioma: 'es' | 'ca', paquete: Datos, fecha: string, s
 const TEXTOS = {
   es: {
     sinDetalle:
-      'El INE publicó la edición de 2026; Faro lo comprobó el 12 nov. 2026. La incorporará cuando el INE publique los datos detallados de la encuesta.',
+      'El INE publicó la edición de 2026; Lightkeeper lo comprobó el 12 nov. 2026. La incorporará cuando el INE publique los datos detallados de la encuesta.',
     pendiente:
-      'El INE publicó la edición de 2026; Faro lo comprobó el 12 nov. 2026. La incorporará cuando haya comprobado que se puede comparar con la anterior.',
-    deMadrugada: 'Faro lo comprobó el 13 nov. 2026.',
+      'El INE publicó la edición de 2026; Lightkeeper lo comprobó el 12 nov. 2026. La incorporará cuando haya comprobado que se puede comparar con la anterior.',
+    deMadrugada: 'Lightkeeper lo comprobó el 13 nov. 2026.',
     porConfirmar: 'Fecha por confirmar',
     publicadaLa: 'Publicada la de 2026',
     elMismoDia: 'Fecha prevista: 11 nov. 2026',
@@ -83,10 +83,10 @@ const TEXTOS = {
   },
   ca: {
     sinDetalle:
-      'L’INE va publicar l’edició del 2026; Faro ho va comprovar el 12 de nov. del 2026. La incorporarà quan l’INE en publiqui les dades detallades.',
+      'L’INE va publicar l’edició del 2026; Lightkeeper ho va comprovar el 12 de nov. del 2026. La incorporarà quan l’INE en publiqui les dades detallades.',
     pendiente:
-      'L’INE va publicar l’edició del 2026; Faro ho va comprovar el 12 de nov. del 2026. La incorporarà quan hagi comprovat que es pot comparar amb l’anterior.',
-    deMadrugada: 'Faro ho va comprovar el 13 de nov. del 2026.',
+      'L’INE va publicar l’edició del 2026; Lightkeeper ho va comprovar el 12 de nov. del 2026. La incorporarà quan hagi comprovat que es pot comparar amb l’anterior.',
+    deMadrugada: 'Lightkeeper ho va comprovar el 13 de nov. del 2026.',
     porConfirmar: 'Data per confirmar',
     publicadaLa: 'Publicada la del 2026',
     elMismoDia: 'Data prevista: 11 de nov. del 2026',

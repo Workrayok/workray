@@ -15,10 +15,9 @@ import { texto as t } from './idioma.ts';
 import { sello } from './piezas.ts';
 import { GRANDES_GRUPOS } from './textos.ts';
 
-/** Una fecha AAAA-MM-DD como «22 oct. 2026» y «22 d’oct. del 2026». */
+/** Una fecha AAAA-MM-DD como «22 oct. 2026», «22 d’oct. del 2026» y «Oct 22, 2026», con las tablas de fechas.js. */
 function fechaEscrita(iso: string, idioma: Idioma): string {
-  // Las tablas de fechas.js escriben el castellano y el catalán; el inglés pone el mes delante: «Oct. 22, 2026».
-  return idioma === 'en' ? fechaEn(idioma, iso) : fechaCorta(partesDelDia(iso), idioma);
+  return fechaCorta(partesDelDia(iso), idioma);
 }
 
 /** «desde el 2 dic. 2027» y «des del 2 de des. del 2027» (o «des de l’1…»). */
@@ -111,17 +110,11 @@ function proximaFecha(senal: SenalBreve, estado: EstadoDeLaProxima, hoy: string,
   }
 }
 
-/** El mes y el año en inglés: «August 2026». */
-const MES_Y_ANIO_EN = new Intl.DateTimeFormat('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' });
-
 /**
  * El mes y el año de una fecha AAAA-MM-DD: «agosto de 2026», o en catalán con su artículo, «l’agost del 2026»; en
  * inglés, «August 2026».
  */
 function mesYAnio(iso: string, idioma: Idioma): string {
-  if (idioma === 'en') {
-    return MES_Y_ANIO_EN.format(new Date(`${iso}T12:00:00Z`));
-  }
   return mesYAnioEnFrase(partesDelDia(iso), idioma);
 }
 

@@ -81,7 +81,7 @@ según la [guía de construcción](construccion-web.md). Arrancar el servidor no
 
 ## Preparar la instalación en detalle
 
-El [README](../README.md#empezar) resume los pasos. Este apartado explica cada requisito.
+El [README](../README.md#run-it-locally) resume los pasos. Este apartado explica cada requisito.
 
 ### Intérpretes y SQLite
 

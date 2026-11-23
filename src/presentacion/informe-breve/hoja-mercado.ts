@@ -104,12 +104,13 @@ function contratosPorAnio(anual: AnualBreve, idioma: Idioma): string {
     en: 'Total contracts per year',
   }[idioma];
   const periodo = t(idioma, 'De {0} a {1}.', desde ?? '', hasta ?? '');
-  // Solo la inicial pasa a minúscula: en inglés los meses conservan la suya.
-  const periodoEnFrase = periodo.charAt(0).toLowerCase() + periodo.slice(1);
+  // Tras la coma, la «De» del castellano y del catalán pasa a minúscula; en inglés la frase empieza por el mes, que
+  // conserva su mayúscula («October to September.»).
+  const periodoEnFrase = idioma === 'en' ? periodo : periodo.charAt(0).toLowerCase() + periodo.slice(1);
   const tablaImpresa = tablaDeContratos(anual, idioma, rotuloCaida, Boolean(reconstruidos));
   return `<section aria-label="${t(idioma, 'Contratos por año')}">
     <h2 class="ib-seccion"><span>${titulo}</span><small>${t(idioma, 'Cataluña')} · ${tipos}, ${periodoEnFrase}</small></h2>
-    <figure class="ib-figura-ancha">${columnasPorAnio({ ...anual, caida: rotuloCaida, rotulo, letrasDeLaCaida })}</figure>
+    <figure class="ib-figura-ancha">${columnasPorAnio({ ...anual, caida: rotuloCaida, rotulo, letrasDeLaCaida, idioma })}</figure>
     ${tablaImpresa}
     <p class="ib-texto">${escapar(fraseDelUltimoAnio(anual.valores, idioma))}</p>
     <div class="ib-origen">${sello('oficial', OBSERVATORI, idioma)}${reconstruidos}</div>

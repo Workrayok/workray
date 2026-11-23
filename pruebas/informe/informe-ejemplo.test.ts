@@ -42,7 +42,7 @@ test('el mismo caso ficticio en inglés tiene textos ingleses, cifras en la form
   const en = informeDelEjemplo('en');
   assert.match(en, /class="informe-breve" lang="en"/);
   assert.match(en, /Your job and AI/);
-  assert.match(en, /The job market/);
+  assert.match(en, /Your job market/);
   assert.doesNotMatch(en, /Tus tareas|El mercado laboral|En pocas palabras|\bFaro\b/u);
   // Sin separadores, ordenadas y sin el mes de las fechas dd/mm/aaaa (en inglés el mes va en letras).
   const cantidades = (html: string) =>

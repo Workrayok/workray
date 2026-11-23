@@ -194,7 +194,7 @@ test('ofertas sintéticas muestran por separado límite y acceso al aula, sin in
     'Un límite publicado no es una fecha de matrícula',
   );
   assert.match(texto, /El proveedor no publica fechas de matrícula/u);
-  assert.match(texto, /Faro no ha podido revisar el programa de este curso/u);
+  assert.match(texto, /Lightkeeper no ha podido revisar el programa de este curso/u);
 });
 
 test('si cambia el día antes de confirmar, explica que hay que elegir otra fecha', async () => {

@@ -179,7 +179,7 @@ test('con una invitación guardada, «Tus documentos» invita a responder y abre
   const carpeta = abrirVistaFinal();
   const bloque = carpeta.querySelector('.rc-entrega-encuesta');
   assert.ok(bloque);
-  assert.match(bloque.textContent, /Tu opinión sobre Faro/u);
+  assert.match(bloque.textContent, /Tu opinión sobre Lightkeeper/u);
   assert.match(bloque.textContent, /se responden en un minuto y la encuesta es anónima/u);
   const boton = bloque.querySelector('a') as unknown as { href: string; target: string; rel: string } | null;
   assert.ok(boton);

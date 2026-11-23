@@ -15,9 +15,13 @@ function report(): InformeBreve {
   const brief = structuredClone(breve);
   brief.fecha = '2026-10-23';
   brief.datosHasta = 'septiembre de 2026';
-  const { contratacion, comparacionContratacionDemanda, ofertas, empleo } = brief.mercado;
-  assert.ok(contratacion && comparacionContratacionDemanda && ofertas && empleo, 'the nurse report has a job market');
+  const { contratacion, comparacionContratacionDemanda, ofertas, empleo, anual } = brief.mercado;
+  assert.ok(
+    contratacion && comparacionContratacionDemanda && ofertas && empleo && anual,
+    'the nurse report has a job market',
+  );
   contratacion.hasta = 'junio de 2026';
+  anual.periodo = '12 meses a junio de 2026';
   comparacionContratacionDemanda.periodo = '12 meses a junio de 2026';
   ofertas.periodo = 'enero-septiembre de 2026';
   ofertas.nivel = 'grupo';

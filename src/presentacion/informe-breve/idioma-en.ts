@@ -253,6 +253,7 @@ export const TEXTOS_BREVES_EN: Readonly<Record<ClaveBreve, string>> = Object.fre
   Conclusiones: 'Conclusions',
   'Hoja 1, tu trabajo y la IA': 'Sheet 1, your job and AI',
   'Lightkeeper · Informe de {0} · Las fuentes, en la hoja 2': 'Lightkeeper · Report on {0} · Sources on sheet 2',
+  'Lightkeeper · Informe de {0}': 'Lightkeeper · Report on {0}',
   ': las mismas que {0}': ': the same as {0}',
   ': {0} que {1}': ': {0} than {1}',
   ', hasta {0}': ', through {0}',

@@ -7,9 +7,6 @@ import { IDIOMA_DE_PARTIDA, idiomaActual, traducible } from './textos.js';
 
 /** @import { Idioma } from './textos.js' */
 
-/** La región con que se escribe la fecha de la última confirmación en cada idioma. @type {Record<Idioma, string>} */
-const REGION_DEL_IDIOMA = { es: 'es-ES', ca: 'ca-ES', en: 'en-US' };
-
 /** La URL y su confirmación son independientes para cada idioma. Un idioma sin enlace propio (el inglés: las lecturas
  * se publican en castellano y en catalán) usa el del castellano, con su confirmación.
  * @param {HTMLElement} enlace @param {Idioma} idioma
@@ -25,18 +22,10 @@ function decision(enlace, idioma) {
   return { url, abrir, captura, comprobado, incidencia };
 }
 
-/** La fecha de la última confirmación: las tablas de fechas.js escriben la numérica de castellano y catalán; el inglés
- * usa el orden de Estados Unidos. @param {number} captura @param {Idioma} idioma */
+/** La fecha de la última confirmación, en cifras: «07/10/2026» en castellano y catalán y, en inglés, con el orden de
+ * Estados Unidos, «10/07/2026» (fechas.js). @param {number} captura @param {Idioma} idioma */
 function fechaDeLaCaptura(captura, idioma) {
-  if (idioma === 'en') {
-    return new Intl.DateTimeFormat(REGION_DEL_IDIOMA.en, {
-      day: '2-digit',
-      month: '2-digit',
-      year: 'numeric',
-      timeZone: 'UTC',
-    }).format(captura);
-  }
-  return fechaNumerica(partesUtc(captura));
+  return fechaNumerica(partesUtc(captura), idioma);
 }
 /** @param {HTMLElement} enlace @param {HTMLElement} aviso
  * @param {ReturnType<typeof decision>} dato

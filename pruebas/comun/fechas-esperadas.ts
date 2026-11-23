@@ -5,6 +5,8 @@
  */
 
 type EnDosIdiomas<T> = Readonly<{ es: T; ca: T }>;
+/** Las cifras de la web van con su versión en cada idioma (conVersiones): también la inglesa. */
+type EnTresIdiomas<T> = Readonly<{ es: T; ca: T; en: T }>;
 
 /** Por mes, un día civil y su fecha corta, su mes con año y su fecha completa. */
 export const MESES: readonly (readonly [string, EnDosIdiomas<readonly [string, string, string]>])[] = [
@@ -221,19 +223,22 @@ export const INSTANTES: readonly (readonly [
   ],
 ];
 
-/** Las cifras de la web (recorrido/formato.js), escritas como en el código: punto de miles siempre y coma decimal. */
-export const NUMEROS: readonly (readonly [string, string])[] = [
-  ['7', '7'],
-  ['4000', '4.000'],
-  ['1234567', '1.234.567'],
-  ['12345678', '12.345.678'],
+/**
+ * Las cifras de la web (recorrido/formato.js), escritas como en el código: punto de miles siempre y coma decimal en
+ * castellano y en catalán; coma de miles y punto decimal en inglés.
+ */
+export const NUMEROS: readonly (readonly [string, EnTresIdiomas<string>])[] = [
+  ['7', { es: '7', ca: '7', en: '7' }],
+  ['4000', { es: '4.000', ca: '4.000', en: '4,000' }],
+  ['1234567', { es: '1.234.567', ca: '1.234.567', en: '1,234,567' }],
+  ['12345678', { es: '12.345.678', ca: '12.345.678', en: '12,345,678' }],
 ];
 /** Las notas de la OIT, siempre con dos decimales. */
-export const NOTAS: readonly (readonly [string, string])[] = [
-  ['0.5', '0,50'],
-  ['0.74', '0,74'],
-  ['0.745', '0,75'],
-  ['12', '12,00'],
+export const NOTAS: readonly (readonly [string, EnTresIdiomas<string>])[] = [
+  ['0.5', { es: '0,50', ca: '0,50', en: '0.50' }],
+  ['0.74', { es: '0,74', ca: '0,74', en: '0.74' }],
+  ['0.745', { es: '0,75', ca: '0,75', en: '0.75' }],
+  ['12', { es: '12,00', ca: '12,00', en: '12.00' }],
 ];
 
 /**
@@ -325,8 +330,9 @@ export function escribirCasos(
       const escrito = idiomas((i) => [fechas.fechaCortaConHora(p, i), fechas.fechaLargaConHora(p, i)]);
       return [instante, { dia: fechas.fechaIso(p), numerica: fechas.fechaNumericaConHora(p), ...escrito }];
     }),
-    NUMEROS: casos.NUMEROS.map(([valor]) => [valor, formato.formatearNumero(Number(valor))]),
-    NOTAS: casos.NOTAS.map(([valor]) => [valor, formato.formatearNota(Number(valor))]),
+    // Una cifra de la web es un dato con versiones (textos.js, conVersiones): se comparan las tres.
+    NUMEROS: casos.NUMEROS.map(([valor]) => [valor, { ...formato.formatearNumero(Number(valor)).versiones }]),
+    NOTAS: casos.NOTAS.map(([valor]) => [valor, { ...formato.formatearNota(Number(valor)).versiones }]),
     IDIOMAS: casos.IDIOMAS.map(([codigo, idioma]) => [codigo, idioma, fechas.nombreDelIdioma(codigo, idioma)]),
     COMIENZOS: casos.COMIENZOS.map(([dia, idioma]) => [
       dia,

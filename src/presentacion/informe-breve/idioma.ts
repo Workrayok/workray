@@ -256,6 +256,7 @@ export const TEXTOS_BREVES_CA = {
   Conclusiones: 'Conclusions',
   'Hoja 1, tu trabajo y la IA': 'Full 1, la teva feina i la IA',
   'Lightkeeper · Informe de {0} · Las fuentes, en la hoja 2': 'Lightkeeper · Informe de {0} · Les fonts, al full 2',
+  'Lightkeeper · Informe de {0}': 'Lightkeeper · Informe de {0}',
   ': las mismas que {0}': ': les mateixes que {0}',
   ': {0} que {1}': ': {0} que {1}',
   ', hasta {0}': ', fins {0}',

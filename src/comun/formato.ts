@@ -7,24 +7,6 @@ import { cifra } from './cifras.js';
 import { fechaLarga as fechaLargaComun, nombresDeLosMeses, partesDelDia } from './fechas.js';
 import type { Idioma } from './idioma.ts';
 
-/**
- * Los meses en inglés: en inglés siempre llevan mayúscula. Las tablas de fechas.js escriben el castellano y el
- * catalán; el inglés se escribe aquí.
- */
-const MESES_EN = Object.freeze([
-  'January',
-  'February',
-  'March',
-  'April',
-  'May',
-  'June',
-  'July',
-  'August',
-  'September',
-  'October',
-  'November',
-  'December',
-]);
 /** La conjunción antes del último elemento de una lista. */
 const CONJUNCION: Readonly<Record<Idioma, string>> = { es: 'y', ca: 'i', en: 'and' };
 /** La forma de la «y» castellana ante el sonido /i/ (RAE): «física e informática», «madre e hija». */
@@ -61,15 +43,8 @@ function conjuncion(siguiente: string, idioma: Idioma): string {
  * @returns El número escrito en la forma del idioma.
  */
 export function numero(valor: number, decimales = 0, idioma: Idioma = 'es'): string {
-  if (idioma === 'en') {
-    return valor.toLocaleString('en-US', {
-      minimumFractionDigits: decimales,
-      maximumFractionDigits: decimales,
-      useGrouping: 'always',
-    });
-  }
-  // El catalán escribe las cifras como el castellano (cifras.js).
-  return cifra(valor, decimales);
+  // Las mismas tablas que la web (cifras.js): el catalán escribe las cifras como el castellano.
+  return cifra(valor, decimales, idioma);
 }
 
 /**
@@ -141,11 +116,6 @@ export function fechaConBarras(iso: string, idioma: Idioma = 'es'): string {
  * @returns La fecha en palabras.
  */
 export function fechaLarga(iso: string, idioma: Idioma = 'es'): string {
-  if (idioma === 'en') {
-    // AAAA-MM-DD contiene los tres componentes; la forma es precondición del consumidor.
-    const [anio, mes, dia] = iso.split('-').map(Number) as [number, number, number];
-    return `${MESES_EN[mes - 1]} ${dia}, ${anio}`;
-  }
   return fechaLargaComun(partesDelDia(iso), idioma);
 }
 
@@ -162,5 +132,5 @@ export function mesEnIdioma(mes: string, idioma: Idioma): string {
     return mes;
   }
   // indexOf encontró un mes; las tablas tienen doce elementos en el mismo orden.
-  return (idioma === 'en' ? MESES_EN : nombresDeLosMeses(idioma))[posicion] as string;
+  return nombresDeLosMeses(idioma)[posicion] as string;
 }

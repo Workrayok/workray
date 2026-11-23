@@ -221,9 +221,12 @@ export function horaEscrita(p) {
   return `${dosCifras(p.hora)}:${dosCifras(p.minuto)}`;
 }
 
-/** «05/01/2026», el día en cifras. @param {Pick<PartesFecha, 'anio'|'mes'|'dia'>} p */
-export function fechaNumerica(p) {
-  return `${dosCifras(p.dia)}/${dosCifras(p.mes)}/${p.anio}`;
+/** «05/01/2026», el día en cifras; en inglés, con el mes delante, como en Estados Unidos: «01/05/2026».
+ * @param {Pick<PartesFecha, 'anio'|'mes'|'dia'>} p @param {IdiomaFecha} [idioma] */
+export function fechaNumerica(p, idioma = 'es') {
+  return idioma === 'en'
+    ? `${dosCifras(p.mes)}/${dosCifras(p.dia)}/${p.anio}`
+    : `${dosCifras(p.dia)}/${dosCifras(p.mes)}/${p.anio}`;
 }
 
 /** «05/01/2026, 09:05», el día en cifras y la hora. @param {PartesFecha} p */

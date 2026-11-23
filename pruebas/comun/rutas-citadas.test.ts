@@ -1,8 +1,8 @@
 // Las rutas que citan las guías de entrada existen en el árbol. Una guía que nombra un archivo movido o retirado
 // engaña a quien la sigue, así que cada ruta entre comillas invertidas y cada enlace relativo de README.md, docs/*.md
 // y el README.md de cada carpeta de primer nivel tiene que apuntar a algo que exista. Las carpetas que crea la
-// instalación (var/, dist/…) no están en Git y no se comprueban; las rutas citadas a propósito como inexistentes van
-// en una lista cerrada con su motivo.
+// instalación (var/, dist/…) y los archivos propios de cada instalación que .gitignore deja fuera no están en Git y
+// no se comprueban; las rutas citadas a propósito como inexistentes van en una lista cerrada con su motivo.
 
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
@@ -40,6 +40,17 @@ const CITADAS_SIN_EXISTIR: readonly { archivo: string; ruta: string; motivo: str
     ruta: 'datos/revisiones/acreditacion/',
     motivo: 'cita literal de la norma fijada, no una ruta de la instalación',
   },
+];
+/**
+ * Archivos que cada instalación añade por su cuenta y que .gitignore deja fuera del árbol a propósito: según la
+ * instalación existen o no, así que no se exige ni lo uno ni lo otro; sí que .gitignore los siga nombrando.
+ */
+const IGNORADOS_POR_GIT: readonly { ruta: string; motivo: string }[] = [
+  {
+    ruta: 'web/keeper.config.json',
+    motivo: 'se crea desde web/keeper.config.example.json y lleva el token de depuración de App Check',
+  },
+  { ruta: 'datos/cambra.json', motivo: 'la tabla privada del estudio, que una instalación autorizada recibe aparte' },
 ];
 
 /** Una ruta citada en una guía, con su línea. */
@@ -114,9 +125,15 @@ function citasDe(archivo: string, texto: string, raiz: string): Cita[] {
   );
 }
 
-/** Si una cita apunta a algo del árbol, a una carpeta de la instalación o a una cita admitida sin existir. */
+/**
+ * Si una cita apunta a algo del árbol, a una carpeta o un archivo de la instalación o a una cita admitida sin
+ * existir.
+ */
 function existe(cita: Cita, raiz: string): boolean {
   if (CREADAS_POR_LA_INSTALACION.some((prefijo) => cita.ruta.startsWith(prefijo))) {
+    return true;
+  }
+  if (IGNORADOS_POR_GIT.some(({ ruta }) => ruta === cita.ruta)) {
     return true;
   }
   if (CITADAS_SIN_EXISTIR.some(({ archivo, ruta }) => archivo === cita.archivo && ruta === cita.ruta)) {
@@ -144,6 +161,18 @@ test('cada ruta admitida sin existir sigue citada en su guía y sigue sin existi
       `${archivo} ya no cita ${ruta}: retírala de la lista (${motivo})`,
     );
     assert.ok(!existsSync(join(RAIZ, ruta)), `${ruta} ya existe: retírala de la lista (${motivo})`);
+  }
+});
+
+test('cada archivo de la instalación admitido sigue citado en una guía y .gitignore lo sigue dejando fuera', () => {
+  const citas = citasDeLasGuias(RAIZ);
+  const ignorados = new Set(readFileSync(join(RAIZ, '.gitignore'), 'utf8').split('\n'));
+  for (const { ruta, motivo } of IGNORADOS_POR_GIT) {
+    assert.ok(
+      citas.some((cita) => cita.ruta === ruta),
+      `ninguna guía cita ya ${ruta}: retírala de la lista (${motivo})`,
+    );
+    assert.ok(ignorados.has(ruta), `.gitignore ya no deja fuera ${ruta}: retírala de la lista (${motivo})`);
   }
 });
 

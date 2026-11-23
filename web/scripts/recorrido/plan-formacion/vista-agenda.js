@@ -116,13 +116,7 @@ function filasIniciales(filas) {
 /** @param {PlanElegido} plan @param {FilaInicial[]} filas @param {string} dia */
 function filaDia(plan, filas, dia) {
   const partes = partesDelDia(dia);
-  // Las tablas de fechas.js escriben el castellano y el catalán; el inglés, con la convención de Estados Unidos.
-  const etiqueta =
-    plan.idioma === 'en'
-      ? new Intl.DateTimeFormat('en-US', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }).format(
-          new Date(`${dia}T12:00:00Z`),
-        )
-      : diaDeAgenda(partes, plan.idioma);
+  const etiqueta = diaDeAgenda(partes, plan.idioma);
   const delDia = filas.filter((fila) => fila.diaMadrid === dia);
   const total = delDia.reduce((suma, fila) => suma + fila.minutos, 0);
   const capacidad = plan.disponibilidad?.dias.includes(partes.diaSemana) ? plan.disponibilidad.minutosPorDia : 0;

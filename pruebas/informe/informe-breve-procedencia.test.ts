@@ -72,6 +72,35 @@ function leyenda(html: string): string {
   return /<p class="ib-leyenda-tareas">[\s\S]*?<\/p>/u.exec(html)?.[0] ?? '';
 }
 
+/**
+ * Los dos motivos de confianza (margen ancho y modelos separados) según cuántas tareas estima Lightkeeper: ninguna, una
+ * o las dos; el margen se atribuye a quien dio las notas.
+ */
+const MOTIVOS_DE_CONFIANZA = {
+  es: [
+    ['los dos modelos de la OIT se separan mucho.', 'estimación de la OIT; sus dos modelos dan entre 40 y 70.'],
+    [
+      'el margen de las estimaciones de la OIT y de Lightkeeper es muy ancho.',
+      'estimación de la OIT y de Lightkeeper; su margen va de 40 a 70.',
+    ],
+    [
+      'el margen de las estimaciones de Lightkeeper es muy ancho.',
+      'estimación de Lightkeeper; su margen va de 40 a 70.',
+    ],
+  ],
+  ca: [
+    ['els dos models de l’OIT s’allunyen molt.', 'estimació de l’OIT; els seus dos models donen entre 40 i 70.'],
+    [
+      'el marge de les estimacions de l’OIT i de Lightkeeper és molt ample.',
+      'estimació de l’OIT i de Lightkeeper; el seu marge va de 40 a 70.',
+    ],
+    [
+      'el marge de les estimacions de Lightkeeper és molt ample.',
+      'estimació de Lightkeeper; el seu marge va de 40 a 70.',
+    ],
+  ],
+} as const;
+
 for (const idioma of ['es', 'ca'] as const) {
   const es = idioma === 'es';
 
@@ -100,7 +129,10 @@ for (const idioma of ['es', 'ca'] as const) {
     const html = renderizarInformeBreve(breve, informe);
     const frase = enPocasPalabras(html);
     assert.doesNotMatch(frase, /índice de la OIT|índex de l’OIT/u);
-    assert.match(frase, es ? /según la OIT y la estimación de Faro/u : /segons l’OIT i l’estimació de Faro/u);
+    assert.match(
+      frase,
+      es ? /según la OIT y la estimación de Lightkeeper/u : /segons l’OIT i l’estimació de Lightkeeper/u,
+    );
     const marcas = /<span class="ib-tarea-marcas">([\s\S]*?)<\/span><\/span>/u.exec(html)?.[1] ?? '';
     assert.match(marcas, /data-tipo="faro"/u);
     assert.match(marcas, es ? /Incierta/u : /Incerta/u);
@@ -155,11 +187,11 @@ for (const idioma of ['es', 'ca'] as const) {
         ? ['según el índice de la OIT', 'Según la OIT, son las que']
         : ['segons l’índex de l’OIT', 'Segons l’OIT, són les que'],
       mixta: es
-        ? ['según la OIT y la estimación de Faro', 'Según la OIT y la estimación de Faro, son']
-        : ['segons l’OIT i l’estimació de Faro', 'Segons l’OIT i l’estimació de Faro, són'],
+        ? ['según la OIT y la estimación de Lightkeeper', 'Según la OIT y la estimación de Lightkeeper, son']
+        : ['segons l’OIT i l’estimació de Lightkeeper', 'Segons l’OIT i l’estimació de Lightkeeper, són'],
       faro: es
-        ? ['según la estimación de Faro, ponderado', 'Según la estimación de Faro, son las que']
-        : ['segons l’estimació de Faro, ponderat', 'Segons l’estimació de Faro, són les que'],
+        ? ['según la estimación de Lightkeeper, ponderado', 'Según la estimación de Lightkeeper, son las que']
+        : ['segons l’estimació de Lightkeeper, ponderat', 'Segons l’estimació de Lightkeeper, són les que'],
     };
     for (const caso of ['oit', 'mixta', 'faro'] as const) {
       const informe = informeDe(idioma);
@@ -201,8 +233,8 @@ for (const idioma of ['es', 'ca'] as const) {
     assert.ok(
       sinMetodos.includes(
         es
-          ? 'Faro estima cada tarea con los criterios de puntuación de la OIT, de 0 (la IA no puede hacerla) a 100'
-          : 'Faro estima cada tasca amb els criteris de puntuació de l’OIT, de 0 (la IA no la pot fer) a 100',
+          ? 'Lightkeeper estima cada tarea con los criterios de puntuación de la OIT, de 0 (la IA no puede hacerla) a 100'
+          : 'Lightkeeper estima cada tasca amb els criteris de puntuació de l’OIT, de 0 (la IA no la pot fer) a 100',
       ),
     );
     assert.doesNotMatch(sinMetodos, selloOit);
@@ -214,8 +246,8 @@ for (const idioma of ['es', 'ca'] as const) {
     assert.ok(
       conMetodos.includes(
         es
-          ? 'Los 3 métodos de medida que Faro ha comprobado, entre ellos el índice de la OIT, sitúan tu ocupación en la zona media.'
-          : 'Els 3 mètodes de mesura que Faro ha comprovat, entre els quals l’índex de l’OIT, situen la teva ocupació a la zona mitjana.',
+          ? 'Los 3 métodos de medida que Lightkeeper ha comprobado, entre ellos el índice de la OIT, sitúan tu ocupación en la zona media.'
+          : 'Els 3 mètodes de mesura que Lightkeeper ha comprovat, entre els quals l’índex de l’OIT, situen la teva ocupació a la zona mitjana.',
       ),
     );
   });
@@ -237,30 +269,9 @@ for (const idioma of ['es', 'ca'] as const) {
       (['margen-ancho', 'modelos'] as const).map((motivo) =>
         motivoDeLaExposicion({ ...base, motivo, estimadasPorFaro }, idioma),
       );
-    assert.deepEqual(
-      motivos(0),
-      es
-        ? ['los dos modelos de la OIT se separan mucho.', 'estimación de la OIT; sus dos modelos dan entre 40 y 70.']
-        : ['els dos models de l’OIT s’allunyen molt.', 'estimació de l’OIT; els seus dos models donen entre 40 i 70.'],
-    );
-    assert.deepEqual(
-      motivos(1),
-      es
-        ? [
-            'el margen de las estimaciones de la OIT y de Faro es muy ancho.',
-            'estimación de la OIT y de Faro; su margen va de 40 a 70.',
-          ]
-        : [
-            'el marge de les estimacions de l’OIT i de Faro és molt ample.',
-            'estimació de l’OIT i de Faro; el seu marge va de 40 a 70.',
-          ],
-    );
-    assert.deepEqual(
-      motivos(2),
-      es
-        ? ['el margen de las estimaciones de Faro es muy ancho.', 'estimación de Faro; su margen va de 40 a 70.']
-        : ['el marge de les estimacions de Faro és molt ample.', 'estimació de Faro; el seu marge va de 40 a 70.'],
-    );
+    for (const [estimadasPorFaro, esperados] of MOTIVOS_DE_CONFIANZA[idioma].entries()) {
+      assert.deepEqual(motivos(estimadasPorFaro), esperados, `${estimadasPorFaro} notas de Lightkeeper`);
+    }
   });
 
   test(`${idioma}: la fila de las normas deriva su estado de la fecha registrada de aplicación`, () => {

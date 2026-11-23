@@ -102,15 +102,20 @@ test('entrada y recarga animan, retorno por menú y atrás no; consume marca', (
     }).clases.has('inicio-permitido'),
   );
 });
-/** Los idiomas de la web: castellano, catalán e inglés, un botón por cada uno en la portada. */
+/** Los idiomas de la web: castellano, catalán e inglés, una opción por cada uno en el menú de idiomas. */
 const IDIOMAS_DE_LA_WEB = 3;
 test('Inicio conserva foto corregida y no incluye buscador', () => {
   const html = leer('inicio.html');
   assert.match(html, /faro-penmon-800\.webp/);
   assert.match(html, /faro-penmon\.webp/);
   assert.doesNotMatch(html, /buscador-(?:franja|secciones|boton)|id="buscador"/);
+  // La portada usa el mismo menú de idiomas con bandera que el resto de páginas (antes tenía sus propios botones):
+  // se compara con el del recorrido para que no vuelvan a divergir.
+  const selector = /<div class="idioma" data-selector-idioma>[\s\S]*?<\/div>\s*<\/div>/;
+  const referencia = leer('recorrido.html').match(selector);
+  assert.ok(referencia, 'El recorrido ofrece el menú de idiomas con bandera');
+  assert.equal(html.match(selector)?.[0], referencia[0], 'Inicio ofrece el mismo selector de idioma que el recorrido');
   assert.equal((html.match(/data-cambiar-idioma=/g) || []).length, IDIOMAS_DE_LA_WEB);
-  assert.doesNotMatch(html, /data-selector-idioma/);
 });
 test('tarjetas sin soporte de observador siguen visibles', () => {
   const clases = new Set(['inicio-permitido']);

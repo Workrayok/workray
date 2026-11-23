@@ -170,7 +170,7 @@ function importe(hecho, idioma) {
   if (typeof valor !== 'number') {
     return textoDocumento(idioma, 'noConsta');
   }
-  return importeEscrito(valor, hecho.moneda ?? null);
+  return importeEscrito(valor, hecho.moneda ?? null, idioma);
 }
 /** La cifra específica prevalece; una condición general no se transforma en un precio individual de cero.
  * @param {OpcionPlan} opcion @param {IdiomaPlan} idioma */
@@ -227,7 +227,7 @@ export function duracionPublicada(horas, idioma) {
     const minutos = Math.round(horas * 60);
     return minutos > 0 ? `${minutos} ${ROTULOS[idioma].minutos}` : null;
   }
-  return `${cifraHasta(horas, DECIMALES_DE_INTL)} ${ROTULOS[idioma].horas}`;
+  return `${cifraHasta(horas, DECIMALES_DE_INTL, idioma)} ${ROTULOS[idioma].horas}`;
 }
 /** El idioma y, si no lo publica el propio curso, de dónde sale, con las mismas palabras que la lista de Cursos.
  * @param {OpcionPlan} opcion @param {IdiomaPlan} idioma */

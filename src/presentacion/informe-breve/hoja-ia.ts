@@ -390,5 +390,5 @@ export function hojaDeLaIa(ambito: AmbitoDeLaHoja): string {
   const idioma = lengua.idioma;
   const reparto: RepartoEnPapel = repartoEnPapel(breve, textosDeLaHoja(breve, tituloTexto, idioma));
   const cuerpo = `${cabecera(ambito)}${enPocasPalabras(breve, lengua)}${exposicionEnTresTarjetas(breve, lengua)}${tareasUnaAUna(tareas, reparto.tareas, lengua)}${contextoIaConGraficos(breve, lengua)}`;
-  return `<section class="hoja ib" aria-label="${texto(idioma, 'Hoja 1, tu trabajo y la IA')}">${banda(1, hojas, idioma, ejemplo)}<div class="ib-cuerpo">${cuerpo}</div>${cierre(loTuyo(breve, reparto.menos, lengua), 1, hojas, `Lightkeeper · Informe de ${tituloVisto}`)}</section>`;
+  return `<section class="hoja ib" aria-label="${texto(idioma, 'Hoja 1, tu trabajo y la IA')}">${banda(1, hojas, idioma, ejemplo)}<div class="ib-cuerpo">${cuerpo}</div>${cierre(loTuyo(breve, reparto.menos, lengua), 1, hojas, texto(idioma, 'Lightkeeper · Informe de {0}', tituloVisto))}</section>`;
 }

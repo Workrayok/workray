@@ -6,11 +6,6 @@ import { conArticulo, fechaLargaConHora, partesLocales } from './fechas.js';
 import { alCambiarIdioma } from './idioma.js';
 import { idiomaActual, texto } from './textos.js';
 
-/** @import { Idioma } from './textos.js' */
-
-/** La región con que se escriben la fecha y la hora en cada idioma de la web. @type {Record<Idioma, string>} */
-const REGION_DEL_IDIOMA = { es: 'es-ES', ca: 'ca-ES', en: 'en-US' };
-
 /** @typedef {import('./conectividad/invitacion.js').EstadoActivacion} EstadoActivacion */
 const encabezado = porId('activacion-encabezado');
 const aviso = porId('activacion-estado');
@@ -28,14 +23,8 @@ let nombre = '';
 /** «el 25 de noviembre de 2026 a las 10:00», con la hora del dispositivo y el artículo que pide el día.
  * @param {string} caducaEn */
 function caducidad(caducaEn) {
-  const elegido = idiomaActual();
-  // Las tablas propias de fechas.js escriben castellano y catalán; el inglés lo escribe Intl con la región de EE. UU.
-  if (elegido === 'en') {
-    return new Intl.DateTimeFormat(REGION_DEL_IDIOMA.en, { dateStyle: 'long', timeStyle: 'short' }).format(
-      new Date(caducaEn),
-    );
-  }
-  const idioma = elegido;
+  // Las tablas propias de fechas.js, en los tres idiomas: en inglés, «on November 25, 2026 at 10:00».
+  const idioma = idiomaActual();
   const partes = partesLocales(caducaEn);
   return conArticulo(fechaLargaConHora(partes, idioma), partes.dia, idioma, 'el');
 }

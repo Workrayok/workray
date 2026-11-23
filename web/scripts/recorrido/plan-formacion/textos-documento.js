@@ -121,29 +121,15 @@ export function elector(idioma) {
 export function regionDelPlan(idioma) {
   return idioma === 'en' ? 'en-US' : idioma;
 }
-/** Las fechas del documento en inglés, con la convención de Estados Unidos: las tablas de fechas.js escriben el
- * castellano y el catalán. */
-const FECHA_EN = new Intl.DateTimeFormat('en-US', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
-/** Un día civil (AAAA-MM-DD) tal cual, o el día UTC de un instante. @param {string} fecha @param {IdiomaPlan} idioma */
+/** Un día civil (AAAA-MM-DD) tal cual, o el día UTC de un instante, con las tablas de fechas.js en los tres idiomas
+ * («25 oct. 2026», «25 d’oct. del 2026», «Oct 25, 2026»). @param {string} fecha @param {IdiomaPlan} idioma */
 export function fechaDelPlan(fecha, idioma) {
-  if (idioma === 'en') {
-    return FECHA_EN.format(new Date(fecha.length === 10 ? `${fecha}T12:00:00Z` : fecha));
-  }
   return fechaCorta(fecha.length === 10 ? partesDelDia(fecha) : partesUtc(fecha), idioma);
 }
 
 /** Un instante con zona explícita, en el formato único del documento y en hora de Barcelona.
  * @param {string} instante @param {IdiomaPlan} idioma @param {{conHora?: boolean}} [opciones] */
 export function fechaEnBarcelona(instante, idioma, { conHora = false } = {}) {
-  if (idioma === 'en') {
-    return new Intl.DateTimeFormat('en-US', {
-      day: 'numeric',
-      month: 'short',
-      year: 'numeric',
-      ...(conHora ? { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' } : {}),
-      timeZone: ZONA_BARCELONA,
-    }).format(new Date(instante));
-  }
   const partes = partesEnZona(instante, ZONA_BARCELONA);
   return conHora ? fechaCortaConHora(partes, idioma) : fechaCorta(partes, idioma);
 }

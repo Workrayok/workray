@@ -55,10 +55,7 @@ function cargaPublicada(plan, horarios) {
   if (!mayor) {
     return null;
   }
-  const horas =
-    plan.idioma === 'en'
-      ? new Intl.NumberFormat('en-US', { maximumFractionDigits: 1 }).format(mayor.horas)
-      : cifraHasta(mayor.horas, 1);
+  const horas = cifraHasta(mayor.horas, 1, plan.idioma);
   const semana = fechaOficialEnFrase(mayor.inicio, plan.idioma, 'de');
   return elector(plan.idioma)(
     `La semana con más sesiones publicadas, la ${semana}, suma ${horas} h de clase. El tiempo de práctica va aparte.`,

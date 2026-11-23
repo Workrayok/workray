@@ -42,19 +42,14 @@ function prefijoDelRecorte(texto, letras) {
 /**
  * Una cifra escrita en cada idioma de la web: va como dato con versiones, para que un texto ya pintado la reescriba
  * con la puntuación del idioma nuevo al cambiar de idioma («4.000» y «0,74» en castellano y catalán, con las tablas de
- * cifras.js; «4,000» y «0.74» en inglés, con la región de Estados Unidos).
+ * cifras.js; «4,000» y «0.74» en inglés, a la manera de Estados Unidos, con las mismas tablas).
  * @param {number} valor @param {number} decimales @returns {ConVersiones}
  */
 function cifraEnCadaIdioma(valor, decimales) {
-  const propia = cifra(valor, decimales);
   return conVersiones({
-    es: propia,
-    ca: propia,
-    en: valor.toLocaleString('en-US', {
-      useGrouping: 'always',
-      minimumFractionDigits: decimales,
-      maximumFractionDigits: decimales,
-    }),
+    es: cifra(valor, decimales, 'es'),
+    ca: cifra(valor, decimales, 'ca'),
+    en: cifra(valor, decimales, 'en'),
   });
 }
 

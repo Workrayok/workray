@@ -27,6 +27,7 @@
 //   largas, la leyenda con los dos sellos y el pie, con holgura. Se suma lo que alargan la cabecera, con el título de la
 //   ocupación partido en su columna, y el pie si son largos. Si faltan tareas, se reserva además la línea que lo dice.
 
+import type { Idioma } from '../../comun/idioma.ts';
 import type { InformeBreve, TareaBreve } from '../../dominio/tipos-informe-breve.ts';
 
 /** Una clase de caracteres con el avance máximo de los suyos, en em, y cuánto más ancha es su negrita. */
@@ -256,12 +257,14 @@ const PAPEL = Object.freeze({
    * La cabecera de la hoja 1: su ancho útil (93 cqi), el hueco entre columnas (4) y la columna de los rótulos de la
    * ocupación con su hueco (10). La columna del título de la hoja no baja de lo que mide su texto en una línea (30,7 cqi
    * en castellano y 34,1 en catalán) y el título de la ocupación se parte en lo que queda, con la letra de --t-xs (1,42
-   * cqi) y 2,13 cqi por línea. El pie ocupa 86 cqi (58 em de --t-xs) y también suma 2,13 cqi por línea.
+   * cqi) y 2,13 cqi por línea. El pie ocupa 86 cqi (58 em de --t-xs) y también suma 2,13 cqi por línea. El título
+   * inglés («Your job and AI») es más corto que los otros dos y no tiene medida propia: se le da la más ancha medida, la
+   * del catalán, para que la estimación nunca deje a la ocupación más columna de la que tiene en papel.
    */
   anchoDeLaCabecera: 93,
   huecoDeLaCabecera: 4,
   rotulosDeLaOcupacion: 10,
-  tituloDeLaHoja: { es: 30.7, ca: 34.1 },
+  tituloDeLaHoja: { es: 30.7, ca: 34.1, en: 34.1 },
   letraDeLaOcupacion: 1.42,
   lineaDeLosTextos: 2.13,
   columnaDelPie: 58,
@@ -308,7 +311,7 @@ function altoDeLoTuyo(impresas: readonly TareaBreve[], total: number): number {
 
 /** Lo que la hoja 1 escribe con el título de la ocupación, en texto plano, y el idioma que decide el ancho de su cabecera. */
 export interface TextosDeLaHoja {
-  idioma: 'es' | 'ca';
+  idioma: Idioma;
   /** El título de la ocupación y su código, como los lleva la cabecera. */
   ocupacion: string;
   /** El pie de la hoja, con el título de la ocupación. */

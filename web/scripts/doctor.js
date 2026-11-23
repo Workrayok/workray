@@ -15,11 +15,7 @@ import { conArticulo, fechaLargaConHora, partesLocales } from './fechas.js';
 import { alCambiarIdioma } from './idioma.js';
 import { idiomaActual, texto } from './textos.js';
 
-/** @import { Idioma } from './textos.js' */
 /** @import { Resultado } from './doctor/comprobaciones.js' */
-
-/** La región con que se escriben la fecha y la hora en cada idioma de la web. @type {Record<Idioma, string>} */
-const REGION_DEL_IDIOMA = { es: 'es-ES', ca: 'ca-ES', en: 'en-US' };
 
 const lista = porId('doctor-lista', HTMLUListElement);
 const estado = porId('doctor-estado');
@@ -46,12 +42,8 @@ let ultima = null;
  * @returns {string} La fecha larga y la hora corta.
  */
 function fechaEscrita(cuando) {
-  const idioma = idiomaActual();
-  // Las tablas propias de fechas.js escriben castellano y catalán; el inglés lo escribe Intl con la región de EE. UU.
-  if (idioma === 'en') {
-    return new Intl.DateTimeFormat(REGION_DEL_IDIOMA.en, { dateStyle: 'long', timeStyle: 'short' }).format(cuando);
-  }
-  return fechaLargaConHora(partesLocales(cuando), idioma);
+  // Las tablas propias de fechas.js, en los tres idiomas: en inglés, «November 25, 2026 at 10:00».
+  return fechaLargaConHora(partesLocales(cuando), idiomaActual());
 }
 
 /** Los textos de un resultado en el idioma en curso. @param {Resultado} comprobado */
@@ -128,7 +120,7 @@ function pintar() {
   correo.hidden = !CONTACTO_PUBLICO.correo;
   ayudaCorreo.hidden = !CONTACTO_PUBLICO.correo;
   if (CONTACTO_PUBLICO.correo) {
-    const idioma = idiomaActual() === 'ca' ? 'ca' : 'es';
+    const idioma = idiomaActual();
     const dia = partesLocales(ultima.cuando).dia;
     const asunto = texto('doctor.correo.asunto', {
       fecha: conArticulo(fechaEscrita(ultima.cuando), dia, idioma, 'de'),

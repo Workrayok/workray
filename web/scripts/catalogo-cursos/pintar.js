@@ -148,11 +148,7 @@ function vistazo(oferta) {
   const duracion =
     conocido(horas) && typeof horas.valor === 'number'
       ? texto(horas.valor === 1 ? 'catalogo.hora' : 'catalogo.horas', {
-          // cifras.js escribe la coma decimal de castellano y catalán; el inglés lleva el punto de EE. UU.
-          n:
-            idiomaActual() === 'en'
-              ? new Intl.NumberFormat('en-US', { maximumFractionDigits: MAX_DECIMALES }).format(horas.valor)
-              : cifraHasta(horas.valor, MAX_DECIMALES),
+          n: cifraHasta(horas.valor, MAX_DECIMALES, idiomaActual()),
         })
       : null;
   const modalidad = conocido(hechos.modalidad) ? texto(`catalogo.modalidad.${hechos.modalidad.valor}`) : null;
@@ -188,10 +184,7 @@ function etiquetas(oferta) {
   }
   const precio = oferta.hechos.coste_certificado;
   if (conocido(precio) && typeof precio.valor === 'number' && precio.valor > 0 && precio.moneda) {
-    const importe =
-      idiomaActual() === 'en'
-        ? new Intl.NumberFormat('en-US', { style: 'currency', currency: precio.moneda }).format(precio.valor)
-        : importeEscrito(precio.valor, precio.moneda);
+    const importe = importeEscrito(precio.valor, precio.moneda, idiomaActual());
     lista.append(elemento('li', 'cursos-etiqueta', texto('catalogo.certificado-pago', { importe })));
   }
   return lista;

@@ -116,17 +116,17 @@ class Calendario {
   /** @param {string} valor */
   literal(valor) {
     const partes = partesUtc(fechaUTC(valor));
-    const ingles = new Intl.DateTimeFormat('en-US', { dateStyle: 'full', timeZone: 'UTC' }).format(fechaUTC(valor));
-    return conVersiones({ es: fechaCompleta(partes, 'es'), ca: fechaCompleta(partes, 'ca'), en: ingles });
+    return conVersiones({
+      es: fechaCompleta(partes, 'es'),
+      ca: fechaCompleta(partes, 'ca'),
+      en: fechaCompleta(partes, 'en'),
+    });
   }
   /** @param {boolean} enfocar */
   pintar(enfocar) {
     const { huecos, dias } = diasDelMes(this.foco);
     const partes = partesUtc(fechaUTC(this.foco));
-    const ingles = new Intl.DateTimeFormat('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(
-      fechaUTC(this.foco),
-    );
-    const nombre = conVersiones({ es: mesYAnio(partes, 'es'), ca: mesYAnio(partes, 'ca'), en: ingles });
+    const nombre = conVersiones({ es: mesYAnio(partes, 'es'), ca: mesYAnio(partes, 'ca'), en: mesYAnio(partes, 'en') });
     escribir(this.mes, nombre);
     escribirAtributo(this.rejilla, 'aria-label', nombre);
     this.rejilla.replaceChildren(

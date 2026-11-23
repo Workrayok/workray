@@ -40,7 +40,7 @@ const MAX_TASKS = 12;
 const MAX_NAME_CHARS = 120;
 const MAX_SECTORS = 4;
 /** The yearly contract periods run from July to June unless the report says otherwise (src/dominio/informe-breve.ts). */
-const DEFAULT_YEAR_END = 'junio';
+const DEFAULT_YEAR_END_MONTH = 6;
 const YEAR_LABEL = /^(\d{4})-\d{2}$/u;
 
 /**
@@ -241,7 +241,7 @@ function contractsLine({ wording }, { etiquetas, valores, publicado, periodo }) 
     publicado[index] ? [`${year}: ${wording.count(valores[index])}`] : [],
   );
   const lastStart = YEAR_LABEL.exec(etiquetas.at(-1) ?? '')?.[1];
-  const byDefault = lastStart ? wording.twelveMonthsTo(`${DEFAULT_YEAR_END} de ${Number(lastStart) + 1}`) : '';
+  const byDefault = lastStart ? wording.twelveMonthsEndingIn(Number(lastStart) + 1, DEFAULT_YEAR_END_MONTH) : '';
   const latest = periodo ? wording.period(periodo) : byDefault;
   return `- Contracts per 12-month period${latest ? ` (the latest: ${latest})` : ''}: ${years.join('; ')}.`;
 }

@@ -13,10 +13,9 @@ const POR_CIEN = 100;
 // cifras.js en castellano y catalán y el punto decimal en inglés.
 /** El margen, en puntos de 0 a 100, con hasta dos decimales. */
 const DECIMALES_DEL_MARGEN = 2;
-const MARGEN_EN = new Intl.NumberFormat('en-US', { maximumFractionDigits: DECIMALES_DEL_MARGEN, useGrouping: false });
 /** @param valor - El margen en puntos de 0 a 100. @param idioma - El idioma del informe. */
 function margenEscrito(valor: number, idioma: Idioma): string {
-  return idioma === 'en' ? MARGEN_EN.format(valor) : cifraHasta(valor, DECIMALES_DEL_MARGEN);
+  return cifraHasta(valor, DECIMALES_DEL_MARGEN, idioma);
 }
 const TIEMPOS = { mucho: 'Mucho', algo: 'Algo', poco: 'Poco' } as const satisfies Record<string, ClaveBreve>;
 
