@@ -40,7 +40,7 @@
 /**
  * An engine question as the conversation tasks receive it: its text and options as the person reads them, and the
  * story told so far.
- * @typedef {{ question: string, options: { id: string, text: string }[], story: string }} Asked
+ * @typedef {{ question: string, options: { id: string, text: string, named?: boolean }[], story: string }} Asked
  */
 /**
  * An engine question said like a person.

@@ -29,8 +29,9 @@ import { isOff, keeperCanWork, loadKeeper } from './core.js';
 
 /**
  * An engine question as the journey shows it: its wording, its options with what the person says by choosing each
- * one, and the story told so far.
- * @typedef {{ question: Parte, options: readonly { id: string, dicho: Parte }[], story: string }} OpenQuestion
+ * one (an option that is an occupation carries its short form, `breve`), and the story told so far.
+ * @typedef {{ question: Parte, options: readonly { id: string, dicho: Parte, breve?: unknown }[], story: string }}
+ *   OpenQuestion
  */
 /**
  * What the journey does with the person's answers to one question.
@@ -71,7 +72,7 @@ export function forgetQuestions() {
 function askedOf({ question, options, story }) {
   return {
     question: resolver(question),
-    options: options.map(({ id, dicho }) => ({ id, text: resolver(dicho) })),
+    options: options.map(({ id, dicho, breve }) => ({ id, text: resolver(dicho), named: Boolean(breve) })),
     story,
   };
 }

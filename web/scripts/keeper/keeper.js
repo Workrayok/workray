@@ -13,7 +13,7 @@
 
 import { briefingRoute as routeOfBriefing, writeBriefing } from './briefing.js';
 import { loadKeeperConfig } from './config.js';
-import { phrasePrompt, readChoice, readPhrased, readPrompt } from './conversation.js';
+import { mustName, phrasePrompt, readChoice, readPhrased, readPrompt } from './conversation.js';
 import { adviseCourses as advise, searchCourses as search } from './courses.js';
 import { deviceAvailability, downloadDeviceModel as downloadThrough, GENERAL_LANGUAGES } from './device.js';
 import { factsFromReport } from './facts.js';
@@ -226,7 +226,7 @@ async function phrase(context, asked, { uiLanguage, signal }) {
     return outcome;
   }
   // Figures are checked against what the model actually read: scrubbed, if it could reach the cloud.
-  const text = readPhrased(outcome.text, outcome.sent);
+  const text = readPhrased(outcome.text, outcome.sent, mustName(asked.options));
   return text ? { source: outcome.source, text } : { off: 'failed' };
 }
 

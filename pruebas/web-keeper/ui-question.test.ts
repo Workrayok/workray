@@ -95,10 +95,11 @@ test('con el Keeper, la pregunta del motor se dice con sus palabras, con su insi
   const pedida = llamadas.find(({ tarea }) => tarea === 'decir-pregunta');
   assert.deepEqual(pedida?.preguntada, {
     question: ORIGINAL,
+    // Sí, no y no lo sé no son ocupaciones: la pregunta en palabras de la IA no tiene que nombrarlas (named).
     options: [
-      { id: 'si', text: 'Sí' },
-      { id: 'no_lo_se', text: 'No lo sé' },
-      { id: 'no', text: 'No' },
+      { id: 'si', text: 'Sí', named: false },
+      { id: 'no_lo_se', text: 'No lo sé', named: false },
+      { id: 'no', text: 'No', named: false },
     ],
     story: RELATO,
   });

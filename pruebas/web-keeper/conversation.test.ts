@@ -6,7 +6,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { KeeperConfig } from '../../web/scripts/keeper/config.js';
-import { phrasePrompt, readChoice, readPhrased, readPrompt } from '../../web/scripts/keeper/conversation.js';
+import { mustName, phrasePrompt, readChoice, readPhrased, readPrompt } from '../../web/scripts/keeper/conversation.js';
 import { createFirebase } from '../../web/scripts/keeper/firebase.js';
 import { CONSENT_KEY, createKeeper } from '../../web/scripts/keeper/keeper.js';
 import { createScrubber } from '../../web/scripts/keeper/privacy.js';
@@ -101,6 +101,31 @@ test('a wording passes only as one question, in the product voice, without figur
     assert.equal(readPhrased(JSON.stringify({ question }), read), null, question);
   }
   assert.equal(readPhrased('not json', read), null);
+});
+
+test('a choice among occupations stays a choice: the wording names every one of them, or the engine question is shown', () => {
+  const asked = {
+    question: 'Which of these is your work?',
+    options: [
+      { id: 'a', text: 'Transport Clerks', named: true },
+      { id: 'b', text: 'Trade Brokers', named: true },
+      { id: 'otra', text: 'Something else' },
+      { id: 'no-se', text: 'I don’t know' },
+    ],
+    story: 'I work at the port. I check containers and talk to the ship crews.',
+  };
+  assert.deepEqual(mustName(asked.options), ['Transport Clerks', 'Trade Brokers']);
+  const prompt = phrasePrompt(asked, 'en');
+  assert.match(prompt.user, /MUST NAME EACH OF THESE[^\n]*\nTransport Clerks\nTrade Brokers/u);
+  const named = mustName(asked.options);
+  // What Gemini Nano wrote on 23/11: a yes or no about one of them. It is not the engine's question.
+  const aboutOne = 'Given that you check containers at the port, would you describe your role as Transport Clerks?';
+  assert.equal(readPhrased(JSON.stringify({ question: aboutOne }), prompt.user, named), null);
+  const both = 'At the port, is your work closer to transport clerks or to trade brokers?';
+  assert.equal(readPhrased(JSON.stringify({ question: both }), prompt.user, named), both);
+  // A question with yes, no or a scale names no options: nothing is required.
+  assert.deepEqual(mustName(OPTIONS), []);
+  assert.doesNotMatch(phrasePrompt(ASKED, 'en').user, /MUST NAME/u);
 });
 
 test('the phrase prompt carries the story, the question and the options in one turn, in the person language', () => {

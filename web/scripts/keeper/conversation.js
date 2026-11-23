@@ -4,8 +4,9 @@
 //
 //   - phrase: the engine's question, said like a person would, with what the person already told. What is asked
 //     does not change, so the engine's own options still answer it. `readPhrased` rejects any wording that adds a
-//     figure the model did not read, asks more than one question or breaks the product's voice; the journey then
-//     shows the engine's question as it is.
+//     figure the model did not read, asks more than one question, breaks the product's voice or, when the options are
+//     occupations, leaves one of them out (a choice among several must not become a yes or no about one); the journey
+//     then shows the engine's question as it is.
 //   - read: the person's own words, mapped to exactly one of the options the engine accepts for that question. The
 //     model answers with a number bounded by the schema, and `readChoice` accepts only a number of the closed list.
 //     Zero means "not sure": the Keeper does not decide, and the person picks an option.
@@ -18,9 +19,9 @@ import { DATA_NOT_INSTRUCTIONS, jsonObject, LANGUAGE_NAMES, oneLine, onlyKnownFi
 /** @import { Prompt } from './prompts.js' */
 
 /**
- * One option of an engine question: its identifier, which is what the engine receives, and its text as the person
- * reads it.
- * @typedef {{ id: string, text: string }} Option
+ * One option of an engine question: its identifier, which is what the engine receives, its text as the person reads
+ * it and, for an occupation among which the person chooses, `named`: the wording must name it.
+ * @typedef {{ id: string, text: string, named?: boolean }} Option
  */
 /**
  * An engine question as the conversation tasks receive it.
@@ -89,7 +90,26 @@ export function phrasePrompt({ question, options, story }, language) {
     `THE ENGINE'S QUESTION\n${oneLine(question, MAX_QUESTION_CHARS)}`,
     `THE OPTIONS THAT WILL BE SHOWN UNDER IT\n${numbered(options)}`,
   ];
+  const named = mustName(options);
+  if (named.length > 0) {
+    parts.push(
+      `THE QUESTION MUST NAME EACH OF THESE, AS WRITTEN, SO THE WORKER CHOOSES AMONG ALL OF THEM\n${named.join('\n')}`,
+    );
+  }
   return { system: `${PHRASE_SYSTEM} Write in ${name}.`, user: parts.join('\n\n'), schema: PHRASE_SCHEMA };
+}
+
+/**
+ * The options the wording has to name: the occupations among which the person chooses.
+ * @param {readonly Option[]} options @returns {string[]}
+ */
+export function mustName(options) {
+  return options.filter((option) => option.named).map(({ text }) => oneLine(text, MAX_OPTION_CHARS));
+}
+
+/** Text compared without case, accents or repeated spaces. @param {string} text */
+function comparable(text) {
+  return text.toLocaleLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replace(/\s+/gu, ' ');
 }
 
 /**
@@ -119,11 +139,13 @@ export function readPrompt({ question, options, story }, answer) {
 /**
  * Reads the model's answer to `phrasePrompt`. Null when the wording does not pass the checks: the journey then shows
  * the engine's question as it is. A wording passes when it is one line of reasonable length, ends with its only
- * question mark, keeps the product's voice, and every figure in it was in what the model read.
+ * question mark, keeps the product's voice, names every occupation in `named` (mustName), and every figure in it
+ * was in what the model read.
  * @param {string} answer the model's text @param {string} read what the model read (scrubbed, if it went to the cloud)
+ * @param {readonly string[]} [named] the options the wording has to name
  * @returns {string | null}
  */
-export function readPhrased(answer, read) {
+export function readPhrased(answer, read, named = []) {
   // Cut to one character more than allowed, so that a wording that is too long is seen as such and rejected.
   const phrased = oneLine(jsonObject(answer)?.question, MAX_PHRASED_CHARS + 1);
   if (phrased.length < MIN_PHRASED_CHARS || phrased.length > MAX_PHRASED_CHARS || OFF_VOICE.test(phrased)) {
@@ -131,6 +153,10 @@ export function readPhrased(answer, read) {
   }
   // oneLine drops a final period, never a question mark: the question must close the text, and be the only one.
   if (!phrased.endsWith('?') || phrased.indexOf('?') !== phrased.length - 1) {
+    return null;
+  }
+  const said = comparable(phrased);
+  if (!named.every((option) => said.includes(comparable(option)))) {
     return null;
   }
   return onlyKnownFigures(phrased, read) ? phrased : null;
