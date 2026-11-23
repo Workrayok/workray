@@ -24,7 +24,7 @@ const { empezarConversacion } = await import('../../web/scripts/recorrido/paso-o
 const { mostrarPasoTareas } = await import('../../web/scripts/recorrido/paso-tareas.js');
 
 /** El nombre visible de la IA, de su única clave: las frases lo siguen si cambia. */
-const IA = TEXTOS_KEEPER['marca.ia'];
+const IA = TEXTOS_KEEPER['marca.ia'] ?? assert.fail('El diccionario inglés no tiene el nombre de la IA');
 await cargarDiccionario('en');
 
 const SIN_RETIRADAS = { retiradas: { cuantas: 0, de: '' } };

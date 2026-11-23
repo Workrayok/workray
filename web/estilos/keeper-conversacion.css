@@ -1,0 +1,102 @@
+/* La conversación con el motor (scripts/keeper/ui/question.js), como en la maqueta aprobada del diseño B
+   (final.html, sección «recorrido»): la burbuja de la pregunta que el Keeper dice con sus palabras, con su insignia de
+   origen arriba y la pregunta del motor plegada debajo, y la línea «took this as» bajo la respuesta libre de la
+   persona, alineada con su burbuja, con la insignia y «Change».
+   Los colores son los nombres del diseño B (--tenue, --linea, --tinta, --dispositivo, --nube); mientras tokens.css no
+   los tenga, valen los del recorrido. La insignia misma es la de siempre (.kp-badge, keeper.css). Sin movimiento. */
+
+/* ---------- La pregunta en palabras del Keeper ---------- */
+
+/* La insignia va arriba, junto a quien habla, como la línea «quien» de la maqueta. */
+.rc-texto .kp-asked-source {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 4px;
+  color: var(--tenue, var(--rc-tenue));
+  font-size: 0.78125rem;
+}
+
+/* La pregunta del motor queda a un clic: lo que se pregunta no cambia, solo cómo se dice. */
+.rc-texto .kp-asked-original {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--linea, var(--rc-linea));
+}
+
+.kp-asked-original summary {
+  color: var(--tenue, var(--rc-tenue));
+  font-size: var(--texto-minimo);
+  cursor: pointer;
+}
+
+.rc-texto .kp-asked-original p {
+  margin-top: 6px;
+  color: var(--tenue, var(--rc-tenue));
+  font-size: 0.8125rem;
+  line-height: 1.5;
+}
+
+/* ---------- Cómo se entendió la respuesta libre ---------- */
+
+/* La línea va bajo la burbuja de la persona, en su propia fila del mensaje y alineada a su derecha. */
+.rc-mensaje:has(> .kp-taken) {
+  flex-wrap: wrap;
+}
+
+.kp-taken {
+  display: flex;
+  flex: 1 0 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px 10px;
+  margin: 6px 0 0;
+  color: var(--tenue, var(--rc-tenue));
+  font-size: 0.8125rem;
+  line-height: 1.5;
+}
+
+.kp-taken b {
+  color: var(--tinta, var(--rc-tinta));
+  font-weight: 600;
+}
+
+/* «Change» es un enlace de la conversación, no una acción principal: subrayado, del color del texto tenue. */
+.kp-taken-change {
+  padding: 0;
+  color: var(--tenue, var(--rc-tenue));
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+  background: none;
+  border: 0;
+}
+
+.kp-taken-change:hover {
+  color: var(--tinta, var(--rc-tinta));
+}
+
+.kp-taken-change:disabled {
+  text-decoration: none;
+  cursor: default;
+  opacity: 0.6;
+}
+
+.kp-taken-change:focus-visible {
+  outline: 2px solid var(--acento, var(--rc-acento));
+  outline-offset: 2px;
+}
+
+/* El color de la insignia según dónde se hizo, con los nombres del diseño B: sol cálido en el dispositivo, cielo en la
+   nube. Sin esos nombres, la insignia de siempre. */
+.kp-taken .kp-badge[data-source="device"],
+.kp-asked-source .kp-badge[data-source="device"] {
+  color: var(--dispositivo, var(--rc-tenue));
+}
+
+.kp-taken .kp-badge[data-source="cloud"],
+.kp-asked-source .kp-badge[data-source="cloud"] {
+  color: var(--nube, var(--rc-tenue));
+}

@@ -40,6 +40,8 @@ export const observadas = {
   espera: null as Nodo | null,
   /** De cada pensamiento terminado, el que empezó con su petición (`empezado`), o null si no lo había. */
   pensamientosSeguidos: [] as (Nodo | null)[],
+  /** Lo que ha dicho la persona y el mensaje que lo lleva, en orden. */
+  dichos: [] as { parte: Parte; mensaje: Nodo }[],
 };
 export function reiniciarInterfaz() {
   observadas.mensajes = [];
@@ -54,6 +56,7 @@ export function reiniciarInterfaz() {
   observadas.nodosEmpezados = [];
   observadas.espera = null;
   observadas.pensamientosSeguidos = [];
+  observadas.dichos = [];
 }
 export function cambiarModo(modo: Modo) {
   observadas.modo = modo;
@@ -122,9 +125,12 @@ export const EVENTO_PENSANDO = 'faro-pensando';
 export function faroEstaPensando() {
   return false;
 }
-/** Como en conversacion.js, lo que dice la persona retira las respuestas rápidas. */
-export function decirPersona(_parte: Parte) {
+/** Como en conversacion.js, lo que dice la persona retira las respuestas rápidas y devuelve su mensaje. */
+export function decirPersona(parte: Parte) {
   observadas.sugerencias = [];
+  const mensaje = new Nodo('div');
+  observadas.dichos.push({ parte, mensaje });
+  return mensaje;
 }
 export function decirAvisos(avisos: unknown[], _idioma?: string) {
   observadas.avisos.push(...avisos);

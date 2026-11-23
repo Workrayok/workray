@@ -16,6 +16,8 @@ tested, where each piece lives in the code, and how to set up Chrome and Firebas
 | Task | Facade function | What it does | Where it runs |
 | --- | --- | --- | --- |
 | Understand | `interpretStory` | Turns the person's own description of their work, in any language, into the Spanish vocabulary of the official classifications. The occupation engine then decides; the person first sees a "What I understood" card in their own words. Every task the Keeper extracts must be backed by a quote that is really in the story; the others are dropped. | Device first |
+| Ask like a person | `phraseQuestion` | When the occupation engine is unsure, it chooses the question with the most expected information; the Keeper says that same question like a person, with what the person already told. The options do not change. A wording that adds a figure, asks a second question or breaks the product's voice is rejected, and the engine's own question is shown. | Device first; in Catalan, cloud with permission or the engine's own words |
+| Hear a free answer | `readAnswer` | Maps the person's own words to exactly one option of that question, a number bounded by the schema and checked against the closed list. If the Keeper is not sure, it does not decide: the person picks an option. Under the answer, a line says how it was taken, where, and offers "Change". The engine only ever receives the chosen option. | Device first |
 | Match tasks | `matchTasks` | With the occupation chosen, marks the official tasks the person mentioned, as a proposal they keep or untick. Proposals are recorded as AI contributions, so the report's provenance stays true. | Device first |
 | Explain and answer | `explainReport`, `askAboutReport` | Explains the report in plain language and answers questions about it, using only a facts sheet built from the report. | Device first |
 | Brief | `briefReport` | Writes the full summary of the report, a long document. | Cloud, with permission |
@@ -37,6 +39,7 @@ person, online, and enabled in Remote Config.
 | The same, with the cloud allowed | Device, with the cloud as a safety net | `PREFER_ON_DEVICE` |
 | Catalan output (Gemini Nano does not write Catalan), cloud allowed | Cloud | `ONLY_IN_CLOUD` |
 | Catalan output, cloud not allowed | Device, in Spanish, with a notice | `ONLY_ON_DEVICE` |
+| Catalan question in the conversation (`phrase`), cloud not allowed | Not phrased: the engine's own words are shown, or the permission is asked | none |
 | Full brief, or a prompt larger than the on-device window | Cloud if allowed; otherwise the Keeper asks for permission | `ONLY_IN_CLOUD` |
 | Gemini Nano downloadable | The Keeper offers the download (the person's click starts it) | none |
 | No on-device model, cloud allowed | Cloud | `ONLY_IN_CLOUD` |
@@ -78,10 +81,11 @@ node --import=./pruebas/ayudas/sin-red.ts --test pruebas/web-keeper/routing.test
 | `pruebas/web-keeper/keeper.test.ts` | The facade end to end, with the real router, the real gateway over a double of the Firebase SDK, and the engine's real cleaner: no App Check, Remote Config or cloud app before permission; scrubbed text in the cloud; nothing sent without the cleaner; `source` as the SDK reports it; the Catalan fallback note; Remote Config switching the cloud off; withdrawal. |
 | `pruebas/web-keeper/firebase.test.ts` | The gateway with the SDK double (`sdk-double.ts`): what each kind of model loads, App Check in debug mode before `getAI`, `inferenceSource`, streaming, Remote Config bounds, the hybrid parameters (declared languages, the schema on both sides, no image inputs). |
 | `pruebas/web-keeper/privacy.test.ts` | The scrubber with the real cleaner, and its fail-closed behavior. |
+| `pruebas/web-keeper/conversation.test.ts` | The conversation tasks: only an option of the closed list counts (good, ambiguous, empty and invented answers), the checks on a wording, the route (device, cloud only with permission and scrubbed, never a Catalan question in Spanish). |
 | `pruebas/web-keeper/prompts.test.ts` | How answers are checked: invented tasks and reused quotes are dropped, malformed answers give nothing, task numbers that do not exist are ignored; the report instructions. |
 | `pruebas/web-keeper/facts.test.ts` | The facts sheet over a real report: dates and periods in the person's language, official names quoted, no Spanish keyword without its English label. |
 | `pruebas/web-keeper/config.test.ts` | The example configuration has the shape the loader reads, and its placeholders never count as a configuration. |
-| `pruebas/web-keeper/ui-*.test.ts` | The interface: the status line, the "What I understood" card and the task proposals in the journey. |
+| `pruebas/web-keeper/ui-*.test.ts` | The interface: the status line, the "What I understood" card, the engine's questions as a conversation (fallback to the engine's question and to the buttons, and the engine receiving exactly the chosen option) and the task proposals in the journey. |
 
 At the network level, `pruebas/plataforma/csp-origenes-del-keeper.test.ts` fixes that the site's Content Security
 Policy admits exactly the four origins listed under "Content Security Policy" below, so the browser itself blocks any
@@ -91,12 +95,12 @@ other destination.
 
 | Path | Role |
 | --- | --- |
-| [`web/scripts/keeper/keeper.js`](../web/scripts/keeper/keeper.js) | The facade the interface uses: state, download, consent and the four tasks. |
+| [`web/scripts/keeper/keeper.js`](../web/scripts/keeper/keeper.js) | The facade the interface uses: state, download, consent and every task in the table above. |
 | [`web/scripts/keeper/runner.js`](../web/scripts/keeper/runner.js) | How one task runs: cloud conditions, route, scrubbing, model, generation. |
 | [`web/scripts/keeper/routing.js`](../web/scripts/keeper/routing.js) | `decideRoute`, the table above, without side effects. |
 | [`web/scripts/keeper/firebase.js`](../web/scripts/keeper/firebase.js) | The only module that imports the Firebase SDK: `initializeApp`, App Check, Remote Config, `getAI` with `GoogleAIBackend`, `getGenerativeModel` with the chosen `InferenceMode`, `initializeDeviceModel`, `generateContent` and `generateContentStream`. |
 | [`web/scripts/keeper/device.js`](../web/scripts/keeper/device.js) | `LanguageModel.availability()` with the task's languages, and the model download. |
-| [`web/scripts/keeper/prompts.js`](../web/scripts/keeper/prompts.js) | Every instruction and JSON schema, and the checks on each answer. |
+| [`web/scripts/keeper/prompts.js`](../web/scripts/keeper/prompts.js), [`conversation.js`](../web/scripts/keeper/conversation.js) | Every instruction and JSON schema, and the checks on each answer; the conversation tasks in their own file. |
 | [`web/scripts/keeper/facts.js`](../web/scripts/keeper/facts.js), [`labels.js`](../web/scripts/keeper/labels.js), [`wording.js`](../web/scripts/keeper/wording.js) | The facts sheet a report task may use, the English labels of the report's coded values, and the dates and official names written for the person's language. |
 | [`web/scripts/keeper/privacy.js`](../web/scripts/keeper/privacy.js) | The scrubbing before the cloud. |
 | [`web/scripts/keeper/config.js`](../web/scripts/keeper/config.js) | Reads `keeper.config.json` from the site's own origin. |

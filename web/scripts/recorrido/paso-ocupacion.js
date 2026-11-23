@@ -8,6 +8,7 @@
 import { crear, porId } from '../dom.js';
 import { escribir } from '../idioma.js';
 import { forgetIntake, keeperReadsStories, understandStory } from '../keeper/ui/intake.js';
+import { hearFreeAnswers, keeperWording } from '../keeper/ui/question.js';
 import { traducible } from '../textos.js';
 import { tituloDoble } from '../titulo-breve.js';
 import { sePuedeReintentar } from './api/errores.js';
@@ -43,7 +44,7 @@ import { salidasTrasElFallo } from './reparar.js';
 import { saludar } from './saludo.js';
 import { crearConfirmacion, ocupacionMarcada } from './tarjeta-confirmar.js';
 import { crearExploracion } from './tarjeta-explorar.js';
-import { idiomaDeLasRespuestas } from './traduccion-api.js';
+import { idiomaDeLasRespuestas, textoDelMotor } from './traduccion-api.js';
 
 /** @import { Parte, Traducible } from '../textos.js' */
 /** @import { Evento, Fase, Grupo } from './flujo-ocupacion.js' */
@@ -639,12 +640,21 @@ function retirarTarjetas(conMarca = false) {
 /**
  * Una pregunta del motor: Faro la dice y debajo van sus opciones como respuestas rápidas; si las opciones son trabajos,
  * también «Ninguna, buscar en la clasificación oficial».
+ * Con el Keeper en marcha (keeper/ui/question.js), la pregunta que eligió el motor se dice con sus palabras y la persona
+ * puede responder con las suyas; al motor solo le llega una de sus opciones, elegida o confirmada por la persona.
  * @param {{ pregunta: { id: string, tipo?: string, texto: string, opciones: { id: string }[] } }} paso
  */
-function presentarPreguntaLocal({ pregunta }) {
+async function presentarPreguntaLocal({ pregunta }) {
   const enChat = preguntaEnElChat(pregunta, idiomaDeLasRespuestas());
   enElChat();
-  const mensaje = decirFaro(enChat.enunciado);
+  const antes = local;
+  const abierta = { question: textoDelMotor(pregunta.texto), options: enChat.opciones, story: local.texto };
+  const enunciado = await keeperWording(abierta, enChat.enunciado);
+  // Mientras el Keeper escribía, la persona ha podido volver atrás o empezar de nuevo: esta pregunta ya no toca.
+  if (local !== antes) {
+    return;
+  }
+  const mensaje = decirFaro(enunciado);
   // Una opción de trabajos se ve con la forma breve de sus títulos; su nombre entero queda en el nombre accesible y
   // en el title, y es lo que dice la persona al elegirla.
   const opciones = enChat.opciones.map(({ id, dicho, neutra, breve }) => ({
@@ -653,18 +663,40 @@ function presentarPreguntaLocal({ pregunta }) {
     ...(neutra ? { clase: SUGERENCIA_SECUNDARIA } : {}),
     ...(breve ? { nombre: breve.nombre, titulo: breve.entero } : {}),
   }));
-  ofrecerRespuestas(mensaje, [...opciones, ESCRIBIR_LOCAL, ...(enChat.conSalida ? [SALIDA_LOCAL] : [])]);
+  const respuestas = [...opciones, ESCRIBIR_LOCAL, ...(enChat.conSalida ? [SALIDA_LOCAL] : [])];
+  ofrecerRespuestas(mensaje, respuestas);
+  hearFreeAnswers(abierta, respuestasLibres(pregunta.id, antes, respuestas));
 }
 
 /**
- * Una respuesta a una pregunta (o a una propuesta) del motor: la persona la dice y el motor da el paso siguiente.
- * @param {string} pregunta @param {string} opcion @param {Parte} dicho
+ * Lo que hace el paso con una respuesta libre que el Keeper ha leído (keeper/ui/question.js): darle al motor la opción
+ * entendida, volver a ofrecer los botones o, con «Change», deshacerla como «Volver».
+ * @param {string} pregunta @param {flujoLocal.Estado} antes el diálogo cuando se hizo la pregunta
+ * @param {import('./conversacion.js').Sugerencia[]} respuestas
+ * @returns {import('../keeper/ui/question.js').AnswerHandlers}
+ */
+function respuestasLibres(pregunta, antes, respuestas) {
+  return {
+    current: () => local === antes,
+    offer: (aviso) => ofrecerRespuestas(aviso, respuestas),
+    answer: (opcion) => responderLocal(pregunta, opcion),
+    answers: () => local.respuestas.length,
+    undo: volverEnOcupacion,
+  };
+}
+
+/**
+ * Una respuesta a una pregunta (o a una propuesta) del motor: la persona la dice y el motor da el paso siguiente. Sin
+ * `dicho`, la persona ya la ha dicho con sus palabras (keeper/ui/question.js).
+ * @param {string} pregunta @param {string} opcion @param {Parte} [dicho]
  */
 function responderLocal(pregunta, opcion, dicho) {
   if (hayPeticionEnCurso()) {
     return;
   }
-  decirPersona(dicho);
+  if (dicho) {
+    decirPersona(dicho);
+  }
   local = flujoLocal.responder(local, pregunta, opcion);
   void pasoLocal();
 }

@@ -12,6 +12,7 @@
 // No function here throws: a task that cannot run resolves to `{ off: reason }`, and the journey continues by hand.
 
 import { loadKeeperConfig } from './config.js';
+import { phrasePrompt, readChoice, readPhrased, readPrompt } from './conversation.js';
 import { deviceAvailability, downloadDeviceModel as downloadThrough, GENERAL_LANGUAGES } from './device.js';
 import { factsFromReport } from './facts.js';
 import { createFirebase } from './firebase.js';
@@ -20,6 +21,7 @@ import { languageNote, matchPrompt, readMatches, readStory, reportPrompt, storyP
 import { cloudState, runTask } from './runner.js';
 
 /** @import { KeeperConfig } from './config.js' */
+/** @import { Asked } from './conversation.js' */
 /** @import { TaskLanguages } from './device.js' */
 /** @import { Firebase } from './firebase.js' */
 /** @import { Turn } from './prompts.js' */
@@ -35,6 +37,9 @@ import { cloudState, runTask } from './runner.js';
  */
 /** @typedef {{ source: Source, ids: string[] }} MatchResult */
 /** @typedef {{ source: Source, text: string, note?: string }} TextResult */
+/** @typedef {{ source: Source, text: string }} PhrasedResult */
+/** The option the person's answer means, or null when the Keeper is not sure. @typedef {{ source: Source, option: string | null }} ChoiceResult */
+/** @typedef {{ uiLanguage: string, signal?: AbortSignal }} ConversationOptions */
 /**
  * @typedef {Object} ReportOptions
  * @property {string} uiLanguage The language the person reads.
@@ -200,6 +205,48 @@ async function match(context, mentioned, official, { signal } = {}) {
 }
 
 /**
+ * Says an engine question like a person, in the person's language. The engine's question and options do not change.
+ * @param {Context} context @param {Asked} asked @param {ConversationOptions} options
+ * @returns {Promise<PhrasedResult | Off>}
+ */
+async function phrase(context, asked, { uiLanguage, signal }) {
+  if (!asked.question?.trim() || !asked.options?.length) {
+    return { off: 'failed' };
+  }
+  // The story may be in the engine's Spanish (the English intake passes the official terms on).
+  const languages = { inputs: ['en', 'es', uiLanguage], output: uiLanguage };
+  /** @param {string} language */
+  const build = (language) => phrasePrompt(asked, language);
+  const outcome = await runTask(context, { task: 'phrase', build, languages }, { signal });
+  if ('off' in outcome) {
+    return outcome;
+  }
+  // Figures are checked against what the model actually read: scrubbed, if it could reach the cloud.
+  const text = readPhrased(outcome.text, outcome.sent);
+  return text ? { source: outcome.source, text } : { off: 'failed' };
+}
+
+/**
+ * Maps the person's free answer to one option of the engine's question, and only to one of them.
+ * @param {Context} context @param {string} answer @param {Asked} asked @param {ConversationOptions} options
+ * @returns {Promise<ChoiceResult | Off>}
+ */
+async function read(context, answer, asked, { uiLanguage, signal }) {
+  const said = String(answer ?? '').trim();
+  if (!said || !asked.options?.length) {
+    return { off: 'failed' };
+  }
+  // The answer is a number, so no output language can force this task to the cloud.
+  const languages = { inputs: ['en', 'es', uiLanguage], output: 'en' };
+  const outcome = await runTask(context, { task: 'read', build: () => readPrompt(asked, said), languages }, { signal });
+  if ('off' in outcome) {
+    return outcome;
+  }
+  const option = readChoice(outcome.text, asked.options);
+  return option === undefined ? { off: 'failed' } : { source: outcome.source, option };
+}
+
+/**
  * A report task: an answer in plain language that uses only the facts sheet.
  * @param {Context} context
  * @param {{ task: 'explain' | 'ask' | 'brief', facts: string, question?: string }} request
@@ -265,6 +312,10 @@ export function createKeeper(overrides = {}) {
      * @param {{ signal?: AbortSignal }} [options]
      */
     matchTasks: (mentioned, official, options) => match(context, mentioned, official, options),
+    /** Says an engine question like a person. @param {Asked} asked @param {ConversationOptions} options */
+    phraseQuestion: (asked, options) => phrase(context, asked, options),
+    /** Maps a free answer to one option. @param {string} answer @param {Asked} asked @param {ConversationOptions} options */
+    readAnswer: (answer, asked, options) => read(context, answer, asked, options),
     /** Explains the report. @param {string} facts @param {ReportOptions} options */
     explainReport: (facts, options) => aboutReport(context, { task: 'explain', facts }, options),
     /** Answers a question about the report. @param {string} question @param {string} facts @param {ReportOptions} options */
@@ -285,6 +336,8 @@ export const {
   cloudAllowed,
   interpretStory,
   matchTasks,
+  phraseQuestion,
+  readAnswer,
   explainReport,
   askAboutReport,
   briefReport,

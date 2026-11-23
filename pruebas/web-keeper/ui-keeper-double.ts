@@ -1,6 +1,15 @@
 // Doble del núcleo del Keeper (web/scripts/keeper/keeper.js) con su contrato público: responde lo preparado y guarda
 // lo que la interfaz le pide. Ninguna prueba de la interfaz carga un modelo ni toca la red.
-import type { Answer, KeeperApi, KeeperState, Off, Story, TaskMatch } from '../../web/scripts/keeper/ui/core.js';
+import type {
+  Answer,
+  Choice,
+  KeeperApi,
+  KeeperState,
+  Off,
+  Phrased,
+  Story,
+  TaskMatch,
+} from '../../web/scripts/keeper/ui/core.js';
 
 /** Lo que la interfaz ha pedido al Keeper, en orden. */
 export interface Llamada {
@@ -10,7 +19,11 @@ export interface Llamada {
   opciones?: unknown;
   mencionadas?: string[];
   oficiales?: { id: string; text: string }[];
+  preguntada?: unknown;
 }
+
+/** Una tarea que no termina nunca: la interfaz tiene que dejar de esperarla. */
+export const SIN_FIN = 'sin-fin';
 
 /** Lo que responde el doble; cada campo es lo preparado para esa tarea, o un error que lanza. */
 export interface Preparado {
@@ -19,6 +32,10 @@ export interface Preparado {
   relato: Story | Off | Error;
   tareas: TaskMatch | Off | Error;
   respuesta: Answer | Off | Error;
+  /** La pregunta del motor dicha por el Keeper. */
+  pregunta: Phrased | Off | Error | typeof SIN_FIN;
+  /** La opción que el Keeper lee en una respuesta libre. */
+  lectura: Choice | Off | Error | typeof SIN_FIN;
   /** Los trozos que la respuesta va escribiendo antes de terminar. */
   trozos: string[];
 }
@@ -26,6 +43,11 @@ export interface Preparado {
 export const EN_EL_DISPOSITIVO: KeeperState = { device: 'available', cloud: 'needs-consent' };
 export const SOLO_NUBE_SIN_PERMISO: KeeperState = { device: 'unavailable', cloud: 'needs-consent' };
 export const SIN_NADA: KeeperState = { device: 'unavailable', cloud: 'not-configured' };
+
+/** Lo preparado, o una promesa que no se resuelve nunca. */
+function entregarOEsperar<Valor>(preparado: Valor | Error | typeof SIN_FIN): Promise<Valor> {
+  return preparado === SIN_FIN ? new Promise<Valor>(() => {}) : Promise.resolve().then(() => entregar(preparado));
+}
 
 /** Entrega lo preparado o lanza el error preparado. */
 function entregar<Valor>(preparado: Valor | Error): Valor {
@@ -74,6 +96,8 @@ export function keeperDoble(inicial: Partial<Preparado> = {}) {
     relato: { off: 'failed' },
     tareas: { off: 'failed' },
     respuesta: { off: 'failed' },
+    pregunta: { off: 'failed' },
+    lectura: { off: 'failed' },
     trozos: [],
     ...inicial,
   };
@@ -94,6 +118,14 @@ export function keeperDoble(inicial: Partial<Preparado> = {}) {
     matchTasks: async (mencionadas, oficiales) => {
       llamadas.push({ tarea: 'tareas', mencionadas, oficiales });
       return entregar(preparado.tareas);
+    },
+    phraseQuestion: (preguntada, opciones) => {
+      llamadas.push({ tarea: 'decir-pregunta', preguntada, opciones });
+      return entregarOEsperar(preparado.pregunta);
+    },
+    readAnswer: (texto, preguntada, opciones) => {
+      llamadas.push({ tarea: 'leer-respuesta', texto, preguntada, opciones });
+      return entregarOEsperar(preparado.lectura);
     },
     explainReport: (hechos, opciones) => responder({ tarea: 'explicar', hechos }, opciones),
     askAboutReport: (pregunta, hechos, opciones) =>
