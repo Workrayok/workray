@@ -1,8 +1,12 @@
 // Prepara el paquete de datos del motor para usar Faro sin conexión: pide al service worker que guarde su copia
 // (src/service-worker/paquete.js, «Paquete de datos»); que el navegador no borre lo guardado cuando le falte espacio se
-// pide al pulsar «Instalar Faro» (instalacion.js), no en cada visita. La copia se pide en cada visita: con la copia
-// completa no se baja nada, y si un intento anterior se cortó, sigue donde lo dejó: los archivos ya guardados no se
-// vuelven a bajar (reanudación por archivos; src/service-worker/paquete.js). Mientras la página esté abierta, la sigue
+// pide al pulsar «Instalar Faro» (instalacion.js), no en cada visita. La copia se pide solo donde se usan los datos,
+// porque pesan mucho más que el resto de la web y quien solo mira una página no los necesita: el recorrido al cargarse
+// (recorrido/preparacion.js), verificable.html antes de comprobarlos y, con Faro instalado, cualquier página
+// (instalacion.js). Con la copia completa no se baja nada, y si un intento anterior se cortó, sigue donde lo dejó: los
+// archivos ya guardados no se vuelven a bajar (reanudación por archivos; src/service-worker/paquete.js). Pedirla varias
+// veces no repite descargas: el service worker reúne las peticiones en el intento en curso. Mientras la página esté
+// abierta, la sigue
 // hasta que el service worker dice cómo ha quedado (seguirLaCopia), con el mismo latido y el mismo plazo sin avisos que
 // «Reparar Faro» (seguirAlServiceWorker). El motor del dispositivo (motor-local/cliente.js) le pregunta además qué
 // versión del paquete leer.
@@ -206,7 +210,7 @@ export async function pedirAlmacenPersistente() {
  *   el navegador no lo detenga a mitad del trabajo. Él reúne las peticiones repetidas en el intento en curso.
  * - Si pasa PLAZO_SIN_AVANCE_MS sin ningún aviso después de haber contestado, se lo vuelve a pedir y espera otro plazo;
  *   solo si tampoco contesta deja de esperar.
- * - Si no ha contestado nunca: con `sinPlazo`, sigue escuchando, porque la visita no espera a nadie; sin él, deja de
+ * - Si no ha contestado nunca: con `sinPlazo`, sigue escuchando, porque nadie espera la respuesta; sin él, deja de
  *   esperar al vencer el plazo. Repetírselo no cambiaría nada: un mensaje ya pone en marcha al que estaba detenido.
  * Su oyente y sus temporizadores se retiran al acabar, de una forma o de otra. Cada aviso pasa además por `alAvisar`.
  * @param {Escucha} contenedor @param {() => void} pedir
@@ -245,8 +249,8 @@ export function seguirAlServiceWorker(contenedor, pedir, { esAviso, esFinal, sin
 
 /**
  * Pide la copia al service worker activo y la sigue (seguirAlServiceWorker) hasta que cuenta cómo ha quedado
- * (ESTADO_DEL_PAQUETE). Es la única forma de pedirla: la usan la visita (prepararPaqueteSinConexion) y el motor del
- * dispositivo (estadoDelPaquete). Si el service worker cuenta que ya tiene lo del primer análisis
+ * (ESTADO_DEL_PAQUETE). Es la única forma de pedirla: la usan las páginas que piden la copia
+ * (prepararPaqueteSinConexion) y el motor del dispositivo (estadoDelPaquete). Si el service worker cuenta que ya tiene lo del primer análisis
  * (PRIMER_ANALISIS_DEL_PAQUETE), se lo dice a `alPrimerAnalisis` con la versión, y sigue.
  * @param {ServiceWorkerContainer} contenedor @param {ServiceWorkerRegistration} registro
  * @param {{ type: string, revisar?: true }} mensaje
@@ -334,8 +338,8 @@ export async function prepararPaqueteSinConexion() {
     return;
   }
   seguirLaCopia(contenedor, registro, { type: PREPARAR_PAQUETE }, { sinPlazo: true }).catch(() => {
-    // Nadie espera esta respuesta: si el service worker deja de contestar, la copia se vuelve a pedir en la siguiente
-    // visita o cuando el motor la necesite (estadoDelPaquete).
+    // Nadie espera esta respuesta: si el service worker deja de contestar, la copia se vuelve a pedir la próxima
+    // vez que se abra una página que la pide o cuando el motor la necesite (estadoDelPaquete).
   });
 }
 

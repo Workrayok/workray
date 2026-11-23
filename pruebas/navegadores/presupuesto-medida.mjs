@@ -61,8 +61,13 @@ async function primerAnalisisReal(pagina, plazo) {
   await respuestaDeFaro(pagina, antes, plazo);
 }
 
+/**
+ * Los escenarios medidos. `sinPaquete`: la página no usa los datos del motor y no pide su copia (en el navegador, solo
+ * la piden las páginas que los usan: web/scripts/instalacion.js, «Copia de los datos del motor»); su copia completa es
+ * la de la web.
+ */
 export const ESCENARIOS = [
-  { nombre: 'inicio', ruta: '/inicio.html', serviceWorker: true, interfaz: idiomaAplicado },
+  { nombre: 'inicio', ruta: '/inicio.html', serviceWorker: true, sinPaquete: true, interfaz: idiomaAplicado },
   {
     nombre: 'recorrido real',
     ruta: '/recorrido.html',
@@ -74,6 +79,7 @@ export const ESCENARIOS = [
     nombre: 'informe',
     ruta: '/informe-ejemplo.html',
     serviceWorker: true,
+    sinPaquete: true,
     interfaz: (p, plazo) => p.locator('#contenido').first().waitFor({ state: 'visible', timeout: plazo }),
   },
 ];
@@ -122,9 +128,9 @@ async function medirHitos(pagina, { escenario, condicion, plazoTotal, visita, av
 }
 
 /**
- * La copia sin conexión: el service worker activado y la respuesta del paquete de datos (marcas que deja la página,
- * presupuesto-condiciones.mjs), en ms desde la navegación. En una página sin service worker, se comprueba (como
- * descargas-js.mjs) que no registra ninguno.
+ * La copia sin conexión: el service worker activado y, en las páginas que piden el paquete de datos (sin
+ * `sinPaquete`), su respuesta (marcas que deja la página, presupuesto-condiciones.mjs), en ms desde la navegación. En
+ * una página sin service worker, se comprueba (como descargas-js.mjs) que no registra ninguno.
  */
 async function medirCopia(pagina, { escenario, condicion, plazoTotal, visita, avisar }) {
   const { t0 } = visita;
@@ -135,11 +141,13 @@ async function medirCopia(pagina, { escenario, condicion, plazoTotal, visita, av
     avisar();
     return;
   }
+  const conPaquete = !escenario.sinPaquete;
   const fallo = await pagina
-    .waitForFunction(() => window.__presupuesto?.activado && window.__presupuesto?.paquete, undefined, {
-      timeout: plazoTotal.para(condicion.plazoMs),
-      polling: SONDEO_MS,
-    })
+    .waitForFunction(
+      (conPaquete) => window.__presupuesto?.activado && (!conPaquete || window.__presupuesto?.paquete),
+      conPaquete,
+      { timeout: plazoTotal.para(condicion.plazoMs), polling: SONDEO_MS },
+    )
     .then(
       () => null,
       (error) => String(error).split('\n')[0],
@@ -148,7 +156,9 @@ async function medirCopia(pagina, { escenario, condicion, plazoTotal, visita, av
   const marcas = await pagina.evaluate(() => window.__presupuesto);
   const webMs = marcas.activado ? marcas.activado - t0 : null;
   const paqueteMs = marcas.paquete ? marcas.paquete.t - t0 : null;
-  const completa = terminada && marcas.paquete.completo;
+  const completa = terminada && (!conPaquete || marcas.paquete.completo);
+  // Sin paquete que pedir, la copia completa es la de la web.
+  const completaEn = conPaquete ? Math.max(webMs, paqueteMs) : webMs;
   visita.copia = {
     aplica: true,
     terminada,
@@ -158,7 +168,7 @@ async function medirCopia(pagina, { escenario, condicion, plazoTotal, visita, av
     paqueteCompleto: marcas.paquete?.completo ?? null,
     versionDelPaquete: marcas.paquete?.version ?? null,
     avisosDeProgreso: marcas.progresos,
-    completaMs: completa ? Math.max(webMs, paqueteMs) : null,
+    completaMs: completa ? completaEn : null,
   };
   avisar();
 }

@@ -1,6 +1,6 @@
 // La barra con que el aviso «Faro se está preparando…» del chat enseña la primera vez cuánto falta: la copia del paquete
 // que hace el service worker y la carga del motor del dispositivo, en un solo porcentaje (avance-de-la-preparacion.js).
-// - Escucha desde que se carga la página, para saber cómo va la copia antes de que la persona escriba.
+// - Pide la copia y la escucha desde que se carga la página, para saber cómo va antes de que la persona escriba.
 // - La barra solo se mueve cuando llega un avance real: sin movimiento en bucle, y sin transición con
 //   prefers-reduced-motion (estilos/recorrido/conversacion.css).
 // - El lector de pantalla oye el porcentaje solo al 25, 50, 75 y 100 %: la línea que se ve cambia más a menudo y no se
@@ -45,13 +45,16 @@ function avisar() {
   }
 }
 
+/** Pide la copia del paquete al service worker (prepararPaqueteSinConexion) y la sigue con la página abierta. */
+function pedirLaCopia() {
+  prepararPaqueteSinConexion().catch(() => {
+    // Sin service worker no hay copia que pedir ni motor que responda: lo cuenta la petición al motor (motor.js).
+  });
+}
+
 /** Lo que se hace con cada intento de la copia que acaba sin ella con el motor listo (reintentosDeLaCopia). */
 const reintentarLaCopia = reintentosDeLaCopia({
-  pedir: () => {
-    prepararPaqueteSinConexion().catch(() => {
-      // Sin service worker no hay copia que pedir ni motor que responda: lo cuenta la petición al motor (motor.js).
-    });
-  },
+  pedir: pedirLaCopia,
   enLinea: () => globalThis.navigator?.onLine !== false,
   alVolverLaRed: (pedir) => globalThis.addEventListener?.('online', pedir, { once: true }),
 });
@@ -71,6 +74,11 @@ escucharLaCarga((fase) => {
   preparacion.detenida = false;
   avisar();
 });
+// El recorrido es la página que usa los datos del motor, y en el navegador solo las páginas que los usan piden su copia
+// (instalacion.js, «Copia de los datos del motor»). Se pide al cargarse, ya escuchando, para que el aviso tenga su
+// avance desde el principio. El motor la vuelve a pedir cuando la necesita (motor-local/cliente.js), y el service worker
+// reúne las dos peticiones en el mismo intento: nada se baja dos veces.
+pedirLaCopia();
 
 /**
  * Sigue la preparación hasta que se deja: `oyente` se llama con cada avance.

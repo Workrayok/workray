@@ -360,9 +360,9 @@ async function imprescindiblesDeEstaVersion() {
 
 /**
  * Si la copia de esta versión tiene la página del recorrido real (ENTRADA_DEL_RECORRIDO) con sus bytes de esta versión
- * o no la necesita. En cada visita (responderPaquete) y en la reparación, si la copia no la tiene, la pide a la red
- * (consultarLaEntrada) y la guarda si es la de esta versión. Sin red, con el plazo vencido o con otra respuesta (un 5xx),
- * la copia sigue sin ella. Al instalar es complementaria (COMPLEMENTARIOS: si no llega, la instalación sigue), pero sin
+ * o no la necesita. Cada vez que una página pide el paquete (responderPaquete) y en la reparación, si la copia no la
+ * tiene, la pide a la red (consultarLaEntrada) y la guarda si es la de esta versión. Sin red, con el plazo vencido o
+ * con otra respuesta (un 5xx), la copia sigue sin ella. Al instalar es complementaria (COMPLEMENTARIOS: si no llega, la instalación sigue), pero sin
  * ella el recorrido no se abre sin conexión, y la copia no se da por completa (responderPaquete, la reparación). No hace
  * falta si esta versión no la guarda o si la entidad tiene cerrada su sección: sin red se ve que está retirada, no la
  * copia. Sin poder comprobar la política, falta. No falla.

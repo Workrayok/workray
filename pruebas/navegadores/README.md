@@ -168,7 +168,9 @@ reciben también al arrancar (`identidad-al-arrancar.ts`, que usan todos los lan
 - `copia-en-el-dispositivo.mjs` (`npm run probar:copia-en-el-dispositivo`) altera entradas de la copia sin conexión
   del dispositivo y exige que solo se sirva lo que cuadra con su huella: con red, un script, un estilo y una sección
   alterados se reparan, y sin red dan 503, nunca los bytes alterados. Comprueba también el 503 de texto fijo con la
-  página de sin conexión alterada, y la sección y la fotografía de 800 px sin red. Además ensaya el cerrojo del
+  página de sin conexión alterada, y la sección y la fotografía de 800 px sin red. Exige que la portada, con el service
+  worker activo, no pida nada del paquete al servidor y que el recorrido, la página que lo usa, pida su copia y la
+  complete con una descarga por archivo. Además ensaya, desde el recorrido, el cerrojo del
   paquete con el service worker activo y el que espera (una descarga por archivo) y con la pestaña cerrada a mitad, y
   que un fallo del programa en el service worker llegue como error de red. `--mutante <nombre>` (repetible) sirve el
   service worker con un cambio mínimo en memoria, que el caso que lo cubre tiene que rechazar.
@@ -255,8 +257,10 @@ referencia. Por escenario anota cuatro hitos, cada uno con su tiempo desde la na
   primer mensaje, el hito de `descargas-js.mjs`.
 - **Copia web lista**: el service worker activado (su instalación guarda la web entera, también las tipografías y
   las imágenes, antes de activarse).
-- **Copia completa lista**: además, el service worker responde a la página que el paquete de datos del motor está
-  guardado (`ESTADO_DEL_PAQUETE`). Las marcas de la copia las deja la página desde antes de sus propios scripts.
+- **Copia completa lista**: además, en el recorrido real, el service worker responde a la página que el paquete de
+  datos del motor está guardado (`ESTADO_DEL_PAQUETE`). Portada e informe no usan esos datos y no piden su copia
+  (solo la piden las páginas que los usan: `web/scripts/instalacion.js`): en ellas es la copia web (`sinPaquete` en
+  `presupuesto-medida.mjs`). Las marcas de la copia las deja la página desde antes de sus propios scripts.
 
 Además, de la visita medida y hasta que deja de haber tráfico:
 
