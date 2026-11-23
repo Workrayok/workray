@@ -72,8 +72,12 @@ function yearlyChange(change, trend) {
   if (typeof change !== 'number') {
     return '';
   }
+  // Written the way a person says it ("up 3.9% on the year before"), because the model copies the phrase as it is.
   const direction = label(TREND, trend);
-  return `, change over a year ${change > 0 ? '+' : ''}${number(change)}%${direction ? ` (${direction})` : ''}`;
+  const size = `${number(Math.abs(change))}%`;
+  const said =
+    change === 0 ? 'no change on the year before' : `${change > 0 ? 'up' : 'down'} ${size} on the year before`;
+  return `, ${said}${direction ? ` (trend: ${direction})` : ''}`;
 }
 
 /**
@@ -182,12 +186,12 @@ function hiringLines({ report, wording }) {
   if (contratacion) {
     const period = contratacion.hasta ? wording.twelveMonthsTo(contratacion.hasta) : 'the last 12 months';
     const change = yearlyChange(contratacion.variacion, contratacion.direccion);
-    lines.push(`- People hired (${period}): ${contratacion.personas}${change}.`);
+    lines.push(`- People hired (${period}): ${wording.count(contratacion.personas)}${change}.`);
   }
   if (comparison) {
     lines.push(
       `- People hired and registered job seekers (${wording.period(comparison.periodo)}): ` +
-        `${comparison.personasContratadas} hired, ${comparison.personasDemandantes} job seekers, ` +
+        `${wording.count(comparison.personasContratadas)} hired, ${wording.count(comparison.personasDemandantes)} job seekers, ` +
         `${number(comparison.contratadasPorDemandante)} hired per job seeker. They are different groups of people: ` +
         'this is not a chance of finding work.',
     );
@@ -216,12 +220,12 @@ function employmentLines({ report, wording }) {
     const group = empleo.grupo ? spanishName(empleo.grupo) : `major group ${empleo.codigo}`;
     const change = yearlyChange(empleo.variacion, empleo.direccion);
     const when = [source, wording.period(empleo.hasta), group].filter(Boolean).join(', ');
-    lines.push(`- Employed people (${when}): ${empleo.personas}${change}.`);
+    lines.push(`- Employed people (${when}): ${wording.count(empleo.personas)}${change}.`);
   }
   if (salario) {
     const gap = salario.brecha === null ? '' : ` Women earn ${number(salario.brecha)}% less than men.`;
     lines.push(
-      `- Average yearly earnings (Spain, ${salario.anio}, ${spanishName(salario.grupo)}): ${salario.euros} euros` +
+      `- Average yearly earnings (Spain, ${salario.anio}, ${spanishName(salario.grupo)}): ${wording.count(salario.euros)} euros` +
         `${yearlyChange(salario.variacion, salario.direccion)} since ${salario.anioAnterior}.${gap}`,
     );
   }
@@ -233,7 +237,9 @@ function employmentLines({ report, wording }) {
  * @param {Sheet} sheet @param {NonNullable<InformeBreve['mercado']['anual']>} yearly @returns {string}
  */
 function contractsLine({ wording }, { etiquetas, valores, publicado, periodo }) {
-  const years = etiquetas.flatMap((year, index) => (publicado[index] ? [`${year}: ${valores[index]}`] : []));
+  const years = etiquetas.flatMap((year, index) =>
+    publicado[index] ? [`${year}: ${wording.count(valores[index])}`] : [],
+  );
   const lastStart = YEAR_LABEL.exec(etiquetas.at(-1) ?? '')?.[1];
   const byDefault = lastStart ? wording.twelveMonthsTo(`${DEFAULT_YEAR_END} de ${Number(lastStart) + 1}`) : '';
   const latest = periodo ? wording.period(periodo) : byDefault;
