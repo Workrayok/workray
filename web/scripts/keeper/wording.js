@@ -69,6 +69,8 @@ const QUARTER_NAMES = Object.freeze({
  * @property {(text: string | null | undefined) => string} period A period or a date of a source, in that language.
  * @property {(month: string) => string} twelveMonthsTo The twelve months that end in a month of a source
  *   ("junio de 2026" gives "July 2025 – June 2026" in English).
+ * @property {(value: number | string) => string} count A whole number of people or euros, grouped the way that
+ *   language writes it ("11788" gives "11,788" in English and "11.788" in Spanish), so the model copies it ready to read.
  */
 
 /**
@@ -171,7 +173,13 @@ export function wordingFor(language) {
     const text = oneLine(month);
     return MONTH_YEAR.test(text) ? period(`12 meses a ${text}`) : verbatim(text, "the source's wording");
   };
-  return { language: tag, period, twelveMonthsTo };
+  const integers = new Intl.NumberFormat(tag, { maximumFractionDigits: 0 });
+  /** @param {number | string} value */
+  const count = (value) => {
+    const number = typeof value === 'number' ? value : Number(value);
+    return Number.isFinite(number) ? plainSpaces(integers.format(number)) : oneLine(String(value ?? ''));
+  };
+  return { language: tag, period, twelveMonthsTo, count };
 }
 
 /**
