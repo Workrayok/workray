@@ -16,7 +16,7 @@ import { cloudBlocker, decideRoute } from './routing.js';
 /** @import { TaskLanguages } from './device.js' */
 /** @import { Firebase, KeeperModel, Settings } from './firebase.js' */
 /** @import { Prompt } from './prompts.js' */
-/** @import { CloudConditions, DeviceState, ModeName, OffReason, RunDecision, Task } from './routing.js' */
+/** @import { CloudBlocker, CloudConditions, DeviceState, ModeName, OffReason, RunDecision, Task } from './routing.js' */
 
 /** Where an answer was produced. @typedef {'device' | 'cloud'} Source */
 /**
@@ -43,6 +43,11 @@ import { cloudBlocker, decideRoute } from './routing.js';
  */
 /** @typedef {{ signal?: AbortSignal | undefined, onChunk?: ((chunk: string) => void) | undefined }} RunOptions */
 /** @typedef {{ text: string, source: Source, sent: string, decision: RunDecision }} Outcome */
+/**
+ * A task whose route is decided: the decision, the prompt written for the language it decided, and the cloud's
+ * settings, so that further requests of the same task (the sections of a briefing) follow the same route.
+ * @typedef {{ decision: RunDecision, prompt: Prompt, config: KeeperConfig | null, settings: Settings }} Routed
+ */
 /**
  * What one generation needs once the route is decided.
  * @typedef {Object} Generation
@@ -74,7 +79,7 @@ export async function conditions(context) {
 /**
  * The state of the cloud as the interface reads it.
  * @param {Context} context
- * @returns {Promise<'ready' | Exclude<OffReason, 'no-model' | 'too-long'>>}
+ * @returns {Promise<'ready' | CloudBlocker>}
  */
 export async function cloudState(context) {
   const { cloud } = await conditions(context);
@@ -136,37 +141,69 @@ async function generate(context, generation, { signal, onChunk }) {
 }
 
 /**
- * Runs a task end to end. `build` writes the prompt for the language the model will answer in, which the route
+ * Decides where a task runs. `build` writes the prompt for the language the model will answer in, which the route
  * decides (the on-device model does not write every language).
+ * @param {Context} context @param {TaskRequest} request
+ * @returns {Promise<Routed | { off: OffReason }>}
+ */
+export async function routeTask(context, { task, build, languages }) {
+  const asked = build(languages.output);
+  const [device, { config, settings, cloud }] = await Promise.all([
+    context.availability(languages),
+    conditions(context),
+  ]);
+  const decision = decideRoute({
+    task,
+    outputLanguage: languages.output,
+    chars: asked.system.length + asked.user.length,
+    device,
+    cloud,
+    limits: { deviceMaxChars: settings.deviceMaxChars },
+  });
+  if (decision.mode === null) {
+    return { off: decision.reason };
+  }
+  const prompt = decision.outputLanguage === languages.output ? asked : build(decision.outputLanguage);
+  return { decision, prompt, config, settings };
+}
+
+/**
+ * What a failure resolves to: a cancelled task is marked as such; any other is logged.
+ * @param {unknown} error @param {RunOptions} options @returns {Off}
+ */
+function failure(error, options) {
+  if (options.signal?.aborted) {
+    return { off: 'failed', aborted: true };
+  }
+  console.warn('The Keeper could not complete a task.', error);
+  return { off: 'failed' };
+}
+
+/**
+ * Generates a prompt on a route already decided.
+ * @param {Context} context @param {Routed} routed @param {readonly string[]} inputs the languages the model reads
+ * @param {RunOptions} [options]
+ * @returns {Promise<Outcome | Off>}
+ */
+export async function runRouted(context, routed, inputs, options = {}) {
+  try {
+    const answer = await generate(context, { ...routed, inputs }, options);
+    return answer?.text.trim() ? { ...answer, decision: routed.decision } : { off: 'failed' };
+  } catch (error) {
+    return failure(error, options);
+  }
+}
+
+/**
+ * Runs a task end to end: its route, then its generation.
  * @param {Context} context @param {TaskRequest} request @param {RunOptions} [options]
  * @returns {Promise<Outcome | Off>}
  */
-export async function runTask(context, { task, build, languages }, options = {}) {
+export async function runTask(context, request, options = {}) {
   try {
-    const asked = build(languages.output);
-    const [device, { config, settings, cloud }] = await Promise.all([
-      context.availability(languages),
-      conditions(context),
-    ]);
-    const decision = decideRoute({
-      task,
-      outputLanguage: languages.output,
-      chars: asked.system.length + asked.user.length,
-      device,
-      cloud,
-      limits: { deviceMaxChars: settings.deviceMaxChars },
-    });
-    if (decision.mode === null) {
-      return { off: decision.reason };
-    }
-    const prompt = decision.outputLanguage === languages.output ? asked : build(decision.outputLanguage);
-    const answer = await generate(context, { decision, prompt, inputs: languages.inputs, config, settings }, options);
-    return answer?.text.trim() ? { ...answer, decision } : { off: 'failed' };
+    const routed = await routeTask(context, request);
+    return 'off' in routed ? routed : await runRouted(context, routed, request.languages.inputs, options);
   } catch (error) {
-    if (options.signal?.aborted) {
-      return { off: 'failed', aborted: true };
-    }
-    console.warn('The Keeper could not complete a task.', error);
-    return { off: 'failed' };
+    return failure(error, options);
   }
 }

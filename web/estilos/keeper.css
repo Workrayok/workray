@@ -9,6 +9,8 @@
 @import url("./keeper-conversacion.css");
 /* La caja de cursos de la hoja de ruta («What would you like to learn?»), en su propio módulo. */
 @import url("./keeper-cursos.css");
+/* El resumen completo: dónde se escribe y la parte en curso en el dispositivo, en su propio módulo. */
+@import url("./keeper-resumen.css");
 
 /* ---------- Estado: una línea discreta bajo la barra de escritura y en la cabecera del panel ---------- */
 

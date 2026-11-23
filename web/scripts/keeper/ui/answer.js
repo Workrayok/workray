@@ -3,15 +3,16 @@
 // few marks a model tends to write (paragraphs, lists, emphasis) are read here and never interpreted as HTML.
 //
 // Motion: the thinking line fills once, in about four seconds, and stays full until the first words arrive. With
-// prefers-reduced-motion it does not move at all.
+// prefers-reduced-motion it does not move at all. A document written in parts says which part is being written, with
+// its source badge; the number changes only when a part is finished, and nothing moves meanwhile.
 
 import { crear } from '../../dom.js';
 import { escribir } from '../../idioma.js';
 import { traducible } from '../../textos.js';
-import { sourceFoot } from './badge.js';
+import { sourceBadge, sourceFoot } from './badge.js';
 
 /** @import { Parte } from '../../textos.js' */
-/** @import { Answer } from './core.js' */
+/** @import { Answer, Source } from './core.js' */
 
 /** How long the thinking line takes to fill, once. */
 const THINKING_MS = 4000;
@@ -28,6 +29,7 @@ const EMPHASIS = /(\*\*|__|`)/g;
  * @property {HTMLElement} node
  * @property {(chunk: string) => void} write Adds a piece of text as it arrives.
  * @property {(answer: Answer) => void} finish Shows the final text with its source.
+ * @property {(step: Parte, source: Source) => void} progress Says which part of a long document is being written.
  * @property {(explanation: Parte, actions?: HTMLElement[]) => void} decline Says why there is no answer.
  */
 
@@ -124,6 +126,8 @@ export function createAnswer(title) {
   );
   node.dataset.state = 'thinking';
   let written = '';
+  /** The line of the part being written, once there is one. @type {HTMLElement | null} */
+  let step = null;
   /** @param {string} text @param {string} state */
   const show = (text, state) => {
     written = text;
@@ -133,11 +137,20 @@ export function createAnswer(title) {
   return {
     node,
     write: (chunk) => show(written + chunk, 'writing'),
+    progress: (text, source) => {
+      if (!step) {
+        step = crear('p', { className: 'kp-answer-step' });
+        body.before(step);
+      }
+      step.replaceChildren(sourceBadge(source), escribir(crear('span'), text));
+    },
     finish: (answer) => {
+      step?.remove();
       show(answer.text || written, 'done');
       node.append(sourceFoot(answer));
     },
     decline: (explanation, actions = []) => {
+      step?.remove();
       node.dataset.state = 'off';
       const reason = escribir(crear('p', { className: 'kp-answer-off' }), explanation);
       body.replaceChildren(

@@ -16,7 +16,7 @@ export const TEXTOS_KEEPER = {
   'keeper.status.withdraw': 'Retirar el permiso de nube',
   'keeper.consent.title': '¿Permites que {ia} use la nube?',
   'keeper.consent.what':
-    '{ia} trabaja en este dispositivo cuando tu navegador ofrece un modelo. Cuando no puede, y para los documentos largos como el resumen completo, necesita la nube. Con tu permiso, lo que escribes sobre tu trabajo y los hechos de tu informe sobre los que preguntas se envían a Gemini, de Google, a través de Firebase AI Logic.',
+    '{ia} trabaja en este dispositivo cuando tu navegador ofrece un modelo. Cuando no puede, necesita la nube, que también escribe los documentos largos como el resumen completo si se lo permites. Con tu permiso, lo que escribes sobre tu trabajo y los hechos de tu informe sobre los que preguntas se envían a Gemini, de Google, a través de Firebase AI Logic.',
   'keeper.consent.clean':
     'Antes de enviar nada, Workray quita los datos personales que reconoce: correos, teléfonos, documentos de identidad y similares.',
   'keeper.consent.rest':
@@ -88,6 +88,26 @@ export const TEXTOS_KEEPER = {
   'keeper.panel.explain': 'Explicar mi informe',
   'keeper.panel.briefing': 'Resumen completo',
   'keeper.panel.briefing.note': 'El resumen completo es un documento largo y se escribe en la nube.',
+  'keeper.panel.briefing.note.device': 'Sin la nube, {ia} escribe el resumen completo en este dispositivo, por partes.',
+  'keeper.panel.briefing.off.offline':
+    'El resumen completo necesita conexión o el modelo de {ia} en este dispositivo, y ahora no hay ninguno de los dos. Tu informe está completo sin él. Vuelve a intentarlo cuando recuperes la conexión.',
+  'keeper.panel.briefing.off.no-model':
+    'Para escribir el resumen completo en este dispositivo, primero descarga el modelo de {ia}. También puedes permitir la nube. Tu informe está completo sin él.',
+  'keeper.panel.briefing.off.language':
+    'El modelo de este dispositivo no escribe en tu idioma, así que el resumen completo solo se puede escribir en la nube, y ahora no se puede usar. Tu informe está completo sin él.',
+  'keeper.panel.briefing.part': 'Escribiendo la parte {part} de {parts} en este dispositivo…',
+  'keeper.panel.briefing.fixed':
+    '{ia} no ha podido escribir todas las partes en este dispositivo. Esas partes dicen dónde encontrarlas en tu informe.',
+  'keeper.briefing.fixed.occupation':
+    'Sobre tu ocupación: {ia} no ha podido escribir esta parte en este dispositivo. Tu informe muestra tu exposición a la IA, con su puntuación.',
+  'keeper.briefing.fixed.tasks':
+    'Sobre tus tareas: {ia} no ha podido escribir esta parte en este dispositivo. Tu informe las recorre una a una, con la exposición de cada una.',
+  'keeper.briefing.fixed.market':
+    'Sobre el mercado laboral: {ia} no ha podido escribir esta parte en este dispositivo. Tu informe muestra sus cifras, cada una con su fuente.',
+  'keeper.briefing.fixed.ai-at-work':
+    'Sobre la IA en el trabajo hoy: {ia} no ha podido escribir esta parte en este dispositivo. Tu informe da estas cifras, cada una con su fuente.',
+  'keeper.briefing.fixed.closing':
+    'Qué mirar primero: {ia} no ha podido escribir esta parte en este dispositivo. Tu informe recoge lo que conviene vigilar, con sus fechas.',
   'keeper.panel.question.1': '¿Cuáles de mis tareas están más expuestas a la IA?',
   'keeper.panel.question.2': '¿Cómo está el mercado laboral de mi ocupación?',
   'keeper.panel.question.3': '¿Qué debería mirar primero?',
@@ -103,5 +123,7 @@ export const TEXTOS_KEEPER = {
   'keeper.off.offline': 'No hay conexión, así que {ia} no llega a la nube. Vuelve a intentarlo cuando la recuperes.',
   'keeper.off.disabled': 'El servicio de nube de {ia} está apagado por ahora. Vuelve a intentarlo más tarde.',
   'keeper.off.too-long': 'Esto es demasiado largo para el modelo del dispositivo. Solo se puede hacer en la nube.',
+  'keeper.off.language':
+    'El modelo de este dispositivo no escribe en tu idioma, y ahora no se puede usar la nube. Vuelve a intentarlo más tarde.',
   'keeper.off.failed': '{ia} no ha podido responder. Vuelve a intentarlo.',
 };

@@ -1,21 +1,22 @@
 // Step 4, output: the "Ask the Keeper" panel beside the report. The Keeper explains the report in plain language,
-// answers questions using only the report's facts, and writes the full briefing, which is a long document and goes
-// to the cloud (without permission, the panel offers the consent dialog first). Answers are written as they arrive
-// and each ends with its source badge. The panel lives and dies with the report: it is cleared when the report is
+// answers questions using only the report's facts, and writes the full briefing: in the cloud with permission and a
+// connection, otherwise on this device one part at a time (briefing.js says where, and why not when it cannot be
+// written). Answers are written as they arrive and each ends with its source badge. The panel lives and dies with the report: it is cleared when the report is
 // forgotten and with "Erase everything".
 
 import { crear } from '../../dom.js';
-import { escribir, escribirAtributo } from '../../idioma.js';
+import { alCambiarIdioma, escribir, escribirAtributo } from '../../idioma.js';
 import { comoTexto, fragmentosDe, informeDe } from '../../lectura-del-informe.js';
 import { idiomaActual, texto, traducible } from '../../textos.js';
 import { createAnswer } from './answer.js';
+import { briefingNeedsConsent, briefingOptions, briefingRouteNow, showBriefingRoute } from './briefing.js';
 import { askCloudConsent } from './consent.js';
 import { isOff, keeperChoice, keeperNow, loadKeeper, startKeeper, watchKeeper } from './core.js';
 import { mountKeeperStatus, statusIsEmpty, statusView } from './status.js';
 
 /** @import { Parte } from '../../textos.js' */
 /** @import { AnswerView } from './answer.js' */
-/** @import { Answer, KeeperApi, Off, OffReason, ReportOptions, Snapshot } from './core.js' */
+/** @import { Briefing, BriefingRoute, KeeperApi, Off, OffReason, ReportOptions, Snapshot } from './core.js' */
 
 /** The id of the panel's place in the page (recorrido.html). */
 const PANEL_ID = 'keeper-panel';
@@ -43,6 +44,8 @@ const SOLVED_BY_THE_CLOUD = new Set(['needs-consent', 'too-long', 'no-model']);
  * @property {{ language: string, text: string } | null} facts The facts of the report, read on first use.
  * @property {{ question: string, answer: string }[]} previous
  * @property {boolean} busy
+ * @property {{ button: HTMLButtonElement, note: HTMLElement }} briefing The full briefing's button and the line under it.
+ * @property {BriefingRoute | null} route Where the full briefing would be written now, as the core last said.
  */
 
 /** The panel in the page, if a report is in view. @type {Session | null} */
@@ -80,7 +83,7 @@ function titleOf(request) {
 /**
  * Sends a request to the core.
  * @param {KeeperApi} keeper @param {Request} request @param {Session} current @param {AnswerView} answer
- * @returns {Promise<Answer | Off>}
+ * @returns {Promise<Briefing | Off>}
  */
 function ask(keeper, request, current, answer) {
   /** @type {ReportOptions} */
@@ -89,7 +92,11 @@ function ask(keeper, request, current, answer) {
   if (request.kind === 'ask') {
     return keeper.askAboutReport(request.question, facts, { ...options, previous: [...current.previous] });
   }
-  return request.kind === 'brief' ? keeper.briefReport(facts, options) : keeper.explainReport(facts, options);
+  if (request.kind === 'brief') {
+    const progress = (/** @type {Parte} */ step) => answer.progress(step, 'device');
+    return keeper.briefReport(facts, briefingOptions(options, current.brief, progress));
+  }
+  return keeper.explainReport(facts, options);
 }
 
 /**
@@ -125,7 +132,7 @@ function setBusy(current, busy) {
   /** @type {NodeListOf<HTMLButtonElement>} */
   const controls = current.host.querySelectorAll('[data-keeper-request]');
   for (const control of controls) {
-    control.disabled = busy;
+    control.disabled = busy || control.dataset.keeperUnavailable === 'true';
   }
 }
 
@@ -144,19 +151,20 @@ async function fulfil(current, request, answer) {
     declineWith(answer, result.off, request);
     return;
   }
-  answer.finish(result);
+  // A briefing with parts written without AI says so under it; each of those parts also says it in its own words.
+  answer.finish(result.fixed?.length ? { ...result, note: texto('keeper.panel.briefing.fixed') } : result);
   if (request.kind === 'ask') {
     current.previous.push({ question: request.question, answer: result.text });
   }
 }
 
 /**
- * Whether the consent dialog comes before the request: the full briefing goes to the cloud, and the cloud is waiting
- * for the person's permission.
- * @param {Request} request @returns {boolean}
+ * Whether the consent dialog comes before the request: the full briefing can only be written in the cloud now (the
+ * device cannot write it), and the cloud is waiting for the person's permission.
+ * @param {Session} current @param {Request} request @returns {boolean}
  */
-function needsConsentFirst(request) {
-  return request.kind === 'brief' && keeperNow()?.cloud === 'needs-consent';
+function needsConsentFirst(current, request) {
+  return request.kind === 'brief' && briefingNeedsConsent(current.route);
 }
 
 /**
@@ -168,7 +176,7 @@ async function run(request) {
   if (!current || current.busy) {
     return;
   }
-  if (needsConsentFirst(request) && !(await askCloudConsent())) {
+  if (needsConsentFirst(current, request) && !(await askCloudConsent())) {
     return;
   }
   const answer = createAnswer(titleOf(request));
@@ -224,10 +232,33 @@ function questionForm() {
 }
 
 /**
- * The contents of the panel: its heading, the Keeper's status, the requests and the answers.
- * @param {HTMLElement} status @param {HTMLElement} log @returns {HTMLElement[]}
+ * The full briefing's button and the line under it, which says where it would be written.
+ * @returns {Session['briefing']}
  */
-function panelContents(status, log) {
+function briefingView() {
+  return {
+    button: requestButton('rc-boton-secundario', 'keeper.panel.briefing', () => ({ kind: 'brief' })),
+    note: escribir(crear('p', { className: 'kp-panel-briefing-note' }), traducible('keeper.panel.briefing.note')),
+  };
+}
+
+/**
+ * Asks the core where the full briefing would be written now, and says it under its button.
+ * @param {Session} current @returns {Promise<void>}
+ */
+async function refreshBriefing(current) {
+  const route = await briefingRouteNow(await loadKeeper(), idiomaActual());
+  if (session === current) {
+    current.route = route;
+    showBriefingRoute(current.briefing, route, current.busy);
+  }
+}
+
+/**
+ * The contents of the panel: its heading, the Keeper's status, the requests and the answers.
+ * @param {HTMLElement} status @param {HTMLElement} log @param {Session['briefing']} briefing @returns {HTMLElement[]}
+ */
+function panelContents(status, log, briefing) {
   const questions = SUGGESTED.map((key) =>
     // The person asks the suggested question as it reads now, in the page's language.
     requestButton('rc-sugerencia kp-panel-question', key, () => ({ kind: 'ask', question: texto(key) })),
@@ -244,8 +275,8 @@ function panelContents(status, log) {
       'div',
       { className: 'kp-panel-requests' },
       requestButton('rc-boton-principal', 'keeper.panel.explain', () => ({ kind: 'explain' })),
-      requestButton('rc-boton-secundario', 'keeper.panel.briefing', () => ({ kind: 'brief' })),
-      escribir(crear('p', { className: 'kp-panel-briefing-note' }), traducible('keeper.panel.briefing.note')),
+      briefing.button,
+      briefing.note,
     ),
     crear('div', { className: 'kp-panel-questions' }, ...questions),
     questionForm(),
@@ -271,14 +302,21 @@ export function mountKeeperPanel({ brief, report }) {
   escribirAtributo(log, 'aria-label', traducible('keeper.panel.answers'));
   const status = crear('div', { className: 'kp-status' });
   const abort = new AbortController();
-  session = { host, log, abort, brief, report, facts: null, previous: [], busy: false };
+  const briefing = briefingView();
+  /** @type {Session} */
+  const current = { host, log, abort, brief, report, facts: null, previous: [], busy: false, briefing, route: null };
+  session = current;
   host.setAttribute('aria-labelledby', TITLE_ID);
-  host.replaceChildren(...panelContents(status, log));
+  host.replaceChildren(...panelContents(status, log, briefing));
   /** @param {Snapshot | null} snapshot */
   const show = (snapshot) => {
     // A person who chose to continue without AI reads the report as it is without the Keeper.
     host.hidden = keeperChoice(snapshot) === 'none' || statusIsEmpty(statusView(snapshot));
+    // The connection, the model or the permission may have changed where the briefing would be written.
+    void refreshBriefing(current);
   };
+  // Catalan is written only in the cloud: the language of the page changes the briefing's route too.
+  alCambiarIdioma(() => void refreshBriefing(current), { signal: abort.signal });
   show(keeperNow());
   const stopStatus = mountKeeperStatus(status);
   const stopShow = watchKeeper(show);

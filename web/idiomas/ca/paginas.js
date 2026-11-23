@@ -502,7 +502,7 @@ export const TEXTOS_PAGINAS = {
   'informacion-y-creditos.keeper.dispositivo':
     '{ia} és la IA generativa de Workray. Quan el teu navegador ofereix un model al dispositiu (Chrome amb Gemini Nano), {ia} treballa en aquest dispositiu i no en surt res.',
   'informacion-y-creditos.keeper.nube':
-    'Quan el dispositiu no pot, {ia} queda en pausa fins que li permets fer servir el núvol. Amb aquest permís, el que escrius sobre la teva feina i les dades del teu informe sobre les quals preguntes s’envien a Gemini, de Google, a través de Firebase AI Logic. Els documents llargs, com el resum complet del teu informe, s’escriuen sempre al núvol, amb aquest mateix permís. No s’envia res a Google abans que ho permetis.',
+    'Quan el dispositiu no pot, {ia} queda en pausa fins que li permets fer servir el núvol. Amb aquest permís, el que escrius sobre la teva feina i les dades del teu informe sobre les quals preguntes s’envien a Gemini, de Google, a través de Firebase AI Logic. Els documents llargs, com el resum complet del teu informe, {ia} els escriu sempre al núvol en català, amb aquest mateix permís, perquè el model del dispositiu no escriu en català. No s’envia res a Google abans que ho permetis.',
   'informacion-y-creditos.keeper.limpieza':
     'Abans d’enviar res, Workray treu les dades personals que reconeix: correus, telèfons, documents d’identitat i similars. Pot no reconèixer-les totes, així que evita escriure noms, dades de salut o informació d’altres persones.',
   'informacion-y-creditos.keeper.google':

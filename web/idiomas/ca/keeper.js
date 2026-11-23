@@ -87,6 +87,26 @@ export const TEXTOS_KEEPER = {
   'keeper.panel.explain': 'Explicar el meu informe',
   'keeper.panel.briefing': 'Resum complet',
   'keeper.panel.briefing.note': 'El resum complet és un document llarg i s’escriu al núvol.',
+  'keeper.panel.briefing.note.device': 'Sense el núvol, {ia} escriu el resum complet en aquest dispositiu, per parts.',
+  'keeper.panel.briefing.off.offline':
+    'El resum complet necessita connexió o el model de {ia} en aquest dispositiu, i ara no hi ha cap de les dues coses. El teu informe és complet sense el resum. Torna-ho a provar quan recuperis la connexió.',
+  'keeper.panel.briefing.off.no-model':
+    'Per escriure el resum complet en aquest dispositiu, primer baixa el model de {ia}. També pots permetre el núvol. El teu informe és complet sense el resum.',
+  'keeper.panel.briefing.off.language':
+    'El model d’aquest dispositiu no escriu en català, així que el resum complet només es pot escriure al núvol, i ara no es pot fer servir. El teu informe és complet sense el resum.',
+  'keeper.panel.briefing.part': 'S’està escrivint la part {part} de {parts} en aquest dispositiu…',
+  'keeper.panel.briefing.fixed':
+    '{ia} no ha pogut escriure totes les parts en aquest dispositiu. Aquestes parts diuen on trobar-les al teu informe.',
+  'keeper.briefing.fixed.occupation':
+    'Sobre la teva ocupació: {ia} no ha pogut escriure aquesta part en aquest dispositiu. El teu informe mostra la teva exposició a la IA, amb la seva puntuació.',
+  'keeper.briefing.fixed.tasks':
+    'Sobre les teves tasques: {ia} no ha pogut escriure aquesta part en aquest dispositiu. El teu informe les repassa una per una, amb l’exposició de cadascuna.',
+  'keeper.briefing.fixed.market':
+    'Sobre el mercat laboral: {ia} no ha pogut escriure aquesta part en aquest dispositiu. El teu informe mostra les xifres, cadascuna amb la seva font.',
+  'keeper.briefing.fixed.ai-at-work':
+    'Sobre la IA a la feina avui: {ia} no ha pogut escriure aquesta part en aquest dispositiu. El teu informe dona aquestes xifres, cadascuna amb la seva font.',
+  'keeper.briefing.fixed.closing':
+    'Què cal mirar primer: {ia} no ha pogut escriure aquesta part en aquest dispositiu. El teu informe recull el que convé vigilar, amb les dates.',
   'keeper.panel.question.1': 'Quines de les meves tasques estan més exposades a la IA?',
   'keeper.panel.question.2': 'Com està el mercat laboral de la meva ocupació?',
   'keeper.panel.question.3': 'Què hauria de mirar primer?',
@@ -102,5 +122,7 @@ export const TEXTOS_KEEPER = {
   'keeper.off.offline': 'No hi ha connexió, així que {ia} no arriba al núvol. Torna-ho a provar quan la recuperis.',
   'keeper.off.disabled': 'El servei de núvol de {ia} està apagat per ara. Torna-ho a provar més tard.',
   'keeper.off.too-long': 'Això és massa llarg per al model del dispositiu. Només es pot fer al núvol.',
+  'keeper.off.language':
+    'El model d’aquest dispositiu no escriu en català, i ara no es pot fer servir el núvol. Torna-ho a provar més tard.',
   'keeper.off.failed': '{ia} no ha pogut respondre. Torna-ho a provar.',
 };

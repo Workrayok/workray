@@ -13,7 +13,7 @@
 // Gemini Nano only takes single-turn requests, so the thread is kept by the journey and every request carries what it
 // needs: the person's story (shortened), the question and, to read an answer, the answer.
 
-import { DATA_NOT_INSTRUCTIONS, jsonObject, LANGUAGE_NAMES, oneLine } from './prompts.js';
+import { DATA_NOT_INSTRUCTIONS, jsonObject, LANGUAGE_NAMES, oneLine, onlyKnownFigures } from './prompts.js';
 
 /** @import { Prompt } from './prompts.js' */
 
@@ -37,8 +37,6 @@ const MIN_PHRASED_CHARS = 8;
 const MAX_PHRASED_CHARS = 320;
 /** What the product's voice never writes: exclamation marks and Markdown. */
 const OFF_VOICE = /[!¡*#`]/u;
-/** Every number a text contains, digits only. */
-const NUMBERS = /\d+(?:[.,]\d+)*/gu;
 
 const PHRASE_SYSTEM = [
   'You help an occupational-classification engine talk with a worker. The engine has chosen one question. Say it',
@@ -119,14 +117,6 @@ export function readPrompt({ question, options, story }, answer) {
 }
 
 /**
- * The numbers of a text, as written.
- * @param {string} text @returns {Set<string>}
- */
-function numbersIn(text) {
-  return new Set(text.match(NUMBERS) ?? []);
-}
-
-/**
  * Reads the model's answer to `phrasePrompt`. Null when the wording does not pass the checks: the journey then shows
  * the engine's question as it is. A wording passes when it is one line of reasonable length, ends with its only
  * question mark, keeps the product's voice, and every figure in it was in what the model read.
@@ -143,8 +133,7 @@ export function readPhrased(answer, read) {
   if (!phrased.endsWith('?') || phrased.indexOf('?') !== phrased.length - 1) {
     return null;
   }
-  const known = numbersIn(read);
-  return [...numbersIn(phrased)].every((number) => known.has(number)) ? phrased : null;
+  return onlyKnownFigures(phrased, read) ? phrased : null;
 }
 
 /**

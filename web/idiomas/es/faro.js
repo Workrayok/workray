@@ -43,7 +43,7 @@ export const TEXTOS_FARO = {
   'que-es-faro.nuevo.keeper-dispositivo':
     'Cuando tu navegador ofrece un modelo en el dispositivo (Chrome con Gemini Nano), {ia} trabaja en este dispositivo y nada sale de él.',
   'que-es-faro.nuevo.keeper-nube':
-    'Cuando el dispositivo no puede, {ia} queda en pausa hasta que le permites usar la nube. Con tu permiso, el texto se envía a Gemini, de Google, a través de Firebase AI Logic, después de que Workray le quite los datos personales que reconoce, como correos, teléfonos y documentos de identidad. El resumen completo de tu informe es un documento largo y se escribe siempre en la nube, con ese mismo permiso.',
+    'Cuando el dispositivo no puede, {ia} queda en pausa hasta que le permites usar la nube. Con tu permiso, el texto se envía a Gemini, de Google, a través de Firebase AI Logic, después de que Workray le quite los datos personales que reconoce, como correos, teléfonos y documentos de identidad. El resumen completo de tu informe es un documento largo: con ese mismo permiso y con conexión se escribe en la nube; si no, {ia} lo escribe en este dispositivo, por partes.',
   'que-es-faro.nuevo.keeper-control':
     'Cada respuesta de {ia} dice dónde se hizo: «En este dispositivo» o «Gemini en la nube». Puedes retirar el permiso cuando quieras, junto al estado de {ia}. Lo que hace Google con el texto que recibe se explica en {0}.',
   'que-es-faro.nuevo.guardado':

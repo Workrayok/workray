@@ -30,7 +30,7 @@ name, which lives in one dictionary key per language (`marca.ia`, cited as `{ia}
 | Understand | Turns the person's own story, in any language, into the vocabulary of the official classifications, which the engine then uses to decide the occupation. The person sees what the Keeper understood. | Device first |
 | Match tasks | Marks which official tasks of the chosen occupation the person mentioned, as a proposal they confirm. | Device first |
 | Explain and answer | Explains the report and answers questions using only the facts of that report. | Device first |
-| Brief | Writes the full summary of the report, a long document. | Cloud, with permission |
+| Brief | Writes the full summary of the report, a long document. | Cloud with permission and a connection; otherwise the device, one section at a time |
 
 Every request goes through one pure function, `decideRoute` in
 [`web/scripts/keeper/routing.js`](web/scripts/keeper/routing.js), which picks a route and a Firebase AI Logic
@@ -61,7 +61,8 @@ tune the on-device text limit without a new release. The full design, with the r
 3. If the device cannot do the task, the Keeper stays off until the person allows the cloud. With that permission,
    the text is sent to Gemini (Google) through Firebase AI Logic, after removing the personal data Workray
    recognizes (emails, phone numbers, identity documents and similar).
-4. Long documents (the full summary of the report) are written in the cloud, with that same permission.
+4. Long documents (the full summary of the report) are written in the cloud, with that same permission, when there is
+   a connection. Otherwise Gemini Nano writes them on the device, one section at a time, and nothing leaves it.
 5. Every answer of the Keeper says where it was made: "On this device" or "Gemini in the cloud".
 6. The Keeper can be wrong. The figures of the report come from official sources; the Keeper only explains them.
 7. Without the Keeper everything still works: the whole journey can be done by hand.

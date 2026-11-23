@@ -10,6 +10,7 @@ only with the person's permission. The design, the routing table, the privacy gu
 | --- | --- |
 | `keeper.js` | The facade. The only file the interface imports (through `ui/core.js`). |
 | `runner.js` | One task end to end: cloud conditions, route, scrubbing, model, generation. |
+| `briefing.js` | The full briefing: one request in the cloud, or on the device one single-turn request per section, each checked, asked for once more and otherwise replaced by its fixed text. |
 | `routing.js` | `decideRoute`: where a task runs and with which `InferenceMode`. Pure. |
 | `firebase.js` | The only file that imports the Firebase SDK (`../../terceros/firebase/`). Every module is loaded on first use. |
 | `device.js` | Availability of Gemini Nano for a task's languages, and its download. |
@@ -21,13 +22,13 @@ only with the person's permission. The design, the routing table, the privacy gu
 | `wording.js` | Dates, periods and official names written for the person's language. |
 | `privacy.js` | Personal-data scrubbing before the cloud; fails closed. |
 | `config.js` | Reads `keeper.config.json` (shape: `web/keeper.config.example.json`). |
-| `ui/` | The interface: the choice of where the AI works (device, cloud or none, remembered), status line, consent dialog, badges, the "What I understood" card, the engine's questions as a conversation (`question.js`), the course box of the roadmap (`courses.js`, `course-search.js`), task proposals, report panel. |
+| `ui/` | The interface: the choice of where the AI works (device, cloud or none, remembered), status line, consent dialog, badges, the "What I understood" card, the engine's questions as a conversation (`question.js`), the course box of the roadmap (`courses.js`, `course-search.js`), task proposals, report panel and the line under its "Full briefing" (`briefing.js`). |
 
 ## Contract of the facade
 
 ```js
 /** @typedef {'device' | 'cloud'} Source  where the SDK says the answer was produced (inferenceSource) */
-/** @typedef {{ off: 'no-model' | 'needs-consent' | 'not-configured' | 'offline' | 'disabled' | 'too-long' | 'failed', aborted?: true }} Off */
+/** @typedef {{ off: 'no-model' | 'needs-consent' | 'not-configured' | 'offline' | 'disabled' | 'too-long' | 'language' | 'failed', aborted?: true }} Off */
 
 keeperState();                    // Promise<{ device: 'available' | 'downloadable' | 'downloading' | 'unavailable',
                                   //   cloud: 'ready' | 'needs-consent' | 'not-configured' | 'offline' | 'disabled' }>
@@ -47,7 +48,11 @@ adviseCourses(request, { occupation, tasks, courses /* { id, sheet }[] */ }, { u
 //  → { source, lead: string | null, picks: { id, why: string | null }[] } | Off; ids only from courses, at most three
 explainReport(facts, { uiLanguage, focus, signal, onChunk });        // → { source, text, note? } | Off
 askAboutReport(question, facts, { uiLanguage, previous, signal, onChunk });  // → the same
-briefReport(facts, { uiLanguage, signal, onChunk });                 // → the same (a long document: cloud)
+briefReport(facts, { uiLanguage, report, signal, onChunk, onPart, fixedPart });
+//  → { source, text, fixed?: string[] } | Off: in the cloud with permission and a connection; otherwise on the
+//    device, one section of `report` (the InformeBreve) at a time; onPart(part, parts) as each starts; fixed lists
+//    the sections written with fixedPart(section), without AI
+briefingRoute(uiLanguage);           // → { route: 'cloud' | 'device' } | Off: where the briefing would be written now
 factsFromReport(brief, uiLanguage);  // the facts sheet of an InformeBreve, dates in uiLanguage; '' if not a report
 ```
 

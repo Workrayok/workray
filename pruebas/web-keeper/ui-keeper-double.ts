@@ -2,7 +2,8 @@
 // lo que la interfaz le pide. Ninguna prueba de la interfaz carga un modelo ni toca la red.
 import type {
   Answer,
-  Choice,
+  AnswerChoice,
+  BriefingRoute,
   CourseAdvice,
   CourseSearch,
   KeeperApi,
@@ -37,13 +38,15 @@ export interface Preparado {
   /** La pregunta del motor dicha por el Keeper. */
   pregunta: Phrased | Off | Error | typeof SIN_FIN;
   /** La opción que el Keeper lee en una respuesta libre. */
-  lectura: Choice | Off | Error | typeof SIN_FIN;
+  lectura: AnswerChoice | Off | Error | typeof SIN_FIN;
   /** Los parámetros de búsqueda que el Keeper lee en lo que la persona quiere aprender. */
   busqueda: CourseSearch | Off | Error | typeof SIN_FIN;
   /** Los cursos que el Keeper elige, con por qué encaja cada uno. */
   consejo: CourseAdvice | Off | Error | typeof SIN_FIN;
   /** Los trozos que la respuesta va escribiendo antes de terminar. */
   trozos: string[];
+  /** Dónde diría el núcleo que se escribe ahora el resumen completo. */
+  rutaDelResumen: BriefingRoute;
 }
 
 export const EN_EL_DISPOSITIVO: KeeperState = { device: 'available', cloud: 'needs-consent' };
@@ -94,6 +97,20 @@ function permisoYDescarga(preparado: Preparado, llamadas: Llamada[]) {
   } satisfies Partial<KeeperApi>;
 }
 
+/** La conversación con el motor del doble: la pregunta en palabras de la IA y la lectura de la respuesta libre. */
+function conversacion(preparado: Preparado, llamadas: Llamada[]) {
+  return {
+    phraseQuestion: (preguntada, opciones) => {
+      llamadas.push({ tarea: 'decir-pregunta', preguntada, opciones });
+      return entregarOEsperar(preparado.pregunta);
+    },
+    readAnswer: (texto, preguntada, opciones) => {
+      llamadas.push({ tarea: 'leer-respuesta', texto, preguntada, opciones });
+      return entregarOEsperar(preparado.lectura);
+    },
+  } satisfies Pick<KeeperApi, 'phraseQuestion' | 'readAnswer'>;
+}
+
 /** La caja de cursos del doble: los parámetros de búsqueda y los cursos elegidos que se han preparado. */
 function consejero(preparado: Preparado, llamadas: Llamada[]) {
   return {
@@ -121,6 +138,7 @@ export function keeperDoble(inicial: Partial<Preparado> = {}) {
     busqueda: { off: 'failed' },
     consejo: { off: 'failed' },
     trozos: [],
+    rutaDelResumen: { route: 'cloud' },
     ...inicial,
   };
   const llamadas: Llamada[] = [];
@@ -141,19 +159,14 @@ export function keeperDoble(inicial: Partial<Preparado> = {}) {
       llamadas.push({ tarea: 'tareas', mencionadas, oficiales });
       return entregar(preparado.tareas);
     },
-    phraseQuestion: (preguntada, opciones) => {
-      llamadas.push({ tarea: 'decir-pregunta', preguntada, opciones });
-      return entregarOEsperar(preparado.pregunta);
-    },
-    readAnswer: (texto, preguntada, opciones) => {
-      llamadas.push({ tarea: 'leer-respuesta', texto, preguntada, opciones });
-      return entregarOEsperar(preparado.lectura);
-    },
+    ...conversacion(preparado, llamadas),
     ...consejero(preparado, llamadas),
     explainReport: (hechos, opciones) => responder({ tarea: 'explicar', hechos }, opciones),
     askAboutReport: (pregunta, hechos, opciones) =>
       responder({ tarea: 'preguntar', texto: pregunta, hechos }, opciones),
     briefReport: (hechos, opciones) => responder({ tarea: 'resumen', hechos }, opciones),
+    // Preguntar la ruta no es una tarea de la IA: no se anota entre las llamadas.
+    briefingRoute: async () => preparado.rutaDelResumen,
     factsFromReport: (breve, idioma) => `HECHOS(${idioma}):${JSON.stringify(breve)}`,
   };
   return { keeper, preparado, llamadas };

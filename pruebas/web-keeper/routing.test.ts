@@ -78,7 +78,7 @@ test('row 4: Catalan output without the cloud → device, in Spanish, flagged as
   });
 });
 
-test('row 5: the full brief goes to the cloud if allowed; otherwise the Keeper asks, or is off', () => {
+test('row 5: the full brief goes to the cloud with permission and a connection, whatever the device has', () => {
   for (const device of ['available', 'downloadable', 'unavailable'] as const) {
     assert.deepEqual(route({ task: 'brief', device }), {
       route: 'cloud',
@@ -86,17 +86,55 @@ test('row 5: the full brief goes to the cloud if allowed; otherwise the Keeper a
       reason: 'long-document',
       outputLanguage: 'en',
     });
-    assert.deepEqual(route({ task: 'brief', device, cloud: NOT_ALLOWED }), {
-      route: 'ask-consent',
-      mode: null,
-      reason: 'needs-consent',
-    });
-    assert.deepEqual(route({ task: 'brief', device, cloud: NOT_CONFIGURED }), {
-      route: 'off',
-      mode: null,
-      reason: 'not-configured',
-    });
   }
+});
+
+test('row 5: without the cloud and with the model ready, the device writes the brief by sections', () => {
+  const byParts = { route: 'device', mode: 'ONLY_ON_DEVICE', reason: 'document-in-parts', outputLanguage: 'en' };
+  // Offline with permission, no permission (the person chose the device) and no Firebase project: the same row.
+  for (const cloud of [{ ...ALLOWED, online: false }, NOT_ALLOWED, NOT_CONFIGURED]) {
+    assert.deepEqual(route({ task: 'brief', cloud }), byParts);
+    // Each section fits the window: the size of the whole document does not keep it from the device.
+    assert.deepEqual(route({ task: 'brief', cloud, chars: BEYOND_DEVICE }), byParts);
+  }
+  assert.equal(route({ task: 'brief', outputLanguage: 'es', cloud: NOT_ALLOWED }).reason, 'document-in-parts');
+});
+
+test('row 5: without the cloud and without the model, the brief is offered by download, consent, or is off', () => {
+  assert.deepEqual(route({ task: 'brief', device: 'downloadable', cloud: NOT_ALLOWED }), {
+    route: 'offer-download',
+    mode: null,
+    reason: 'no-model',
+  });
+  assert.deepEqual(route({ task: 'brief', device: 'unavailable', cloud: NOT_ALLOWED }), {
+    route: 'ask-consent',
+    mode: null,
+    reason: 'needs-consent',
+  });
+  assert.deepEqual(route({ task: 'brief', device: 'unavailable', cloud: { ...ALLOWED, online: false } }), {
+    route: 'off',
+    mode: null,
+    reason: 'offline',
+  });
+});
+
+test('row 5: a Catalan brief is never written by the device in Spanish: the cloud, its permission, or off', () => {
+  assert.deepEqual(route({ task: 'brief', outputLanguage: 'ca' }), {
+    route: 'cloud',
+    mode: 'ONLY_IN_CLOUD',
+    reason: 'long-document',
+    outputLanguage: 'ca',
+  });
+  assert.deepEqual(route({ task: 'brief', outputLanguage: 'ca', cloud: NOT_ALLOWED }), {
+    route: 'ask-consent',
+    mode: null,
+    reason: 'needs-consent',
+  });
+  assert.deepEqual(route({ task: 'brief', outputLanguage: 'ca', cloud: { ...ALLOWED, online: false } }), {
+    route: 'off',
+    mode: null,
+    reason: 'language',
+  });
 });
 
 test('row 5: a text beyond the on-device window goes to the cloud if allowed; otherwise asks, or is too long', () => {

@@ -8,13 +8,16 @@
 //   2. The cloud is never chosen for a person who has not allowed it. Without that permission the only possible
 //      inference mode is ONLY_ON_DEVICE, which cannot produce a network request.
 //   3. The cloud is used, with permission, only for what the device cannot do: a language it does not write, a text
-//      that does not fit its context window, a long document, or a browser with no on-device model.
-//   4. A task whose text the person reads in the conversation (`phrase`) or beside the courses (`advise`) is never
-//      written in another language: without the cloud, it does not run, and the journey says the engine's own words
-//      or shows the courses the engine found, without explanations.
+//      that does not fit its context window, or a browser with no on-device model. The full briefing is the one
+//      exception, because its quality is better in the cloud: with permission and a connection it is written there;
+//      otherwise the device writes it one section at a time, each within its window (briefing.js).
+//   4. A task whose text the person reads as it is (`phrase` in the conversation, `advise` beside the courses, `brief`
+//      as a document) is never written in another language: without the cloud, it does not run, and the journey says
+//      the engine's own words, shows the courses the engine found without reasons, or says why.
 
 /**
- * The tasks of the Keeper. `brief` is the full written summary of a report: a long document, always done in the cloud.
+ * The tasks of the Keeper. `brief` is the full written summary of a report: a long document, written in the cloud
+ * when it can be, and otherwise on the device by sections.
  * `phrase` says an engine question like a person; `read` maps a free answer to one of its options (conversation.js).
  * `search` turns what the person wants to learn into catalog search parameters; `advise` chooses and explains at
  * most three of the courses found (courses.js).
@@ -52,13 +55,14 @@
  * @typedef {'ONLY_ON_DEVICE' | 'PREFER_ON_DEVICE' | 'ONLY_IN_CLOUD'} ModeName
  */
 /**
- * Why a task cannot run now. These are the `off` values of the public contract, minus `failed`.
- * @typedef {'no-model' | 'needs-consent' | 'not-configured' | 'offline' | 'disabled' | 'too-long'} OffReason
+ * Why a task cannot run now. These are the `off` values of the public contract, minus `failed`. `language`: the
+ * on-device model does not write the person's language and the cloud cannot be used.
+ * @typedef {'no-model' | 'needs-consent' | 'not-configured' | 'offline' | 'disabled' | 'too-long' | 'language'} OffReason
  */
 /**
  * Why a task runs where it runs.
  * @typedef {'on-device' | 'on-device-with-cloud-net' | 'language-fallback' | 'language-needs-cloud'
- *   | 'long-document' | 'exceeds-device-window' | 'no-device-model'} RunReason
+ *   | 'long-document' | 'document-in-parts' | 'exceeds-device-window' | 'no-device-model'} RunReason
  */
 /**
  * A task that runs: where, with which inference mode, why, and the language the model will actually write in (it
@@ -71,16 +75,18 @@
  * @typedef {{ route: 'offer-download' | 'ask-consent' | 'off', mode: null, reason: OffReason }} OffDecision
  */
 /** @typedef {RunDecision | OffDecision} RouteDecision */
+/** Why the cloud cannot be used. @typedef {Exclude<OffReason, 'no-model' | 'too-long' | 'language'>} CloudBlocker */
 
 /** The languages Gemini Nano reads and writes in Chrome. Catalan is not one of them. */
 export const DEVICE_LANGUAGES = Object.freeze(['en', 'es', 'fr', 'de', 'ja']);
 
 /**
- * The tasks written in the person's language or not at all: a question in the conversation, or a reason beside a
- * course, that suddenly switches to Spanish would be worse than the engine's own words or the bare course list.
+ * The tasks written in the person's language or not at all: a question in the conversation or a reason beside a
+ * course that suddenly switches to Spanish would be worse than the engine's own words or the bare course list, and a
+ * briefing in Spanish is not the person's document.
  * @type {ReadonlySet<Task>}
  */
-const ONLY_IN_THEIR_LANGUAGE = new Set(['phrase', 'advise']);
+const ONLY_IN_THEIR_LANGUAGE = new Set(['phrase', 'advise', 'brief']);
 
 /** @type {Readonly<Limits>} */
 export const DEFAULT_LIMITS = Object.freeze({
@@ -105,7 +111,7 @@ export function deviceLanguageFor(language) {
 /**
  * The first reason the cloud cannot be used, or null if it can. A missing permission is reported last: asking for
  * it only makes sense when the cloud would then work.
- * @param {CloudConditions} cloud @returns {Exclude<OffReason, 'no-model' | 'too-long'> | null}
+ * @param {CloudConditions} cloud @returns {CloudBlocker | null}
  */
 export function cloudBlocker(cloud) {
   if (!cloud.configured) {
@@ -141,7 +147,11 @@ function withoutCloud(blocker, instead = blocker) {
 function withDeviceModel(task, outputLanguage, blocker) {
   const deviceLanguage = deviceLanguageFor(outputLanguage);
   if (deviceLanguage !== outputLanguage && blocker && ONLY_IN_THEIR_LANGUAGE.has(task)) {
-    return withoutCloud(blocker);
+    return withoutCloud(blocker, 'language');
+  }
+  if (task === 'brief') {
+    // Without the cloud, the device writes the briefing by sections: each request fits its window and its single turn.
+    return { route: 'device', mode: 'ONLY_ON_DEVICE', reason: 'document-in-parts', outputLanguage };
   }
   if (deviceLanguage !== outputLanguage) {
     // The device cannot write this language. With the cloud, the person gets their language; without it, the
@@ -182,13 +192,12 @@ export function decideRoute({ task, outputLanguage, chars, device, cloud, limits
   if (chars > cloudMaxChars) {
     return { route: 'off', mode: null, reason: 'too-long' };
   }
-  // Work the device cannot do at all, whatever its state: long documents and texts beyond its window.
-  if (task === 'brief') {
-    return blocker
-      ? withoutCloud(blocker)
-      : { route: 'cloud', mode: 'ONLY_IN_CLOUD', reason: 'long-document', outputLanguage };
+  // A long document reads better from the cloud: with permission and a connection it goes there. Without them it is
+  // measured by sections, not as a whole, so the size of the whole does not keep it from the device.
+  if (task === 'brief' && !blocker) {
+    return { route: 'cloud', mode: 'ONLY_IN_CLOUD', reason: 'long-document', outputLanguage };
   }
-  if (chars > deviceMaxChars) {
+  if (chars > deviceMaxChars && task !== 'brief') {
     return blocker
       ? withoutCloud(blocker, 'too-long')
       : { route: 'cloud', mode: 'ONLY_IN_CLOUD', reason: 'exceeds-device-window', outputLanguage };

@@ -1,0 +1,23 @@
+/* El resumen completo en el panel del informe (scripts/keeper/ui/briefing.js y answer.js): la línea bajo el botón,
+   que dice dónde se escribiría o por qué no se puede, y la línea de la parte que se está escribiendo en el
+   dispositivo, con la insignia de origen (el componente único .kp-badge de insignia-origen.css).
+   Los colores son los del recorrido (--rc-*) y el de origen del dispositivo (--ia-dispositivo), de tokens.css.
+   Sin movimiento: el número de la parte cambia solo cuando termina cada una. */
+
+/* Sin resumen posible, la frase es lo que la persona tiene que leer: con la tinta del texto, no con la tenue. */
+.kp-panel-briefing-note[data-state="off"] {
+  color: var(--rc-tinta);
+}
+
+/* La parte en curso: la insignia «On this device» y la frase, en una línea discreta sobre el texto ya escrito. */
+.kp-answer-step {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin: 0 0 10px;
+  padding-inline-start: 10px;
+  border-inline-start: 2px solid var(--ia-dispositivo);
+  color: var(--rc-tenue);
+  font-size: 0.9375rem;
+}

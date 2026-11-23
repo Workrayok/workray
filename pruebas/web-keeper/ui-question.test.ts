@@ -6,7 +6,7 @@ import './ui-isolate.ts';
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
 import { cargarDiccionario } from '../../web/idiomas/cargar.js';
-import type { Choice, Phrased } from '../../web/scripts/keeper/ui/core.js';
+import type { AnswerChoice, Phrased } from '../../web/scripts/keeper/ui/core.js';
 import { fijarIdioma, resolver } from '../../web/scripts/textos.js';
 import type { Nodo } from '../web-recorrido-pasos/dom.ts';
 import { prepararDom } from '../web-recorrido-pasos/dom.ts';
@@ -149,7 +149,7 @@ test('con el tiempo agotado, se ve la pregunta original del motor', async (t) =>
 });
 
 test('una respuesta libre llega al motor como la opción entendida, y solo esa; debajo, cómo se entendió', async () => {
-  const lectura: Choice = { source: 'cloud', option: 'no_lo_se' };
+  const lectura: AnswerChoice = { source: 'cloud', option: 'no_lo_se' };
   const { llamadas } = await hastaLaPregunta({ lectura });
   await enviar(LIBRE);
   for (let vuelta = 0; vuelta < VUELTAS; vuelta += 1) {
