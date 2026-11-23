@@ -54,7 +54,7 @@ const fichas = (raiz: Elemento) => todos(raiz, (e) => e.tagName === 'li' && tien
  * Créditos de la página, incluida la atribución del modelo del que derivan los vectores, el SDK de Firebase, los dos
  * modelos del Keeper y la fotografía de la NASA de la portada.
  */
-const TOTAL_DE_CREDITOS = 80;
+const TOTAL_DE_CREDITOS = 78;
 /** Fragmentos de créditos que enlazan, como mínimo, el informe y las demás páginas. */
 const MINIMO_DE_FRAGMENTOS_ENLAZADOS = 12;
 /** Anclas públicas de fuentes citadas por la presentación anterior; sus enlaces conservan destino. */

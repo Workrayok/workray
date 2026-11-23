@@ -81,21 +81,6 @@ export const TEXTOS_PAGINAS = {
   'inicio.buscar.vacio': 'Workray no troba aquesta secció. Prova amb «IA», «feina» o «formació».',
   'inicio.descripcion':
     'Entén com pot canviar la teva feina amb la intel·ligència artificial, tasca a tasca, i consulta la formació oficial relacionada amb la teva ocupació.',
-  'inicio.explorar.titulo': 'Tria per on començar.',
-  'inicio.historia.faro.numero': '02 / Conèixer',
-  'inicio.historia.faro.texto': 'Una eina per explorar canvis en la teva feina i opcions de formació.',
-  'inicio.historia.ia.numero': '01 / Entendre',
-  'inicio.historia.ia.texto': 'Què és, com aprèn i quines precaucions cal prendre, amb un desafiament al final.',
-  'inicio.historia.proceso.numero': '03 / Preparar-te',
-  'inicio.historia.proceso.texto': 'Guies, informes i notes de fonts oficials, del més senzill al més avançat.',
-  'inicio.portada.ejemplo': 'Veure un informe d’exemple',
-  'inicio.portada.foto': 'Far de Trwyn Du a Penmon, Gal·les, envoltat pel mar en calma sota un cel blau i rosat.',
-  'inicio.portada.hecho.dispositivo': 'El que escrius es queda al teu dispositiu',
-  'inicio.portada.hecho.gratis': 'Gratuït',
-  'inicio.portada.hecho.registro': 'Sense registre',
-  'inicio.portada.intro': 'Descobreix com la IA pot canviar la feina i decideix en què et vols formar.',
-  'inicio.portada.titulo-1': 'IA i el teu futur',
-  'inicio.portada.titulo-2': 'professional.',
   'inicio.titulo': 'Workray · IA i el teu futur professional',
 
   // Els textos de «Què és Workray» (que-es-faro.html) són a ca/faro.js.

@@ -1,11 +1,13 @@
-// La apertura de Inicio dice qué se obtiene, tres hechos y lleva al recorrido: «Empezar» y el informe de ejemplo. Con
-// el recorrido cerrado desde el panel, los dos enlaces se ocultan como el del menú. El menú y las tarjetas ofrecen
-// «Qué es Faro»; el pie ofrece «Instalar Faro» (pruebas/web-informacion/pie.test.ts).
+// La apertura de Inicio es la del diseño aprobado: etiqueta, la palabra WORKRAY, el lema, la entradilla y, por este
+// orden, «Start» (al recorrido) y «How it works» (a la misma portada). Con el recorrido cerrado desde el panel, el
+// grupo de las dos acciones se oculta como el enlace del menú. Debajo, cómo funciona, la IA híbrida y los motores. El
+// menú ofrece «Qué es Workray» y el pie, «Instalar Workray» (pruebas/web-informacion/pie.test.ts).
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { sinComentariosHtml } from '../../herramientas/web/etiquetas.ts';
 import ca from '../../web/idiomas/ca.js';
+import en from '../../web/idiomas/en.js';
 import es from '../../web/idiomas/es.js';
 import { seccionDeLaRuta } from '../../web/scripts/secciones-contrato.js';
 
@@ -15,33 +17,34 @@ const INICIO = sinComentariosHtml(readFileSync(new URL('inicio.html', WEB), 'utf
 const HOJAS = readdirSync(ESTILOS, { recursive: true, encoding: 'utf8' }).filter((ruta) => ruta.endsWith('.css'));
 const css = (hoja: string) => readFileSync(new URL(hoja, ESTILOS), 'utf8');
 const APERTURA = /<section[^>]*class="apertura"[\s\S]*?<\/section>/.exec(INICIO)?.[0] ?? '';
-/** Las claves de los textos de la apertura. */
-const CLAVES_APERTURA = [
-  'inicio.portada.intro',
-  'inicio.portada.hecho.gratis',
-  'inicio.portada.hecho.registro',
-  'inicio.portada.hecho.dispositivo',
-  'inicio.portada.ejemplo',
-  'comun.seccion.empezar',
-];
+const DICCIONARIOS = { es, ca, en } as Record<string, Record<string, string>>;
+/** Los textos de la portada: la apertura (5), cómo funciona (7), la IA híbrida (12) y los motores (13). */
+const MINIMO_DE_CLAVES = 37;
+/** Las claves de los textos de la apertura y de los bloques de debajo. */
+const CLAVES_PORTADA = [...INICIO.matchAll(/data-texto(?:-alt)?="(inicio\.(?:portada|como|hibrido|motores)[^"]*)"/g)]
+  .map(([, clave]) => clave ?? '')
+  .filter((clave, i, todas) => todas.indexOf(clave) === i);
 
-test('la apertura lleva la marca, la entradilla, los tres hechos y, por este orden, «Empezar» y el ejemplo', () => {
+test('la apertura lleva la etiqueta, la marca, el lema, la entradilla y, por este orden, «Start» y «How it works»', () => {
   assert.ok(APERTURA, 'la portada');
-  assert.match(APERTURA, /<h1 id="apertura-titulo" class="apertura-marca"/);
-  assert.match(APERTURA, /<p class="apertura-entradilla" data-texto="inicio\.portada\.intro"/);
-  const lista = /<ul class="apertura-hechos" role="list">([\s\S]*?)<\/ul>/.exec(APERTURA)?.[1] ?? '';
-  assert.deepEqual(
-    [...lista.matchAll(/<li data-texto="([^"]+)"/g)].map(([, clave]) => clave),
-    ['inicio.portada.hecho.gratis', 'inicio.portada.hecho.registro', 'inicio.portada.hecho.dispositivo'],
+  const orden = ['apertura-etiqueta', 'apertura-marca', 'apertura-lema', 'apertura-entradilla', 'apertura-acciones'];
+  const posiciones = orden.map((clase) => APERTURA.indexOf(`class="${clase}"`));
+  assert.ok(
+    posiciones.every((posicion, i) => posicion > 0 && (i === 0 || posicion > (posiciones[i - 1] ?? 0))),
+    orden.join(' → '),
   );
+  assert.match(APERTURA, /<h1 id="apertura-titulo" class="apertura-marca"/);
+  assert.match(APERTURA, /<span class="apertura-palabra" aria-hidden="true">WORKRAY<\/span>/);
+  assert.match(APERTURA, /<span class="solo-lectores"\s*>Workray\.\s+<span data-texto="inicio\.portada\.lema">/);
   const enlaces = [...APERTURA.matchAll(/<a\s+class="([^"]+)"\s+href="([^"]+)"/g)].map(([, clase, href]) => [
     clase,
     href,
   ]);
   assert.deepEqual(enlaces, [
     ['boton-empezar', 'recorrido.html'],
-    ['apertura-ejemplo', 'informe-ejemplo.html'],
+    ['apertura-como', '#como-funciona'],
   ]);
+  assert.match(INICIO, /<section id="como-funciona" class="portada-bloque"/);
   assert.match(
     APERTURA,
     /<a class="boton-empezar" href="recorrido\.html"\s*><span data-texto="comun\.seccion\.empezar">/,
@@ -49,36 +52,49 @@ test('la apertura lleva la marca, la entradilla, los tres hechos y, por este ord
   assert.ok(!APERTURA.includes('<button'), 'los dos son enlaces: se abren, se copian y funcionan sin JavaScript');
 });
 
-test('los textos de la apertura existen en los dos idiomas, distintos, sin duraciones ni promesas de resultado', () => {
-  for (const clave of CLAVES_APERTURA) {
-    const castellano = (es as Record<string, string>)[clave];
-    const catalan = (ca as Record<string, string>)[clave];
-    assert.ok(castellano && catalan, clave);
-    assert.notEqual(castellano, catalan, clave);
-    for (const texto of [castellano, catalan]) {
-      assert.doesNotMatch(texto, /\d\s*(min|hora|segund)/iu, `${clave}: sin duración`);
-      assert.doesNotMatch(texto, /empleabilidad|ocupabilitat|garantiza|garanteix|prototip|demo|beta/iu, clave);
+test('la foto de la portada es la de la primera luz, con su texto alternativo en los tres idiomas', () => {
+  assert.match(APERTURA, /src="imagenes\/fotografias\/primera-luz\.webp"/);
+  assert.match(APERTURA, /data-texto-alt="inicio\.portada\.foto"/);
+  assert.doesNotMatch(INICIO, /faro-penmon|faro-portland/);
+});
+
+test('los textos de la portada existen en los tres idiomas, distintos, sin duraciones ni promesas de resultado', () => {
+  assert.ok(CLAVES_PORTADA.length >= MINIMO_DE_CLAVES, `${CLAVES_PORTADA.length} claves`);
+  for (const clave of [...CLAVES_PORTADA, 'comun.seccion.empezar']) {
+    const [castellano, catalan, ingles] = ['es', 'ca', 'en'].map((idioma) => DICCIONARIOS[idioma]?.[clave]);
+    assert.ok(castellano && catalan && ingles, clave);
+    // Las fichas técnicas de los motores pueden coincidir («Firebase AI Logic · híbrida»): el resto, no.
+    if (!clave.endsWith('.ficha')) {
+      assert.notEqual(castellano, catalan, clave);
+    }
+    for (const texto of [castellano, catalan, ingles]) {
+      assert.doesNotMatch(texto, /\d\s*(min|hora|segund|hour|second)/iu, `${clave}: sin duración`);
+      assert.doesNotMatch(
+        texto,
+        /empleabilidad|ocupabilitat|garantiza|garanteix|guarantee|prototip|demo|beta/iu,
+        clave,
+      );
+      assert.doesNotMatch(texto, /keeper|\bRex\b/iu, `${clave}: la IA se nombra con {ia}`);
     }
   }
 });
 
-test('«Empezar» y el ejemplo son de la sección del recorrido y secciones.js oculta su grupo entero', () => {
-  for (const ruta of ['/recorrido.html', '/informe-ejemplo.html']) {
-    assert.equal(seccionDeLaRuta(ruta), 'recorrido', ruta);
-  }
+test('«Start» es de la sección del recorrido y secciones.js oculta su grupo entero', () => {
+  assert.equal(seccionDeLaRuta('/recorrido.html'), 'recorrido');
   // El grupo es una unidad de secciones.js (pruebas/web-controles/secciones.test.js): sin depender de :has().
   assert.match(APERTURA, /<div class="apertura-acciones"\s*><a class="boton-empezar"/);
-  assert.match(readFileSync(new URL('scripts/secciones.js', WEB), 'utf8'), /\.historia, \.apertura-acciones'\)/);
+  assert.match(readFileSync(new URL('scripts/secciones.js', WEB), 'utf8'), /, \.apertura-acciones'\)/);
   assert.ok(!css('portada-apertura.css').includes(':has('));
 });
 
-test('los hechos son una lista anunciada como tal y se separan con un hueco, sin signos al principio de línea', () => {
-  assert.match(APERTURA, /<ul class="apertura-hechos" role="list">/);
-  const hechos = /\.apertura-hechos \{([^}]*)\}/.exec(css('portada-apertura.css'))?.[1] ?? '';
-  assert.match(hechos, /flex-wrap: wrap;/);
-  assert.match(hechos, /gap: 2px 1\.5em;/);
-  assert.doesNotMatch(hechos, /max-width/);
-  assert.doesNotMatch(css('portada-apertura.css'), /apertura-hechos li[^{]*::before/);
+test('las insignias de origen de la portada son las de la IA: mismo marcado, mismas claves y una sola hoja', () => {
+  const insignias = [...INICIO.matchAll(/<span class="kp-badge" data-source="(device|cloud)"/g)].map(([, o]) => o);
+  assert.deepEqual(insignias, ['device', 'cloud']);
+  assert.match(INICIO, /<span data-texto="keeper\.source\.device">/);
+  assert.match(INICIO, /<span data-texto="keeper\.source\.cloud">/);
+  const conInsignia = HOJAS.filter((hoja) => /\.kp-badge \{/.test(css(hoja)));
+  assert.deepEqual(conInsignia, ['insignia-origen.css']);
+  assert.match(css('base.css'), /@import url\("\.\/insignia-origen\.css"\);/);
 });
 
 /** Un valor en px de una regla de una hoja: el primero de `propiedad` dentro del bloque de `selector`. */
@@ -98,62 +114,62 @@ const ALTO_ESTRECHO = 568;
 const ALTO_MEDIO = 584;
 const ALTO_SAFARI_COMUN = 548;
 const ALTO_COMUN = 667;
-/** Alturas fijas: cabecera móvil, marca (16 vw), líneas de la entradilla (0,91 rem × 1,75) y de los hechos, y botón. */
+const PANTALLAS = [
+  [ANCHO_ESTRECHO, ALTO_SAFARI_ESTRECHO],
+  [ANCHO_ESTRECHO, ALTO_ESTRECHO],
+  [ANCHO_MEDIO, ALTO_MEDIO],
+  [ANCHO_COMUN, ALTO_SAFARI_COMUN],
+  [ANCHO_COMUN, ALTO_COMUN],
+];
+/** Alturas fijas: cabecera móvil, línea de la etiqueta (12,5 px × 1,5) y su margen, línea del lema (21 px × 1,25) y
+ * el botón. El lema ocupa 3 líneas en el peor idioma (el catalán) a 320 px. */
 const CABECERA = 72;
-const MARCA_POR_ANCHO = 0.16;
-const LINEA_ENTRADILLA = 25.48;
-const LINEA_HECHOS = 20.8;
+const LINEA_ETIQUETA = 18.75;
+const MARGEN_ETIQUETA = 22;
+const LINEA_LEMA = 26.25;
+const LINEAS_LEMA = 3;
 const BOTON = 48;
-/** Líneas en el peor idioma: la entradilla ocupa 3; los hechos, 3 por debajo de 360 px y 2 a partir de ahí. */
-const LINEAS_ENTRADILLA = 3;
-const LINEAS_HECHOS_ESTRECHO = 3;
-const LINEAS_HECHOS = 2;
+const PIXELES_POR_REM = 16;
 
-/** Lo que mide la apertura desde la parte de arriba de la marca hasta el borde inferior de «Empezar», con las reglas de
- * cada ancho. */
-function textoHastaElBoton(ancho: number, hojas: { movil: string; estrecho: string; apertura: string }): number {
-  const estrecha = ancho <= ANCHO_MEDIO;
-  const margenHechos = estrecha
-    ? pixeles(hojas.estrecho, '.apertura-hechos', 'margin-top')
-    : Number(/\.apertura-hechos \{[^}]*margin: (\d+)px 0 0;/.exec(hojas.apertura)?.[1]);
-  return (
-    ancho * MARCA_POR_ANCHO +
-    pixeles(estrecha ? hojas.estrecho : hojas.movil, '.apertura-entradilla', 'margin-top') +
-    LINEAS_ENTRADILLA * LINEA_ENTRADILLA +
-    margenHechos +
-    (ancho < ANCHO_MEDIO ? LINEAS_HECHOS_ESTRECHO : LINEAS_HECHOS) * LINEA_HECHOS +
-    pixeles(estrecha ? hojas.estrecho : hojas.apertura, '.apertura-acciones', 'margin-top') +
-    BOTON
-  );
-}
-
-test('en móvil «Empezar» queda en la primera pantalla, también a 320 px con las barras de Safari', () => {
+test('en móvil «Start» queda en la primera pantalla, también a 320 px con las barras de Safari', () => {
   const hoja = css('portada-adaptaciones.css');
   const movil = /@media \(max-width: 700px\) \{([\s\S]*?)\n\}/.exec(hoja)?.[1] ?? '';
-  const estrecho = /@media \(max-width: 360px\) \{([\s\S]*?)\n\}/.exec(hoja)?.[1] ?? '';
-  const apertura = css('portada-apertura.css');
-  const [, minimo, resta, maximo] =
-    /--apertura-titulo: clamp\((\d+)px, calc\(100svh - (\d+)px\), (\d+)px\);/.exec(movil) ?? [];
-  assert.ok(minimo && resta && maximo);
-  assert.match(movil, /\.apertura-imagen \{[^}]*height: calc\(var\(--apertura-titulo\) \* 510 \/ 305\);/);
-  assert.match(movil, /\.apertura-cuerpo \{[^}]*padding: var\(--apertura-titulo\) 26px 28px;/);
-  assert.doesNotMatch(movil, /\.apertura \{[^}]*min-height/, 'una altura mínima empujaría el botón hacia abajo');
-  const pantallas = [
-    [ANCHO_ESTRECHO, ALTO_SAFARI_ESTRECHO],
-    [ANCHO_ESTRECHO, ALTO_ESTRECHO],
-    [ANCHO_MEDIO, ALTO_MEDIO],
-    [ANCHO_COMUN, ALTO_SAFARI_COMUN],
-    [ANCHO_COMUN, ALTO_COMUN],
-  ];
-  for (const [ancho = 0, alto = 0] of pantallas) {
-    const titulo = Math.min(Number(maximo), Math.max(Number(minimo), alto - Number(resta)));
-    const borde = CABECERA + titulo + textoHastaElBoton(ancho, { movil, estrecho, apertura });
+  assert.match(movil, /\.apertura-entradilla,\n\s+\.apertura-como \{\n\s+display: none;/);
+  const [, tope, margen, divisor] =
+    /\.apertura-marca \{\s*font-size: min\(([\d.]+)rem, calc\(\(100vw - (\d+)px\) \/ ([\d.]+)\)\);/.exec(movil) ?? [];
+  assert.ok(tope && margen && divisor, 'la marca grande se mide con el ancho');
+  const arriba = Number(/\.apertura-cuerpo \{\s*padding: (\d+)px/.exec(movil)?.[1]);
+  const lemaArriba = Number(/\.apertura-lema \{[^}]*margin: (\d+)px/.exec(css('portada-apertura.css'))?.[1]);
+  const lemaAbajo = pixeles(movil, '.apertura-lema', 'margin-bottom');
+  assert.ok(arriba > 0 && lemaArriba > 0);
+  for (const [ancho = 0, alto = 0] of PANTALLAS) {
+    const marca = Math.min(Number(tope) * PIXELES_POR_REM, (ancho - Number(margen)) / Number(divisor));
+    const borde =
+      CABECERA +
+      arriba +
+      LINEA_ETIQUETA +
+      MARGEN_ETIQUETA +
+      marca +
+      lemaArriba +
+      LINEAS_LEMA * LINEA_LEMA +
+      lemaAbajo +
+      BOTON;
     assert.ok(borde <= alto, `${ancho}×${alto}: el botón acaba en ${Math.round(borde)} px`);
   }
 });
 
-test('ninguna hoja define estilos para botones de apertura sin uso', () => {
-  const ausentes = ['.apertura-principal', '.apertura-secundaria', '.apertura-instalar'];
+test('ninguna hoja define estilos de la portada antigua: botones sin uso, hechos, historias ni el informe de ejemplo', () => {
+  const ausentes = [
+    '.apertura-principal',
+    '.apertura-secundaria',
+    '.apertura-instalar',
+    '.apertura-hechos',
+    '.apertura-ejemplo',
+    '.historia',
+    '.explorar',
+    '.marca-inicial',
+    '.marca-luz',
+  ];
   for (const hoja of HOJAS) {
     for (const ausente of ausentes) {
       assert.ok(!css(hoja).includes(ausente), `${hoja}: ${ausente}`);
@@ -161,20 +177,19 @@ test('ninguna hoja define estilos para botones de apertura sin uso', () => {
   }
 });
 
-test('«Qué es Faro», «Empezar» e «Instalar Faro» están en el menú, las tarjetas de inicio y el pie', () => {
+test('«Qué es Workray» y «Start» están en el menú, e «Instalar Workray» en el pie', () => {
   const menu = /<nav id="menu"[^>]*>[\s\S]*?<\/nav>/.exec(INICIO)?.[0] ?? '';
   assert.match(menu, /<a href="que-es-faro\.html"/);
   assert.match(menu, /<a href="recorrido\.html"/);
-  const tarjetas = [...INICIO.matchAll(/<a class="historia [^"]*" href="([^"]+)"/g)].map(([, href]) => href);
-  assert.deepEqual(tarjetas, ['entender-ia.html', 'que-es-faro.html', 'biblioteca.html']);
   assert.match(INICIO, /<a class="pie-instalar" href="instalar\.html" data-texto="comun\.pie\.instalar">/);
 });
 
-test('la portada no tiene «Explorar Faro» ni sitio para un botón de instalar: ni enlace, ni clave, ni estilos', () => {
+test('la portada no tiene «Explorar» ni sitio para un botón de instalar: ni enlace, ni clave, ni estilos', () => {
   assert.ok(!INICIO.includes('href="#explorar"'));
   assert.ok(!INICIO.includes('data-instalar-aqui'));
-  assert.ok(!Object.hasOwn(es, 'inicio.portada.explorar'));
-  assert.ok(!Object.hasOwn(ca, 'inicio.portada.explorar'));
+  for (const idioma of ['es', 'ca', 'en']) {
+    assert.ok(!Object.hasOwn(DICCIONARIOS[idioma] ?? {}, 'inicio.portada.explorar'), idioma);
+  }
   for (const hoja of HOJAS) {
     for (const ausente of ['.apertura-explorar', '.apertura-empezar', '.instalacion-boton', '.instalacion-dialogo']) {
       assert.ok(!css(hoja).includes(ausente), `${hoja}: ${ausente}`);

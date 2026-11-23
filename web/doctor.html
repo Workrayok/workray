@@ -5,16 +5,16 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta
       name="description"
-      content="Comprobar Lightkeeper: comprueba en unos segundos si Lightkeeper funciona bien en este dispositivo y qué hacer si algo falla."
+      content="Comprobar Workray: comprueba en unos segundos si Workray funciona bien en este dispositivo y qué hacer si algo falla."
       data-texto-content="doctor.descripcion"
     />
-    <meta name="theme-color" content="#111317" />
-    <meta name="apple-mobile-web-app-title" content="Lightkeeper" />
-    <!-- En iPhone y iPad instalada: barra de estado opaca y negra, como el modo noche con el que abre Lightkeeper (el
+    <meta name="theme-color" content="#06080c" />
+    <meta name="apple-mobile-web-app-title" content="Workray" />
+    <!-- En iPhone y iPad instalada: barra de estado opaca y negra, como el modo noche con el que abre Workray (el
          sistema no admite una por tema; donde lo admite, el color lo pone el theme-color de arriba). -->
     <meta name="apple-mobile-web-app-status-bar-style" content="black" />
-    <title data-texto="doctor.titulo">Comprobación · Lightkeeper</title>
-    <link rel="icon" href="imagenes/identidad/faro-editorial-icon.svg" type="image/svg+xml" />
+    <title data-texto="doctor.titulo">Comprobación · Workray</title>
+    <link rel="icon" href="imagenes/identidad/workray-icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="imagenes/identidad/icon-180.png" />
     <link rel="manifest" href="manifest.webmanifest" crossorigin="use-credentials" />
     <script src="scripts/tema-inicial.js"></script>
@@ -47,13 +47,12 @@
         <span></span><span></span><span></span>
       </button>
       <a class="marca" href="inicio.html">
-        <span class="solo-lectores" data-texto="comun.marca.inicio">Lightkeeper, inicio</span>
+        <span class="solo-lectores" data-texto="comun.marca.inicio">Workray, inicio</span>
         <span class="marca-nombre" aria-hidden="true"
-          ><span class="marca-inicial"
-            >L<svg class="marca-luz" viewBox="0 0 18 8" focusable="false" aria-hidden="true"
-              ><path d="M1 4h16" /></svg
-            ></span
-          >IGHTKEEPER</span
+          ><svg class="marca-logo" viewBox="0 0 64 64" focusable="false" aria-hidden="true"
+            ><path class="marca-horizonte" d="M4 46C18 26 46 26 60 46" />
+            <circle class="marca-sol" cx="13" cy="35.5" r="6.6" /></svg
+          ><span class="marca-palabra">WORKRAY</span></span
         >
       </a>
       <div class="cabecera-herramientas">
@@ -141,7 +140,7 @@
           ></li
         >
         <li
-          ><a href="que-es-faro.html"><span class="menu-destino">Lightkeeper</span></a></li
+          ><a href="que-es-faro.html"><span class="menu-destino">Workray</span></a></li
         >
         <li
           ><a href="recorrido.html"><span class="menu-destino" data-texto="comun.seccion.empezar">Empezar</span></a></li
@@ -167,22 +166,22 @@
       </ul>
     </nav>
     <main id="contenido" class="pagina doctor">
-      <p class="antetitulo" data-texto="doctor.rotulo">Comprobar Lightkeeper</p>
-      <h1 data-texto="doctor.titulo-principal">Comprobar Lightkeeper en este dispositivo</h1>
+      <p class="antetitulo" data-texto="doctor.rotulo">Comprobar Workray</p>
+      <h1 data-texto="doctor.titulo-principal">Comprobar Workray en este dispositivo</h1>
       <p class="entradilla" data-texto="doctor.entradilla"
-        >En unos segundos, Lightkeeper mira tu navegador, la conexión, el servidor, su inteligencia artificial y la
-        copia guardada para usarlo sin conexión, y te dice qué hacer en cada caso.</p
+        >En unos segundos, Workray mira tu navegador, la conexión, el servidor, su inteligencia artificial y la copia
+        guardada para usarlo sin conexión, y te dice qué hacer en cada caso.</p
       >
       <section class="doctor-privacidad" aria-labelledby="t-doctor-privacidad">
         <h2 id="t-doctor-privacidad" data-texto="doctor.privacidad.titulo">Lo que se mira y lo que no</h2>
         <p data-texto="doctor.privacidad.texto"
-          >Solo se mira cómo funciona Lightkeeper. Nada tuyo: ni lo que has contado, ni tus tareas, ni tu informe, ni tu
+          >Solo se mira cómo funciona Workray. Nada tuyo: ni lo que has contado, ni tus tareas, ni tu informe, ni tu
           ocupación. Más abajo ves el informe de la comprobación entero, tal como saldrá; no sale de este dispositivo si
           tú no lo descargas o lo envías.</p
         >
         <p data-texto="doctor.verificable"
-          >Para comprobar que el motor y los datos que descarga Lightkeeper son los que se publicaron, abre
-          <a href="verificable.html" data-texto="verificable.rotulo">Lightkeeper verificable</a>.</p
+          >Para comprobar que el motor y los datos que descarga Workray son los que se publicaron, abre
+          <a href="verificable.html" data-texto="verificable.rotulo">Workray verificable</a>.</p
         >
       </section>
       <div class="doctor-comprobar">
@@ -198,7 +197,7 @@
             ><dt data-texto="doctor.fecha">Fecha:</dt><dd id="doctor-fecha"></dd></div
           >
           <div
-            ><dt data-texto="doctor.version">Versión de Lightkeeper:</dt><dd id="doctor-version"></dd></div
+            ><dt data-texto="doctor.version">Versión de Workray:</dt><dd id="doctor-version"></dd></div
           >
           <div
             ><dt data-texto="doctor.navegador">Navegador:</dt><dd id="doctor-navegador"></dd></div
@@ -239,11 +238,11 @@
           ><a href="creditos.html" data-texto="comun.pie.creditos">Créditos</a
           ><a href="informacion-y-creditos.html#t-datos" data-texto="comun.pie.datos">Tus datos</a
           ><a href="accesibilidad.html" data-texto="comun.pie.accesibilidad">Accesibilidad</a
-          ><a href="verificable.html" data-texto="comun.pie.verificable">Lightkeeper verificable</a
+          ><a href="verificable.html" data-texto="comun.pie.verificable">Workray verificable</a
           ><a class="pie-doctor" href="doctor.html" aria-current="page" data-texto="comun.pie.doctor"
-            >Comprobar Lightkeeper</a
-          ><a class="pie-instalar" href="instalar.html" data-texto="comun.pie.instalar">Instalar Lightkeeper</a></nav
-        ><p class="pie-derechos" data-texto="comun.pie.derechos">© 2026 equipo de Lightkeeper</p></div
+            >Comprobar Workray</a
+          ><a class="pie-instalar" href="instalar.html" data-texto="comun.pie.instalar">Instalar Workray</a></nav
+        ><p class="pie-derechos" data-texto="comun.pie.derechos">© 2026 equipo de Workray</p></div
       >
     </footer>
   </body>

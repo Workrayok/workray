@@ -21,16 +21,10 @@
     padding-right: 0;
   }
 
-  /* La marca mide 8,04 em con este espaciado; se divide entre 8,4 para dejar aire. Así crece con la pantalla hasta el
-     tamaño móvil y, a 320 px, queda en unos 15,7 px sin tocar los botones. */
+  /* El logotipo, su hueco y la palabra espaciada ocupan algo menos de 9 em; se divide entre 9,4 para dejar aire. Así
+     crece con la pantalla hasta el tamaño móvil y, a 320 px, queda en unos 14 px sin tocar los botones. */
   .marca-nombre {
-    --marca-espaciado: 0.1em;
-    font-size: min(var(--texto-marca-movil), calc((100vw - var(--marca-holgura, 188px)) / 8.4));
-  }
-
-  /* Más pequeña, la raya engrosa un poco su trazo para no quedarse en un hilo. */
-  .marca-luz {
-    stroke-width: 1.8;
+    font-size: min(var(--texto-marca-movil), calc((100vw - var(--marca-holgura, 188px)) / 9.4));
   }
 
   .menu {

@@ -55,8 +55,8 @@ const DESCARTADA = 'accesibilidad.html';
 const SIN_CONEXION = 'sin-conexion.html';
 const TEXTO_SIN_CONEXION = 'Recurso no disponible sin conexión.';
 const HUELLA_SIN_CONEXION = createHash('sha256').update(TEXTO_SIN_CONEXION).digest('hex');
-const FOTO = 'imagenes/fotografias/faro-penmon-800.webp';
-const FOTO_GRANDE = 'imagenes/fotografias/faro-penmon.webp';
+const FOTO = 'imagenes/fotografias/primera-luz-800.webp';
+const FOTO_GRANDE = 'imagenes/fotografias/primera-luz.webp';
 const SERVICIO = 'web/service-worker.js';
 const NO_DISPONIBLE = 503;
 /** Los diccionarios publicados de las páginas de estado, por idioma, en el orden de la página. */
@@ -375,7 +375,7 @@ function retirarDeLaCopia(pagina, archivos) {
 /** Lo que muestra la página de la fotografía de inicio.html: si se ha pintado, su ancho y de dónde salió. */
 function laFotografia(pagina) {
   return pagina.evaluate(async () => {
-    const img = document.querySelector('img[src*="faro-penmon"]');
+    const img = document.querySelector('img[src*="primera-luz"]');
     if (!img) {
       return null;
     }

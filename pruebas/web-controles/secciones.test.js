@@ -11,12 +11,10 @@ import { Boton, cargar, Nodo, navegador, pagina } from './ayudas.js';
 /** @typedef {typeof import('../../web/scripts/secciones.js')} Modulo */
 const REVISION_RETIRADA = 3;
 const REVISION_MAYOR = 5;
-/** Las tarjetas de inicio, con sus destinos de web/inicio.html. */
-const TARJETAS_INICIO = ['entender-ia.html', 'que-es-faro.html', 'que-es-faro.html#como-funciona'];
 const PLAZO_SECCIONES = 3000;
 const BASE = new URL('../../web/', import.meta.url);
 const POLITICA = new URL('secciones-v3.json', BASE).href;
-const UNIDADES = '.menu-lista > li, .buscador-resultados > li, .historia, .apertura-acciones';
+const UNIDADES = '.menu-lista > li, .buscador-resultados > li, .apertura-acciones';
 const documento = (revision = 0, biblioteca = true) => ({
   version: 3,
   autoridad: '11111111-1111-4111-8111-111111111111',
@@ -162,11 +160,11 @@ test('cerrar el recorrido oculta entero el grupo de acciones de la apertura, sin
   const grupo = Object.assign(new Nodo(), { hidden: false });
   grupo.consultas.set(UNIDADES, []);
   const empezar = enlaceA('recorrido.html');
-  const ejemplo = enlaceA('informe-ejemplo.html');
-  grupo.append(empezar, ejemplo);
-  // Los enlaces de la página: los de cada sección, con «Empezar» dentro del grupo en lugar del suelto, y el ejemplo.
+  const como = enlaceA('inicio.html#como-funciona');
+  grupo.append(empezar, como);
+  // Los enlaces de la página: los de cada sección, con «Start» dentro del grupo en lugar del suelto, y «How it works».
   const sueltos = entorno.enlaces.filter((enlace) => !enlace.href.endsWith('/recorrido.html'));
-  entorno.consultas.set('a[href]', [...sueltos, empezar, ejemplo]);
+  entorno.consultas.set('a[href]', [...sueltos, empezar, como]);
   await entorno.modulo.iniciarSecciones();
   assert.equal(grupo.hidden, false);
   entorno.respuesta(async () =>
@@ -175,7 +173,7 @@ test('cerrar el recorrido oculta entero el grupo de acciones de la apertura, sin
   await entorno.modulo.actualizarSecciones();
   assert.equal(grupo.hidden, true);
   assert.equal(empezar.hidden, false, 'se oculta el grupo, no cada enlace por separado');
-  assert.equal(ejemplo.hidden, false);
+  assert.equal(como.hidden, false);
   entorno.respuesta(async () => Response.json(documento(2)));
   await entorno.modulo.actualizarSecciones();
   assert.equal(grupo.hidden, false);
@@ -401,30 +399,6 @@ for (const [causa, [esperadoEs, esperadoCa]] of Object.entries(MENSAJES_SECCION)
     assert.equal(entorno.pedidos.length, peticiones);
   });
 }
-
-test('secciones: retirar todas las tarjetas de inicio no deja una sección vacía ni su enlace', async (t) => {
-  const entorno = await preparar(t);
-  const explorar = Object.assign(new Nodo(), { hidden: false });
-  const enlace = Object.assign(new Enlace(), { hidden: false, href: '#explorar' });
-  entorno.ids.set('explorar', explorar);
-  entorno.consultas.set('.historias > a[href]', TARJETAS_INICIO.map(enlaceA));
-  entorno.consultas.set('a[href="#explorar"]', [enlace]);
-  await entorno.modulo.iniciarSecciones();
-  assert.equal(explorar.hidden, false);
-  // La tarjeta «Cómo funciona» lleva a una etapa de Faro: la cierra Faro aunque la clave antigua siga abierta.
-  const cerrada = documento(1);
-  cerrada.secciones['entender-ia'] = false;
-  cerrada.secciones['que-es-faro'] = false;
-  assert.equal(cerrada.secciones['como-funciona'], true);
-  entorno.respuesta(async () => Response.json(cerrada));
-  await entorno.modulo.actualizarSecciones();
-  assert.equal(explorar.hidden, true);
-  assert.equal(enlace.hidden, true);
-  entorno.respuesta(async () => Response.json(documento(2)));
-  await entorno.modulo.actualizarSecciones();
-  assert.equal(explorar.hidden, false);
-  assert.equal(enlace.hidden, false);
-});
 
 /** @param {TestContext} t */
 function prepararBuscador(t) {

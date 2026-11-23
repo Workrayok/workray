@@ -1,0 +1,38 @@
+/* La insignia de origen: dónde se hizo cada respuesta de la IA, «On this device» o «Gemini in the cloud». La pinta
+   scripts/keeper/ui/badge.js en el recorrido y la portada la enseña con el mismo marcado; por eso vive aparte y la
+   carga base.css en todas las páginas. El sol cálido es el dispositivo y el azul del cielo, la nube (--ia-dispositivo
+   y --ia-nube, en tokens.css, con su contraste). El color nunca va solo: la insignia dice su origen con palabras. */
+
+.kp-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 11px;
+  color: var(--ia-dispositivo);
+  font-family: var(--fuente-mono);
+  font-size: var(--texto-minimo);
+  font-weight: 500;
+  line-height: 1.4;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+}
+
+.kp-badge[data-source="cloud"] {
+  color: var(--ia-nube);
+}
+
+.kp-badge-mark {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  background: currentColor;
+  border-radius: 50%;
+}
+
+@media (forced-colors: active) {
+  .kp-badge-mark {
+    background: CanvasText;
+  }
+}

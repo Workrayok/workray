@@ -200,13 +200,9 @@ export const TEXTOS_CREDITOS = {
   'creditos.fuente.uned-abierta.uso':
     'Free online digital skills courses. Workray writes its own course pages and links to the course.',
   'creditos.imagenes.aprendizaje.tema': 'A pen on a notebook',
-  'creditos.imagenes.aprendizaje.uso': 'Entry to “How it works”.',
+  'creditos.imagenes.aprendizaje.uso': 'Header of “What is Workray”.',
   'creditos.imagenes.autoria': 'Photo by {0} · {1}',
   'creditos.imagenes.dominio-publico': 'Public domain',
-  'creditos.imagenes.faro-penmon.tema': 'Trwyn Du Lighthouse, Penmon (Wales)',
-  'creditos.imagenes.faro-penmon.uso': 'Cover of the home page and of the report.',
-  'creditos.imagenes.faro-portland.tema': 'Portland Head Light, Cape Elizabeth (United States)',
-  'creditos.imagenes.faro-portland.uso': 'Entry to and header of “What is Workray”.',
   'creditos.imagenes.intro':
     'The photographs come from Unsplash and are used under its license, which does not require credit: we give it anyway. They have only been resized and converted to WebP.',
   'creditos.imagenes.licencia': 'Unsplash License',

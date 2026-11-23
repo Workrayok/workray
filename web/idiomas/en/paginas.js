@@ -50,7 +50,7 @@ export const TEXTOS_PAGINAS = {
   'comun.saltar': 'Skip to content',
   'comun.seccion.biblioteca': 'Library',
   'comun.seccion.como': 'How it works',
-  'comun.seccion.empezar': 'Get started',
+  'comun.seccion.empezar': 'Start',
   'comun.seccion.ia': 'What is AI',
   'comun.seccion.inicio': 'Home',
   'comun.siguiente.nombre': 'Continue in Workray',
@@ -81,18 +81,6 @@ export const TEXTOS_PAGINAS = {
   'inicio.buscar.vacio': 'Workray cannot find that section. Try “AI”, “work” or “training”.',
   'inicio.descripcion':
     'Understand how artificial intelligence may change your work, task by task, and explore the official training related to your occupation.',
-  'inicio.explorar.titulo': 'Choose where to start.',
-  'inicio.historia.faro.numero': '02 / Discover',
-  'inicio.historia.faro.texto': 'A tool for exploring changes in your work and your training options.',
-  'inicio.historia.ia.numero': '01 / Understand',
-  'inicio.historia.ia.texto': 'What it is, how it learns and what precautions to take, with a challenge at the end.',
-  'inicio.historia.proceso.numero': '03 / Prepare',
-  'inicio.historia.proceso.texto':
-    'Guides, reports and notes from official sources, from the simplest to the most advanced.',
-  'inicio.portada.foto': 'Trwyn Du Lighthouse at Penmon, Wales, surrounded by a calm sea under a blue and pink sky.',
-  'inicio.portada.intro': 'Find out how AI may change work and decide what you want to train in.',
-  'inicio.portada.titulo-1': 'AI and your',
-  'inicio.portada.titulo-2': 'career.',
   'inicio.titulo': 'Workray · AI and your career',
 
   // The texts for “What is Workray” (que-es-faro.html) are in en/faro.js.
@@ -532,8 +520,4 @@ export const TEXTOS_PAGINAS = {
   'informacion-y-creditos.derechos.texto':
     'The “Erase everything” button deletes the data Workray stores in this browser, including the cloud permission; it does not delete any PDFs you have saved, the hosting logs or the text {ia} has already sent to Google, which Google handles under its own terms. You can contact the responsible party to exercise your rights of access, rectification, erasure, objection, restriction and portability where applicable, and file a complaint with the competent data protection authority. See the {0}.',
   'informacion-y-creditos.derechos.enlace': 'AEPD (Spanish Data Protection Agency) information on these rights',
-  'inicio.portada.ejemplo': 'See a sample report',
-  'inicio.portada.hecho.dispositivo': 'What you write stays on your device',
-  'inicio.portada.hecho.gratis': 'Free',
-  'inicio.portada.hecho.registro': 'No sign-up',
 };

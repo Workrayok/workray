@@ -1,4 +1,6 @@
-/* Cabecera, marca, botones de menú y tema, y selector de idioma. */
+/* Cabecera, marca, botones de menú y tema, y selector de idioma. La cabecera es de noche en los dos temas, como el
+   cielo de la foto de la portada: redefine aquí las variables comunes para que el menú, el idioma, el tema y el foco
+   se pinten con sus colores sin repetir reglas. */
 
 /* Las columnas de los lados miden lo mismo mientras caben, para que la marca quede en el centro; en pantallas
    estrechas, la de la derecha conserva el ancho de sus dos botones (idioma y tema). */
@@ -12,8 +14,14 @@
   /* Menú, idioma y tema, cerca de los bordes de la ventana en cualquier ancho. */
   padding: max(10px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right)) 10px
     max(24px, env(safe-area-inset-left));
-  background: var(--color-fondo);
-  border-bottom: 1px solid var(--color-linea);
+  --color-fondo: var(--cabecera-fondo);
+  --color-panel: var(--cabecera-encima);
+  --color-tinta: var(--cabecera-tinta);
+  --color-linea: var(--cabecera-borde-control);
+  --foco: 2px solid var(--cabecera-tinta);
+  color-scheme: dark;
+  background: var(--cabecera-fondo);
+  border-bottom: 1px solid var(--cabecera-linea);
 }
 
 .marca {
@@ -27,38 +35,43 @@
   text-decoration: none;
 }
 
-/* LIGHTKEEPER son once letras: con el espaciado de 0,2 em de una palabra corta se deshilacharía, así que se espacia a
-   0,14 em y se mide a 1,5 rem (unos 205 px de ancho). El margen negativo quita el espaciado tras la última letra para
-   que la palabra quede centrada. Nunca se parte: es un logotipo, no texto. */
+/* La marca: el horizonte con el sol asomando y la palabra WORKRAY. Las siete letras se espacian a 0,26 em, en Sora
+   fina, y el margen negativo quita el espaciado tras la última para que la palabra quede centrada. El logotipo se
+   mide en em para guardar la misma proporción con la letra en la cabecera, en la portada y en cualquier tamaño. Nunca
+   se parte: es un logotipo, no texto. */
 .marca-nombre {
-  --marca-espaciado: 0.14em;
-  display: inline-block;
-  margin-right: calc(-1 * var(--marca-espaciado));
+  --marca-espaciado: 0.26em;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6em;
   font-family: var(--fuente-marca);
-  font-size: 1.5rem;
-  font-weight: 500;
+  font-size: 1.25rem;
+  font-weight: 400;
   line-height: 1;
-  letter-spacing: var(--marca-espaciado);
   white-space: nowrap;
 }
 
-/* La L de la marca lleva encima la luz del faro, un trazo corto: la L es la torre y la raya, su luz. Se mide en em para
-   guardar la misma proporción con la letra en la cabecera, en la portada y en cualquier tamaño. */
-.marca-inicial {
-  position: relative;
-  display: inline-block;
+.marca-palabra {
+  margin-right: calc(-1 * var(--marca-espaciado));
+  letter-spacing: var(--marca-espaciado);
 }
 
-.marca-luz {
-  position: absolute;
-  left: 0.035em;
-  top: -0.31em;
-  width: 0.59em;
-  height: 0.28em;
+.marca-logo {
+  flex: none;
+  width: 1.5em;
+  height: 1.5em;
+}
+
+/* El horizonte toma el color de la letra; el sol es siempre el cálido del dispositivo de noche. */
+.marca-horizonte {
   fill: none;
   stroke: currentColor;
-  stroke-width: 1.4;
-  stroke-linecap: square;
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+
+.marca-sol {
+  fill: var(--marca-sol);
 }
 
 .menu-boton,

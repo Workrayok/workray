@@ -10,7 +10,7 @@ import { comoTexto, fragmentosDe, informeDe } from '../../lectura-del-informe.js
 import { idiomaActual, texto, traducible } from '../../textos.js';
 import { createAnswer } from './answer.js';
 import { askCloudConsent } from './consent.js';
-import { isOff, keeperNow, loadKeeper, startKeeper, watchKeeper } from './core.js';
+import { isOff, keeperChoice, keeperNow, loadKeeper, startKeeper, watchKeeper } from './core.js';
 import { mountKeeperStatus, statusIsEmpty, statusView } from './status.js';
 
 /** @import { Parte } from '../../textos.js' */
@@ -276,7 +276,8 @@ export function mountKeeperPanel({ brief, report }) {
   host.replaceChildren(...panelContents(status, log));
   /** @param {Snapshot | null} snapshot */
   const show = (snapshot) => {
-    host.hidden = statusIsEmpty(statusView(snapshot));
+    // A person who chose to continue without AI reads the report as it is without the Keeper.
+    host.hidden = keeperChoice(snapshot) === 'none' || statusIsEmpty(statusView(snapshot));
   };
   show(keeperNow());
   const stopStatus = mountKeeperStatus(status);

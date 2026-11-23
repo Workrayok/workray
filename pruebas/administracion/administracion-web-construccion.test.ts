@@ -109,9 +109,9 @@ test('el panel conserva estructura accesible, CSP sin código en línea y SRI de
 test('el panel declara el icono público local sin crear otro recurso privado', () => {
   assert.match(
     leer('index.html'),
-    /<link rel="icon" type="image\/svg\+xml" href="\/imagenes\/identidad\/faro-editorial-icon\.svg" \/>/,
+    /<link rel="icon" type="image\/svg\+xml" href="\/imagenes\/identidad\/workray-icon\.svg" \/>/,
   );
-  assert.match(leer('../imagenes/identidad/faro-editorial-icon.svg'), /<svg\b/);
+  assert.match(leer('../imagenes/identidad/workray-icon.svg'), /<svg\b/);
 });
 
 test('el grafo privado completo solo importa archivos bajo Access o piezas públicas comunes explícitas', () => {

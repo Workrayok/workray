@@ -5,16 +5,16 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta
       name="description"
-      content="Instala Lightkeeper como una aplicación en tu ordenador o tu móvil: cómo hacerlo en Brave, Chrome, Edge, Safari y Firefox."
+      content="Instala Workray como una aplicación en tu ordenador o tu móvil: cómo hacerlo en Brave, Chrome, Edge, Safari y Firefox."
       data-texto-content="instalar.descripcion"
     />
-    <meta name="theme-color" content="#111317" />
-    <meta name="apple-mobile-web-app-title" content="Lightkeeper" />
-    <!-- En iPhone y iPad instalada: barra de estado opaca y negra, como el modo noche con el que abre Lightkeeper (el
+    <meta name="theme-color" content="#06080c" />
+    <meta name="apple-mobile-web-app-title" content="Workray" />
+    <!-- En iPhone y iPad instalada: barra de estado opaca y negra, como el modo noche con el que abre Workray (el
          sistema no admite una por tema; donde lo admite, el color lo pone el theme-color de arriba). -->
     <meta name="apple-mobile-web-app-status-bar-style" content="black" />
-    <title data-texto="instalar.titulo">Instalación · Lightkeeper</title>
-    <link rel="icon" href="imagenes/identidad/faro-editorial-icon.svg" type="image/svg+xml" />
+    <title data-texto="instalar.titulo">Instalación · Workray</title>
+    <link rel="icon" href="imagenes/identidad/workray-icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="imagenes/identidad/icon-180.png" />
     <link rel="manifest" href="manifest.webmanifest" crossorigin="use-credentials" />
     <script src="scripts/tema-inicial.js"></script>
@@ -50,13 +50,12 @@
         <span></span><span></span><span></span>
       </button>
       <a class="marca" href="inicio.html">
-        <span class="solo-lectores" data-texto="comun.marca.inicio">Lightkeeper, inicio</span>
+        <span class="solo-lectores" data-texto="comun.marca.inicio">Workray, inicio</span>
         <span class="marca-nombre" aria-hidden="true"
-          ><span class="marca-inicial"
-            >L<svg class="marca-luz" viewBox="0 0 18 8" focusable="false" aria-hidden="true"
-              ><path d="M1 4h16" /></svg
-            ></span
-          >IGHTKEEPER</span
+          ><svg class="marca-logo" viewBox="0 0 64 64" focusable="false" aria-hidden="true"
+            ><path class="marca-horizonte" d="M4 46C18 26 46 26 60 46" />
+            <circle class="marca-sol" cx="13" cy="35.5" r="6.6" /></svg
+          ><span class="marca-palabra">WORKRAY</span></span
         >
       </a>
       <div class="cabecera-herramientas">
@@ -144,7 +143,7 @@
           ></li
         >
         <li
-          ><a href="que-es-faro.html"><span class="menu-destino">Lightkeeper</span></a></li
+          ><a href="que-es-faro.html"><span class="menu-destino">Workray</span></a></li
         >
         <li
           ><a href="recorrido.html"><span class="menu-destino" data-texto="comun.seccion.empezar">Empezar</span></a></li
@@ -169,14 +168,14 @@
         >
       </ul>
     </nav>
-    <!-- data-instalar: esta es la página «Instalar Lightkeeper»; el menú no lleva aquí su enlace (scripts/instalacion.js). -->
+    <!-- data-instalar: esta es la página «Instalar Workray»; el menú no lleva aquí su enlace (scripts/instalacion.js). -->
     <main id="contenido" class="pagina instalar" data-instalar>
       <header class="seccion-cabecera seccion-cabecera--sin-foto"
         ><p class="antetitulo" data-texto="instalar.rotulo">Aplicación</p>
-        <h1 data-texto="instalacion.titulo">Instalar Lightkeeper</h1>
+        <h1 data-texto="instalacion.titulo">Instalar Workray</h1>
         <p class="entradilla" data-texto="instalar.entradilla"
-          >Usa Lightkeeper como una aplicación en tu ordenador o tu móvil, con su propio icono y en su propia ventana.
-          Es la misma web, con los mismos datos y la misma privacidad. Elige tu navegador.</p
+          >Usa Workray como una aplicación en tu ordenador o tu móvil, con su propio icono y en su propia ventana. Es la
+          misma web, con los mismos datos y la misma privacidad. Elige tu navegador.</p
         ></header
       >
 
@@ -203,23 +202,23 @@
         ><section class="etapa bloque" id="chromium" data-etapa aria-labelledby="t-chromium"
           ><h2 id="t-chromium" data-texto="instalar.chromium.titulo">Brave, Chrome y Edge</h2
           ><p data-texto="instalar.chromium.intro"
-            >Estos navegadores pueden instalar Lightkeeper como una aplicación.</p
+            >Estos navegadores pueden instalar Workray como una aplicación.</p
           ><!-- Lo que se ve lo decide scripts/instalar.js según el navegador y el estado de la instalación: en Brave,
-               Chrome y Edge, siempre el botón (o el mensaje de Lightkeeper ya instalado); los pasos, al pulsarlo si el
+               Chrome y Edge, siempre el botón (o el mensaje de Workray ya instalado); los pasos, al pulsarlo si el
                navegador no abre su ventana. Sin JavaScript, solo los pasos. -->
           <div class="instalar-estado" id="instalar-estado"
             ><div id="instalar-accion" hidden
               ><button type="button" class="boton instalar-boton" id="instalar-boton"
                 ><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"
                   ><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14" /></svg
-                ><span data-texto="instalar.boton">Descargar e instalar Lightkeeper</span></button
+                ><span data-texto="instalar.boton">Descargar e instalar Workray</span></button
               ><p class="nota" id="instalar-nota" hidden data-texto="instalar.boton.nota"
                 >Se abre la ventana del navegador que te pregunta si quieres instalarlo.</p
               ></div
             ><p id="instalar-abierta" tabindex="-1" hidden data-texto="instalar.abierta"
-              >Lightkeeper ya está instalado: lo estás usando como aplicación.</p
+              >Workray ya está instalado: lo estás usando como aplicación.</p
             ><p id="instalar-instalada" tabindex="-1" hidden data-texto="instalar.instalada"
-              >Lightkeeper está instalado. Ya puedes abrirlo desde su icono, como cualquier otra aplicación.</p
+              >Workray está instalado. Ya puedes abrirlo desde su icono, como cualquier otra aplicación.</p
             ><div id="instalar-pasos" tabindex="-1"
               ><p data-texto="instalar.manual"
                 >Ahora el navegador no abre su ventana de instalación desde esta página. Instálalo desde el icono de
@@ -227,7 +226,7 @@
               ><ul class="lista"
                 ><li data-navegador="brave" data-texto="instalar.brave"
                   ><strong>Brave</strong>: el icono «Instalar» de la barra de direcciones o, en el menú principal,
-                  «Guardar y compartir» › «Instalar Lightkeeper…».</li
+                  «Guardar y compartir» › «Instalar Workray…».</li
                 ><li data-navegador="chrome" data-texto="instalar.chrome"
                   ><strong>Chrome</strong>: el botón «Instalar» de la barra de direcciones o, en el menú Más, «Enviar,
                   guardar y compartir» › «Instalar página como aplicación…». En Android, Más › «Instalar y crear acceso
@@ -243,16 +242,16 @@
           ><h2 id="t-safari-firefox" data-texto="instalar.safari-firefox.titulo">Safari y Firefox</h2
           ><h3 data-texto="instalar.mac.titulo">Safari en Mac</h3
           ><ol class="lista"
-            ><li data-texto="instalar.mac.1">Abre Lightkeeper en Safari. Hace falta macOS Sonoma 14 o posterior.</li
+            ><li data-texto="instalar.mac.1">Abre Workray en Safari. Hace falta macOS Sonoma 14 o posterior.</li
             ><li data-texto="instalar.mac.2"
               >En la barra de menús, elige Archivo › «Añadir al Dock». También puedes pulsar el botón Compartir de la
               barra de herramientas y elegir «Añadir al Dock».</li
             ><li data-texto="instalar.mac.3"
-              >Haz clic en «Añadir». Lightkeeper queda en el Dock y en las aplicaciones de Spotlight.</li
+              >Haz clic en «Añadir». Workray queda en el Dock y en las aplicaciones de Spotlight.</li
             ></ol
           ><h3 data-texto="instalar.iphone.titulo">Safari en iPhone o iPad</h3
           ><ol class="lista"
-            ><li data-texto="instalar.iphone.1">Abre Lightkeeper en Safari.</li
+            ><li data-texto="instalar.iphone.1">Abre Workray en Safari.</li
             ><li data-texto="instalar.iphone.2"
               >Toca el botón «Menú de página» y después «Compartir». Si tus pestañas están arriba o abajo, toca
               directamente el botón «Compartir».</li
@@ -264,13 +263,13 @@
             >En iPhone y iPad también puedes hacerlo desde el menú Compartir de Chrome, Edge o Firefox.</p
           ><h3 data-texto="instalar.firefox.titulo">Firefox</h3
           ><p data-texto="instalar.firefox.ordenador"
-            >En el ordenador, Firefox no instala Lightkeeper como aplicación en Mac ni en Linux. En Windows, desde la
+            >En el ordenador, Firefox no instala Workray como aplicación en Mac ni en Linux. En Windows, desde la
             versión 143, puede fijarlo en la barra de tareas para abrirlo en una ventana sencilla.</p
           ><p data-texto="instalar.firefox.android"
             >En Android, Firefox no lo instala como aplicación: puede añadir a la pantalla de inicio un acceso directo
-            que abre Lightkeeper en el navegador. Búscalo en el menú de Firefox.</p
+            que abre Workray en el navegador. Búscalo en el menú de Firefox.</p
           ><p class="instalar-alternativa" data-texto="instalar.alternativa"
-            >Si tu navegador no permite instalarlo, puedes usar Lightkeeper en una pestaña, con todo lo que ofrece, o
+            >Si tu navegador no permite instalarlo, puedes usar Workray en una pestaña, con todo lo que ofrece, o
             instalarlo desde Brave, Chrome o Edge.</p
           ></section
         ></div
@@ -283,12 +282,12 @@
           ><a href="creditos.html" data-texto="comun.pie.creditos">Créditos</a
           ><a href="informacion-y-creditos.html#t-datos" data-texto="comun.pie.datos">Tus datos</a
           ><a href="accesibilidad.html" data-texto="comun.pie.accesibilidad">Accesibilidad</a
-          ><a href="verificable.html" data-texto="comun.pie.verificable">Lightkeeper verificable</a
-          ><a class="pie-doctor" href="doctor.html" data-texto="comun.pie.doctor">Comprobar Lightkeeper</a
+          ><a href="verificable.html" data-texto="comun.pie.verificable">Workray verificable</a
+          ><a class="pie-doctor" href="doctor.html" data-texto="comun.pie.doctor">Comprobar Workray</a
           ><a class="pie-instalar" href="instalar.html" aria-current="page" data-texto="comun.pie.instalar"
-            >Instalar Lightkeeper</a
+            >Instalar Workray</a
           ></nav
-        ><p class="pie-derechos" data-texto="comun.pie.derechos">© 2026 equipo de Lightkeeper</p></div
+        ><p class="pie-derechos" data-texto="comun.pie.derechos">© 2026 equipo de Workray</p></div
       >
     </footer>
   </body>

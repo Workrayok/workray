@@ -1,4 +1,4 @@
-/* Variables de diseño de Faro: color, tipografía, medidas, sombras y degradados. Ninguna otra hoja escribe un color.
+/* Variables de diseño de Workray: color, tipografía, medidas, sombras y degradados. Ninguna otra hoja escribe un color.
    Día y noche con un solo mecanismo: cada color de tema es light-dark(día, noche) y lo resuelve color-scheme.
    scripts/tema-inicial.js pone data-tema en <html>: la elección guardada o, sin ella, "oscuro". Sin JavaScript no hay
    data-tema y se sigue al sistema.
@@ -8,20 +8,59 @@
   color-scheme: light dark;
 
   /* Tema: superficies, texto y líneas */
-  --color-fondo: light-dark(#f4f3f0, #111317);
-  --color-panel: light-dark(#fff, #1a1d23);
-  --color-tinta: light-dark(#17212a, #f2f1ef);
-  --color-tenue: light-dark(#4f5b66, #aeb2b9);
-  --color-linea: light-dark(#c8ccce, #34373d);
-  --color-acento: light-dark(#215c96, #b9d7ff);
+  --color-fondo: light-dark(#f2f5f9, #06080c);
+  --color-panel: light-dark(#fff, #0f131a);
+  --color-tinta: light-dark(#121821, #eef3f8);
+  --color-tenue: light-dark(#556070, #9ba7b6);
+  --color-linea: light-dark(#d3dae3, #222a35);
+  --color-acento: light-dark(#1b5fb0, #7cc4ff);
+
+  /* Paleta B, «primera luz»: el negro del espacio con el primer sol sobre el horizonte. El sol cálido es la IA del
+     dispositivo y el azul del cielo, la nube; las insignias de origen, la elección de la IA y la portada usan esos dos
+     colores y nada más los usa para otra cosa. --color-hundido es el fondo de lo que queda por debajo (la barra
+     lateral, la franja de la portada), --color-linea-campo el borde de un campo y --color-sobre-acento la tinta de un
+     botón lleno de acento. Contraste, WCAG 2.x:
+       noche: tinta sobre fondo 18,0, sobre panel 16,7 y sobre hundido 17,4 · tenue sobre fondo 8,2, sobre panel 7,6 y
+              sobre hundido 8,0 · acento sobre fondo 10,7 y sobre panel 9,9 · sobre-acento sobre acento 10,2 ·
+              dispositivo sobre fondo 13,9 y sobre panel 12,9 · nube sobre panel 9,9 · borde de campo sobre el fondo
+              que rodea al campo 3,0
+       día:   tinta sobre fondo 16,3, sobre panel 17,8 y sobre hundido 15,0 · tenue sobre fondo 5,8, sobre panel 6,4 y
+              sobre hundido 5,4 · acento sobre fondo 5,8 y sobre panel 6,3 · sobre-acento sobre acento 6,3 ·
+              dispositivo sobre fondo 5,1, sobre panel 5,6 y sobre hundido 4,7 · nube sobre panel 6,3 · borde de campo
+              sobre panel 3,6 y sobre fondo 3,2 */
+  --color-hundido: light-dark(#e7ecf2, #0a0d12);
+  --color-linea-campo: light-dark(#7d8999, #4f5d6f);
+  --color-sobre-acento: light-dark(#fff, #04101c);
+  --ia-dispositivo: light-dark(#9a5800, #ffcf8a);
+  --ia-nube: light-dark(#1b5fb0, #7cc4ff);
+
+  /* La cabecera y la portada son siempre de noche, en los dos temas, como el cielo de la foto: la palabra y los
+     botones de la cabecera sobre su fondo, 17,0 (tenue, 12,2); el sol de la marca, 13,4. Sobre el negro de la foto:
+     el texto 18,2, el subtítulo 12,6, la etiqueta en azul 10,6 y la tinta del botón sobre su azul 10,2. */
+  --cabecera-fondo: #0b0e13;
+  --cabecera-tinta: #eef1f4;
+  --cabecera-tenue: #c9ced6;
+  --cabecera-linea: rgb(255 255 255 / 9%);
+  --cabecera-borde-control: rgb(255 255 255 / 16%);
+  /* Lo que se ilumina en la cabecera al pasar por encima, y el fondo de la lista de idiomas: su tinta, 15,2. */
+  --cabecera-encima: #161b23;
+  --marca-sol: #ffcf8a;
+  --portada-fondo: #07090c;
+  --portada-texto: #f3f5f7;
+  --portada-sub: #c8ced6;
+  --portada-acento: #7cc4ff;
+  --portada-sobre-acento: #04101c;
+  --portada-borde-boton: rgb(255 255 255 / 34%);
+  /* El cielo se funde arriba con un velo leve, y abajo con el fondo del tema. */
+  --portada-velo: linear-gradient(to bottom, rgb(4 6 9 / 25%), rgb(4 6 9 / 0%) 45%);
 
   /* Los datos de «Datos globales» (datos-globales.html y datos-globales-ue.html): cada color, un solo significado.
      Cataluña, en azul; la media de la UE-27, en naranja (referencia discontinua; protagonista en su página); el resto de
      los territorios y los grupos, en gris. El color nunca va solo: Cataluña va además en negrita y con su nombre, la UE
      discontinua y con su rótulo, y mujeres y hombres se distinguen por la forma. Azul frente a naranja es la pareja que
      mejor resiste el daltonismo. Contraste, WCAG 2.x, sobre el fondo y sobre el panel:
-       día:   Cataluña 6,4 / 7,1 · UE 4,8 / 5,3 · gris 3,1 / 3,5
-       noche: Cataluña 10,0 / 9,1 · UE 9,1 / 8,3 · gris 4,1 / 3,7
+       día:   Cataluña 6,5 / 7,1 · UE 4,8 / 5,3 · gris 3,2 / 3,4
+       noche: Cataluña 10,8 / 10,0 · UE 9,8 / 9,1 · gris 4,4 / 4,0
      --dato-gris-claro (la unión de las pesas) y --dato-pista (el fondo de las barras finas) son adorno: la cifra va
      escrita al lado. --dato-cataluna-fondo resalta la fila de Cataluña en las tablas: su azul sobre él, día 6,0 y
      noche 7,8. */
@@ -33,7 +72,7 @@
   --dato-pista: light-dark(#e2e4e5, #2a2e34);
 
   /* Fallos que cuenta Faro en el recorrido: fondo y raya a la izquierda. Contraste, WCAG 2.x: la tinta del recorrido
-     (--rc-tinta) sobre el fondo del fallo, día 10,9 · noche 14,1; la raya sobre su fondo, 3:1 como mínimo para un
+     (--rc-tinta) sobre el fondo del fallo, día 15,4 · noche 14,3; la raya sobre su fondo, 3:1 como mínimo para un
      elemento gráfico, día 4,5 · noche 7,1. */
   --color-error-fondo: light-dark(#f9ece6, #2b1f1b);
   --color-error-linea: light-dark(#b0512c, #e79a78);
@@ -51,7 +90,7 @@
 
   /* Desafío de «Qué es la IA» (estilos/guia-ia.css): la respuesta correcta en verde y la incorrecta en rojo, siempre
      con su icono (✓ o ✗) y su palabra para lectores de pantalla, así que el color no es lo único que las distingue.
-     Contraste, WCAG 2.x: la tinta sobre cada fondo, día 14,8 y 14,5 · noche 13,9 y 15,0; el borde sobre su fondo,
+     Contraste, WCAG 2.x: la tinta sobre cada fondo, día 16,2 y 15,9 · noche 14,0 y 15,2; el borde sobre su fondo,
      día 4,6 y 5,9 · noche 8,6 y 7,7; el signo sobre la marca llena, día 5,1 y 6,6 · noche 10,2 y 8,4. */
   --color-acierto: var(--color-semaforo-bien);
   --color-acierto-fondo: light-dark(#edf6f0, #16271d);
@@ -59,44 +98,43 @@
   --color-fallo-fondo: light-dark(#fcefee, #2e1614);
   --color-sobre-marca: light-dark(#fff, #111317);
 
-  /* Recorrido: la conversación con Faro tiene su propia paleta, la de un chat: una cabecera marina, el hilo
-     gris azulado con puntos, las burbujas blancas de Faro y las azules de la persona, y el azul profundo como acento.
+  /* Recorrido: la conversación lleva la paleta B con nombres propios, la de un chat: la cabecera de noche, el hilo
+     sobre el fondo, las burbujas de la IA en el panel y las azules de la persona, y el azul del cielo como acento.
      La página (body.rc-cuerpo, más abajo) la usa también para la cabecera común y para el informe. Contraste, WCAG 2.x:
-       día:   tinta sobre fondo 15,2, sobre el hilo 14,0, sobre acento-fondo 13,9 y sobre la burbuja de la persona
-              13,2 · tenue sobre fondo 5,3, sobre lateral 5,0, sobre el hilo 4,9, sobre acento-fondo 4,9 y sobre la
-              burbuja de la persona 4,6 · acento sobre fondo 7,5, sobre superficie 8,1 y sobre el hilo 6,9 ·
-              sobre-botón sobre botón 8,1 · borde de campo sobre superficie 3,6 y sobre fondo 3,3 · sobre-marino sobre
-              marino 15,0 y su tenue 8,0
-       noche: tinta sobre superficie 13,0, sobre acento-fondo 11,2 y sobre la burbuja de la persona 10,0 · tenue sobre
-              fondo 8,6, sobre lateral 7,9, sobre superficie 7,3 y sobre la burbuja de la persona 5,6 · acento sobre
-              fondo 9,1 y sobre el hilo 8,6 · sobre-botón sobre botón 9,1 · borde de campo sobre superficie 3,8 ·
-              sobre-marino sobre marino 15,9 y su tenue 8,4
+       día:   tinta sobre fondo y el hilo 16,3, sobre superficie 17,8 y sobre acento-fondo y la burbuja de la persona
+              14,5 · tenue sobre fondo 5,8, sobre lateral 5,4, sobre superficie 6,4 y sobre la burbuja de la persona
+              5,2 · acento sobre fondo 5,8 y sobre superficie 6,3 · sobre-botón sobre botón 6,3 · borde de campo sobre
+              superficie 3,6 y sobre fondo 3,2 · sobre-marino sobre marino 17,0 y su tenue 7,9
+       noche: tinta sobre fondo 18,0, sobre superficie 16,7 y sobre acento-fondo y la burbuja de la persona 13,7 ·
+              tenue sobre fondo 8,2, sobre lateral 8,0, sobre superficie 7,6 y sobre la burbuja de la persona 6,3 ·
+              acento sobre fondo y el hilo 10,7 · sobre-botón sobre botón 10,2 · borde de campo sobre el fondo que
+              rodea al campo 3,0 · sobre-marino sobre marino 17,0 y su tenue 7,9
      --rc-linea es solo separación (no delimita ningún campo); los campos usan --rc-linea-campo, 3:1 como mínimo.
      --rc-avance es el relleno de la barra de avance (decorativa, sobre el marino); --rc-puntos, la trama del hilo.
      Latón (los códigos oficiales y «La más parecida») y el aviso del principio de la conversación: latón sobre
-     superficie 6,0 de día y 8,6 de noche · tinta de «La más parecida» sobre su fondo 6,0 y 9,0 · tinta del aviso
+     superficie 6,0 de día y 10,5 de noche · tinta de «La más parecida» sobre su fondo 6,0 y 9,0 · tinta del aviso
      sobre su fondo 7,0 y 10,4. */
-  --rc-fondo: light-dark(#f4f6f8, #0f1820);
-  --rc-lateral: light-dark(#eceff3, #15212b);
-  --rc-superficie: light-dark(#fff, #1a2733);
-  --rc-tinta: light-dark(#15202a, #e8eef3);
-  --rc-tenue: light-dark(#5b6772, #a7b6c3);
-  --rc-linea: light-dark(#d7dde2, #2c3b48);
-  --rc-linea-campo: light-dark(#7b8895, #6e8191);
-  --rc-acento: light-dark(#184f95, #8fbcf0);
-  --rc-acento-fondo: light-dark(#e3edf7, #1d3247);
-  --rc-boton: light-dark(#184f95, #8fbcf0);
-  --rc-sobre-boton: light-dark(#fff, #0c1822);
+  --rc-fondo: light-dark(#f2f5f9, #06080c);
+  --rc-lateral: light-dark(#e7ecf2, #0a0d12);
+  --rc-superficie: light-dark(#fff, #0f131a);
+  --rc-tinta: light-dark(#121821, #eef3f8);
+  --rc-tenue: light-dark(#556070, #9ba7b6);
+  --rc-linea: light-dark(#d3dae3, #222a35);
+  --rc-linea-campo: light-dark(#7d8999, #4f5d6f);
+  --rc-acento: light-dark(#1b5fb0, #7cc4ff);
+  --rc-acento-fondo: light-dark(#dce9f7, #16263a);
+  --rc-boton: light-dark(#1b5fb0, #7cc4ff);
+  --rc-sobre-boton: light-dark(#fff, #04101c);
   --rc-sombra: 0 5px 25px light-dark(rgb(16 32 45 / 6%), rgb(0 0 0 / 14%));
   --rc-sombra-panel: 0 10px 40px light-dark(rgb(16 32 45 / 14%), rgb(0 0 0 / 38%));
   --rc-velo: rgb(10 20 28 / 42%);
-  --rc-marino: light-dark(#10202d, #0a141c);
-  --rc-sobre-marino: light-dark(#f1f4f7, #e8eef3);
-  --rc-sobre-marino-tenue: light-dark(#a7b6c3, #9fb0bf);
-  --rc-fondo-chat: light-dark(#e9edf1, #121d27);
+  --rc-marino: light-dark(#0b0e13, #0b0e13);
+  --rc-sobre-marino: light-dark(#eef1f4, #eef1f4);
+  --rc-sobre-marino-tenue: light-dark(#9ba7b6, #9ba7b6);
+  --rc-fondo-chat: light-dark(#f2f5f9, #06080c);
   --rc-puntos: light-dark(rgb(16 32 45 / 6%), rgb(255 255 255 / 4%));
-  --rc-burbuja-mia: light-dark(#d9e8f8, #1f3a57);
-  --rc-avance: light-dark(#86b6ef, #86b6ef);
+  --rc-burbuja-mia: light-dark(#dce9f7, #16263a);
+  --rc-avance: light-dark(#7cc4ff, #7cc4ff);
   --rc-laton: light-dark(#7a5f2f, #dcbf86);
   --rc-sugerida-fondo: light-dark(#f3ece0, #3a3122);
   --rc-sugerida-tinta: light-dark(#6f5427, #ecd6a8);
@@ -163,7 +201,7 @@
   --fuente-mono: "JetBrains Mono", ui-monospace, monospace;
   --texto-minimo: 0.75rem;
   /* Tamaños propios de la cabecera y el menú en pantallas de hasta 700 px (base-adaptaciones.css). */
-  --texto-marca-movil: 1.25rem;
+  --texto-marca-movil: 1.0625rem;
   --texto-menu-movil: 1.23rem;
 
   /* Medidas */
@@ -233,12 +271,12 @@
    Cada valor repite el de su light-dark() de arriba: al cambiar uno, se cambia también aquí. */
 @supports not (color: light-dark(#000, #fff)) {
   :root {
-    --color-fondo: #f4f3f0;
+    --color-fondo: #f2f5f9;
     --color-panel: #fff;
-    --color-tinta: #17212a;
-    --color-tenue: #4f5b66;
-    --color-linea: #c8ccce;
-    --color-acento: #215c96;
+    --color-tinta: #121821;
+    --color-tenue: #556070;
+    --color-linea: #d3dae3;
+    --color-acento: #1b5fb0;
     --dato-cataluna: #1f5a94;
     --dato-cataluna-fondo: #e3edf7;
     --dato-ue: #a8550a;
@@ -253,26 +291,26 @@
     --color-fallo: #b42318;
     --color-fallo-fondo: #fcefee;
     --color-sobre-marca: #fff;
-    --rc-fondo: #f4f6f8;
-    --rc-lateral: #eceff3;
+    --rc-fondo: #f2f5f9;
+    --rc-lateral: #e7ecf2;
     --rc-superficie: #fff;
-    --rc-tinta: #15202a;
-    --rc-tenue: #5b6772;
-    --rc-linea: #d7dde2;
-    --rc-linea-campo: #7b8895;
-    --rc-acento: #184f95;
-    --rc-acento-fondo: #e3edf7;
-    --rc-boton: #184f95;
+    --rc-tinta: #121821;
+    --rc-tenue: #556070;
+    --rc-linea: #d3dae3;
+    --rc-linea-campo: #7d8999;
+    --rc-acento: #1b5fb0;
+    --rc-acento-fondo: #dce9f7;
+    --rc-boton: #1b5fb0;
     --rc-sobre-boton: #fff;
     --rc-sombra: 0 5px 25px rgb(16 32 45 / 6%);
     --rc-sombra-panel: 0 10px 40px rgb(16 32 45 / 14%);
-    --rc-marino: #10202d;
-    --rc-sobre-marino: #f1f4f7;
-    --rc-sobre-marino-tenue: #a7b6c3;
-    --rc-fondo-chat: #e9edf1;
+    --rc-marino: #0b0e13;
+    --rc-sobre-marino: #eef1f4;
+    --rc-sobre-marino-tenue: #9ba7b6;
+    --rc-fondo-chat: #f2f5f9;
     --rc-puntos: rgb(16 32 45 / 6%);
-    --rc-burbuja-mia: #d9e8f8;
-    --rc-avance: #86b6ef;
+    --rc-burbuja-mia: #dce9f7;
+    --rc-avance: #7cc4ff;
     --rc-laton: #7a5f2f;
     --rc-sugerida-fondo: #f3ece0;
     --rc-sugerida-tinta: #6f5427;
@@ -281,15 +319,20 @@
     --alta: var(--azul-profundo);
     --media: var(--azul-medio-dia);
     --baja: var(--azul-suave);
+    --color-hundido: #e7ecf2;
+    --color-linea-campo: #7d8999;
+    --color-sobre-acento: #fff;
+    --ia-dispositivo: #9a5800;
+    --ia-nube: #1b5fb0;
   }
 
   :root[data-tema="oscuro"] {
-    --color-fondo: #111317;
-    --color-panel: #1a1d23;
-    --color-tinta: #f2f1ef;
-    --color-tenue: #aeb2b9;
-    --color-linea: #34373d;
-    --color-acento: #b9d7ff;
+    --color-fondo: #06080c;
+    --color-panel: #0f131a;
+    --color-tinta: #eef3f8;
+    --color-tenue: #9ba7b6;
+    --color-linea: #222a35;
+    --color-acento: #7cc4ff;
     --dato-cataluna: #8ec2ff;
     --dato-cataluna-fondo: #1d2a3a;
     --dato-ue: #f0a65c;
@@ -304,26 +347,26 @@
     --color-fallo: #ff8f85;
     --color-fallo-fondo: #2e1614;
     --color-sobre-marca: #111317;
-    --rc-fondo: #0f1820;
-    --rc-lateral: #15212b;
-    --rc-superficie: #1a2733;
-    --rc-tinta: #e8eef3;
-    --rc-tenue: #a7b6c3;
-    --rc-linea: #2c3b48;
-    --rc-linea-campo: #6e8191;
-    --rc-acento: #8fbcf0;
-    --rc-acento-fondo: #1d3247;
-    --rc-boton: #8fbcf0;
-    --rc-sobre-boton: #0c1822;
+    --rc-fondo: #06080c;
+    --rc-lateral: #0a0d12;
+    --rc-superficie: #0f131a;
+    --rc-tinta: #eef3f8;
+    --rc-tenue: #9ba7b6;
+    --rc-linea: #222a35;
+    --rc-linea-campo: #4f5d6f;
+    --rc-acento: #7cc4ff;
+    --rc-acento-fondo: #16263a;
+    --rc-boton: #7cc4ff;
+    --rc-sobre-boton: #04101c;
     --rc-sombra: 0 5px 25px rgb(0 0 0 / 14%);
     --rc-sombra-panel: 0 10px 40px rgb(0 0 0 / 38%);
-    --rc-marino: #0a141c;
-    --rc-sobre-marino: #e8eef3;
-    --rc-sobre-marino-tenue: #9fb0bf;
-    --rc-fondo-chat: #121d27;
+    --rc-marino: #0b0e13;
+    --rc-sobre-marino: #eef1f4;
+    --rc-sobre-marino-tenue: #9ba7b6;
+    --rc-fondo-chat: #06080c;
     --rc-puntos: rgb(255 255 255 / 4%);
-    --rc-burbuja-mia: #1f3a57;
-    --rc-avance: #86b6ef;
+    --rc-burbuja-mia: #16263a;
+    --rc-avance: #7cc4ff;
     --rc-laton: #dcbf86;
     --rc-sugerida-fondo: #3a3122;
     --rc-sugerida-tinta: #ecd6a8;
@@ -332,16 +375,21 @@
     --alta: var(--azul-claro);
     --media: var(--azul-medio);
     --baja: var(--azul-oscuro);
+    --color-hundido: #0a0d12;
+    --color-linea-campo: #4f5d6f;
+    --color-sobre-acento: #04101c;
+    --ia-dispositivo: #ffcf8a;
+    --ia-nube: #7cc4ff;
   }
 
   @media (prefers-color-scheme: dark) {
     :root:not([data-tema]) {
-      --color-fondo: #111317;
-      --color-panel: #1a1d23;
-      --color-tinta: #f2f1ef;
-      --color-tenue: #aeb2b9;
-      --color-linea: #34373d;
-      --color-acento: #b9d7ff;
+      --color-fondo: #06080c;
+      --color-panel: #0f131a;
+      --color-tinta: #eef3f8;
+      --color-tenue: #9ba7b6;
+      --color-linea: #222a35;
+      --color-acento: #7cc4ff;
       --dato-cataluna: #8ec2ff;
       --dato-cataluna-fondo: #1d2a3a;
       --dato-ue: #f0a65c;
@@ -356,26 +404,26 @@
       --color-fallo: #ff8f85;
       --color-fallo-fondo: #2e1614;
       --color-sobre-marca: #111317;
-      --rc-fondo: #0f1820;
-      --rc-lateral: #15212b;
-      --rc-superficie: #1a2733;
-      --rc-tinta: #e8eef3;
-      --rc-tenue: #a7b6c3;
-      --rc-linea: #2c3b48;
-      --rc-linea-campo: #6e8191;
-      --rc-acento: #8fbcf0;
-      --rc-acento-fondo: #1d3247;
-      --rc-boton: #8fbcf0;
-      --rc-sobre-boton: #0c1822;
+      --rc-fondo: #06080c;
+      --rc-lateral: #0a0d12;
+      --rc-superficie: #0f131a;
+      --rc-tinta: #eef3f8;
+      --rc-tenue: #9ba7b6;
+      --rc-linea: #222a35;
+      --rc-linea-campo: #4f5d6f;
+      --rc-acento: #7cc4ff;
+      --rc-acento-fondo: #16263a;
+      --rc-boton: #7cc4ff;
+      --rc-sobre-boton: #04101c;
       --rc-sombra: 0 5px 25px rgb(0 0 0 / 14%);
       --rc-sombra-panel: 0 10px 40px rgb(0 0 0 / 38%);
-      --rc-marino: #0a141c;
-      --rc-sobre-marino: #e8eef3;
-      --rc-sobre-marino-tenue: #9fb0bf;
-      --rc-fondo-chat: #121d27;
+      --rc-marino: #0b0e13;
+      --rc-sobre-marino: #eef1f4;
+      --rc-sobre-marino-tenue: #9ba7b6;
+      --rc-fondo-chat: #06080c;
       --rc-puntos: rgb(255 255 255 / 4%);
-      --rc-burbuja-mia: #1f3a57;
-      --rc-avance: #86b6ef;
+      --rc-burbuja-mia: #16263a;
+      --rc-avance: #7cc4ff;
       --rc-laton: #dcbf86;
       --rc-sugerida-fondo: #3a3122;
       --rc-sugerida-tinta: #ecd6a8;
@@ -384,6 +432,11 @@
       --alta: var(--azul-claro);
       --media: var(--azul-medio);
       --baja: var(--azul-oscuro);
+      --color-hundido: #0a0d12;
+      --color-linea-campo: #4f5d6f;
+      --color-sobre-acento: #04101c;
+      --ia-dispositivo: #ffcf8a;
+      --ia-nube: #7cc4ff;
     }
   }
 }

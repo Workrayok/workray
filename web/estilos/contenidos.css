@@ -69,8 +69,8 @@
 .seccion-foto--trabajo img {
   object-position: 60% center;
 }
-.seccion-foto--faro img {
-  object-position: 50% 38%;
+.seccion-foto--aprendizaje img {
+  object-position: 50% 53%;
 }
 
 /*
@@ -578,8 +578,8 @@
     margin-top: 27px;
   }
 
-  .seccion-foto--faro img {
-    object-position: 50% 36%;
+  .seccion-foto--aprendizaje img {
+    object-position: 50% 50%;
   }
 
   .bloque {
