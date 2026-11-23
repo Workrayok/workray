@@ -13,10 +13,15 @@
 //   sustituye por la de 800 px y la fotografía se pinta.
 // - foto-no-pedida: sin red y sin ninguna de las dos fotografías en la copia, cada una da el 503 de texto fijo y la
 //   página se abre igual.
+// - paquete-donde-se-usa: con inicio.html abierta y el service worker activo, el servidor no recibe ninguna petición de
+//   paquete/; al abrir recorrido.html, la página que usa los datos del motor, la copia se pide, se completa y cada
+//   archivo se pide una sola vez, aunque lo pidan la página y el motor.
 // - paquete-dos-servicios: el service worker activo y el que espera, con el mismo paquete, lo preparan a la vez: cada
 //   archivo se pide una sola vez (el cerrojo del origen) y la página no navega.
 // - paquete-pestana-cerrada: la pestaña se cierra con el paquete a medias y su descarga se corta; el intento que falla
 //   suelta el cerrojo y la preparación siguiente termina.
+// Los casos del paquete retenido empiezan en recorrido.html (PAGINA_DEL_PAQUETE): en el navegador, solo las páginas que
+// usan los datos del motor piden su copia (web/scripts/instalacion.js, «Copia de los datos del motor»).
 // - fallo-del-programa: un fallo del programa en responder (FALLO_PROVOCADO) llega como error de red, no como el 503
 //   de sin conexión.
 // Con --mutante (repetible), el service worker servido lleva un cambio mínimo (MUTANTES), solo en memoria: el caso que
@@ -82,13 +87,13 @@ const MUTANTES = {
   'sin-reducida': ['const reducida = REDUCIDAS.get(clave);', 'const reducida = void 0;'],
   // El paquete se llena fuera del cerrojo del origen (navigator.locks): el activo y el que espera bajan a la vez.
   'paquete-sin-cerrojo': [
-    'completo = await navigator.locks.request(COPIA_DEL_PAQUETE, () => llenarCopiaDelPaquete(revisarAhora)).catch(',
-    'completo = await llenarCopiaDelPaquete(revisarAhora).catch(',
+    'completo = await navigator.locks.request(COPIA_DEL_PAQUETE, () => llenarCopiaDelPaquete(revisarAhora, () => contarElPrimerAnalisis(true))).catch(',
+    'completo = await llenarCopiaDelPaquete(revisarAhora, () => contarElPrimerAnalisis(true)).catch(',
   ],
   // El cerrojo no se suelta nunca: tras el primer intento, ninguna preparación termina.
   'paquete-sin-soltar': [
-    'completo = await navigator.locks.request(COPIA_DEL_PAQUETE, () => llenarCopiaDelPaquete(revisarAhora)).catch(',
-    'completo = await navigator.locks.request(COPIA_DEL_PAQUETE, () => llenarCopiaDelPaquete(revisarAhora).then(() => new Promise(() => {}))).catch(',
+    'completo = await navigator.locks.request(COPIA_DEL_PAQUETE, () => llenarCopiaDelPaquete(revisarAhora, () => contarElPrimerAnalisis(true))).catch(',
+    'completo = await navigator.locks.request(COPIA_DEL_PAQUETE, () => llenarCopiaDelPaquete(revisarAhora, () => contarElPrimerAnalisis(true)).then(() => new Promise(() => {}))).catch(',
   ],
   // No es un rojo: es el fallo de programa que provoca el caso fallo-del-programa, siempre, en todo lo que llega a la red.
   'fallo-provocado': [
@@ -116,6 +121,15 @@ const OTRO_SERVICIO = '\n// faro-ensayo-servicio-que-espera\n';
 /** Lo que se espera a que la siguiente preparación termine, tras cerrar la pestaña. */
 const TERMINA_MS = 30_000;
 const CASOS_DEL_PAQUETE = new Set(['paquete-dos-servicios', 'paquete-pestana-cerrada']);
+/** La página que usa los datos del motor y pide su copia al cargarse; las demás no la piden. */
+const PAGINA_DEL_PAQUETE = 'recorrido.html';
+/**
+ * Lo que se sigue mirando inicio.html, ya controlada, por si pide algo de paquete/: la petición, si la hubiera, sale en
+ * cuanto el service worker está listo, mucho antes.
+ */
+const ESPERA_SIN_PAQUETE_MS = 2_000;
+/** La página en que empieza cada caso: la que usa el paquete en los del paquete retenido; inicio.html en los demás. */
+const paginaDelCaso = (caso) => (CASOS_DEL_PAQUETE.has(caso) ? PAGINA_DEL_PAQUETE : 'inicio.html');
 
 const CASOS = [
   'entrada',
@@ -123,6 +137,7 @@ const CASOS = [
   'sin-conexion',
   'foto-y-seccion',
   'foto-no-pedida',
+  'paquete-donde-se-usa',
   'paquete-dos-servicios',
   'paquete-pestana-cerrada',
   'fallo-del-programa',
@@ -284,8 +299,9 @@ async function navegar(pagina, url) {
   };
 }
 
-async function listo(pagina, origen) {
-  assert.equal((await pagina.goto(`${origen}/inicio.html`))?.status(), ESTADO_HTTP.correcto);
+/** Abre `ruta` y espera a que el service worker esté activado y la controle. */
+async function listo(pagina, origen, ruta) {
+  assert.equal((await pagina.goto(`${origen}/${ruta}`))?.status(), ESTADO_HTTP.correcto);
   await esperarServiceWorkerActivado(pagina);
   await pagina.waitForFunction(() => navigator.serviceWorker.controller !== null, undefined, { timeout: PLAZO_MS });
 }
@@ -471,6 +487,29 @@ const OBSERVAR = {
     });
   },
   /**
+   * inicio.html, ya controlada por el service worker activo, se vuelve a cargar (como una segunda visita, en la que el
+   * registro encuentra el service worker listo enseguida) y se mira un rato: ni pide la copia ni llega al servidor
+   * nada de paquete/. Después, recorrido.html, la página que usa los datos, pide la copia y la completa.
+   */
+  async 'paquete-donde-se-usa'(pagina, origen, { fixture }) {
+    assert.equal((await pagina.reload())?.status(), ESTADO_HTTP.correcto);
+    await esperar(ESPERA_SIN_PAQUETE_MS);
+    const enInicio = descargasDelPaquete(fixture);
+    const avisosEnInicio = await avisosDelPaquete(pagina);
+    assert.equal((await pagina.goto(`${origen}/${PAGINA_DEL_PAQUETE}`))?.status(), ESTADO_HTTP.correcto);
+    const avisos = await hastaQue(
+      () => avisosDelPaquete(pagina),
+      (lista) => lista.some((aviso) => aviso.completo === true),
+    );
+    return {
+      enInicio,
+      avisosEnInicio,
+      avisos,
+      copia: await laCopiaDelPaquete(pagina),
+      descargas: descargasDelPaquete(fixture),
+    };
+  },
+  /**
    * El activo, con la copia del paquete a medias y retenida; otro service worker de la web, con el mismo paquete,
    * instalado y esperando; los dos reciben PREPARAR_PAQUETE a la vez. Al soltar el paquete, cada archivo se ha pedido
    * una sola vez.
@@ -536,7 +575,7 @@ const OBSERVAR = {
     await pagina.close();
     cortar(estado);
     const siguiente = await contexto.newPage();
-    assert.equal((await siguiente.goto(`${origen}/inicio.html`))?.status(), ESTADO_HTTP.correcto);
+    assert.equal((await siguiente.goto(`${origen}/${PAGINA_DEL_PAQUETE}`))?.status(), ESTADO_HTTP.correcto);
     const avisos = await hastaQue(
       () => avisosDelPaquete(siguiente),
       (lista) => lista.some((aviso) => aviso.completo === true),
@@ -575,6 +614,17 @@ function comprobarUnaDescarga(r) {
   );
   const repetidos = Object.entries(r.descargas).filter(([, veces]) => veces !== 1);
   assert.deepEqual(repetidos, [], 'Cada archivo del paquete se pide al servidor una sola vez');
+}
+
+function comprobarDondeSeUsa(r) {
+  assert.deepEqual(r.enInicio, {}, 'inicio.html con el service worker activo no pide nada de paquete/ al servidor');
+  assert.deepEqual(r.avisosEnInicio, [], 'inicio.html no pide la copia del paquete');
+  assert.ok(
+    r.avisos.some((aviso) => aviso.completo === true),
+    `${PAGINA_DEL_PAQUETE} pide la copia y se completa: ${JSON.stringify(r.avisos)}`,
+  );
+  assert.equal(r.copia.conManifiesto, true, 'La copia se completa');
+  comprobarUnaDescarga(r);
 }
 
 function comprobarDosServicios(r) {
@@ -723,6 +773,7 @@ const COMPROBAR = {
   'sin-conexion': comprobarSinConexion,
   'foto-y-seccion': comprobarFotoYSeccion,
   'foto-no-pedida': comprobarFotoNoPedida,
+  'paquete-donde-se-usa': comprobarDondeSeUsa,
   'paquete-dos-servicios': comprobarDosServicios,
   'paquete-pestana-cerrada': comprobarPestanaCerrada,
   'fallo-del-programa': comprobarFalloDelPrograma,
@@ -776,7 +827,7 @@ for (const { nombre, carpeta } of opciones.artefactos) {
               contexto.on('serviceworker', (w) =>
                 w.on?.('console', (m) => consola.push(recortar(`sw ${m.type()}: ${m.text()}`))),
               );
-              await listo(pagina, fixture.origen);
+              await listo(pagina, fixture.origen, paginaDelCaso(caso));
               const r = await OBSERVAR[caso](pagina, fixture.origen, {
                 piezas,
                 apagar: fixture.apagar,

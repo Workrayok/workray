@@ -21,9 +21,10 @@ import {
 // - La web cambia mucho más a menudo que los datos, y el paquete no se vuelve a bajar por un cambio de estilo:
 //   borrarCopiasViejas solo borra las copias de la web, cuyo prefijo es otro.
 // - Se llena cuando la página lo pide (scripts/paquete-sin-conexion.js), no al instalar: su descarga no puede
-//   retrasar ni hacer fallar la copia de la web. La página lo pide en cada visita; con la copia completa, no se baja
-//   nada, y si un intento se cortó, el siguiente sigue donde lo dejó (reanudación por archivos): lo guardado y
-//   comprobado no se vuelve a bajar, y un archivo que se quedó a medias no se guardó y se baja entero.
+//   retrasar ni hacer fallar la copia de la web. Lo piden solo las páginas que usan los datos (el recorrido y
+//   verificable.html) y, con la web instalada, todas: no se baja a quien solo mira una página. Con la copia completa,
+//   no se baja nada, y si un intento se cortó, el siguiente sigue donde lo dejó (reanudación por archivos): lo
+//   guardado y comprobado no se vuelve a bajar, y un archivo que se quedó a medias no se guardó y se baja entero.
 // - Mientras espera la copia, la página repite su petición cada poco: cada mensaje es un evento que alarga la vida de
 //   este service worker, que el navegador detendría tras un rato sin eventos aunque siguiera bajando, y cortaría con
 //   él las descargas. Si ya lo había detenido, la petición lo vuelve a poner en marcha. Las peticiones repetidas se
@@ -575,8 +576,8 @@ async function responderPaquete(cliente, revisar = false) {
     esperan.add(id);
   }
   // La copia sin conexión tampoco está completa sin la página del recorrido; si falta, se vuelve a pedir, y la página
-  // lo sabe por faltaElRecorrido: el paquete puede estar completo para el motor sin que la copia lo esté. En cada
-  // visita, a la vez que el paquete, se repone si falta (reponerLaEntradaDelRecorrido).
+  // lo sabe por faltaElRecorrido: el paquete puede estar completo para el motor sin que la copia lo esté. Cada vez
+  // que una página pide el paquete, a la vez que él, se repone si falta (reponerLaEntradaDelRecorrido).
   const recorrido = reponerLaEntradaDelRecorrido();
   const completo = await intento;
   if (completo && !self.registration.waiting) {

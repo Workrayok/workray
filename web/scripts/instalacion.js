@@ -10,6 +10,12 @@
 // salvo en la propia instalar.html y con Faro ya instalado. Solo la vigilancia de versiones, el registro del service
 // worker y la actualización periódica dependen de que el navegador los admita.
 //
+// Copia de los datos del motor: cada página registra el service worker (la copia de la web y del motor comprobado),
+// pero los datos del motor, que pesan mucho más que todo lo demás, se piden solo donde se usan, para no bajarlos a
+// quien solo mira una página. En el navegador los pide el recorrido al cargarse (recorrido/preparacion.js), y
+// verificable.html antes de comprobarlos; con Faro instalado los pide este módulo en cualquier página, al instalarse (appinstalled) y
+// cada vez que se abre como aplicación (prepararLaCopiaDeLaAplicacion): quien lo instala quiere usarlo sin conexión.
+//
 // Versión nueva: el service worker sirve cada página entera desde la copia de su versión (src/service-worker/servir.js), y una
 // versión nueva se activa para todas las pestañas de Faro a la vez. Una página se recarga entera o se queda entera como
 // está. Estas reglas coordinan activación y recarga para evitar mezclar versiones:
@@ -132,6 +138,20 @@ function abiertaComoAplicacion() {
   return modoAplicacion.matches || ('standalone' in navigator && navigator.standalone === true);
 }
 
+/**
+ * Con Faro instalado, la copia de los datos del motor para usarlo sin conexión, en cualquier página: quien lo instala
+ * quiere tenerlo sin conexión, también si nunca abre el recorrido con red. Sin service worker o sin contexto seguro no
+ * hay copia que pedir. Sin await: la copia la prepara el service worker, la página la sigue mientras esté abierta y la
+ * petición no falla (serviceWorker.ready no rechaza nunca); el service worker reúne en un solo intento las peticiones
+ * de varias páginas (src/service-worker/paquete.js, prepararPaquete).
+ * @returns {void}
+ */
+function prepararLaCopiaDeLaAplicacion() {
+  if ('serviceWorker' in navigator && window.isSecureContext) {
+    void prepararPaqueteSinConexion();
+  }
+}
+
 /** Lo que se sabe ahora de la instalación (EstadoDeLaInstalacion). @returns {EstadoDeLaInstalacion} */
 export function estadoDeLaInstalacion() {
   if (abiertaComoAplicacion()) {
@@ -200,6 +220,7 @@ window.addEventListener('appinstalled', () => {
   peticionInstalar = null;
   instaladaDesdeAqui = true;
   avisarDeLaInstalacion();
+  prepararLaCopiaDeLaAplicacion();
 });
 modoAplicacion.addEventListener('change', avisarDeLaInstalacion);
 
@@ -599,10 +620,11 @@ async function registrarServiceWorker(avisar) {
   void avisar(registro.waiting);
   // Sin await: pedirActualizacionPeriodica no falla, y sin ella todo sigue igual.
   void pedirActualizacionPeriodica(registro);
-  // Con el service worker activo, la copia de los datos del motor para usarlo sin conexión. Sin await: la copia la
-  // prepara el service worker, la página la sigue mientras esté abierta y la petición no falla (serviceWorker.ready
-  // no rechaza nunca).
-  void prepararPaqueteSinConexion();
+  // Abierto como aplicación, la copia de los datos del motor (prepararLaCopiaDeLaAplicacion); en el navegador la pide
+  // solo la página que los usa (cabecera de este módulo).
+  if (abiertaComoAplicacion()) {
+    prepararLaCopiaDeLaAplicacion();
+  }
   // El aviso del service worker que no ha podido instalarse llega también a esta página aunque aún no la controle (el
   // registro se hace con la página ya cargada, cuando el navegador ya le entrega los mensajes), y solo vale el de esta
   // web: dos webs de Faro pueden compartir origen. Además se mira la constancia cuando la versión se descarta

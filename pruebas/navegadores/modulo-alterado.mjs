@@ -1161,14 +1161,15 @@ async function probarElPaqueteInterrumpido({ motor, artefacto }) {
 }
 
 /**
- * La primera parte de «paquete-interrumpido»: abre Faro, espera a que el servidor retenga el paquete y a que lo
+ * La primera parte de «paquete-interrumpido»: abre el recorrido (en el navegador, solo las páginas que usan los datos
+ * del motor piden su copia: web/scripts/instalacion.js), espera a que el servidor retenga el paquete y a que lo
  * entregado esté guardado, y cierra el navegador entero. Lo retenido se suelta ya con el navegador cerrado.
  */
 async function cerrarConElPaqueteAMedias(sesion) {
   const { motor, carpeta, fixture, estado } = sesion;
   sesion.contexto = await abrirElPerfilDelEnsayo(motor, carpeta);
   const pagina = await paginaDelPerfil(sesion.contexto, sesion.consola);
-  assert.equal((await pagina.goto(`${fixture.origen}/inicio.html`))?.status(), ESTADO_HTTP.correcto);
+  assert.equal((await pagina.goto(`${fixture.origen}/recorrido.html`))?.status(), ESTADO_HTTP.correcto);
   const llegoALoRetenido = await Promise.race([
     sesion.retenido.then(() => true),
     esperar(PLAZO_MS, false, { ref: false }),
@@ -1254,7 +1255,8 @@ const hastaElEstadoDelPaquete = (pagina) =>
   });
 
 /**
- * «paquete-dos-pestanas»: dos pestañas de Faro piden la copia del paquete mientras se prepara. La primera abre Faro;
+ * «paquete-dos-pestanas»: dos pestañas del recorrido, la página que usa los datos del motor (las demás no piden su
+ * copia: web/scripts/instalacion.js), piden la copia del paquete mientras se prepara. La primera abre el recorrido;
  * el servidor entrega DEJA_PASAR_DEL_PAQUETE archivos y pausa los siguientes (conElPaqueteRetenido); con la copia así,
  * a medias, se abre la segunda y se espera a que también la pida. Al soltar el paquete, las dos reciben cómo ha
  * quedado y el registro del servidor dice cuántas veces se ha pedido cada archivo. La pausa es mucho más corta que el
@@ -1269,10 +1271,10 @@ async function probarElPaqueteEnDosPestanas({ navegador, artefacto }) {
     await contexto.addInitScript(contarLosAvisosDelServiceWorker);
     await contexto.addInitScript(contarLasPeticionesDelPaquete);
     const primera = await contexto.newPage();
-    assert.equal((await primera.goto(`${fixture.origen}/inicio.html`))?.status(), ESTADO_HTTP.correcto);
+    assert.equal((await primera.goto(`${fixture.origen}/recorrido.html`))?.status(), ESTADO_HTTP.correcto);
     const pausada = await Promise.race([pausado.promise.then(() => true), esperar(PLAZO_MS, false, { ref: false })]);
     const segunda = await contexto.newPage();
-    assert.equal((await segunda.goto(`${fixture.origen}/inicio.html`))?.status(), ESTADO_HTTP.correcto);
+    assert.equal((await segunda.goto(`${fixture.origen}/recorrido.html`))?.status(), ESTADO_HTTP.correcto);
     await segunda.waitForFunction(() => globalThis.__peticionesDelPaquete > 0, undefined, { timeout: PLAZO_MS });
     const aMedias = await laCopiaDelPaquete(primera);
     soltarElPaquete(estado);

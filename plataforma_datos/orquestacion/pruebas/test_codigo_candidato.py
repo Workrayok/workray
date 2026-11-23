@@ -153,7 +153,6 @@ class PruebaCodigoCandidato(unittest.TestCase):
             "node_modules/modulo/a.js",
             ".venv/bin/python",
             "src/__pycache__/x.pyc",
-            ".wrangler/local",
             ".ruff_cache/local",
         ):
             self.escribir(nombre, b"excluido")

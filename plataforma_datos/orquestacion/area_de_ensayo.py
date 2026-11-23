@@ -13,9 +13,7 @@ from plataforma_datos.comun.nucleo import DATOS_RELATIVOS
 # Lo que no se copia al área: dependencias, cachés, estado local y secretos (que nunca salen de su sitio). Se excluye
 # por nombre en cualquier nivel del árbol, no solo en la raíz: también una subcarpeta llamada «actualizaciones» (los
 # informes y el estado) o «__pycache__» queda fuera.
-NO_SE_COPIA = frozenset(
-    {"node_modules", ".venv", ".git", "__pycache__", ".ruff_cache", ".wrangler", ".DS_Store", "actualizaciones"}
-)
+NO_SE_COPIA = frozenset({"node_modules", ".venv", ".git", "__pycache__", ".ruff_cache", ".DS_Store", "actualizaciones"})
 PREFIJOS_SECRETOS = (".dev.vars", ".env")
 SUFIJO_DE_PLANTILLA = ".example"  # plantillas versionadas, sin secretos (.dev.vars.example): sí se copian
 

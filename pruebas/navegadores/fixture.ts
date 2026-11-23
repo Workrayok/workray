@@ -9,6 +9,7 @@ import assert from 'node:assert/strict';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { extname } from 'node:path';
 import { Readable } from 'node:stream';
+import { pipeline } from 'node:stream/promises';
 import type { ReadableStream } from 'node:stream/web';
 import { huellasDeLosMapas } from '../../herramientas/web/huellas-de-los-mapas.ts';
 import { ESTADO_HTTP } from '../../src/comun/estados-http.ts';
@@ -93,7 +94,10 @@ function entregar(res: ServerResponse, ruta: string, cuerpo: Uint8Array | Readab
   } else if (cuerpo instanceof Uint8Array) {
     res.end(cuerpo);
   } else {
-    Readable.fromWeb(cuerpo).pipe(res);
+    // Un cuerpo en flujo que falla (un ensayo que corta la conexión) destruye la respuesta, como una red que se cae:
+    // el navegador ve la conexión perdida. Lo mismo hace el servidor de Node (src/plataforma/node/envio-de-archivos.ts).
+    // Con .pipe() el fallo quedaba sin recoger y tiraba el proceso de la prueba.
+    pipeline(Readable.fromWeb(cuerpo), res).catch(() => res.destroy());
   }
 }
 
