@@ -38,6 +38,7 @@ import { setTimeout as esperar } from 'node:timers/promises';
 import { MARCADOR_DEL_INICIO, paginasDelServicio } from '../../herramientas/web/servicio/politica-del-servicio.ts';
 import { listasDelCatalogo, valoresDelServicio } from '../../herramientas/web/servicio/servicio-publicado.ts';
 import { ESTADO_HTTP } from '../../src/comun/estados-http.ts';
+import { conHuellaEnElNombre } from '../../src/plataforma/cabeceras-web.ts';
 import { TEXTOS_INSTALACION as INSTALACION_CA } from '../../web/idiomas/ca/instalacion.js';
 import { TEXTOS_INSTALACION as INSTALACION_ES } from '../../web/idiomas/es/instalacion.js';
 import { crearFixture } from './fixture.ts';
@@ -675,9 +676,18 @@ function comprobarEntrada(r, huellas) {
     assert.equal(r.conRed[ruta].alterado, false, `${ruta} con red: nunca los bytes alterados`);
     assert.equal(r.conRed[ruta].huella, huellas.get(ruta), `${ruta} con red: los bytes de su huella`);
     assert.equal(r.reparada[ruta], huellas.get(ruta), `${ruta}: la copia queda reparada`);
-    assert.notEqual(r.sinConexion[ruta].estado, ESTADO_HTTP.correcto, `${ruta} sin red: no se sirve lo alterado`);
-    assert.equal(r.sinConexion[ruta].estado, NO_DISPONIBLE, `${ruta} sin red: 503`);
-    assert.equal(r.sinConexion[ruta].alterado, false, `${ruta} sin red: nunca los bytes alterados`);
+    const sinRed = r.sinConexion[ruta];
+    // La garantía es sobre los bytes: sin red, nunca se sirve lo alterado. Lo que lleva la huella de su contenido en
+    // el nombre (conHuellaEnElNombre, la regla del servidor) puede llegar de la caché HTTP del navegador cuando el
+    // service worker no sabe que no hay red: Firefox con setOffline, o una wifi sin internet con navigator.onLine en
+    // true. Su nombre fija su contenido, así que vale un 503 o un 200 con los bytes exactos de su huella. Lo demás,
+    // que la caché HTTP podría traer de otra versión, solo puede dar el 503.
+    assert.equal(sinRed.alterado, false, `${ruta} sin red: nunca los bytes alterados`);
+    if (conHuellaEnElNombre(`/${ruta}`) && sinRed.estado === ESTADO_HTTP.correcto) {
+      assert.equal(sinRed.huella, huellas.get(ruta), `${ruta} sin red: un 200 solo con los bytes de su huella`);
+    } else {
+      assert.equal(sinRed.estado, NO_DISPONIBLE, `${ruta} sin red: 503`);
+    }
   }
   assert.equal(r.recorrido, ESTADO_HTTP.correcto, 'La página arranca');
 }

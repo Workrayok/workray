@@ -286,7 +286,7 @@ export const CARPETAS_PUBLICAS_CON_HUELLA: readonly string[] = Object.freeze(['j
 const NOMBRE_CON_HUELLA = /^[a-z0-9-]+-(?:[0-9a-f]{16}|[A-Z2-7]{8})\.js$/;
 
 /** Un guion con la huella de su contenido en el nombre, en una carpeta pública: otro contenido, otro nombre. */
-function conHuellaEnElNombre(ruta: string): boolean {
+export function conHuellaEnElNombre(ruta: string): boolean {
   const carpeta = CARPETAS_PUBLICAS_CON_HUELLA.find((publica) => ruta.startsWith(`/${publica}`));
   return carpeta !== undefined && NOMBRE_CON_HUELLA.test(ruta.slice(carpeta.length + 1));
 }
