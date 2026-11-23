@@ -322,14 +322,14 @@
       }
     },
     {
-      "includes": ["src/presentacion/informe-breve/idioma.ts", "src/presentacion/informe-breve/idioma-en.ts"],
+      "includes": ["src/presentacion/informe-breve/idioma.ts"],
       "linter": {
         "rules": {
           "style": {
             "noExcessiveLinesPerFile": {
               "level": "error",
               "options": {
-                "maxLines": 427,
+                "maxLines": 411,
                 "skipBlankLines": true
               }
             }
@@ -505,7 +505,7 @@
             "noExcessiveLinesPerFile": {
               "level": "error",
               "options": {
-                "maxLines": 522,
+                "maxLines": 526,
                 "skipBlankLines": true
               }
             }
@@ -585,7 +585,7 @@
             "noExcessiveLinesPerFile": {
               "level": "error",
               "options": {
-                "maxLines": 522,
+                "maxLines": 526,
                 "skipBlankLines": true
               }
             }

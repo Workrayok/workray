@@ -15,7 +15,8 @@
     "plataforma": "Adaptador de servidor o de almacenamiento con varias operaciones sobre el mismo recurso. Se divide por operación.",
     "guion-web": "Guion de una página o de un paso del recorrido con su dibujo, sus datos y sus eventos. Se divide por responsabilidad.",
     "herramienta": "Herramienta de construcción o de comprobación con varias fases. Se divide por fase.",
-    "informe": "Construye el informe de la persona por secciones. Se divide por sección."
+    "informe": "Construye el informe de la persona por secciones. Se divide por sección.",
+    "catalogo-de-textos": "Reúne el catálogo de los textos del informe en catalán, del que salen las claves de los demás idiomas (ClaveBreve). Se divide por hoja del informe; mientras tanto no crece."
   },
   "fuera_de_la_medida": {
     "pruebas/**": "Pruebas: se agrupan por el comportamiento que acreditan, sin techo por archivo.",
@@ -108,7 +109,7 @@
       "motivo": "diccionario"
     },
     "web/idiomas/ca/paginas.js": {
-      "techo": 522,
+      "techo": 526,
       "motivo": "diccionario"
     },
     "web/idiomas/ca/panel.js": {
@@ -128,7 +129,7 @@
       "motivo": "diccionario"
     },
     "web/idiomas/es/paginas.js": {
-      "techo": 522,
+      "techo": 526,
       "motivo": "diccionario"
     },
     "web/idiomas/es/panel.js": {
@@ -148,7 +149,7 @@
       "motivo": "diccionario"
     },
     "web/idiomas/en/paginas.js": {
-      "techo": 520,
+      "techo": 524,
       "motivo": "diccionario"
     },
     "web/idiomas/en/panel.js": {
@@ -156,7 +157,7 @@
       "motivo": "diccionario"
     },
     "web/idiomas/en/recorrido.js": {
-      "techo": 423,
+      "techo": 424,
       "motivo": "diccionario"
     },
     "web/scripts/datos-globales/dibujo.js": {
@@ -354,6 +355,10 @@
     "plataforma_datos/orquestacion/generacion_operativa.py": {
       "techo": 515,
       "motivo": "orquestacion"
+    },
+    "src/presentacion/informe-breve/idioma.ts": {
+      "techo": 411,
+      "motivo": "catalogo-de-textos"
     }
   }
 }

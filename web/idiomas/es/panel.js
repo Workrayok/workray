@@ -15,7 +15,8 @@ export const TEXTOS_PANEL = {
   'panel.ver-web': 'Ver la web',
   'panel.antetitulo': 'Control del servicio',
   'panel.encabezado': 'Administración de Lightkeeper',
-  'panel.introduccion': 'Desde aquí ves si Lightkeeper funciona bien, qué páginas están abiertas y si los datos están al día.',
+  'panel.introduccion':
+    'Desde aquí ves si Lightkeeper funciona bien, qué páginas están abiertas y si los datos están al día.',
   'panel.sesion.titulo': 'Sesión administrativa',
   'panel.sesion.inicial': 'Abre el panel para consultar sus controles.',
   'panel.sesion.apertura': 'Al abrirlo aquí se cerrará cualquier otra sesión del panel.',

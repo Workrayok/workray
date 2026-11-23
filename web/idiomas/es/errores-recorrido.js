@@ -23,7 +23,8 @@ export const ERRORES_RECORRIDO = {
     'Lightkeeper no ha podido responder en este dispositivo. Vuelve a intentarlo. Si sigue sin responder, recarga la página; al recargar se borra lo que llevas hecho.',
   'recorrido.error.reloj-atrasado':
     'La fecha de este dispositivo parece atrasada: es anterior a la de los datos de Lightkeeper. Corrige la fecha y la hora del dispositivo y vuelve a intentarlo.',
-  'recorrido.error.sin-datos': 'Lightkeeper aún no ha terminado de prepararse. Vuelve a intentarlo dentro de un momento.',
+  'recorrido.error.sin-datos':
+    'Lightkeeper aún no ha terminado de prepararse. Vuelve a intentarlo dentro de un momento.',
   'recorrido.error.bloqueo': 'Lightkeeper no ha podido prepararse. Vuelve a intentarlo.',
   'recorrido.error.service-worker-no-disponible':
     'Este navegador no permite preparar Lightkeeper. Usa un navegador compatible para continuar.',

@@ -19,7 +19,16 @@ const DOCUMENTO = readFileSync(
   'utf8',
 );
 /** Claves del diccionario del documento que comparten los tres idiomas. */
-const CLAVES_DEL_DOCUMENTO = ['objetivo', 'nivel', 'idiomas', 'modalidad', 'inicio', 'alcance', 'hoja', 'comprobado'] as const;
+const CLAVES_DEL_DOCUMENTO = [
+  'objetivo',
+  'nivel',
+  'idiomas',
+  'modalidad',
+  'inicio',
+  'alcance',
+  'hoja',
+  'comprobado',
+] as const;
 
 test('los textos propios de la hoja de ruta tienen su versión inglesa y la marca Lightkeeper', () => {
   assert.equal(textoDocumento('en', 'objetivo'), 'Your goal');
