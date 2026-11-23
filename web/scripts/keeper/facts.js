@@ -133,20 +133,22 @@ function exposureLines({ report, wording, reportName }) {
 }
 
 /**
- * The person's tasks and the least exposed ones.
+ * The person's tasks.
  * @param {Sheet} sheet @returns {string[]}
  */
 function taskLines(sheet) {
-  const { tareas, menosExpuestas } = sheet.report;
-  const lines = [];
-  if (tareas.length) {
-    const rows = tareas.slice(0, MAX_TASKS).map((task) => taskLine(sheet, task));
-    lines.push("This person's tasks (name | time spent | exposure):", ...rows);
-  }
-  if (menosExpuestas.length) {
-    lines.push(`Least exposed tasks: ${menosExpuestas.map(({ nombre }) => sheet.reportName(nombre)).join('; ')}.`);
-  }
-  return lines;
+  const { tareas } = sheet.report;
+  const rows = tareas.slice(0, MAX_TASKS).map((task) => taskLine(sheet, task));
+  return rows.length ? ["This person's tasks (name | time spent | exposure):", ...rows] : [];
+}
+
+/**
+ * The tasks that stay most with the person.
+ * @param {Sheet} sheet @returns {string[]}
+ */
+function leastExposedLines({ report, reportName }) {
+  const names = report.menosExpuestas.map(({ nombre }) => reportName(nombre));
+  return names.length ? [`Least exposed tasks: ${names.join('; ')}.`] : [];
 }
 
 /**
@@ -283,11 +285,11 @@ function marketLines(sheet) {
 }
 
 /**
- * The general context: companies, sectors and what to watch.
+ * The general context: companies and sectors.
  * @param {Sheet} sheet @returns {string[]}
  */
 function contextLines({ report, wording }) {
-  const { empresas, sectores, senales } = report;
+  const { empresas, sectores } = report;
   const lines = [];
   if (typeof empresas?.cataluna.total === 'number') {
     lines.push(
@@ -305,14 +307,19 @@ function contextLines({ report, wording }) {
         `${sectors.join('; ')}.`,
     );
   }
-  const signals = senales.flatMap(({ clave, proxima }) => {
+  return lines;
+}
+
+/**
+ * What to watch: dated data and rules.
+ * @param {Sheet} sheet @returns {string[]}
+ */
+function watchLines({ report, wording }) {
+  const signals = report.senales.flatMap(({ clave, proxima }) => {
     const what = label(SIGNAL, clave);
     return what ? [`${what}${proxima ? ` (next date: ${wording.period(proxima)})` : ''}`] : [];
   });
-  if (signals.length) {
-    lines.push(`What to watch: ${signals.join('; ')}.`);
-  }
-  return lines;
+  return signals.length ? [`What to watch: ${signals.join('; ')}.`] : [];
 }
 
 /**
@@ -345,31 +352,44 @@ function sheetFor(report, uiLanguage) {
 }
 
 /**
- * The facts sheet of a report: every fact the Keeper may use, and nothing else.
+ * The sheet of a report, part by part, in the order it is read. The full sheet joins them all; the briefing written
+ * on the device gives each of its sections only its own parts (briefing.js).
+ * @typedef {Record<'exposure' | 'tasks' | 'leastExposed' | 'usage' | 'market' | 'context' | 'watch', string[]>} SheetParts
+ */
+
+/**
+ * The parts of the facts sheet of a report.
  * @param {unknown} brief the report's `InformeBreve` (src/dominio/tipos-informe-breve.ts)
  * @param {string} [uiLanguage] the language the person reads, in which dates and periods are written
- * @returns {string} the sheet; empty if `brief` is not a report
+ * @returns {SheetParts | null} null if `brief` is not a report
  */
-export function factsFromReport(brief, uiLanguage = 'en') {
+export function sheetParts(brief, uiLanguage = 'en') {
   if (!isReport(brief)) {
-    return '';
+    return null;
   }
-  /** @type {string[]} */
-  let lines;
   try {
     const sheet = sheetFor(brief, uiLanguage);
-    lines = [
-      ...exposureLines(sheet),
-      ...taskLines(sheet),
-      ...usageLines(sheet),
-      ...marketLines(sheet),
-      ...contextLines(sheet),
-    ];
+    return {
+      exposure: exposureLines(sheet),
+      tasks: taskLines(sheet),
+      leastExposed: leastExposedLines(sheet),
+      usage: usageLines(sheet),
+      market: marketLines(sheet),
+      context: contextLines(sheet),
+      watch: watchLines(sheet),
+    };
   } catch {
     // The report arrives from the engine untyped. One that does not have the expected shape gives no sheet, and
     // without a sheet the Keeper declines to explain: better silent than explaining half-read facts.
-    return '';
+    return null;
   }
+}
+
+/**
+ * Lines as a sheet: in order of importance until it is full. A line is never cut.
+ * @param {readonly string[]} lines @returns {string}
+ */
+export function asSheet(lines) {
   let size = 0;
   return lines
     .filter((line) => {
@@ -377,4 +397,19 @@ export function factsFromReport(brief, uiLanguage = 'en') {
       return size <= MAX_FACTS_CHARS;
     })
     .join('\n');
+}
+
+/**
+ * The facts sheet of a report: every fact the Keeper may use, and nothing else.
+ * @param {unknown} brief the report's `InformeBreve` (src/dominio/tipos-informe-breve.ts)
+ * @param {string} [uiLanguage] the language the person reads, in which dates and periods are written
+ * @returns {string} the sheet; empty if `brief` is not a report
+ */
+export function factsFromReport(brief, uiLanguage = 'en') {
+  const parts = sheetParts(brief, uiLanguage);
+  if (!parts) {
+    return '';
+  }
+  const { exposure, tasks, leastExposed, usage, market, context, watch } = parts;
+  return asSheet([...exposure, ...tasks, ...leastExposed, ...usage, ...market, ...context, ...watch]);
 }

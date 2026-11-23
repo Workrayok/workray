@@ -15,7 +15,7 @@ export const TEXTOS_KEEPER = {
   'keeper.status.withdraw': 'Withdraw cloud permission',
   'keeper.consent.title': 'Allow {ia} to use the cloud?',
   'keeper.consent.what':
-    '{ia} works on this device when your browser offers a model. When it cannot, and for long documents such as the full briefing, it needs the cloud. With your permission, what you write about your work and the facts of your report that you ask about are sent to Gemini, from Google, through Firebase AI Logic.',
+    '{ia} works on this device when your browser offers a model. When it cannot, it needs the cloud, which also writes long documents such as the full briefing when you allow it. With your permission, what you write about your work and the facts of your report that you ask about are sent to Gemini, from Google, through Firebase AI Logic.',
   'keeper.consent.clean':
     'Before anything is sent, Workray removes the personal data it recognizes: email addresses, phone numbers, identity documents and similar.',
   'keeper.consent.rest':
@@ -72,6 +72,27 @@ export const TEXTOS_KEEPER = {
   'keeper.panel.explain': 'Explain my report',
   'keeper.panel.briefing': 'Full briefing',
   'keeper.panel.briefing.note': 'The full briefing is a long document and is written in the cloud.',
+  'keeper.panel.briefing.note.device':
+    'Without the cloud, {ia} writes the full briefing on this device, one part at a time.',
+  'keeper.panel.briefing.off.offline':
+    'The full briefing needs a connection or {ia}’s model on this device, and neither is available now. Your report is complete without it. Try again when you are back online.',
+  'keeper.panel.briefing.off.no-model':
+    'To write the full briefing on this device, get {ia}’s model first. You can also allow the cloud. Your report is complete without it.',
+  'keeper.panel.briefing.off.language':
+    'The model on this device does not write your language, so the full briefing can only be written in the cloud, which cannot be used now. Your report is complete without it.',
+  'keeper.panel.briefing.part': 'Writing part {part} of {parts} on this device…',
+  'keeper.panel.briefing.fixed':
+    '{ia} could not write every part on this device. Those parts say where to find them in your report.',
+  'keeper.briefing.fixed.occupation':
+    'About your occupation: {ia} could not write this part on this device. Your report shows your exposure to AI, with its score.',
+  'keeper.briefing.fixed.tasks':
+    'About your tasks: {ia} could not write this part on this device. Your report goes through them one by one, with the exposure of each.',
+  'keeper.briefing.fixed.market':
+    'About the job market: {ia} could not write this part on this device. Your report shows its figures, each with its source.',
+  'keeper.briefing.fixed.ai-at-work':
+    'About AI at work today: {ia} could not write this part on this device. Your report gives these figures, each with its source.',
+  'keeper.briefing.fixed.closing':
+    'What to look at first: {ia} could not write this part on this device. Your report lists what to watch, with its dates.',
   'keeper.panel.question.1': 'Which of my tasks are most exposed to AI?',
   'keeper.panel.question.2': 'What does the job market look like for my occupation?',
   'keeper.panel.question.3': 'What should I look at first?',
@@ -86,5 +107,7 @@ export const TEXTOS_KEEPER = {
   'keeper.off.offline': 'There is no connection, so {ia} cannot reach the cloud. Try again when you are back online.',
   'keeper.off.disabled': '{ia}’s cloud service is switched off for now. Try again later.',
   'keeper.off.too-long': 'This is too long for the on-device model. It can only be done in the cloud.',
+  'keeper.off.language':
+    'The model on this device does not write your language, and the cloud cannot be used now. Try again later.',
   'keeper.off.failed': '{ia} could not answer. Try again.',
 };

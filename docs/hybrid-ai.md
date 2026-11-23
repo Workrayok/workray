@@ -20,7 +20,7 @@ tested, where each piece lives in the code, and how to set up Chrome and Firebas
 | Hear a free answer | `readAnswer` | Maps the person's own words to exactly one option of that question, a number bounded by the schema and checked against the closed list. If the Keeper is not sure, it does not decide: the person picks an option. Under the answer, a line says how it was taken, where, and offers "Change". The engine only ever receives the chosen option. | Device first |
 | Match tasks | `matchTasks` | With the occupation chosen, marks the official tasks the person mentioned, as a proposal they keep or untick. Proposals are recorded as AI contributions, so the report's provenance stays true. | Device first |
 | Explain and answer | `explainReport`, `askAboutReport` | Explains the report in plain language and answers questions about it, using only a facts sheet built from the report. | Device first |
-| Brief | `briefReport` | Writes the full summary of the report, a long document. | Cloud, with permission |
+| Brief | `briefReport`, `briefingRoute` | Writes the full summary of the report, a long document of 350 to 500 words. With the cloud allowed and a connection, it is one request to Gemini in the cloud. Otherwise Gemini Nano writes it on the device one section at a time (occupation and exposure, tasks, job market, AI at work today, and a closing with one recommendation): each section is a single-turn request that carries only its own facts and is checked for figures that are not in them; one that fails is asked for once more and then replaced by a fixed text that says where the report shows it. "Writing part 2 of 5 on this device" moves on only when a part is finished. Before the person asks, the panel says where it would be written, or why it cannot be. | Cloud with permission and a connection; otherwise the device by sections; in Catalan, only the cloud |
 
 Every result says where it was produced: "On this device" or "Gemini in the cloud". That label comes from the SDK's
 `response.inferenceSource` (`ON_DEVICE` or `IN_CLOUD`), not from the Keeper's own expectation.
@@ -40,7 +40,10 @@ person, online, and enabled in Remote Config.
 | Catalan output (Gemini Nano does not write Catalan), cloud allowed | Cloud | `ONLY_IN_CLOUD` |
 | Catalan output, cloud not allowed | Device, in Spanish, with a notice | `ONLY_ON_DEVICE` |
 | Catalan question in the conversation (`phrase`), cloud not allowed | Not phrased: the engine's own words are shown, or the permission is asked | none |
-| Full brief, or a prompt larger than the on-device window | Cloud if allowed; otherwise the Keeper asks for permission | `ONLY_IN_CLOUD` |
+| Full brief, cloud allowed and online | Cloud: a long document reads better from the larger model | `ONLY_IN_CLOUD` |
+| Full brief, Gemini Nano available, no usable cloud (offline, not allowed, or the person chose the device) | Device, one single-turn request per section (`document-in-parts`) | `ONLY_ON_DEVICE` |
+| Full brief in Catalan, no usable cloud | Not written on the device: the permission is asked, or the panel says why (`language`) | none |
+| A prompt larger than the on-device window | Cloud if allowed; otherwise the Keeper asks for permission | `ONLY_IN_CLOUD` |
 | Gemini Nano downloadable | The Keeper offers the download (the person's click starts it) | none |
 | No on-device model, cloud allowed | Cloud | `ONLY_IN_CLOUD` |
 | No on-device model, cloud configured but not allowed | The Keeper asks for permission | none |
@@ -78,6 +81,7 @@ node --import=./pruebas/ayudas/sin-red.ts --test pruebas/web-keeper/routing.test
 | File | What it fixes |
 | --- | --- |
 | `pruebas/web-keeper/routing.test.ts` | Every row of the routing table, and an exhaustive walk through 540 situations without permission in which no decision reaches the cloud. |
+| `pruebas/web-keeper/briefing.test.ts` | The full briefing over a real report: where it is written (device offline, cloud with permission and a connection, not offered without the model offline or in Catalan offline), one single-turn request per section with only its facts, one more attempt and then the fixed text, and the part number moving on only when a part is finished. |
 | `pruebas/web-keeper/keeper.test.ts` | The facade end to end, with the real router, the real gateway over a double of the Firebase SDK, and the engine's real cleaner: no App Check, Remote Config or cloud app before permission; scrubbed text in the cloud; nothing sent without the cleaner; `source` as the SDK reports it; the Catalan fallback note; Remote Config switching the cloud off; withdrawal. |
 | `pruebas/web-keeper/firebase.test.ts` | The gateway with the SDK double (`sdk-double.ts`): what each kind of model loads, App Check in debug mode before `getAI`, `inferenceSource`, streaming, Remote Config bounds, the hybrid parameters (declared languages, the schema on both sides, no image inputs). |
 | `pruebas/web-keeper/privacy.test.ts` | The scrubber with the real cleaner, and its fail-closed behavior. |
@@ -85,7 +89,7 @@ node --import=./pruebas/ayudas/sin-red.ts --test pruebas/web-keeper/routing.test
 | `pruebas/web-keeper/prompts.test.ts` | How answers are checked: invented tasks and reused quotes are dropped, malformed answers give nothing, task numbers that do not exist are ignored; the report instructions. |
 | `pruebas/web-keeper/facts.test.ts` | The facts sheet over a real report: dates and periods in the person's language, official names quoted, no Spanish keyword without its English label. |
 | `pruebas/web-keeper/config.test.ts` | The example configuration has the shape the loader reads, and its placeholders never count as a configuration. |
-| `pruebas/web-keeper/ui-*.test.ts` | The interface: the status line, the "What I understood" card, the engine's questions as a conversation (fallback to the engine's question and to the buttons, and the engine receiving exactly the chosen option) and the task proposals in the journey. |
+| `pruebas/web-keeper/ui-*.test.ts` | The interface: the status line, the "What I understood" card, the engine's questions as a conversation (fallback to the engine's question and to the buttons, and the engine receiving exactly the chosen option), the task proposals in the journey, and the line under "Full briefing" with its step line. |
 
 At the network level, `pruebas/plataforma/csp-origenes-del-keeper.test.ts` fixes that the site's Content Security
 Policy admits exactly the four origins listed under "Content Security Policy" below, so the browser itself blocks any
@@ -97,6 +101,7 @@ other destination.
 | --- | --- |
 | [`web/scripts/keeper/keeper.js`](../web/scripts/keeper/keeper.js) | The facade the interface uses: state, download, consent and every task in the table above. |
 | [`web/scripts/keeper/runner.js`](../web/scripts/keeper/runner.js) | How one task runs: cloud conditions, route, scrubbing, model, generation. |
+| [`web/scripts/keeper/briefing.js`](../web/scripts/keeper/briefing.js) | The full briefing: in the cloud, or on the device by sections, each checked, retried once and otherwise fixed. |
 | [`web/scripts/keeper/routing.js`](../web/scripts/keeper/routing.js) | `decideRoute`, the table above, without side effects. |
 | [`web/scripts/keeper/firebase.js`](../web/scripts/keeper/firebase.js) | The only module that imports the Firebase SDK: `initializeApp`, App Check, Remote Config, `getAI` with `GoogleAIBackend`, `getGenerativeModel` with the chosen `InferenceMode`, `initializeDeviceModel`, `generateContent` and `generateContentStream`. |
 | [`web/scripts/keeper/device.js`](../web/scripts/keeper/device.js) | `LanguageModel.availability()` with the task's languages, and the model download. |

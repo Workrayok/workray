@@ -8,8 +8,10 @@
  * @typedef {'device' | 'cloud'} Source
  */
 /**
- * Why the Keeper did not answer.
- * @typedef {'no-model' | 'needs-consent' | 'not-configured' | 'offline' | 'disabled' | 'too-long' | 'failed'} OffReason
+ * Why the Keeper did not answer. `language`: the on-device model does not write the page's language and the cloud
+ * cannot be used.
+ * @typedef {'no-model' | 'needs-consent' | 'not-configured' | 'offline' | 'disabled' | 'too-long' | 'language'
+ *   | 'failed'} OffReason
  */
 /**
  * The Keeper declined a task.
@@ -46,7 +48,7 @@
  */
 /**
  * The option a free answer means, or null when the Keeper is not sure.
- * @typedef {{ source: Source, option: string | null }} Choice
+ * @typedef {{ source: Source, option: string | null }} AnswerChoice
  */
 /**
  * A written answer, with an optional note about how it was produced.
@@ -60,6 +62,17 @@
  * @property {(chunk: string) => void} [onChunk]
  * @property {string} [focus]
  * @property {{ question: string, answer: string }[]} [previous]
+ * @property {unknown} [report] The brief: the engine's report, which the briefing written on the device splits by sections.
+ * @property {(part: number, parts: number) => void} [onPart] The briefing written on the device: a part starts.
+ * @property {(section: string) => string} [fixedPart] The briefing: the text, without AI, of a part not written.
+ */
+/**
+ * The full briefing. `fixed` lists the parts written with their fixed text, without AI.
+ * @typedef {Answer & { fixed?: string[] }} Briefing
+ */
+/**
+ * Where the full briefing would be written now, or why it cannot be.
+ * @typedef {{ route: 'cloud' | 'device' } | Off} BriefingRoute
  */
 /**
  * The public contract of the Keeper core.
@@ -75,10 +88,11 @@
  *   => Promise<TaskMatch | Off>} matchTasks
  * @property {(asked: Asked, options: { uiLanguage: string, signal?: AbortSignal }) => Promise<Phrased | Off>} phraseQuestion
  * @property {(answer: string, asked: Asked, options: { uiLanguage: string, signal?: AbortSignal })
- *   => Promise<Choice | Off>} readAnswer
+ *   => Promise<AnswerChoice | Off>} readAnswer
  * @property {(facts: string, options: ReportOptions) => Promise<Answer | Off>} explainReport
  * @property {(question: string, facts: string, options: ReportOptions) => Promise<Answer | Off>} askAboutReport
- * @property {(facts: string, options: ReportOptions) => Promise<Answer | Off>} briefReport
+ * @property {(facts: string, options: ReportOptions) => Promise<Briefing | Off>} briefReport
+ * @property {(uiLanguage: string) => Promise<BriefingRoute>} briefingRoute
  * @property {(brief: unknown, uiLanguage: string) => string} factsFromReport
  */
 /**

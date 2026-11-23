@@ -7,6 +7,8 @@
 
 /* La conversación con el motor (la pregunta en palabras del Keeper y «took this as»), en su propio módulo. */
 @import url("./keeper-conversacion.css");
+/* El resumen completo: dónde se escribe y la parte en curso en el dispositivo, en su propio módulo. */
+@import url("./keeper-resumen.css");
 
 /* ---------- Estado: una línea discreta bajo la barra de escritura y en la cabecera del panel ---------- */
 

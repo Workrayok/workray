@@ -25,7 +25,7 @@ import { sourceBadge } from './badge.js';
 import { isOff, keeperCanWork, loadKeeper } from './core.js';
 
 /** @import { Parte } from '../../textos.js' */
-/** @import { Asked, Choice, Phrased, Source } from './core.js' */
+/** @import { AnswerChoice, Asked, Phrased, Source } from './core.js' */
 
 /**
  * An engine question as the journey shows it: its wording, its options with what the person says by choosing each
@@ -200,7 +200,7 @@ function takenAsLine(source, option, change) {
  */
 async function hear(open, handlers, text, said) {
   const asked = askedOf(open);
-  /** @type {Choice | null} */
+  /** @type {AnswerChoice | null} */
   const choice = await withinTime(READING, (keeper, signal) =>
     keeper.readAnswer(text, asked, { uiLanguage: idiomaActual(), signal }),
   );

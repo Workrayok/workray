@@ -2,7 +2,8 @@
 // lo que la interfaz le pide. Ninguna prueba de la interfaz carga un modelo ni toca la red.
 import type {
   Answer,
-  Choice,
+  AnswerChoice,
+  BriefingRoute,
   KeeperApi,
   KeeperState,
   Off,
@@ -35,9 +36,11 @@ export interface Preparado {
   /** La pregunta del motor dicha por el Keeper. */
   pregunta: Phrased | Off | Error | typeof SIN_FIN;
   /** La opción que el Keeper lee en una respuesta libre. */
-  lectura: Choice | Off | Error | typeof SIN_FIN;
+  lectura: AnswerChoice | Off | Error | typeof SIN_FIN;
   /** Los trozos que la respuesta va escribiendo antes de terminar. */
   trozos: string[];
+  /** Dónde diría el núcleo que se escribe ahora el resumen completo. */
+  rutaDelResumen: BriefingRoute;
 }
 
 export const EN_EL_DISPOSITIVO: KeeperState = { device: 'available', cloud: 'needs-consent' };
@@ -99,6 +102,7 @@ export function keeperDoble(inicial: Partial<Preparado> = {}) {
     pregunta: { off: 'failed' },
     lectura: { off: 'failed' },
     trozos: [],
+    rutaDelResumen: { route: 'cloud' },
     ...inicial,
   };
   const llamadas: Llamada[] = [];
@@ -131,6 +135,8 @@ export function keeperDoble(inicial: Partial<Preparado> = {}) {
     askAboutReport: (pregunta, hechos, opciones) =>
       responder({ tarea: 'preguntar', texto: pregunta, hechos }, opciones),
     briefReport: (hechos, opciones) => responder({ tarea: 'resumen', hechos }, opciones),
+    // Preguntar la ruta no es una tarea de la IA: no se anota entre las llamadas.
+    briefingRoute: async () => preparado.rutaDelResumen,
     factsFromReport: (breve, idioma) => `HECHOS(${idioma}):${JSON.stringify(breve)}`,
   };
   return { keeper, preparado, llamadas };

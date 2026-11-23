@@ -11,6 +11,7 @@
 //
 // No function here throws: a task that cannot run resolves to `{ off: reason }`, and the journey continues by hand.
 
+import { briefingRoute as routeOfBriefing, writeBriefing } from './briefing.js';
 import { loadKeeperConfig } from './config.js';
 import { phrasePrompt, readChoice, readPhrased, readPrompt } from './conversation.js';
 import { deviceAvailability, downloadDeviceModel as downloadThrough, GENERAL_LANGUAGES } from './device.js';
@@ -20,6 +21,7 @@ import { scrubForCloud } from './privacy.js';
 import { languageNote, matchPrompt, readMatches, readStory, reportPrompt, storyPrompt } from './prompts.js';
 import { cloudState, runTask } from './runner.js';
 
+/** @import { BriefingOptions } from './briefing.js' */
 /** @import { KeeperConfig } from './config.js' */
 /** @import { Asked } from './conversation.js' */
 /** @import { TaskLanguages } from './device.js' */
@@ -249,7 +251,7 @@ async function read(context, answer, asked, { uiLanguage, signal }) {
 /**
  * A report task: an answer in plain language that uses only the facts sheet.
  * @param {Context} context
- * @param {{ task: 'explain' | 'ask' | 'brief', facts: string, question?: string }} request
+ * @param {{ task: 'explain' | 'ask', facts: string, question?: string }} request
  * @param {ReportOptions} options
  * @returns {Promise<TextResult | Off>}
  */
@@ -321,8 +323,13 @@ export function createKeeper(overrides = {}) {
     /** Answers a question about the report. @param {string} question @param {string} facts @param {ReportOptions} options */
     askAboutReport: (question, facts, options) =>
       aboutReport(context, { task: 'ask', facts, question: String(question ?? '') }, options),
-    /** Writes the full summary of the report: a long document, done in the cloud. @param {string} facts @param {ReportOptions} options */
-    briefReport: (facts, options) => aboutReport(context, { task: 'brief', facts }, options),
+    /**
+     * Writes the full summary of the report: in the cloud with permission and a connection, otherwise on the device,
+     * one section at a time (briefing.js). @param {string} facts @param {BriefingOptions} options
+     */
+    briefReport: (facts, options) => writeBriefing(context, facts, options),
+    /** Where the full summary would be written now. @param {string} uiLanguage */
+    briefingRoute: (uiLanguage) => routeOfBriefing(context, uiLanguage),
   };
 }
 
@@ -341,6 +348,7 @@ export const {
   explainReport,
   askAboutReport,
   briefReport,
+  briefingRoute,
 } = createKeeper();
 
 export { factsFromReport };

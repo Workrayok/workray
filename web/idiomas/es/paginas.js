@@ -501,7 +501,7 @@ export const TEXTOS_PAGINAS = {
   'informacion-y-creditos.keeper.dispositivo':
     '{ia} es la IA generativa de Workray. Cuando tu navegador ofrece un modelo en el dispositivo (Chrome con Gemini Nano), {ia} trabaja en este dispositivo y nada sale de él.',
   'informacion-y-creditos.keeper.nube':
-    'Cuando el dispositivo no puede, {ia} queda en pausa hasta que le permites usar la nube. Con ese permiso, lo que escribes sobre tu trabajo y los datos de tu informe sobre los que preguntas se envían a Gemini, de Google, a través de Firebase AI Logic. Los documentos largos, como el resumen completo de tu informe, se escriben siempre en la nube, con ese mismo permiso. No se envía nada a Google antes de que lo permitas.',
+    'Cuando el dispositivo no puede, {ia} queda en pausa hasta que le permites usar la nube. Con ese permiso, lo que escribes sobre tu trabajo y los datos de tu informe sobre los que preguntas se envían a Gemini, de Google, a través de Firebase AI Logic. Los documentos largos, como el resumen completo de tu informe, se escriben en la nube con ese mismo permiso y con conexión; si no, {ia} los escribe en este dispositivo, por partes. No se envía nada a Google antes de que lo permitas.',
   'informacion-y-creditos.keeper.limpieza':
     'Antes de enviar nada, Workray quita los datos personales que reconoce: correos, teléfonos, documentos de identidad y similares. Puede no reconocerlos todos, así que evita escribir nombres, datos de salud o información de otras personas.',
   'informacion-y-creditos.keeper.google':
