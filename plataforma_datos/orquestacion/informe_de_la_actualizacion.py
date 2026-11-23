@@ -2,18 +2,23 @@
 
 El informe cuenta los pasos, la comparación con lo vigente (piezas_de_la_actualizacion.py) y la fecha de las fuentes
 manuales. De cada paso fallido conserva el final de su salida, saneado y acotado por paso y en total, en el Markdown y
-en el JSON. Python estándar.
+en el JSON. Tras la retirada en sombra, `anadir_salud` le añade el parte de salud de la base (lecturas, retiradas y
+error de retirada por fuente) y el resumen de la proyección del catálogo de cursos. Python estándar.
 """
 
 import getpass
+import json
 import re
 import socket
+from collections import Counter
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import TYPE_CHECKING, NamedTuple
 
 from plataforma_datos.comun.entrada_salida import escribir_entero, guardar_json
+from plataforma_datos.comun.nucleo import ErrorFuente
 from plataforma_datos.comun.textos_y_cifras import numero_es
+from plataforma_datos.cursos import panel_catalogo
 from plataforma_datos.orquestacion.piezas_de_la_actualizacion import (
     CARPETA_DE_INFORMES,
     IGUAL,
@@ -22,6 +27,7 @@ from plataforma_datos.orquestacion.piezas_de_la_actualizacion import (
     LadoDelPaquete,
     texto_de_perdida,
 )
+from plataforma_datos.orquestacion.salud_del_resumen import parte_del_ciclo
 
 if TYPE_CHECKING:
     # Solo para los tipos: actualizar.py importa este módulo, y la importación en ejecución sería circular.
@@ -313,6 +319,128 @@ def _seccion_manuales(manuales: list[FilaManual]) -> list[str]:
             f"| {fila['frecuencia']} | {renovar} |"
         )
     return lineas
+
+
+def resumen_del_catalogo(proyeccion: dict | None) -> dict:
+    """Lo que el informe de la actualización guarda de la proyección: recuentos e identidad, sin títulos ni enlaces.
+
+    Returns:
+        «sin-catalogo» si la instalación aún no tiene catálogo; si lo tiene, las unidades por tipo y por decisión
+        («sin-evaluar» si no la hay), las retenidas por motivo, los cortes y la revisión de la proyección.
+    """
+    if proyeccion is None:
+        return {"estado": "sin-catalogo"}
+    panel_catalogo.validar(proyeccion)
+    unidades = proyeccion["unidades"]
+    return {
+        "estado": "proyectado",
+        "unidades": len(unidades),
+        "porTipo": dict(sorted(Counter(u["tipo"] for u in unidades).items())),
+        "porDecision": dict(sorted(Counter(u["decision"] or "sin-evaluar" for u in unidades).items())),
+        "retenidas": dict(
+            sorted(Counter(u["motivoRetencion"] for u in unidades if u["motivoRetencion"] is not None).items())
+        ),
+        "corteRegistro": proyeccion["corteRegistro"],
+        "corteProyeccion": proyeccion["corteProyeccion"],
+        "revision": proyeccion["revision"],
+    }
+
+
+def completar_informe(raiz: Path, informe: Path | None, comienzo: datetime, ciclo: str | None) -> None:
+    """Añade al informe el parte de salud de la base y el resumen del catálogo de cursos, y los anuncia.
+
+    Va después de la retirada en sombra, para contar sus decisiones, y bajo el cerrojo de la actualización. Un ensayo no
+    lo lleva, porque no conserva lo que lee ni abre ciclo (`ciclo` es None). Lo que no se puede leer se dice
+    («no-calculado», «ilegible»), nunca se da por sano.
+    """
+    if informe is None or ciclo is None:
+        return
+    cierre = datetime.now(UTC)
+    periodo = {"desde": comienzo.isoformat(timespec="seconds"), "hasta": cierre.isoformat(timespec="seconds")}
+    salud = parte_del_ciclo(raiz, periodo, ciclo)
+    try:
+        corte = cierre.isoformat(timespec="seconds").replace("+00:00", "Z")
+        catalogo = resumen_del_catalogo(panel_catalogo.proyectar(raiz, corte_utc=corte))
+    except (ErrorFuente, OSError, ValueError, KeyError):
+        catalogo = {"estado": "ilegible"}
+    anadir_salud(informe, salud, catalogo)
+    cuenta = salud["cuenta"]
+    print(
+        f"Salud de la base: {salud['veredicto']} ({cuenta['sanas']} sanas, {cuenta['anomalas']} anómalas, "
+        f"{cuenta['sinLectura']} sin lectura). Catálogo de cursos: "
+        + (f"{catalogo['unidades']} unidades." if catalogo["estado"] == "proyectado" else f"{catalogo['estado']}.")
+    )
+
+
+def _error_de_retirada(error: dict) -> str:
+    if error["estado"] != "medido":
+        return error["estado"]
+    cota = "—" if error["cota95"] is None else f"{error['cota95']:.3f}"
+    return f"{error['reaparecidas']} de {error['comprobables']} (cota 95 %: {cota})"
+
+
+def _seccion_salud(salud: dict) -> list[str]:
+    """Escribe la sección del parte de salud: el veredicto y, por fuente, sus lecturas, decisiones y error de retirada.
+
+    Args:
+        salud: El bloque `salud` de `salud_del_resumen`.
+
+    Returns:
+        Las líneas en Markdown.
+    """
+    motivo = f" ({salud['motivo']})" if salud["motivo"] else ""
+    lineas = ["## Salud de la base de datos", "", f"Veredicto: {salud['veredicto']}{motivo}.", ""]
+    if not salud["fuentes"]:
+        return lineas
+    lineas.append("| Fuente | Registro | Estado | Lecturas | Retiradas | Pendientes | Error de retirada |")
+    lineas.append("| --- | --- | --- | ---: | ---: | ---: | --- |")
+    for fila in salud["fuentes"]:
+        decisiones, error = fila["decisiones"], _error_de_retirada(fila["error"])
+        lineas.append(
+            f"| {fila['fuente']} | {fila['registro']} | {fila['estado'] or '—'} | {len(fila['lecturas'])} "
+            f"| {sum(decisiones['retirar'].values())} | {decisiones['pendientes']} | {error} |"
+        )
+    return lineas
+
+
+def _seccion_catalogo(catalogo: dict) -> list[str]:
+    """Escribe la sección de la proyección del catálogo de cursos: unidades por decisión y retenidas por motivo.
+
+    Args:
+        catalogo: El resumen de `panel_catalogo.resumen`.
+
+    Returns:
+        Las líneas en Markdown.
+    """
+    lineas = ["## Catálogo de cursos", ""]
+    if catalogo["estado"] != "proyectado":
+        return [*lineas, f"Sin proyección: {catalogo['estado']}."]
+    lineas.append(f"Unidades: {catalogo['unidades']}. Corte del registro: {catalogo['corteRegistro'] or '—'}.")
+    lineas += ["", "| Decisión | Unidades |", "| --- | ---: |"]
+    lineas += [f"| {decision} | {cuantas} |" for decision, cuantas in catalogo["porDecision"].items()]
+    if catalogo["retenidas"]:
+        lineas += ["", "| Retenidas por | Unidades |", "| --- | ---: |"]
+        lineas += [f"| {motivo} | {cuantas} |" for motivo, cuantas in catalogo["retenidas"].items()]
+    return lineas
+
+
+def anadir_salud(informe: Path, salud: dict, catalogo: dict) -> None:
+    """Añade al informe ya escrito el parte de salud de la base y el resumen del catálogo de cursos.
+
+    Se añaden después de la retirada en sombra, que decide cuando el ciclo ya publicó: así el parte cuenta también las
+    decisiones de este ciclo. Cada archivo se reescribe entero o nada.
+
+    Args:
+        informe: La ruta del Markdown que devolvió `escribir_informe`.
+        salud: El bloque `salud`, ya comprobado contra su forma cerrada.
+        catalogo: El resumen de la proyección del catálogo.
+    """
+    texto = informe.read_text(encoding="utf-8").rstrip("\n")
+    lineas = [texto, "", *_seccion_salud(salud), "", *_seccion_catalogo(catalogo), ""]
+    _escribir_entero(informe, "\n".join(lineas))
+    ruta = informe.with_suffix(".json")
+    datos = json.loads(ruta.read_text(encoding="utf-8"))
+    guardar_json(ruta, {**datos, "salud": salud, "catalogo": catalogo})
 
 
 def _escribir_entero(ruta: Path, texto: str) -> None:

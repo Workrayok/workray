@@ -1,12 +1,10 @@
 /** Autoridad real SQLite y protocolo del binding, sin red ni despliegue Cloudflare. */
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
 import { mkdtempSync, realpathSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import test, { type TestContext } from 'node:test';
-import { fileURLToPath } from 'node:url';
 import {
   type ActivacionPrivada,
   type AlmacenActivacion,
@@ -820,15 +818,8 @@ test('lectores: los campos y fases de Cursos solo valen en la forma de dos servi
   );
 });
 
-test('las tres listas de fases coinciden: servidor, estado del panel y orquestador', () => {
-  const python = spawnSync(
-    fileURLToPath(new URL('../../.venv/bin/python', import.meta.url)),
-    ['-c', 'import json\nfrom plataforma_datos.orquestacion.lectura_activacion import FASES\nprint(json.dumps(FASES))'],
-    { cwd: fileURLToPath(new URL('../..', import.meta.url)), encoding: 'utf8', timeout: 30_000 },
-  );
-  assert.equal(python.status, 0, python.stderr);
+test('las dos listas de fases coinciden: servidor y estado del panel', () => {
   assert.deepEqual([...FASES_PUBLICAS], [...FASES_ACTIVACION]);
-  assert.deepEqual(JSON.parse(python.stdout), [...FASES_ACTIVACION]);
 });
 
 const HASTA_CURSOS_SUBIDA = 3;

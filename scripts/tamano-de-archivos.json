@@ -264,7 +264,7 @@
       "motivo": "operacion-de-fuentes"
     },
     "plataforma_datos/cursos/panel_catalogo.py": {
-      "techo": 415,
+      "techo": 418,
       "motivo": "catalogo-y-contratos"
     },
     "plataforma_datos/cursos/registro_vigencia.py": {
@@ -341,10 +341,6 @@
     },
     "plataforma_datos/orquestacion/actualizar.py": {
       "techo": 789,
-      "motivo": "orquestacion"
-    },
-    "plataforma_datos/orquestacion/almacen_trabajos.py": {
-      "techo": 427,
       "motivo": "orquestacion"
     },
     "plataforma_datos/orquestacion/catalogo_de_datos.py": {

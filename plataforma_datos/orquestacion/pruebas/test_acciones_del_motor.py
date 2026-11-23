@@ -5,9 +5,7 @@ propio modo en el registro de comprobaciones, y «actualizar-cursos» fuerza sol
 """
 
 import io
-import json
 import os
-import re
 import tempfile
 import typing
 import unittest
@@ -16,9 +14,7 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from unittest import mock
 
-from plataforma_datos.comun.nucleo import RAIZ
 from plataforma_datos.orquestacion import actualizar, candidato, comprobaciones_remotas, seleccion_por_tema
-from plataforma_datos.orquestacion import almacen_trabajos as trabajos
 from plataforma_datos.orquestacion.ejecucion_observada import etapa_de_fuente
 from plataforma_datos.orquestacion.estado_panel import EstadoPanelInvalido
 from plataforma_datos.orquestacion.modulos import MODULOS, PAQUETE
@@ -28,8 +24,6 @@ from plataforma_datos.orquestacion.pruebas.test_actualizacion_por_modulos import
 from plataforma_datos.orquestacion.pruebas.test_candidato import EjecutorCandidato, preparar
 
 AHORA = datetime(2026, 11, 22, 4, 15, tzinfo=UTC)
-SOLICITUD = "12345678-1234-4234-8234-123456789abc"
-ESTADO_TRABAJOS = RAIZ / "src" / "administracion" / "estado-trabajos.js"
 CURSOS_DIARIOS = (
     "formacion",
     "consorci",
@@ -50,22 +44,6 @@ OPCIONES_DE_ANTES = {
     "reintentar-pendientes": actualizar.Opciones(reintentar_pendientes=True),
     "comprobar-programada": actualizar.Opciones(programada=True),
 }
-
-
-def acciones_del_servidor() -> tuple[str, ...]:
-    """Lee la lista cerrada ACCIONES_TRABAJO del contrato del servidor, sin ejecutarlo.
-
-    Returns:
-        Las acciones en el orden en que las declara el servidor.
-
-    Raises:
-        AssertionError: Si el servidor deja de declarar la lista donde esta prueba la busca.
-    """
-    texto = ESTADO_TRABAJOS.read_text(encoding="utf-8")
-    bloque = re.search(r"export const ACCIONES_TRABAJO = Object\.freeze\((.*?)\);", texto, re.DOTALL)
-    if bloque is None:
-        raise AssertionError("El servidor no declara ACCIONES_TRABAJO donde lo busca esta prueba")
-    return tuple(re.findall(r"'([a-z-]+)'", bloque.group(1).split("[", 1)[1]))
 
 
 def plan_registrado(*, forzar: bool) -> Plan:
@@ -122,23 +100,12 @@ def etapas_ejecutadas(ejecutor: EjecutorCandidato) -> dict[str, set[str]]:
     return etapas
 
 
-def admitido_por_el_almacen(recibo: dict) -> dict:
-    """Pasa el recibo, completado como lo hace el ejecutor operativo, por el lector del almacén.
-
-    Returns:
-        El recibo leído por el almacén.
-    """
-    cuerpo = {**recibo, "solicitudId": SOLICITUD, "revisionReserva": 1}
-    return trabajos._recibo(json.dumps(cuerpo, ensure_ascii=False, separators=(",", ":")).encode())
-
-
 class ListaCerradaDeAcciones(unittest.TestCase):
     """El motor, el servidor y la línea de órdenes admiten las mismas acciones, y nada más."""
 
-    def test_coincide_con_el_servidor(self) -> None:
-        """La lista del motor y la del servidor son la misma, en el mismo orden."""
-        self.assertEqual(trabajos.ACCIONES, acciones_del_servidor())
-        self.assertEqual(typing.get_args(candidato.Accion.__value__), trabajos.ACCIONES)
+    def test_coincide_con_la_linea_de_ordenes(self) -> None:
+        """El tipo de las acciones y la lista que admite la línea de órdenes son la misma, en el mismo orden."""
+        self.assertEqual(typing.get_args(candidato.Accion.__value__), candidato.ACCIONES)
 
     def test_una_accion_desconocida_se_rechaza(self) -> None:
         """Una acción fuera de la lista no llega al motor ni a un recibo admitido."""
@@ -148,9 +115,6 @@ class ListaCerradaDeAcciones(unittest.TestCase):
             with self.assertRaises(SystemExit), mock.patch("sys.stderr"):
                 candidato.main(["actualizar-todo", "raiz", "--recibo", "recibo.json"])
         motor.assert_not_called()
-        recibo = {**candidato._recibo("comprobar-programada", "sin-pendientes", None), "accion": "actualizar-todo"}
-        with self.assertRaises(trabajos.AlmacenTrabajoInvalido):
-            admitido_por_el_almacen(recibo)
 
 
 class AccionesExistentes(unittest.TestCase):
@@ -228,7 +192,7 @@ class ComprobarVencidas(unittest.TestCase):
             ):
                 recibo = candidato.ejecutar_candidato(raiz, "comprobar-vencidas", EjecutorCandidato())
             self.assertEqual((recibo["accion"], recibo["resultado"]), ("comprobar-vencidas", "sin-pendientes"))
-            self.assertEqual(admitido_por_el_almacen(recibo)["accion"], "comprobar-vencidas")
+            self.assertEqual(recibo["accion"], "comprobar-vencidas")
 
     def test_el_registro_anota_el_ciclo_como_vencidas(self) -> None:
         """El ciclo del registro de comprobaciones dice «vencidas», no «programada»."""
@@ -243,7 +207,7 @@ class ComprobarVencidas(unittest.TestCase):
             ):
                 recibo = candidato.ejecutar_candidato(raiz, "comprobar-vencidas", EjecutorCandidato())
             self.assertEqual(recibo["resultado"], "validado")
-            self.assertEqual(admitido_por_el_almacen(recibo)["accion"], "comprobar-vencidas")
+            self.assertEqual(recibo["accion"], "comprobar-vencidas")
             self.assertEqual(comprobaciones_remotas.leer_registro(raiz)["ultimo_ciclo"]["modo"], "vencidas")
 
 
@@ -290,7 +254,7 @@ class ActualizarCursos(unittest.TestCase):
             self.assertEqual(
                 (recibo["accion"], recibo["resultado"], recibo["veredicto"]), ("actualizar-cursos", "validado", "verde")
             )
-            self.assertEqual(admitido_por_el_almacen(recibo)["huellaPaquete"], recibo["huellaPaquete"])
+            self.assertIsNotNone(recibo["huellaPaquete"])
             etapas = etapas_ejecutadas(ejecutor)
             ejecutados = {modulo.id for modulo in MODULOS if set(modulo.fuentes) & set(etapas)}
             self.assertEqual(ejecutados, {*CURSOS_DIARIOS, *CONSUMIDORES_DE_CURSOS})

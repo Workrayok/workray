@@ -14,11 +14,9 @@ from plataforma_datos.comun.entrada_salida import sha256_bytes
 from plataforma_datos.cursos.pruebas.test_abierta import documento as fichas_abiertas
 from plataforma_datos.ia_y_trabajo.fuentes.tich.ediciones import edicion_del_catalogo
 from plataforma_datos.ia_y_trabajo.pruebas.test_ediciones_tich import catalogo as catalogo_tich
-from plataforma_datos.orquestacion import almacen_trabajos
 from plataforma_datos.orquestacion import estado_panel as panel
 from plataforma_datos.orquestacion.estado_de_la_actualizacion import SIN_INTENTO
 from plataforma_datos.orquestacion.estado_de_los_datos import plazo, revision_pendiente_de_la_formacion_abierta
-from plataforma_datos.orquestacion.instantanea_del_recibo import validar_instantanea
 from plataforma_datos.orquestacion.modulos import IDS
 from plataforma_datos.orquestacion.piezas_de_la_actualizacion import CARPETA_DE_INFORMES, FUENTES, fecha_de_la_fuente
 
@@ -122,7 +120,6 @@ class PruebaEstadoPanel(unittest.TestCase):
         def fila(contenido: dict) -> dict:
             procedencia.write_text(json.dumps(contenido), encoding="utf-8")
             estado = panel.estado_panel(self.raiz, AHORA)
-            validar_instantanea(estado)
             return next(f for f in estado["fuentes"] if f["id"] == "tich")
 
         self.assertEqual(
@@ -164,7 +161,6 @@ class PruebaEstadoPanel(unittest.TestCase):
             with self.subTest(bajados=bajados):
                 validado.write_text(json.dumps({"grupos_en_su_gran_grupo": bajados}), encoding="utf-8")
                 estado = panel.estado_panel(self.raiz, AHORA)
-                validar_instantanea(estado)
                 fila = next(f for f in estado["fuentes"] if f["id"] == "tich")
                 self.assertEqual(fila.get("gruposEnSuGranGrupo"), esperado)
 
@@ -182,25 +178,16 @@ class PruebaEstadoPanel(unittest.TestCase):
             with self.subTest(contenido=contenido):
                 validado.write_text(contenido, encoding="utf-8")
                 estado = panel.estado_panel(self.raiz, AHORA)
-                validar_instantanea(estado)
                 fila = next(f for f in estado["fuentes"] if f["id"] == "tic_llars")
                 self.assertEqual(fila.get("avisoEdicion"), esperado)
 
-    def test_v5_publica_la_revision_pendiente_con_su_nombre_y_acepta_recibos_v4(self) -> None:
-        """La v5 solo renombra la clave: un recibo v4 con el nombre antiguo sigue valiendo; mezclarlos, no."""
+    def test_v5_publica_la_revision_pendiente_con_su_nombre(self) -> None:
+        """La v5 publica la revisión pendiente con su nombre nuevo y sin el antiguo."""
         self.guardar(documento())
         estado = panel.estado_panel(self.raiz, AHORA)
         self.assertEqual(estado["version"], 5)
         self.assertIn("formacionAbiertaRevisionPendiente", estado)
         self.assertNotIn("formacionAbiertaCaduca", estado)
-        validar_instantanea(estado)
-        anterior = {
-            ("formacionAbiertaCaduca" if k == "formacionAbiertaRevisionPendiente" else k): v for k, v in estado.items()
-        }
-        validar_instantanea({**anterior, "version": 4})
-        for mezcla in ({**anterior, "version": 5}, {**estado, "version": 4}):
-            with self.subTest(version=mezcla["version"]), self.assertRaises(almacen_trabajos.AlmacenTrabajoInvalido):
-                validar_instantanea(mezcla)
 
     def test_proyecta_sin_motivo_informe_o_campos_libres(self) -> None:
         """El archivo se lee una vez y no salen los textos privados que contiene."""

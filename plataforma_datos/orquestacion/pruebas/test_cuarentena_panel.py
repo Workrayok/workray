@@ -8,12 +8,10 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from plataforma_datos.cursos.fuentes.formacion.censo_soc import CIFRAS_PENDIENTE
-from plataforma_datos.orquestacion import almacen_trabajos
 from plataforma_datos.orquestacion import cuarentena_panel as retenidos
 from plataforma_datos.orquestacion import estado_panel as panel
 from plataforma_datos.orquestacion.contrato_comprobaciones_panel import VERSION_PANEL_EMITIDA
 from plataforma_datos.orquestacion.cuarentena_del_paquete import ARCHIVO_DE_CUARENTENA, VERSION_CUARENTENA
-from plataforma_datos.orquestacion.instantanea_del_recibo import validar_instantanea
 from plataforma_datos.orquestacion.piezas_de_la_actualizacion import CARPETA_DE_INFORMES
 
 AHORA = datetime(2026, 11, 22, 6, tzinfo=UTC)
@@ -296,24 +294,12 @@ class PruebaRetenidosEnElEstado(unittest.TestCase):
         estado = panel.estado_panel(self.raiz, AHORA)
         self.assertEqual(estado["version"], 5)
         self.assertNotIn(retenidos.CLAVE_RETENIDOS, estado)
-        validar_instantanea(estado)
 
-    def test_la_v6_lleva_los_retenidos_y_el_recibo_la_valida(self) -> None:
-        """La v6 añade el bloque; el validador del recibo la admite y rechaza mezclar versiones o un campo de más."""
+    def test_la_v6_lleva_los_retenidos(self) -> None:
+        """La v6 añade el bloque de los retenidos, con el archivo de la cuarentena."""
         estado = panel.estado_panel(self.raiz, AHORA, version=6)
         self.assertEqual(estado["version"], 6)
         self.assertEqual(estado[retenidos.CLAVE_RETENIDOS]["cuarentena"]["cambios"][0]["archivo"], "formacion.json")
-        validar_instantanea(estado)
-        sin_bloque = {clave: valor for clave, valor in estado.items() if clave != retenidos.CLAVE_RETENIDOS}
-        de_mas = copy.deepcopy(estado)
-        de_mas[retenidos.CLAVE_RETENIDOS]["cuarentena"]["cambios"][0]["motivo"] = "texto libre"
-        for nombre, mezcla in (
-            ("v6 sin bloque", sin_bloque),
-            ("v5 con bloque", {**estado, "version": 5}),
-            ("campo de mas", de_mas),
-        ):
-            with self.subTest(nombre), self.assertRaises(almacen_trabajos.AlmacenTrabajoInvalido):
-                validar_instantanea(mezcla)
 
     def test_una_version_desconocida_no_se_emite(self) -> None:
         """Solo se emiten la v5 y la v6; otra se rechaza con el error genérico del panel."""

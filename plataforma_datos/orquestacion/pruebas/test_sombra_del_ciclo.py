@@ -19,7 +19,7 @@ from plataforma_datos.cursos.lecturas.emision import Censo, emitir_lectura
 from plataforma_datos.cursos.pruebas.test_lectura_cibernarium import Instalacion, actividad
 from plataforma_datos.cursos.publicar_catalogo import RUTA_REFERENCIA
 from plataforma_datos.cursos.retirada_por_evidencia import Decision, regla_de_retirada
-from plataforma_datos.orquestacion import diario_mantenimiento, notas_de_la_sombra, sombra_del_ciclo
+from plataforma_datos.orquestacion import notas_de_la_sombra, sombra_del_ciclo
 from plataforma_datos.orquestacion.sombra_del_ciclo import decidir_en_sombra, en_sombra, foto
 
 EDICIONES = "cibernarium:edicion"
@@ -271,35 +271,27 @@ class LaFronteraNoDejaPasarNada(unittest.TestCase):
             self.assertEqual(list(Path(carpeta).iterdir()), [])
 
 
-class LasNotasLleganAlDiario(unittest.TestCase):
-    """El supervisor copia al diario las notas del ciclo, en su forma cerrada."""
+class LasNotasQuedanEnLasEjecuciones(unittest.TestCase):
+    """Las notas del ciclo quedan en las ejecuciones, en su forma cerrada."""
 
-    def test_registrar_intentos_anota_la_sombra(self) -> None:
-        """Tras el motor, cada nota es una línea del diario con su fase, su estado y su ámbito."""
+    def test_el_ciclo_deja_sus_notas_con_su_estado_y_su_ambito(self) -> None:
+        """Tras el motor, cada nota dice su estado, su ámbito y, si se saltó, el motivo."""
         sitio = Instalacion(self)
         servir(sitio.raiz, ediciones(1))
         with contextlib.redirect_stdout(io.StringIO()), en_sombra(sitio.raiz, ensayo=False):
             sitio.ciclo([actividad(1)], HOY)
-        ruta = sitio.raiz / "diario.jsonl"
-        with diario_mantenimiento.abrir(ruta, {"run": "1"}, consola=False):
-            diario_mantenimiento.registrar_intentos(sitio.raiz)
-        lineas = [json.loads(linea) for linea in ruta.read_text().splitlines()]
-        sombra = [(x["estado"], x.get("ambito"), x.get("motivo")) for x in lineas if x["fase"] == "retirada-en-sombra"]
+        sombra = [(nota.estado, nota.ambito, nota.motivo) for nota in notas_de_la_sombra.leer(sitio.raiz)]
         self.assertEqual(sombra[0], ("decidida", EDICIONES, None))
         self.assertIn(("saltada", "cibernarium:programa", "no-publica"), sombra)
 
-    def test_unas_notas_ilegibles_no_detienen_al_supervisor(self) -> None:
-        """Si el archivo de notas no tiene su forma, se anota como problema y el registro sigue."""
+    def test_unas_notas_sin_su_forma_no_se_leen(self) -> None:
+        """Un archivo de notas que no tiene su forma se rechaza, en lugar de leerse a medias."""
         with tempfile.TemporaryDirectory() as carpeta:
             raiz = Path(carpeta)
             (raiz / notas_de_la_sombra.ARCHIVO).parent.mkdir(parents=True)
             (raiz / notas_de_la_sombra.ARCHIVO).write_text('[{"estado": "otro"}]')
-            with diario_mantenimiento.abrir(raiz / "diario.jsonl", {"run": "1"}, consola=False):
-                diario_mantenimiento.registrar_intentos(raiz)
-            (linea,) = [json.loads(x) for x in (raiz / "diario.jsonl").read_text().splitlines()]
-        self.assertEqual(
-            (linea["fase"], linea["estado"], linea["motivo"]), ("retirada-en-sombra", "problema", "notas-ilegibles")
-        )
+            with self.assertRaises(ValueError):
+                notas_de_la_sombra.leer(raiz)
 
 
 if __name__ == "__main__":

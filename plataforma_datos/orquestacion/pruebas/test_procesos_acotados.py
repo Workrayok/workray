@@ -10,7 +10,6 @@ from unittest import mock
 
 from plataforma_datos.orquestacion import informe_de_la_actualizacion as informe
 from plataforma_datos.orquestacion import procesos
-from plataforma_datos.orquestacion.almacen_artefactos import MAX_SALIDA_DESCRIPTOR
 
 COTA_PRUEBA = 4096
 
@@ -43,10 +42,6 @@ class PruebaProcesosAcotados(unittest.TestCase):
         self.assertLessEqual(len(recortado.encode()), 64 * 1024)
         self.assertIn("recortada", recortado)
         self.assertTrue(recortado.endswith("FINAL"))
-
-    def test_cota_comun_cubre_descriptor_contractual_existente(self) -> None:
-        """No se introduce un máximo menor que el JSON ya admitido por el almacén de artefactos."""
-        self.assertGreaterEqual(procesos.MAX_SALIDA_BYTES, MAX_SALIDA_DESCRIPTOR)
 
     def test_utf8_partido_bytes_invalidos_y_saltos_conservan_semantica(self) -> None:
         """La cola reproduce UTF-8 con sustitución y newlines universales de communicate(text=True)."""

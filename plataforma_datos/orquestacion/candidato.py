@@ -23,7 +23,6 @@ from typing import Any, Literal
 
 from plataforma_datos.comun.nucleo import ErrorFuente
 from plataforma_datos.orquestacion import actualizar
-from plataforma_datos.orquestacion.almacen_trabajos import ACCIONES, VERSION_RECIBO_CONSERVADOS, conservados_del_estado
 from plataforma_datos.orquestacion.estado_de_la_actualizacion import ROJO, VERDE
 from plataforma_datos.orquestacion.estado_panel import EstadoPanelInvalido, estado_panel
 from plataforma_datos.orquestacion.modulos import PAQUETE
@@ -36,6 +35,14 @@ CODIGO_IDENTIDAD = """import {paqueteParaPublicar} from './src/plataforma/node/p
 console.log(JSON.stringify({version:paqueteParaPublicar('./datos').version}));"""
 ORDEN_IDENTIDAD = ("node", "--input-type=module", "-e", CODIGO_IDENTIDAD)
 VERSION_PUBLICA = re.compile(r"[0-9a-f]{16}")
+VERSION_RECIBO_CONSERVADOS = 4
+ACCIONES = (
+    "actualizar-datos",
+    "reintentar-pendientes",
+    "comprobar-programada",
+    "comprobar-vencidas",
+    "actualizar-cursos",
+)
 type Accion = Literal[
     "actualizar-datos", "reintentar-pendientes", "comprobar-programada", "comprobar-vencidas", "actualizar-cursos"
 ]
@@ -44,6 +51,21 @@ type Accion = Literal[
 def _exigir(condicion: bool) -> None:
     if not condicion:
         raise EstadoPanelInvalido("Candidato no verificable")
+
+
+def conservados_del_estado(estado: dict[str, Any] | None) -> list[dict[str, Any]]:
+    """Los módulos en ámbar de la instantánea, con la fecha de la versión que conservan.
+
+    Returns:
+        Una fila {id, fecha} por módulo en ámbar, en el orden del estado; vacía sin estado.
+    """
+    if estado is None:
+        return []
+    return [
+        {"id": m["id"], "fecha": (m["ultimaVersionBuena"] or {}).get("fecha")}
+        for m in estado["modulos"]
+        if m["veredicto"] == "ámbar"
+    ]
 
 
 def _utc(momento: datetime) -> str:

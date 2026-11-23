@@ -1,55 +1,22 @@
-"""Formas cerradas que comparten el diario del supervisor, su resumen y el almacén privado que los guarda.
+"""Forma cerrada del parte de salud de la base de datos que lleva el informe de cada actualización.
 
-No depende de ningún otro módulo: así lo pueden importar a la vez quien escribe el diario, quien lo resume y
-quien comprueba las claves del almacén, sin ciclos.
+No depende de ningún otro módulo: así lo pueden importar a la vez quien compone el parte y quien lo comprueba, sin
+ciclos.
 """
 
 import re
 from collections.abc import Callable
 
-OPERACIONES = ("ejecutar", "reanudar", "activar", "recuperar", "reconciliar")
-# Por qué el parte de salud del resumen no se pudo calcular; el diario lo anota con la misma palabra.
+# Por qué el parte de salud no se pudo calcular.
 MOTIVOS_NO_CALCULADO = ("sin-almacen", "almacen-ilegible")
-# Causas que el supervisor anota con su propio código, además de las de cada etapa de fuente.
-CAUSAS_DEL_DIARIO = (
-    "almacen-no-disponible",
-    "integridad-generacion",
-    "censo-cibernarium-no-reproducible",
-    "archivo-ediciones-ausente",
-    "entrada-salida",
-    "comprobacion-fallida",
-    "proyeccion-no-verificable",
-    "inventario-no-verificable",
-    "fin-anterior-al-inicio",
-    "diario-no-resumible",
-    "almacen-no-confirmado",
-    "base-no-verificable",
-    "referencia-en-conflicto",
-    *MOTIVOS_NO_CALCULADO,
-)
-# Única causa que una etapa de fuente puede llevar al diario; cualquier otra se anota como etapa rechazada.
+# Única causa que una etapa de fuente puede llevar al parte; la anota el motor al terminar la etapa.
 CAUSA_DE_ETAPA = re.compile(
     r"http-[45][0-9]{2}|etapa-rechazada|certificado-no-verificable|plazo-agotado|proceso-no-disponible|"
     r"evidencias-ediciones-incompletas|pagina-de-comprobacion"
 )
-# Identificador que la fuente da a un curso; si no tiene esta forma, el diario guarda su SHA-256.
-ID_CURSO = re.compile(r"[a-z0-9][A-Za-z0-9:._-]{0,160}")
-CURSO = re.compile(rf"(?:edicion|recurso)/{ID_CURSO.pattern}")
-MAX_RESUMEN = 64 * 1024
-# La ejecución lleva 16 cifras para que el orden de las claves sea el de las ejecuciones.
-CLAVE_RESUMEN = re.compile(rf"diarios-resumen/[0-9]{{16}}/[1-9][0-9]{{0,15}}/(?:{'|'.join(OPERACIONES)})\.json")
 
 
-def es_causa(valor: str) -> bool:
-    """Indica si una causa pertenece a la lista cerrada del diario.
-
-    Returns:
-        Verdadero si es una causa del supervisor o de una etapa de fuente.
-    """
-    return valor in CAUSAS_DEL_DIARIO or CAUSA_DE_ETAPA.fullmatch(valor) is not None
-
-
-# Forma cerrada del bloque `salud` del resumen (versión 2): el parte de cómo está la base de datos ese día. Solo lleva
+# Forma cerrada del bloque `salud`: el parte de cómo está la base de datos tras la actualización. Solo lleva
 # identificadores y recuentos: ningún título de curso ni dato personal.
 NOMBRE = re.compile(r"[a-z][a-z0-9-]{0,47}")
 FUENTE_DE_SALUD = re.compile(r"[a-z0-9]+(?:[_-][a-z0-9]+)*")
@@ -96,7 +63,7 @@ def _proporcion(valor: object) -> bool:
 
 
 def _causa_o_nula(valor: object) -> bool:
-    return valor is None or (isinstance(valor, str) and es_causa(valor))
+    return valor is None or (isinstance(valor, str) and CAUSA_DE_ETAPA.fullmatch(valor) is not None)
 
 
 def _objeto(esquema: dict[str, Callable[[object], bool]]) -> Callable[[object], bool]:
@@ -166,7 +133,7 @@ _SALUD = _objeto(
 
 
 def es_salud_valida(salud: object) -> bool:
-    """Indica si un bloque `salud` tiene exactamente la forma cerrada del resumen.
+    """Indica si un bloque `salud` tiene exactamente la forma cerrada del parte.
 
     Returns:
         Verdadero si los campos son los del contrato y cada uno tiene su forma; falso en otro caso.

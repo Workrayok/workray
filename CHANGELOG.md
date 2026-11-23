@@ -24,8 +24,10 @@ repository is the Faro 1.0.0 source; these are the changes since then.
 - The source code is licensed under the Apache License 2.0 (`LICENSE`, `NOTICE`), replacing the all-rights-reserved
   terms of Faro. Third-party materials keep their own terms (`AVISOS-DE-TERCEROS.md`).
 - Public documentation in English: `README.md`, `SECURITY.md`, `docs/README.md` and `docs/hybrid-ai.md`.
-- The maintenance workflow (`.github/workflows/actualizar.yml`) does not start in a repository without the
-  maintenance server configured, such as a public clone or a fork.
+- There is no remote or scheduled data update: the maintenance supervisor, its workflow and its artefact store are
+  gone. Data are prepared locally with `npm run datos:actualizar` and `npm run datos:exportar`, and reach the web with
+  the next build. The update report now includes the health of the database (readings per course source, retirements
+  decided and the measured retirement error) and a summary of the private course catalogue.
 
 ## Faro 1.0.0 (not released)
 

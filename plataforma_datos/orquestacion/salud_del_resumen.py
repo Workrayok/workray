@@ -1,4 +1,4 @@
-"""Parte de salud de la base de datos que lleva el resumen de cada ciclo.
+"""Parte de salud de la base de datos que lleva el informe de cada actualización (`datos:actualizar`).
 
 Dice, con lo observado en este ciclo y nada más, cómo está la base de datos ese día: qué fuentes dejaron lectura y con
 qué estado y motivos, cuántos cursos entraron y salieron y con qué explicación, qué retiradas se decidieron y cuánto
@@ -6,14 +6,16 @@ error de retirada se ha observado. Lo que falta también se dice: una fuente que
 «sin-lectura», y una cuya adquisición aún no emite lecturas, como «no-registra-todavia»; ninguna se da por sana.
 
 El veredicto del día sale solo de esos hechos. No usa umbrales de días ni recuentos de fallos seguidos, ni consulta el
-reloj: «este ciclo» son las lecturas cuya hora de observación cae dentro del periodo del propio diario.
+reloj: «este ciclo» son las lecturas cuya hora de observación cae dentro del periodo de la propia actualización.
 
 `componer_salud` es una función pura sobre lecturas, registros de decisiones y filas de la medida del error ya leídos;
-`parte_de_salud` los lee del almacén de una instalación, sin escribir nada. Solo lleva identificadores y recuentos:
+`parte_de_salud` los lee del almacén de una instalación, sin escribir nada, y `parte_del_ciclo` añade cómo terminó la
+descarga de cada fuente según los intentos que el motor registró en ese ciclo. Solo lleva identificadores y recuentos:
 ningún título de curso ni dato personal. Su forma cerrada está en `formas_del_diario`.
 """
 
 import importlib.util
+import json
 from collections import Counter
 from collections.abc import Collection, Iterable, Mapping
 from datetime import datetime
@@ -23,11 +25,14 @@ from typing import Any
 from plataforma_datos.cursos.decisiones_retirada import cargar_registro, ruta_del_registro
 from plataforma_datos.cursos.lectura_error_de_retirada import fuentes_con_lecturas, medir_error_guardado
 from plataforma_datos.cursos.lecturas.almacen_lecturas import listar_lecturas
+from plataforma_datos.orquestacion.ejecucion_observada import CARPETA_DE_INTENTOS, MAX_INTENTO_BYTES
 from plataforma_datos.orquestacion.formas_del_diario import (
     EXPLICACIONES_DE_SALIDA,
     GRUPOS_DE_RETIRADA,
     NATURALEZA_DEL_ERROR,
+    es_salud_valida,
 )
+from plataforma_datos.orquestacion.piezas_de_la_actualizacion import CARPETA_DE_INFORMES
 
 # Las fuentes de cursos que se leen cada día: de cada una se espera una lectura aunque aún no la emita.
 FUENTES_DE_CURSOS = (
@@ -231,7 +236,7 @@ def _en_el_periodo(observado: str, periodo: Mapping[str, str | None]) -> bool:
     return desde is not None and hasta is not None and _instante(desde) <= _instante(observado) <= _instante(hasta)
 
 
-# Por fuente, cómo terminó su etapa de descarga en este ciclo, según el diario.
+# Por fuente, cómo terminó su etapa de descarga en este ciclo, según sus intentos.
 def _descargas(etapas: Iterable[Mapping[str, Any]]) -> dict[str, dict[str, Any]]:
     return {
         etapa["fuente"]: {"estado": etapa["estado"], "causa": etapa["causa"]}
@@ -249,12 +254,12 @@ def parte_de_salud(
     lo que no se ha podido mirar.
 
     Args:
-        raiz: La instalación que guarda las lecturas del ciclo, o `None` si el resumen no la conoce.
-        periodo: El periodo del diario (`desde` y `hasta`, UTC): las lecturas de este ciclo caen dentro.
-        etapas: Las etapas de fuente del diario, con su fuente, su etapa, su estado y su causa.
+        raiz: La instalación que guarda las lecturas del ciclo, o `None` si no se conoce.
+        periodo: El periodo del ciclo (`desde` y `hasta`, UTC): las lecturas de este ciclo caen dentro.
+        etapas: Las etapas de fuente del ciclo, con su fuente, su etapa, su estado y su causa.
 
     Returns:
-        El bloque `salud` del resumen.
+        El bloque `salud` del informe.
     """
     if raiz is None:
         return _no_calculado("sin-almacen")
@@ -277,3 +282,45 @@ def parte_de_salud(
     return componer_salud(
         lecturas=lecturas, registros=registros, error=error, descargas=_descargas(etapas), emiten=emiten
     )
+
+
+def etapas_del_ciclo(raiz: Path, ciclo: str) -> list[dict[str, Any]]:
+    """Las etapas de fuente que el motor registró en un ciclo, con su fuente, su etapa, su estado y su causa.
+
+    Raises:
+        ValueError: Si un intento del ciclo no se puede leer como un intento del motor.
+
+    Returns:
+        Una fila por intento del ciclo, en el orden de sus carpetas.
+    """
+    etapas = []
+    for ruta in sorted((raiz / CARPETA_DE_INFORMES / CARPETA_DE_INTENTOS).glob("*/intento.json")):
+        if ruta.is_symlink() or ruta.stat().st_size > MAX_INTENTO_BYTES:
+            raise ValueError("Intento de fuente ilegible")
+        dato = json.loads(ruta.read_bytes())
+        if not isinstance(dato, dict) or dato.get("ciclo") != ciclo:
+            continue
+        etapas.append(
+            {"fuente": dato["fuente"], "etapa": dato["etapa"], "estado": dato["estado"], "causa": dato.get("causa")}
+        )
+    return etapas
+
+
+def parte_del_ciclo(raiz: Path, periodo: Mapping[str, str], ciclo: str | None) -> dict[str, Any]:
+    """El parte de salud de una actualización recién terminada, ya comprobado contra su forma cerrada.
+
+    Args:
+        raiz: La instalación actualizada.
+        periodo: Desde el comienzo de la actualización hasta su cierre, en UTC.
+        ciclo: El ciclo de comprobaciones de la actualización, cuyos intentos dicen cómo terminó cada descarga; `None`
+            si no se registró ninguno.
+
+    Returns:
+        El bloque `salud`; «no-calculado» con su motivo si los intentos o el almacén no se pueden leer.
+    """
+    try:
+        etapas = [] if ciclo is None else etapas_del_ciclo(raiz, ciclo)
+    except (ValueError, OSError, KeyError):
+        return _no_calculado("almacen-ilegible")
+    parte = parte_de_salud(raiz, periodo, etapas)
+    return parte if es_salud_valida(parte) else _no_calculado("almacen-ilegible")

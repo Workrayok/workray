@@ -1,9 +1,7 @@
-"""Las notas que deja la retirada en sombra de un ciclo, para que el supervisor las pase a su diario.
+"""Las notas que deja la retirada en sombra de un ciclo, en un archivo de sus ejecuciones.
 
-El ciclo corre en el candidato y el diario lo escribe el supervisor después, como con los intentos de cada etapa
-(`diario_mantenimiento.registrar_intentos`). Por eso la sombra deja sus notas en un archivo de las ejecuciones del
-candidato y el supervisor las copia al diario. Cada nota es de forma cerrada: el ámbito, qué pasó, el motivo y, si
-falló, el tipo del error; sin textos libres ni rutas. Este módulo no depende de la orquestación: lo importan los dos.
+Cada nota es de forma cerrada: el ámbito, qué pasó, el motivo y, si falló, el tipo del error; sin textos libres ni
+rutas. Este módulo no depende de la orquestación: lo importan quien escribe las notas y quien las lee.
 """
 
 import json

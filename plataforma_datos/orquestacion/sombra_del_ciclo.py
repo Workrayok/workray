@@ -8,8 +8,8 @@ versión admitida se salta, diciéndolo.
 
 Es telemetría: nunca detiene ni cambia el ciclo. `en_sombra` es la frontera: cualquier error de la sombra, también uno
 inesperado, se anota con su tipo y el ciclo empieza, termina y devuelve lo mismo que sin ella. Las notas quedan en las
-ejecuciones del ciclo (`notas_de_la_sombra`), de donde el supervisor las pasa a su diario, y se escriben también en la
-salida del ciclo. Un ensayo no decide nada, porque no conserva lo que lee.
+ejecuciones del ciclo (`notas_de_la_sombra`) y se escriben también en la salida del ciclo; sus decisiones las cuenta
+el parte de salud del informe (`salud_del_resumen`). Un ensayo no decide nada, porque no conserva lo que lee.
 """
 
 from collections.abc import Callable, Iterable, Iterator

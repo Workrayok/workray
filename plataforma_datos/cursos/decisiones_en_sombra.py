@@ -103,8 +103,7 @@ def comparar_con_produccion(
 ) -> ObjetoJson:
     """Lo que hizo producción en el ciclo frente a lo que habría decidido la regla.
 
-    Producción retira lo que publicaba antes del ciclo y ya no publica después, como cuenta las retiradas
-    `movimientos_de_cursos.comparar`.
+    Producción retira lo que publicaba antes del ciclo y ya no publica después.
 
     Returns:
         Las retiradas de producción con la decisión de la regla de cada una, y lo que solo la regla retiraría.

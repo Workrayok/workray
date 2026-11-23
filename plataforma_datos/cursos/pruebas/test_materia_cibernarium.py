@@ -22,7 +22,7 @@ from plataforma_datos.cursos.fuentes.barcelonactiva import actualizacion, adquis
 from plataforma_datos.cursos.pruebas import test_cibernarium_adquisicion as recepcion
 from plataforma_datos.cursos.pruebas import test_cibernarium_ia as prueba_ia
 from plataforma_datos.cursos.pruebas import test_contenido_cibernarium as contenido
-from plataforma_datos.orquestacion import evidencias_censos, recuperar_ediciones
+from plataforma_datos.orquestacion import evidencias_censos
 
 
 def seleccion() -> dict:
@@ -364,21 +364,18 @@ class SeleccionAdmitida(unittest.TestCase):
         with self.assertRaisesRegex(FormatoInesperado, "Ficha ajena al censo"):
             materia_censos_cibernarium._reproducir_general(self.general_original, self.general, resumen)
 
-    def test_copia_sella_las_pruebas_de_ambos_censos_y_repone_el_original_historico(self) -> None:
-        """Cada recibo y cuerpo viaja en la copia, también cuando reside en otra ruta del sello anterior."""
+    def test_copia_sella_las_pruebas_de_ambos_censos(self) -> None:
+        """Cada recibo y cuerpo de los dos censos viaja en la copia; si falta uno, la copia no se da por completa."""
         pagina = self.recibir()
         rutas = evidencias_censos.referencias(self.raiz)
         self.assertEqual(evidencias_censos.archivos(self.raiz), set(rutas))
         self.assertEqual({Path(ruta).parts[4] for ruta in rutas}, {"cibernarium", "cibernarium-ia"})
-        sha = pagina["recibo"]["sha256"]
         original = self.original / pagina["recibo"]["archivo"]
         alternativo = self.raiz / "prueba-del-sello.json"
         original.rename(alternativo)
         with self.assertRaises(FileNotFoundError):
             evidencias_censos.archivos(self.raiz)
-        ausentes = {original.relative_to(self.raiz).as_posix(): sha}
-        recuperar_ediciones.reponer_desde_sello(self.raiz, ausentes, {sha: alternativo.name})
-        self.assertFalse(ausentes)
+        alternativo.rename(original)
         self.assertEqual(evidencias_censos.archivos(self.raiz), set(rutas))
 
     def test_revalidar_mismas_capturas_mantiene_huella(self) -> None:

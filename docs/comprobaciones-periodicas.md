@@ -14,12 +14,8 @@ npm run datos:actualizar -- --buscar-actualizaciones
 
 La primera orden selecciona las consultas vencidas. La segunda consulta ahora las fuentes automáticas,
 sin esperar al vencimiento. Ambas utilizan el coordinador, su cerrojo, sus controles y su recuperación.
-No instalan tareas en el sistema ni activan versiones en Internet. La acción remota `actualizar-datos`
-utiliza la misma búsqueda a demanda: consulta las fuentes automáticas aunque su intervalo no haya vencido.
-`reintentar-pendientes` conserva su selección de módulos fallidos. La
-[programación remota](actualizacion-remota.md#programación-diaria) conecta la acción `comprobar-programada`
-al mismo selector. Requiere configurar el horario del alojamiento y habilitar el circuito de activación;
-la opción local `--programada` no los instala por sí sola.
+No instalan tareas en el sistema ni activan versiones en Internet: Workray no tiene actualización programada ni
+remota. Los datos preparados llegan a la web con `npm run datos:exportar` y la construcción siguiente.
 
 `plataforma_datos/orquestacion/planificacion_de_comprobaciones.py` reúne los conjuntos operativos declarados
 en las fichas `fuente.json`, con formación separada en oferta SOC y catálogos y los productores de agregados
@@ -225,93 +221,30 @@ históricos y el contenido derivado tienen controles locales; no se presentan co
 Las políticas de aceptación del motor siguen aplicándose: esta planificación no acepta una edición
 incompatible ni elimina sus alarmas o la necesidad de revisar sus correspondencias.
 
-## Registro privado y recuperación
+## Intentos de cada etapa y parte de salud
 
-Desde la versión 2 del inventario, cada copia incluye los originales que acreditan las ediciones de FUNDAE y el índice que permite reutilizar sus consultas. Al restaurar una generación anterior, el supervisor busca cada original ausente por su SHA-256 en el inventario completo. Si también falta allí, consulta el archivo privado asociado al informe admitido. Verifica cada cuerpo y recibo antes de aceptar el candidato. El diario indica cuántos archivos recuperó. Las siguientes generaciones transportan esos archivos en su propio inventario. Para reproducir una base histórica desde una copia local que carezca del archivo, se puede pasar `--apoyo-fundae /ruta/privada/al/archivo.zip` al ensayo.
+Cada etapa de cada fuente deja su intento en `var/actualizacion/ejecuciones/intentos/<id>/intento.json`, con el ciclo,
+la fuente, la etapa, el inicio, el fin, el código de salida y una causa de una lista cerrada. Una lectura
+temporalmente interrumpida se reintenta hasta dos veces.
 
-La versión 3 incluye las páginas, fichas y recibos que acreditan cada censo de materia de Cibernàrium. Al preparar una copia antigua, el supervisor repone cada original ausente a partir de los mismos bytes en otra ruta del sello. El diario registra la cantidad recuperada. Una ficha histórica solo acredita que se consultó la actividad. La pertenencia al ámbito de IA requiere que la actividad figure también en los censos admitidos del ciclo.
+### Parte de salud del informe
 
-Las entradas `etapa-fuente` del diario identifican fuente, etapa, intento, inicio, fin, código de salida y causa reconocida. Cada alta, retirada y cambio de un filtro tiene su propia entrada. Si una ficha del SOC trae una fecha de fin anterior a la de inicio, el diario identifica el curso y ambas fechas quedan por confirmar. El motor conserva el curso y comprueba el resto de la oferta. La siguiente copia con fechas coherentes restablece el calendario. El resultado de activación figura en el diario de la operación `activar`.
+Al terminar, `datos:actualizar` añade al informe fechado de `var/actualizacion/ejecuciones/` (el Markdown y su JSON)
+dos apartados, `salud` y `catalogo`, y resume los dos en una línea de su salida. Se añaden después de la retirada en
+sombra, que decide cuando el ciclo ya publicó: así el parte cuenta también las decisiones de este ciclo. Un ensayo no
+los lleva, porque no conserva lo que lee.
 
+El apartado `salud` dice, con lo observado en ese ciclo y nada más, cómo está la base de datos tras la actualización.
+Lo compone `plataforma_datos/orquestacion/salud_del_resumen.py` con las lecturas que cada fuente guardó en la
+instalación, las decisiones de retirada (`plataforma_datos/cursos/decisiones_retirada.py`) y la medida del error de
+retirada (`error_de_retirada.py` y `lectura_error_de_retirada.py`). «Este ciclo» son las lecturas cuya hora de
+observación cae entre el comienzo y el cierre de la actualización: no se mira cuántos días lleva una fuente fallando.
+Solo lleva identificadores y recuentos, nunca títulos de cursos. Su forma cerrada está en
+`plataforma_datos/orquestacion/formas_del_diario.py` (`es_salud_valida`), y el informe solo guarda un parte que la
+cumple.
 
-### Ejecutar un ciclo a demanda
-
-En el panel privado, **Administración → Actualizaciones → Actualizar datos** solicita una actualización
-real a la misma autoridad que atiende el cron. El operador puede consultar el estado de su reserva en ese panel.
-Para ensayar desde GitHub Actions, abre **Actualizar datos → Run workflow** en la rama principal, selecciona
-`ensayo=simular` y `accion=comprobar-programada`. El runner comprueba su identidad contra el servicio,
-descarga la generación vigente y ejecuta el motor en un almacén aislado. El modo `preparar` comprueba
-solo la restauración. Los cambios reales de las fuentes pueden variar entre dos consultas en vivo.
-
-Con una copia de la generación y su sello se pueden lanzar las mismas operaciones desde terminal o cron.
-Usa el entorno del proyecto y un directorio de ensayos privado fuera del repositorio.
-
-```sh
-npm run mantenimiento:ensayar -- preparar --sello "$SELLO" --area "$ENSAYOS"
-npm run mantenimiento:ensayar -- simular --sello "$SELLO" --area "$ENSAYOS" --intencion "$INTENCION"
-npm run mantenimiento:diagnosticar -- "$ENSAYOS/$INTENCION/diario.jsonl"
-```
-
-`INTENCION` es un UUID v4. Repetirlo con los mismos parámetros recupera el resultado confirmado.
-Cada intención nueva permite ensayar otra vez desde la misma base. La preparación usa las capturas
-selladas y se puede ejecutar desconectada. La simulación usa el planificador y consulta los proveedores
-que correspondan a la acción elegida. Para reproducir altas, cierres y una interrupción con respuestas
-fijas, la prueba de integración es ejecutable por separado.
-
-```sh
-.venv/bin/python -m unittest plataforma_datos.orquestacion.pruebas.test_ensayo_circuito.EnsayoCircuitoCompleto.test_circuito_en_ciclos_con_parcial_cierre_y_corte
-```
-
-Cada ejecución de producción registra la fase, la revisión, la reserva y el resultado. El diario incluye
-el estado de los módulos y los cambios de la proyección de cursos por identidad y campo. La activación
-de los servicios tiene su propio diario. El operador con acceso al almacén puede leerlos por número de
-ejecución de Actions, intento y operación. El mismo JSONL está en el log privado del job cuando el almacén falla.
-
-```sh
-npm run --silent mantenimiento:registro -- "$RUN" --intento 1 --operacion ejecutar > candidato.jsonl
-npm run --silent mantenimiento:diagnosticar -- candidato.jsonl
-```
-
-Junto a cada diario se archiva un resumen pequeño para leerlo sin descargar el diario completo, que puede ocupar
-hasta 8 MiB. Lo compone `plataforma_datos/orquestacion/resumen_diario.py` y se guarda en
-`diarios-resumen/<ejecución con 16 cifras>/<intento>/<operación>.json`: las cifras de relleno hacen que el orden de
-las claves sea el de las ejecuciones. Ocupa como mucho 64 KiB (con todas las fuentes de cursos ocupa una pequeña parte) y es un JSON de versión 2 con estos apartados. La versión 2 solo añade `salud` a la 1: los demás apartados conservan su nombre y su forma, de modo que quien lee el resumen debe decidir por la presencia del campo (`salud`), no por el número de versión:
-
-| Apartado | Contenido |
-|---|---|
-| `identidad` | `operacion`, `run`, `intento`, `revisionCodigo` y `reserva` de la ejecución. |
-| `periodo` | Instante del primer y del último hecho del diario (`desde`, `hasta`). |
-| `resultado` | `estado` (`terminado`, `fallido` o `sin-cierre`), el resultado de la operación, su fase final y el resultado del candidato. |
-| `fases` | Cada fase con su `estado`, su `causa` (de la lista cerrada del diario), `inicio`, `fin` y el número de hechos que reúne. |
-| `fuentes` | Cada etapa de cada fuente: `fuente`, `etapa`, `intentoFuente`, `estado`, `inicio`, `fin`, `codigo` y `causa`. |
-| `modulos` | `id`, `veredicto`, `ultimoIntento` y `proximoReintento` de cada módulo del recibo. |
-| `cursos` | Si hubo comparación, el tamaño antes y después, las altas, retiradas y modificaciones, y una muestra de como mucho 50 cursos con su identidad del diario y los campos cambiados. |
-| `respuestasRechazadas` | `servicio` (`oidc` o `autoridad`) y código HTTP de cada respuesta que el servidor no confirmó, por ejemplo `autoridad`, 401. |
-| `identidadOidc` | Lo que el runner observó en su último token: `audienciaEsperada` (sí o no) y si `referenciaDeJob` y `revisionDeJob` coinciden con las del workflow (`coincide`, `distinto` o `ausente`). Es `null` si la ejecución no llegó a pedir el token. Una revisión `distinto` explica un 401 de la autoridad. |
-| `salud` | El parte de salud de la base de datos de ese día (siguiente apartado). |
-| `recorte` | `aplicado` y, por lista, cuántas entradas se omitieron. |
-
-Cada campo se copia solo si tiene la forma que espera el contrato; el resumen no lleva direcciones, rutas,
-credenciales, cuerpos de respuesta ni texto libre. Si no cabe en 64 KiB, se quitan entradas desde el principio de
-la muestra de cursos, de las fuentes, de las fases, de los módulos y de las respuestas, en ese orden, hasta que
-cabe: el mismo diario da siempre el mismo resumen y `recorte` dice cuánto se omitió. El resumen se guarda también
-cuando el ciclo falla o la autoridad rechaza el inicio. Se escribe antes que el diario completo y por separado: si
-no se puede guardar, el diario completo se archiva igual con el hecho `archivo-resumen · pendiente` y su causa, y
-un fallo del diario completo no borra el resumen ya guardado. El diagnóstico lo informa con `resumenNoArchivado` y
-su causa, sin cambiar el estado ni la acción del ciclo. Las causas cerradas, la forma del identificador de curso y
-la clave del resumen están en `plataforma_datos/orquestacion/formas_del_diario.py`.
-
-#### Parte de salud del resumen
-
-El apartado `salud` dice, con lo observado en ese ciclo y nada más, cómo está la base de datos ese día. Lo compone
-`plataforma_datos/orquestacion/salud_del_resumen.py` con las lecturas que cada fuente guardó en el candidato del job
-(`run-<ejecución>-1/candidato`), las decisiones de retirada y la medida del error de retirada. «Este ciclo» son las
-lecturas cuya hora de observación cae entre el primer y el último hecho del diario: no se mira el reloj ni cuántos
-días lleva una fuente fallando. Solo lleva identificadores y recuentos, nunca títulos de cursos. Su forma cerrada está
-en `formas_del_diario.py` (`es_salud_valida`).
-
-Contiene el `veredicto` del día, un `motivo` (solo si no se pudo calcular), una `cuenta` por situación y una fila por
-fuente de cursos. Qué significa cada veredicto:
+Contiene el `veredicto`, un `motivo` (solo si no se pudo calcular), una `cuenta` por situación y una fila por fuente de
+cursos. Qué significa cada veredicto:
 
 | Veredicto | Significa |
 |---|---|
@@ -319,15 +252,16 @@ fuente de cursos. Qué significa cada veredicto:
 | `sana-parcial` | Las fuentes que dejaron lectura están sanas, pero otras aún no registran lecturas o este ciclo no se leyeron: no se da el día por sano. |
 | `anomala` | Alguna lectura no es sana: es anómala (algo no cuadra: la forma, el total declarado, un valor desconocido o salidas sin explicar), incompleta (el censo no llegó entero) o reconstruida. El estado de cada fuente dice cuál. |
 | `sin-lectura` | Alguna fuente se leyó, su adquisición ya registra lecturas y no dejó ninguna. Es lo primero que se mira: pesa más que una lectura anómala. |
-| `sin-observaciones` | Ninguna fuente dejó lectura que valorar (por ejemplo, una orden que no lee fuentes). Ni sano ni enfermo: no hubo nada que observar. |
-| `no-calculado` | El parte no se pudo calcular; `motivo` dice por qué: `sin-almacen` (no se indicó dónde mirar) o `almacen-ilegible` (una lectura o un registro guardados no cumplen su contrato o no se pudieron leer). El resumen se archiva igual y el diario lo anota con el hecho `parte-de-salud · no-calculado`. |
+| `sin-observaciones` | Ninguna fuente dejó lectura que valorar (por ejemplo, un ciclo que no lee fuentes de cursos). Ni sano ni enfermo: no hubo nada que observar. |
+| `no-calculado` | El parte no se pudo calcular; `motivo` dice por qué: `sin-almacen` (no se indicó dónde mirar) o `almacen-ilegible` (un intento, una lectura o un registro guardados no cumplen su contrato o no se pudieron leer). |
 
 Cada fila de `fuentes` lleva:
 
 - `registro`, la situación de la fuente: `lee` (dejó lectura en este ciclo), `sin-lectura` (se leyó y no dejó
   lectura), `no-registra-todavia` (se leyó, pero su adquisición aún no emite lecturas) o `no-leida` (este ciclo no se
   descargó). Ninguna de las dos últimas se da por sana.
-- `descarga`: cómo terminó su etapa de descarga según el diario (estado y causa), que explica por qué falta una lectura.
+- `descarga`: cómo terminó su etapa de descarga según los intentos del ciclo (estado y causa), que explica por qué
+  falta una lectura.
 - `estado`, el peor de sus ámbitos: `sana` (completa y sin nada extraño), `anomala` (completa, con al menos un motivo:
   `forma_cambiada`, `total_declarado_distinto`, `valor_desconocido` o `salidas_no_explicadas_en_bloque`), `incompleta`
   (el censo no llegó entero: `sin_censo`, `consulta_fallida` o `limite_alcanzado`) o `reconstruida`.
@@ -336,24 +270,16 @@ Cada fila de `fuentes` lleva:
   y si cambió la forma.
 - `decisiones`: cuántos registros de decisiones de retirada hay en el ciclo, las retiradas por grupo que las sostuvo
   (`fuente`, `censo_y_pagina`, `censo_repetido`), los pendientes y los cursos que se mantienen. Sin registros, todo a cero
-  con `registros: 0`: hoy nada del ciclo guarda aún decisiones.
+  con `registros: 0`.
 - `error`, el error de retirada observado en todo el historial: `medido` (con su `cota95`, y la `tasa` solo si algún
   curso retirado reapareció), `sin-retiradas-comprobables` (ninguna retirada tiene aún una lectura sana posterior: no hay
   tasa ni cota) o `sin-medida`. Siempre es un límite inferior (`naturaleza`): un curso retirado por error que la fuente
   nunca vuelve a listar no se ve.
 
-El diario se archiva con la instalación del candidato (`ejecutar_mantenimiento.raiz_del_ciclo`). Una orden que no lee
-fuentes (activar, reconciliar, recuperar o reanudar un recibo ya conservado) no crea ese candidato y su parte sale
-`sin-observaciones`.
-
-Una lectura temporalmente interrumpida se reintenta hasta dos veces. Si se pierde el acuse de un recibo
-ya conservado, el supervisor recupera y verifica sus bytes antes de reenviarlo. Una discrepancia de
-integridad queda registrada y conserva la última publicación confirmada.
-
-El cron extraordinario de recuperación puede sustituir una ejecución del mismo día si GitHub confirma
-su cierre y la base acredita que nunca concedió permiso para arrancar el motor. La reserva de sustitución
-y los identificadores de ambas solicitudes se guardan juntos en `administracion_recuperaciones_sin_inicio`.
-El día admite un solo relevo. Las entregas duplicadas del cron diario conservan la reserva original.
+El apartado `catalogo` resume la proyección privada del catálogo de cursos (`plataforma_datos/cursos/panel_catalogo.py`),
+ya validada contra su contrato: `sin-catalogo` si la instalación aún no tiene catálogo, `ilegible` si no se pudo
+proyectar o, si se proyectó, las unidades por tipo y por decisión (`sin-evaluar` cuando no la hay), las retenidas por
+motivo, los cortes del registro y de la proyección y su revisión. No lleva títulos ni enlaces.
 
 `plataforma_datos/orquestacion/comprobaciones_remotas.py` conserva el último ciclo, el intento de cada fuente y la
 última comprobación admitida de cada conjunto en `var/actualizacion/ejecuciones/comprobaciones.json`.

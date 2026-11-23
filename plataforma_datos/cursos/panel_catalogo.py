@@ -1,7 +1,8 @@
 """Proyección privada de decisiones conservadas; no evalúa, publica ni consulta fuentes.
 
-Se produce una vez al cerrar mantenimiento desde la instantánea admitida. El panel
-recibe solo metadatos y referencias compartidas; nunca cuerpos ni historial.
+Se produce al cerrar cada actualización desde la instantánea admitida, y el informe de la actualización guarda su
+resumen (`informe_de_la_actualizacion.resumen_del_catalogo`). Solo lleva metadatos y referencias compartidas; nunca
+cuerpos ni historial.
 """
 
 import hashlib
@@ -274,18 +275,28 @@ def crear(raiz: Path, *, corte_utc: str) -> dict | None:
     Returns:
         Proyección de la misma instantánea admitida, o None si nunca se inicializó.
     """
-    from plataforma_datos.orquestacion.generacion_operativa import sin_recuperacion
     from plataforma_datos.orquestacion.sustitucion import cerrojo
 
     with cerrojo(raiz):
-        sin_recuperacion(raiz)
-        area = raiz / almacen.RUTA
-        if not area.exists():
-            return None
-        solicitud = almacen.solicitud(area)
-        with solicitud.validacion_destino.open("rb") as archivo:
-            sha = hashlib.file_digest(archivo, "sha256").hexdigest()
-        return desde_admision(solicitud, sha, corte_utc=corte_utc)
+        return proyectar(raiz, corte_utc=corte_utc)
+
+
+def proyectar(raiz: Path, *, corte_utc: str) -> dict | None:
+    """La misma proyección que `crear`, para quien ya tiene el cerrojo común, como la actualización al cerrar.
+
+    Returns:
+        Proyección de la instantánea admitida, o None si nunca se inicializó.
+    """
+    from plataforma_datos.orquestacion.generacion_operativa import sin_recuperacion
+
+    sin_recuperacion(raiz)
+    area = raiz / almacen.RUTA
+    if not area.exists():
+        return None
+    solicitud = almacen.solicitud(area)
+    with solicitud.validacion_destino.open("rb") as archivo:
+        sha = hashlib.file_digest(archivo, "sha256").hexdigest()
+    return desde_admision(solicitud, sha, corte_utc=corte_utc)
 
 
 def _texto(valor: object) -> bool:

@@ -14,7 +14,6 @@ from pathlib import Path
 from unittest import mock
 
 from plataforma_datos.orquestacion import actualizar, candidato, comprobaciones_remotas, sustitucion
-from plataforma_datos.orquestacion import almacen_trabajos as trabajos
 from plataforma_datos.orquestacion import informe_de_la_actualizacion as informe_fechado
 from plataforma_datos.orquestacion.ejecucion_observada import etapa_de_fuente
 from plataforma_datos.orquestacion.estado_de_la_actualizacion import (
@@ -26,7 +25,6 @@ from plataforma_datos.orquestacion.modulos import IDS
 from plataforma_datos.orquestacion.piezas_de_la_actualizacion import CARPETA_DE_INFORMES
 from plataforma_datos.orquestacion.planificacion_de_comprobaciones import CONJUNTOS, Plan, planificar
 from plataforma_datos.orquestacion.pruebas.test_actualizacion_por_modulos import EjecutorDeModulos, montar
-from plataforma_datos.orquestacion.pruebas.test_contrato_recibo_mantenimiento import leer_en_typescript
 
 CIFRAS_VERSION = 16
 INDICE_MODULO = 2
@@ -351,30 +349,6 @@ class PruebaCandidato(unittest.TestCase):
         fecha = (citilab["ultimaVersionBuena"] or {}).get("fecha")
         self.assertEqual(recibo["conservados"], [{"id": "citilab", "fecha": fecha}])
         self.assertEqual(next(m for m in recibo["estado"]["modulos"] if m["id"] == "paquete")["veredicto"], "verde")
-        completo = {**recibo, "solicitudId": "00000000-1234-4234-8234-123456789abc", "revisionReserva": 1}
-        v3 = {k: v for k, v in completo.items() if k != "conservados"}
-        con_rojo = deepcopy(completo)
-        next(m for m in con_rojo["estado"]["modulos"] if m["id"] == "citilab")["veredicto"] = "rojo"
-        con_rojo.update(veredicto="verde", conservados=[])
-        casos = [
-            completo,
-            {**v3, "version": trabajos.VERSION_RECIBO_CATALOGO},
-            {**completo, "conservados": []},
-            {**completo, "conservados": [{"id": "citilab", "fecha": "2000-01-01T00:00:00Z"}]},
-            # Un módulo en rojo impide validar en los dos lenguajes, aunque el paquete esté en verde.
-            con_rojo,
-        ]
-        python = []
-        for caso in casos:
-            try:
-                trabajos._recibo(json.dumps(caso, ensure_ascii=False).encode())
-            except ValueError:
-                python.append(False)
-            else:
-                python.append(True)
-        # Solo la v4 valida en ámbar, y solo si «conservados» coincide con el estado.
-        self.assertEqual(python, [True, False, False, False, False])
-        self.assertEqual(leer_en_typescript(casos), python)
 
     def test_ambar_sin_paquete_nuevo_se_rechaza_y_dice_que_conserva(self) -> None:
         """Si ningún cambio llega al paquete, no hay candidato nuevo; el recibo dice qué quedó en ámbar."""

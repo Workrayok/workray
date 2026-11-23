@@ -1,11 +1,16 @@
-"""El parte de salud del resumen: qué dice de cada fuente, qué dice de lo que falta y cuál es el veredicto del día."""
+"""El parte de salud del informe: qué dice de cada fuente, qué dice de lo que falta y cuál es el veredicto del día."""
 
+import io
 import json
+import os
 import re
 import tempfile
 import unittest
+import uuid
 from collections.abc import Collection
+from contextlib import redirect_stdout
 from pathlib import Path
+from unittest import mock
 
 from plataforma_datos.comun.nucleo import DATOS_RELATIVOS
 from plataforma_datos.cursos import adquisicion_por_fuente, error_de_retirada
@@ -16,8 +21,11 @@ from plataforma_datos.cursos.lecturas.almacen_lecturas import carpeta_de_lectura
 from plataforma_datos.cursos.lecturas.contrato_lectura import bytes_de
 from plataforma_datos.cursos.pruebas.ejemplos_retirada import CURSO, cadena
 from plataforma_datos.cursos.retirada_por_evidencia import Curso, decidir, regla_de_retirada
+from plataforma_datos.orquestacion import actualizar, candidato, informe_de_la_actualizacion, salud_del_resumen
 from plataforma_datos.orquestacion import formas_del_diario as formas
-from plataforma_datos.orquestacion import resumen_diario, salud_del_resumen
+from plataforma_datos.orquestacion.ejecucion_observada import CARPETA_DE_INTENTOS
+from plataforma_datos.orquestacion.piezas_de_la_actualizacion import CARPETA_DE_INFORMES
+from plataforma_datos.orquestacion.pruebas.test_candidato import EjecutorCandidato, preparar
 from plataforma_datos.orquestacion.salud_del_resumen import componer_salud, parte_de_salud, veredicto_del_dia
 
 DIAS = tuple(f"2026-11-{dia:02d}T05:00:00Z" for dia in range(10, 18))
@@ -430,83 +438,54 @@ class FormaYContrato(unittest.TestCase):
         self.assertTrue(all(re.fullmatch(r"[A-Za-z0-9_:-]+", texto) for texto in cadenas), cadenas)
 
 
-class EnElResumen(unittest.TestCase):
-    """El resumen de la versión 2 lleva el parte y sigue siendo legible por quien lee la versión 1."""
+def guardar_intento(raiz: Path, ciclo: str, fuente: str, **campos: object) -> None:
+    """Guarda un intento de etapa como lo deja el motor en las ejecuciones."""
+    intento = str(uuid.uuid4())
+    ruta = raiz / CARPETA_DE_INFORMES / CARPETA_DE_INTENTOS / intento / "intento.json"
+    ruta.parent.mkdir(parents=True)
+    dato = {"id": intento, "ciclo": ciclo, "fuente": fuente, "etapa": "descargar", "estado": "terminado"}
+    ruta.write_text(json.dumps({**dato, "codigo": 0, "causa": None, **campos}), encoding="utf-8")
 
-    CAMPOS_V1 = (
-        "identidad",
-        "periodo",
-        "resultado",
-        "fases",
-        "fuentes",
-        "modulos",
-        "cursos",
-        "respuestasRechazadas",
-        "recorte",
-    )
+
+class EnElInforme(unittest.TestCase):
+    """El informe de `datos:actualizar` lleva el parte de salud del ciclo y el resumen del catálogo de cursos."""
+
+    CICLO = "4a1f3b52-0c1d-4e8a-9b7a-1d2e3f405162"
+    PERIODO = {"desde": "2026-11-12T00:00:00+00:00", "hasta": "2026-11-17T23:00:00+00:00"}
 
     def setUp(self) -> None:
-        """Prepara una instalación con lecturas del ciclo y un diario mínimo."""
+        """Prepara una instalación con lecturas del ciclo y la descarga de fundae registrada en él."""
         temporal = tempfile.TemporaryDirectory()
         self.addCleanup(temporal.cleanup)
         self.raiz = Path(temporal.name)
-        for lectura in lecturas_de("1100", ambito=CON_PAGINA)[2:]:  # el 12 y el 13, dentro del periodo del diario
+        for lectura in lecturas_de("1100", ambito=CON_PAGINA)[2:]:  # el 12 y el 13, dentro del periodo
             carpeta = carpeta_de_lecturas(self.raiz, lectura["fuente"])
             carpeta.mkdir(parents=True, exist_ok=True)
             (carpeta / f"{lectura['lectura_id']}.json").write_bytes(bytes_de(lectura))
-        base = {"version": 1, "run": "123", "revisionCodigo": "6" * 40, "reserva": "41"}
-        etapa = {
-            "fase": "etapa-fuente",
-            "fuente": "fundae",
-            "etapa": "descargar",
-            "estado": "terminado",
-            "intentoFuente": "4a1f3b52-0c1d-4e8a-9b7a-1d2e3f405162",
-            "inicio": "2026-11-12T05:00:00+00:00",
-            "fin": "2026-11-12T05:01:00+00:00",
-            "codigo": 0,
-            "causa": None,
-        }
-        self.lineas = [
-            json.dumps({**base, "utc": "2026-11-10T00:00:00+00:00", "fase": "configuracion", "estado": "inicio"}),
-            json.dumps({**base, "utc": "2026-11-12T05:01:00+00:00", **etapa}),
-            json.dumps({**base, "utc": "2026-11-17T23:00:00+00:00", "fase": "configuracion", "estado": "confirmado"}),
-        ]
+        guardar_intento(self.raiz, self.CICLO, "fundae")
 
-    def resumen(self, raiz: Path | None) -> dict:
-        """El resumen del diario mínimo, compuesto y leído de vuelta.
-
-        Returns:
-            El documento del resumen.
-        """
-        return json.loads(resumen_diario.componer(self.lineas, "ejecutar", "123", "1", raiz))
-
-    def test_la_version_2_lleva_el_parte_y_valida_su_forma(self) -> None:
-        """El resumen dice versión 2, trae `salud` con la forma cerrada y el veredicto del día."""
-        resumen = self.resumen(self.raiz)
-        self.assertEqual(resumen["version"], 2)
-        self.assertTrue(formas.es_salud_valida(resumen["salud"]))
-        fundae = fila_de(resumen["salud"], "fundae")
+    def test_el_parte_del_ciclo_lleva_la_descarga_de_sus_intentos_y_valida_su_forma(self) -> None:
+        """La descarga registrada en el ciclo cuenta; la de otro ciclo, no; el parte tiene la forma cerrada."""
+        guardar_intento(self.raiz, "00000000-0000-4000-8000-000000000000", "hp_life", causa="http-503", codigo=1)
+        salud = salud_del_resumen.parte_del_ciclo(self.raiz, self.PERIODO, self.CICLO)
+        self.assertTrue(formas.es_salud_valida(salud))
+        fundae = fila_de(salud, "fundae")
         self.assertEqual((fundae["registro"], fundae["estado"]), ("lee", "sana"))
-        self.assertEqual(fila_de(resumen["salud"], "hp_life")["registro"], "no-leida")
-        self.assertEqual(resumen["salud"]["veredicto"], "sana-parcial")
+        self.assertEqual(fundae["descarga"], {"estado": "terminado", "causa": None})
+        self.assertEqual(fila_de(salud, "hp_life")["registro"], "no-leida")
+        self.assertEqual(salud["veredicto"], "sana-parcial")
 
-    def test_sin_instalacion_el_resumen_dice_que_no_se_calculo(self) -> None:
-        """El enganche sin instalación no inventa un parte sano: el resumen sigue siendo válido y lo dice."""
-        resumen = self.resumen(None)
-        self.assertEqual((resumen["salud"]["veredicto"], resumen["salud"]["motivo"]), ("no-calculado", "sin-almacen"))
-        self.assertEqual(resumen["fuentes"][0]["fuente"], "fundae")
+    def test_un_intento_ilegible_no_da_el_parte_por_sano(self) -> None:
+        """Si un intento del ciclo no se puede leer, el parte dice que no se calculó, con su motivo."""
+        ruta = self.raiz / CARPETA_DE_INFORMES / CARPETA_DE_INTENTOS / "roto" / "intento.json"
+        ruta.parent.mkdir(parents=True)
+        ruta.write_text("{roto", encoding="utf-8")
+        salud = salud_del_resumen.parte_del_ciclo(self.raiz, self.PERIODO, self.CICLO)
+        self.assertEqual((salud["veredicto"], salud["motivo"]), ("no-calculado", "almacen-ilegible"))
+        self.assertTrue(formas.es_salud_valida(salud))
 
-    def test_un_lector_de_la_version_1_no_se_rompe(self) -> None:
-        """Quien lee por presencia de campo encuentra los mismos campos de la versión 1, con la misma forma."""
-        resumen = self.resumen(self.raiz)
-        for campo in self.CAMPOS_V1:
-            self.assertIn(campo, resumen)
-        self.assertEqual(set(resumen["fuentes"][0]), set(self.resumen(None)["fuentes"][0]))
-        self.assertEqual(resumen["fuentes"][0]["estado"], "terminado")
-        self.assertEqual(set(resumen) - set(self.CAMPOS_V1), {"version", "identidadOidc", "salud", "retenciones"})
-
-    def test_el_resumen_con_todas_las_fuentes_cabe_con_holgura(self) -> None:
-        """Seis fuentes, cada una con dos ámbitos, retiradas y motivos, ocupan una fracción del tope."""
+    def test_el_parte_con_todas_las_fuentes_cabe_con_holgura(self) -> None:
+        """Las fuentes de cursos, cada una con dos ámbitos, retiradas y motivos, ocupan pocos kilobytes."""
         for fuente in salud_del_resumen.FUENTES_DE_CURSOS:
             for ambito in (f"{fuente}:uno", f"{fuente}:dos"):
                 lecturas = lecturas_de("11001", estados="ssssa", ambito=(fuente, ambito))
@@ -514,12 +493,90 @@ class EnElResumen(unittest.TestCase):
                 carpeta.mkdir(parents=True, exist_ok=True)
                 for lectura in lecturas[3:]:
                     (carpeta / f"{lectura['lectura_id']}.json").write_bytes(bytes_de(lectura))
-        contenido = resumen_diario.componer(self.lineas, "ejecutar", "123", "1", self.raiz)
-        salud = json.loads(contenido)["salud"]
+        salud = salud_del_resumen.parte_del_ciclo(self.raiz, self.PERIODO, self.CICLO)
         self.assertEqual(len(salud["fuentes"]), len(salud_del_resumen.FUENTES_DE_CURSOS))
         self.assertTrue(all(len(fila["lecturas"]) >= AMBITOS_POR_FUENTE for fila in salud["fuentes"]))
         self.assertLess(len(json.dumps(salud).encode()), 16 * 1024)
-        self.assertLess(len(contenido), formas.MAX_RESUMEN // 2)
+
+    def test_el_informe_guarda_y_escribe_el_parte_y_el_catalogo(self) -> None:
+        """El Markdown gana sus dos secciones y el JSON sus dos bloques, sin perder lo que ya tenía."""
+        markdown = self.raiz / "informe.md"
+        markdown.write_text("# Actualización de los datos\n", encoding="utf-8")
+        markdown.with_suffix(".json").write_text('{"veredicto": "verde"}', encoding="utf-8")
+        salud = salud_del_resumen.parte_del_ciclo(self.raiz, self.PERIODO, self.CICLO)
+        catalogo = {"estado": "sin-catalogo"}
+        informe_de_la_actualizacion.anadir_salud(markdown, salud, catalogo)
+        texto = markdown.read_text(encoding="utf-8")
+        self.assertTrue(texto.startswith("# Actualización de los datos\n"))
+        self.assertIn("## Salud de la base de datos", texto)
+        self.assertIn("Veredicto: sana-parcial.", texto)
+        self.assertIn("| fundae | lee | sana |", texto)
+        self.assertIn("## Catálogo de cursos", texto)
+        self.assertIn("Sin proyección: sin-catalogo.", texto)
+        datos = json.loads(markdown.with_suffix(".json").read_text(encoding="utf-8"))
+        self.assertEqual(datos, {"veredicto": "verde", "salud": salud, "catalogo": catalogo})
+
+    def test_el_resumen_del_catalogo_cuenta_sin_titulos_ni_enlaces(self) -> None:
+        """Sin catálogo lo dice; con él, cuenta unidades, decisiones y retenciones de la proyección validada."""
+        self.assertEqual(informe_de_la_actualizacion.resumen_del_catalogo(None), {"estado": "sin-catalogo"})
+        proyeccion = {"corteRegistro": None, "corteProyeccion": "2026-11-17T23:00:00Z", "revision": "a" * 64}
+        unidades = [
+            {"tipo": "edicion", "decision": "disponible-publicamente", "motivoRetencion": None, "titulo": "Uno"},
+            {"tipo": "edicion", "decision": None, "motivoRetencion": "sin-comprobar", "titulo": "Dos"},
+            {"tipo": "recurso", "decision": "disponible-publicamente", "motivoRetencion": None, "titulo": "Tres"},
+        ]
+        with mock.patch.object(informe_de_la_actualizacion.panel_catalogo, "validar") as validar:
+            resumen = informe_de_la_actualizacion.resumen_del_catalogo({**proyeccion, "unidades": unidades})
+        validar.assert_called_once()
+        self.assertEqual(resumen["unidades"], 3)
+        self.assertEqual(resumen["porTipo"], {"edicion": 2, "recurso": 1})
+        self.assertEqual(resumen["porDecision"], {"disponible-publicamente": 2, "sin-evaluar": 1})
+        self.assertEqual(resumen["retenidas"], {"sin-comprobar": 1})
+        self.assertNotIn("Uno", json.dumps(resumen))
+
+
+class EnLaActualizacion(unittest.TestCase):
+    """`datos:actualizar` deja en su informe el parte de salud y el catálogo, y los anuncia; un ensayo, no."""
+
+    def ejecutar(self, *, ensayo: bool) -> tuple[Path, str]:
+        """Ejecuta el motor real con órdenes dobles sobre una instalación mínima.
+
+        Returns:
+            La ruta del informe y lo que imprimió la actualización.
+        """
+        temporal = tempfile.TemporaryDirectory()
+        self.addCleanup(temporal.cleanup)
+        raiz = Path(temporal.name) / "repositorio"
+        preparar(raiz)
+        opciones = candidato.opciones_de_la_accion("actualizar-datos")._replace(ensayo=ensayo)
+        salida = io.StringIO()
+        with (
+            mock.patch.object(actualizar.time, "sleep"),
+            mock.patch.dict(os.environ, {"FARO_AVISO": ""}),
+            redirect_stdout(salida),
+        ):
+            resultado = actualizar.actualizar_con_resultado(raiz, opciones, EjecutorCandidato())
+        self.assertIsNotNone(resultado.informe)
+        return resultado.informe, salida.getvalue()
+
+    def test_el_informe_lleva_el_parte_y_el_catalogo(self) -> None:
+        """El JSON lleva `salud` con la forma cerrada y `catalogo`; el Markdown y la salida los cuentan."""
+        informe, salida = self.ejecutar(ensayo=False)
+        datos = json.loads(informe.with_suffix(".json").read_text(encoding="utf-8"))
+        self.assertTrue(formas.es_salud_valida(datos["salud"]))
+        self.assertNotEqual(datos["salud"]["veredicto"], "no-calculado")
+        self.assertEqual(datos["catalogo"], {"estado": "sin-catalogo"})
+        texto = informe.read_text(encoding="utf-8")
+        self.assertIn("## Salud de la base de datos", texto)
+        self.assertIn("## Catálogo de cursos", texto)
+        self.assertIn(f"Salud de la base: {datos['salud']['veredicto']}", salida)
+
+    def test_un_ensayo_no_lleva_parte(self) -> None:
+        """Un ensayo no conserva lo que lee: su informe no lleva parte ni catálogo."""
+        informe, salida = self.ejecutar(ensayo=True)
+        datos = json.loads(informe.with_suffix(".json").read_text(encoding="utf-8"))
+        self.assertNotIn("salud", datos)
+        self.assertNotIn("Salud de la base", salida)
 
 
 if __name__ == "__main__":

@@ -80,14 +80,12 @@ estimaciones (IndexedDB, `web/scripts/motor-local/secreto-firma.js`). «Borrar t
 4. **Copia en el dispositivo.** La construcción publica el paquete con la web; el service worker lo guarda y el
    motor lo comprueba contra el manifiesto antes de usarlo (`src/plataforma/navegador/paquete.ts`).
 
-**Cómo se actualiza solo cada día.** El Worker principal tiene una tarea programada (`scheduled` en
-`src/plataforma/cloudflare/worker.ts`) con un único horario diario (`config/cloudflare/programacion.example.jsonc`).
-La tarea reserva un trabajo en el almacén durable y lanza el workflow de GitHub `.github/workflows/actualizar.yml`.
-El workflow pide permiso de inicio, lee las fuentes cuya cadencia ha vencido, prepara y valida módulo a módulo
-(`plataforma_datos/orquestacion/actualizar.py`) y conserva cada módulo válido aunque otro falle. Al terminar, envía
-al servidor un recibo autenticado con la identidad de GitHub; solo un recibo validado permite activar el paquete
-nuevo. Un fallo queda en el historial con su fase y su motivo, y el vigilante del panel lo muestra. La
-[actualización remota](actualizacion-remota.md) explica cada paso, la recuperación y los avisos.
+**Cómo se actualizan los datos.** En local, sin tareas programadas ni actualización remota. `npm run datos:actualizar`
+lee las fuentes cuya cadencia ha vencido, prepara y valida módulo a módulo
+(`plataforma_datos/orquestacion/actualizar.py`) y conserva cada módulo válido aunque otro falle. Su informe fechado
+(`var/actualizacion/ejecuciones/`) cuenta los pasos, la comparación con lo vigente, el parte de salud de la base y el
+resumen del catálogo de cursos ([comprobaciones periódicas](comprobaciones-periodicas.md#parte-de-salud-del-informe)).
+`npm run datos:exportar` deja el paquete en `datos/`, y la web lo publica con la construcción siguiente.
 
 ## Cómo se protege la calidad
 
@@ -129,11 +127,8 @@ que lo que vive cada persona en pantalla no cambia.
   convierten en una edición confirmada.
 - **Generación operativa**: el paquete vigente de `datos/` junto con las entradas de `var/actualizacion/` que necesita
   la cadena periódica, que se trasladan juntas (`plataforma_datos/orquestacion/generacion_operativa.py`).
-- **Reserva**: el registro de un trabajo de actualización en el almacén durable antes de lanzarlo; solo una reserva
-  nueva autoriza lanzar el workflow, y caduca si no empieza a tiempo.
-- **Recibo**: el resultado que envía el workflow al terminar, autenticado con la identidad de GitHub. Solo un recibo
-  validado permite activar los datos nuevos.
-- **Vigilante**: la comprobación del panel que evalúa el estado de los datos y de las actualizaciones y avisa de
-  los fallos (`src/administracion/vigilante.md`).
+- **Parte de salud**: lo que el informe de cada actualización dice de la base de datos con lo observado en ese ciclo:
+  lecturas de cada fuente de cursos, retiradas decididas y error de retirada
+  (`plataforma_datos/orquestacion/salud_del_resumen.py`).
 - **Extensión**: un mecanismo para añadir variantes del recorrido; la entrega no tiene ninguna instalada
   (`src/plataforma/extensiones-instaladas.ts`).

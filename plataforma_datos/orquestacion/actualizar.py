@@ -90,7 +90,7 @@ from plataforma_datos.orquestacion.estado_de_la_actualizacion import (
     pendientes,
     registrar_estado,
 )
-from plataforma_datos.orquestacion.informe_de_la_actualizacion import Resumen, escribir_informe
+from plataforma_datos.orquestacion.informe_de_la_actualizacion import Resumen, completar_informe, escribir_informe
 from plataforma_datos.orquestacion.migrar_estado_actualizacion import ampliar_al_arrancar, aviso_del_estado
 from plataforma_datos.orquestacion.modulos import (
     CARPETA_DEL_PAQUETE,
@@ -1045,14 +1045,16 @@ def actualizar_con_resultado(
             seleccion = _opciones_programadas(raiz, opciones, comienzo)
             if seleccion is None:
                 return ResultadoActualizacion(0, None, None, {})
-            seguimiento = None
+            seguimiento, ciclo = None, None
             if not seleccion.ensayo:
                 comprobaciones_remotas.migrar_registro(raiz)
                 ciclo = comprobaciones_remotas.iniciar_ciclo(raiz, comienzo, modo_del_ciclo(seleccion))
                 seguimiento = Seguimiento(raiz, ciclo, ejecutor, lambda: datetime.now(UTC))
                 ejecutor = seguimiento.ejecutar
             with en_sombra(raiz, ensayo=seleccion.ensayo):
-                return _actualizar(raiz, seleccion, ejecutor, comienzo, seguimiento)
+                resultado = _actualizar(raiz, seleccion, ejecutor, comienzo, seguimiento)
+            completar_informe(raiz, resultado.informe, comienzo, ciclo)
+            return resultado
     except (sustitucion.ActualizacionEnCurso, sustitucion.RecuperacionIncompleta) as error:
         print(f"No se actualiza: {error}.")
         return ResultadoActualizacion(CODIGO_ROJO, None, None, {})

@@ -226,7 +226,6 @@ test('ningún camino del punto ni del almacén escribe en la consola, tampoco an
 test('el código de la encuesta no contiene lecturas de IP, de cabeceras identificativas ni escrituras en consola', () => {
   for (const archivo of [
     'punto-publico.ts',
-    'entrada-cloudflare.ts',
     'entrada-node.ts',
     'almacen-sqlite.ts',
     'esquema-sqlite.ts',
