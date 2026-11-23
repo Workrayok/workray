@@ -132,37 +132,6 @@ Una respuesta confirmada de control ausente permite leer un inventario antiguo p
 Un fallo de lectura, un índice inválido o un bloque ausente después de encontrar el control interrumpen
 la recuperación. Los transportes anteriores que solo ofrecen GET/PUT por contenido mantienen su formato.
 
-## Construcciones de Cloudflare
-
-Una [construcción conservada](../config/cloudflare/README.md#construcción-conservada) incluye
-el Worker, sus módulos de datos y los recursos web. Es distinta de la generación operativa,
-que contiene también las entradas y el estado necesarios para actualizar las fuentes.
-
-Las funciones `guardar_artefacto` y `recuperar_artefacto`, de
-`plataforma_datos.orquestacion.almacen_artefactos`, utilizan el mismo transporte privado. El ejecutor proporciona
-por separado la revisión de código, la huella del paquete y el SHA-256 del descriptor. El lector
-TypeScript de la instalación de mantenimiento valida el mismo formato que se exportó; Python
-no mantiene una segunda definición de sus rutas ni de sus manifiestos. Se requiere Node en el
-PATH del ejecutor, con la versión admitida por el producto. La comprobación no recibe los
-secretos del almacén, perfiles ni opciones de Node del entorno.
-
-Antes del primer envío se comprueba el artefacto completo. Los archivos individuales, los bloques y
-sus índices comparten `blobs/<sha256>` con el resto del almacén. Al confirmarlos se conserva
-`artefactos/<sha256-del-descriptor>.json`. No se crea otro archivo comprimido ni se sustituyen
-objetos existentes. Para recuperar, primero se valida el descriptor contra la referencia
-esperada y después se crean sus rutas. El directorio nuevo solo se admite tras comprobar
-todos los bytes y las relaciones entre los manifiestos, el motor y los datos.
-
-El descriptor admite hasta 8 MiB; el contenido conserva las cotas de la exportación,
-incluido el máximo total de 1 GiB. Cada comprobación local tiene un plazo de 30 segundos,
-además de los límites de transferencia del transporte. El ejecutor debe imponer el plazo
-global del trabajo. La carpeta de origen y el padre del destino deben ser privados y estables,
-sin otros escritores durante la operación.
-
-Estas funciones no modifican recibos, referencias operativas ni el tráfico servido. La huella
-permite cotejar la construcción con una referencia de confianza; no acredita por sí sola
-su revisión de Git ni una firma digital. Conservarla no equivale a desplegarla.
-
 ## Referencia operativa y recibos
 
 La inicialización es una operación explícita de preparación del alojamiento. Desde una generación
@@ -222,7 +191,6 @@ tampoco se confirma al servidor. Lo mismo sucede si falla la construcción, su c
 o su correspondencia con la generación. El estado local permite el diagnóstico mientras exista el
 directorio privado del job; no se garantiza su conservación al terminar un runner efímero.
 
-La [actualización remota](actualizacion-remota.md) describe la ejecución y el reenvío de recibos.
 Antes de activar ese flujo debe verificarse el bucket configurado de la entidad, incluidos permisos,
 escritura condicional de creación y CAS, lectura y recuperación. Las pruebas locales del adaptador no
 sustituyen ese ensayo. El workflow de ejecución y la activación completa siguen siendo pasos necesarios.

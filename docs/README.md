@@ -38,8 +38,6 @@ the [verification harness](../scripts/README.md) and the [tests](../pruebas/READ
   operations.
 - [Motores locales](motores-locales.md): how the journey runs on the device and how it relates to the data services.
 - [Conexiones administradas](conexiones-administradas.md): the panel's authority, security and service connectivity.
-- [Actualización remota](actualizacion-remota.md): scheduling, activation and recovery of data update jobs, and the
-  GitHub workflow that runs them.
 - [Comprobaciones periódicas](comprobaciones-periodicas.md): what is checked on each source, what is rebuilt and what
   needs a human review.
 

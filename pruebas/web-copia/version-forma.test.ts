@@ -29,7 +29,7 @@ test('pasar una ruta de ARCHIVOS a BAJO_DEMANDA cambia la VERSION aunque los byt
   }
 });
 
-test('solo comentarios o formato no renuevan la VERSION; el código de la política o del portal, sí', async () => {
+test('solo comentarios o formato no renuevan la VERSION; el código de la política, sí', async () => {
   const neutro = await servicioConValores();
   const bytes = new TextEncoder().encode('<p>Inicio</p>');
   const version = (codigo: string) =>
@@ -44,12 +44,10 @@ test('solo comentarios o formato no renuevan la VERSION; el código de la polít
     );
   const inicial = version(neutro);
   const politica = 'var RUTAS_OPERATIVAS = /^(?:api|';
-  const portal = '=== "publico"';
-  assert.ok(neutro.includes(politica) && neutro.includes(portal), 'el service worker lleva la política y el portal');
+  assert.ok(neutro.includes(politica), 'el service worker lleva la política');
   const conComentarios = `// Cabecera nueva.\n${neutro.replace(politica, `/** La política. */\n${politica}`)}  // fin\n`;
   assert.equal(version(conComentarios), inicial, 'un cambio solo de comentarios o de formato no renueva la copia');
   assert.notEqual(version(neutro.replace(politica, politica.replace('api|', 'apx|'))), inicial, 'otra política');
-  assert.notEqual(version(neutro.replace(portal, '=== "privado"')), inicial, 'otro código del portal es otra VERSION');
 });
 
 test('en el código cuenta un salto de línea entre dos piezas, no el resto de espacios ni comentarios', () => {

@@ -82,7 +82,7 @@ contrastándolo de nuevo con sus veinte agregados. Construye los datos globales 
 Después ejecuta `npm run web:preparar`, que construye la web local (mapas, catálogos, el motor empaquetado y su
 manifiesto) y coteja los artefactos construidos, no solo sus fuentes, y `npm run verificar:datos`, que comprueba con
 ese paquete todo lo que lo lee (scripts/verificar-datos.ts y
-[qué comprueba el ciclo](../../../docs/actualizacion-remota.md#qué-comprueba-el-ciclo)); la batería completa,
+las comprobaciones del ciclo); la batería completa,
 `npm run verificar`, es la que exige publicar el código. La web construida no forma parte de la entrega.
 Con todas las comprobaciones correctas, sustituye `datos/` y `web/` con un único
 diario recuperable. `src/plataforma/mapa-de-modulos.ts` no se promueve: es una plantilla neutra que no cambia. No firma
@@ -168,9 +168,7 @@ tareas periódicas ni activan versiones; su alcance y recuperación se describen
 `comprobar-programada`, `comprobar-vencidas` y `actualizar-cursos`. `comprobar-programada` selecciona las consultas
 vencidas y se utiliza desde el programador interno del alojamiento; no es una acción libre del navegador.
 `comprobar-vencidas` hace la misma selección pedida a demanda, y `actualizar-cursos` busca a demanda solo en las
-fuentes de cursos que se leen a diario. Lo que hace cada una está en «Qué hace cada acción en el motor», en
-[Ejecutor de actualización](../../../docs/actualizacion-remota.md).
-Trabaja sobre una instalación privada completa, con dependencias y entradas operativas presentes,
+fuentes de cursos que se leen a diario. Trabaja sobre una instalación privada completa, con dependencias y entradas operativas presentes,
 reservada para esa ejecución y que no sirve tráfico. La ruta es configuración del ejecutor;
 no se acepta una ruta ni una orden enviada desde el navegador.
 

@@ -273,13 +273,12 @@ recibo. Su autorización es independiente del acceso humano al panel y de las cl
 Una pérdida de respuesta deja el despacho incierto: no se reenvía. Una reserva nueva sin permiso de inicio
 puede retirarse con sesión y revisión vigentes. Una ejecución conocida se reconcilia consultando su terminación
 remota; ese cierre sin recibo nunca acredita un candidato. El evento diario hace lo mismo sin sesión con una
-reserva cuyo plazo ha vencido, como explica la [programación diaria](actualizacion-remota.md#programación-diaria):
+reserva cuyo plazo ha vencido, en la programación diaria:
 retira la que nunca obtuvo permiso de inicio y cierra la que GitHub da por completada; lo demás queda pendiente
 de una persona y su evento se registra con el motivo `requiere-atencion`.
 El resultado del candidato tampoco acredita qué versión está activa. Las operaciones HTTP están montadas en
-Node y Workers. Su [configuración privada](actualizacion-remota.md) permanece deshabilitada por
+Node y Workers. Su configuración privada permanece deshabilitada por
 defecto. El aprovisionamiento local prepara una copia independiente de código y datos verificados.
-El [workflow y la activación](actualizacion-remota.md) requieren configurar y comprobar el despliegue receptor.
 El seguimiento y el desglose por fuente no sustituyen el cotejo de la versión servida. Un resultado correcto de
 reconstrucción tampoco demuestra que se haya consultado una edición nueva de la fuente oficial.
 
