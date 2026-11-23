@@ -250,7 +250,7 @@ test('el resumen del cambio dice qué notarán las personas y no aparece si no c
     null,
   );
   const apagado = resumenCambioControles(controles, { version: 2, api: 'deshabilitada', mcp: true, a2a: true }) ?? '';
-  assert.match(apagado, /Apagar la API para aplicaciones: las instituciones dejarán de poder consultar Faro/);
+  assert.match(apagado, /Apagar la API para aplicaciones: las instituciones dejarán de poder consultar Workray/);
   assert.match(apagado, /Encender la conexión para agentes de IA/);
   assert.match(apagado, /La web sigue funcionando igual para las personas\.\n¿Quieres guardarlos\?$/);
   activarIdiomaPanel('ca');

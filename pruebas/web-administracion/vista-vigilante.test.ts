@@ -410,7 +410,7 @@ function pintadoCon(nodo: HTMLElement, avisos?: Avisos) {
   return nodo.textContent ?? '';
 }
 
-test('un evento fallido dice en qué fase y por qué y qué hará Faro, en ES y CA', (t) => {
+test('un evento fallido dice en qué fase y por qué y qué hará Workray, en ES y CA', (t) => {
   fijarReloj(t, '2026-11-14T10:00:00Z');
   instalar(t);
   const nodo = document.createElement('div');
@@ -420,12 +420,12 @@ test('un evento fallido dice en qué fase y por qué y qué hará Faro, en ES y 
     [...nodo.querySelectorAll('li')].map((li) => li.textContent),
     [
       'hoy a las 6:00: No se pudo hacer la comprobación diaria: falló la reserva de la actualización. Tardó demasiado. Se volverá a intentar mañana; si se repite, revisa la configuración.',
-      'ayer a las 6:00: No había ninguna otra actualización abierta. Se reservó la comprobación, pero no se pudo confirmar su lanzamiento. No terminó correctamente. Faro lo comprobará en la próxima comprobación diaria.',
+      'ayer a las 6:00: No había ninguna otra actualización abierta. Se reservó la comprobación, pero no se pudo confirmar su lanzamiento. No terminó correctamente. Workray lo comprobará en la próxima comprobación diaria.',
     ],
   );
   fijarIdioma('ca');
   pintadoCon(nodo);
-  // Filas en passat perifràstic, como las que ya existían; la del despacho acaba con lo que hará Faro.
+  // Filas en passat perifràstic, como las que ya existían; la del despacho acaba con lo que hará Workray.
   const catala = [...nodo.querySelectorAll('li')].map((li) => li.textContent).join('\n');
   assert.match(
     catala,
@@ -433,7 +433,7 @@ test('un evento fallido dice en qué fase y por qué y qué hará Faro, en ES y 
   );
   assert.match(
     catala,
-    /Es va reservar la comprovació, però no se’n va poder confirmar l’inici\. No va acabar correctament\. Faro ho comprovarà a la propera comprovació diària\.$/mu,
+    /Es va reservar la comprovació, però no se’n va poder confirmar l’inici\. No va acabar correctament\. Workray ho comprovarà a la propera comprovació diària\.$/mu,
   );
   assert.doesNotMatch(catala, /panel\.vigilante|s’ha |ha fallat|ha trigat|ha acabat/u);
   fijarIdioma('es');

@@ -7,7 +7,9 @@ import { fileURLToPath } from 'node:url';
 import { type DefaultTreeAdapterTypes, parse } from 'parse5';
 import { CLASES, VALORES_NEUTROS, valoresDelServicio } from '../../herramientas/web/servicio/servicio-publicado.ts';
 import { TEXTOS_RECORRIDO as ca } from '../../web/idiomas/ca/recorrido.js';
+import { TEXTOS_KEEPER as keeperEs } from '../../web/idiomas/es/keeper.js';
 import { TEXTOS_RECORRIDO as es } from '../../web/idiomas/es/recorrido.js';
+import { conMarcadoresDelDiccionario } from '../../web/scripts/textos.js';
 import { cuantasPaginasPublicas } from '../ayudas/paginas-de-la-web.ts';
 import { webConstruida } from '../ayudas/web-construida.ts';
 
@@ -149,7 +151,10 @@ test('el aviso inicial del recorrido coincide con castellano y no depende de un 
   const parrafo = html.match(/<p\b[^>]*data-texto="recorrido\.privacidad\.local"[^>]*>([\s\S]*?)<\/p\s*>/);
   assert.ok(parrafo);
   assert.doesNotMatch(parrafo[0], /\bhidden\b|data-modos|data-proveedor-ia/);
-  assert.equal(parrafo[1]?.replace(/\s+/g, ' ').trim(), es['recorrido.privacidad.local']);
+  // El HTML lleva escrito el castellano con el nombre de la IA ya puesto: el diccionario lo cita con {ia}, que sale de
+  // la clave «marca.ia», y el texto de respaldo no puede esperar a que JavaScript lo rellene.
+  const castellano = conMarcadoresDelDiccionario(es['recorrido.privacidad.local'] ?? '', (clave) => keeperEs[clave]);
+  assert.equal(parrafo[1]?.replace(/\s+/g, ' ').trim(), castellano);
   assert.doesNotMatch(
     html,
     /data-texto="recorrido\.privacidad\.ia-(?:on|off)"|id="rc-comprobacion"|id="rc-sin-conexion"/,
