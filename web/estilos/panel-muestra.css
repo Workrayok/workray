@@ -1,0 +1,731 @@
+/* La muestra del panel de control (panel-muestra.html): la estructura de la maqueta v3 (barra de la aplicación,
+   navegación lateral por grupos, migas, barra de órdenes, rejilla de 12 columnas con paneles iguales, estado con icono
+   y palabra) con los colores y las letras del diseño B. Solo usa las variables de tokens.css, que ya tienen el
+   contraste AA medido en los dos temas. Todo lleva el prefijo pm- para no chocar con las clases del resto de la web. */
+
+body.pm {
+  margin: 0;
+  background: var(--color-fondo);
+  color: var(--color-tinta);
+  font: 14px / 1.45 var(--fuente-texto);
+}
+
+/* Lo oculto se oculta aunque su clase le dé otra presentación (flex, grid): esta regla pesa más que una clase sola. */
+.pm [hidden] {
+  display: none;
+}
+
+.pm button,
+.pm input {
+  font: inherit;
+  color: inherit;
+}
+
+.pm button {
+  cursor: pointer;
+}
+
+.pm :focus-visible {
+  outline: var(--foco);
+  outline-offset: 2px;
+}
+
+.pm-mono {
+  font-family: var(--fuente-mono);
+  font-feature-settings: "zero" 1;
+  font-size: 0.95em;
+}
+
+.pm-simbolos {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+
+.pm-i {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+
+/* Los trazos de los iconos: el color del texto; el claro, sobre los círculos de color del estado. */
+.pm-trazo {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.pm-trazo-claro {
+  fill: none;
+  stroke: var(--color-panel);
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* 1 · Barra de la aplicación: de noche en los dos temas, como la cabecera de la web. Redefine las variables comunes
+   para que el menú, el idioma y el tema de la web tomen aquí sus colores de noche. */
+.pm-app {
+  --color-fondo: var(--cabecera-fondo);
+  --color-panel: var(--cabecera-encima);
+  --color-tinta: var(--cabecera-tinta);
+  --color-linea: var(--cabecera-borde-control);
+  --foco: 2px solid var(--cabecera-tinta);
+  color-scheme: dark;
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 48px;
+  padding: 0 10px 0 0;
+  background: var(--cabecera-fondo);
+  color: var(--cabecera-tinta);
+  border-bottom: 1px solid var(--cabecera-linea);
+}
+
+.pm-nombre {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: inherit;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.pm-nombre .marca-logo {
+  width: 26px;
+  height: 26px;
+}
+
+.pm-nombre strong {
+  font-family: var(--fuente-marca);
+  font-weight: 500;
+  letter-spacing: 0.24em;
+}
+
+.pm-nombre span {
+  color: var(--cabecera-tenue);
+}
+
+.pm-buscar {
+  flex: 1;
+  max-width: 520px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  padding: 0 10px;
+  border-radius: 6px;
+  background: var(--cabecera-encima);
+  border: 1px solid var(--cabecera-borde-control);
+}
+
+.pm-buscar input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  outline: 0;
+}
+
+.pm-buscar input::placeholder {
+  color: var(--cabecera-tenue);
+}
+
+.pm-buscar:focus-within {
+  outline: var(--foco);
+  outline-offset: 2px;
+}
+
+.pm-buscar kbd {
+  font: var(--texto-minimo) var(--fuente-mono);
+  padding: 1px 6px;
+  border-radius: 4px;
+  border: 1px solid var(--cabecera-borde-control);
+  color: var(--cabecera-tenue);
+}
+
+/* La etiqueta de la demostración: siempre a la vista, en la barra fija, con el borde del sol de la marca. */
+.pm-etiqueta {
+  margin: 0;
+  padding: 3px 10px;
+  border: 1px solid var(--marca-sol);
+  border-radius: 999px;
+  font: 600 var(--texto-minimo) / 1.4 var(--fuente-mono);
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+.pm-sesion {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  margin: 0;
+  padding: 0 10px;
+  border-radius: 6px;
+  border: 1px solid var(--cabecera-borde-control);
+  background: var(--cabecera-encima);
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.pm-sesion i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--color-semaforo-bien);
+}
+
+.pm-app .tema-boton,
+.pm-app .idioma-boton,
+.pm-app .menu-boton {
+  height: 48px;
+}
+
+.pm-avatar {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--color-acento);
+  color: var(--color-sobre-acento);
+  font-weight: 700;
+  font-size: 12px;
+  text-decoration: none;
+}
+
+/* 2 · Navegación lateral: grupos plegables, una sola selección. */
+.pm-cuerpo {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
+  min-height: calc(100vh - 48px);
+}
+
+.pm-cuerpo.pm-plegado {
+  grid-template-columns: 52px minmax(0, 1fr);
+}
+
+.pm-lateral {
+  position: sticky;
+  top: 48px;
+  height: calc(100vh - 48px);
+  overflow: auto;
+  padding: 8px 0;
+  background: var(--color-panel);
+  border-right: 1px solid var(--color-linea);
+}
+
+.pm-nav {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  height: 36px;
+  padding: 0 16px;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.pm-nav:hover,
+.pm-nav[aria-current="page"] {
+  background: var(--color-hundido);
+}
+
+.pm-nav[aria-current="page"] {
+  font-weight: 600;
+}
+
+.pm-nav[aria-current="page"]::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 8px;
+  bottom: 8px;
+  width: 3px;
+  border-radius: 0 2px 2px 0;
+  background: var(--color-acento);
+}
+
+.pm-flecha {
+  margin-left: auto;
+}
+
+.pm-nav[aria-expanded="true"] .pm-flecha {
+  transform: rotate(90deg);
+}
+
+.pm-cuenta {
+  margin-left: auto;
+  font-size: var(--texto-minimo);
+  font-weight: 700;
+  color: var(--color-semaforo-atencion);
+}
+
+.pm-sub .pm-nav {
+  padding-left: 44px;
+  color: var(--color-tenue);
+}
+
+.pm-sub .pm-nav[aria-current="page"] {
+  color: var(--color-tinta);
+}
+
+.pm-sep {
+  height: 1px;
+  margin: 8px 16px;
+  background: var(--color-linea);
+}
+
+.pm-plegar {
+  color: var(--color-tenue);
+}
+
+.pm-buscar-vacio {
+  margin: 8px 16px;
+  color: var(--color-tenue);
+  font-size: 13px;
+}
+
+.pm-plegado .pm-nav span,
+.pm-plegado .pm-nav .pm-flecha,
+.pm-plegado .pm-sub,
+.pm-plegado .pm-buscar-vacio {
+  display: none;
+}
+
+.pm-plegado .pm-nav {
+  justify-content: center;
+  padding: 0;
+}
+
+/* 3 · Página: migas, título, barra de órdenes y rejilla de 12 columnas. */
+.pm-pagina {
+  min-width: 0;
+  padding: 16px 28px 48px;
+}
+
+.pm-migas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 6px;
+  color: var(--color-tenue);
+  font-size: 13px;
+}
+
+.pm-migas a {
+  color: var(--color-acento);
+  text-decoration: none;
+}
+
+.pm-miga::before {
+  content: "›";
+  margin-right: 6px;
+}
+
+.pm-pagina h1 {
+  margin: 0 0 4px;
+  font-family: var(--fuente-marca);
+  font-weight: 500;
+  font-size: 24px;
+}
+
+.pm-entradilla {
+  margin: 0 0 14px;
+  color: var(--color-tenue);
+}
+
+.pm-aviso {
+  margin: 0 0 12px;
+  font-weight: 600;
+}
+
+.pm-aviso:empty {
+  display: none;
+}
+
+.pm-ordenes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px;
+  margin: 0 0 18px;
+  padding: 4px;
+  border-bottom: 1px solid var(--color-linea);
+}
+
+.pm-ordenes button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+}
+
+.pm-ordenes button:hover {
+  background: var(--color-hundido);
+}
+
+.pm-derecha {
+  margin-left: auto;
+  color: var(--color-tenue);
+  font-size: var(--texto-minimo);
+}
+
+.pm-rejilla {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.pm-c3 {
+  grid-column: span 3;
+}
+
+.pm-c4 {
+  grid-column: span 4;
+}
+
+.pm-c8 {
+  grid-column: span 8;
+}
+
+.pm-columna {
+  display: grid;
+  align-content: start;
+  gap: 16px;
+}
+
+/* Paneles: todos iguales; cabecera, contenido y pie. */
+.pm-panel {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  background: var(--color-panel);
+  border: 1px solid var(--color-linea);
+  border-radius: 8px;
+}
+
+.pm-panel > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 46px;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--color-linea);
+}
+
+.pm-panel h2 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.pm-panel > footer {
+  margin-top: auto;
+  padding: 10px 16px;
+  border-top: 1px solid var(--color-linea);
+  font-size: var(--texto-minimo);
+  color: var(--color-tenue);
+}
+
+.pm-enlace {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-acento);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* Indicadores: cuatro de la misma altura. */
+.pm-kpi {
+  gap: 6px;
+  height: 100%;
+  padding: 14px 16px 16px;
+}
+
+.pm-rotulo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--color-tenue);
+  font-size: 13px;
+}
+
+.pm-cifra {
+  font-family: var(--fuente-marca);
+  font-size: 28px;
+  font-weight: 500;
+  line-height: 1.1;
+}
+
+.pm-pie {
+  color: var(--color-tenue);
+  font-size: var(--texto-minimo);
+}
+
+.pm-kpi-atencion {
+  border-left: 4px solid var(--color-semaforo-atencion);
+}
+
+/* Estado: icono y palabra, nunca solo color. */
+.pm-est {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.pm-est-bien {
+  color: var(--color-semaforo-bien);
+}
+
+.pm-est-curso {
+  color: var(--color-acento);
+}
+
+.pm-est-atencion {
+  color: var(--color-semaforo-atencion);
+}
+
+.pm-est-fallo {
+  color: var(--color-semaforo-fallo);
+}
+
+.pm-est-nada {
+  color: var(--color-tenue);
+}
+
+/* Tablas de detalle. En pantallas estrechas se desplazan dentro de su panel. */
+.pm-tabla {
+  overflow-x: auto;
+}
+
+.pm table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.pm th {
+  height: 36px;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--color-linea);
+  color: var(--color-tenue);
+  font-size: var(--texto-minimo);
+  font-weight: 600;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.pm td {
+  height: 44px;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--color-linea);
+  vertical-align: middle;
+}
+
+.pm tbody tr:hover {
+  background: var(--color-hundido);
+}
+
+.pm tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.pm-servicio {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.pm-servicio .pm-i {
+  margin-right: 10px;
+  vertical-align: -3px;
+  color: var(--color-tenue);
+}
+
+.pm-detalle,
+.pm-cuando,
+.pm-ir,
+.pm-tu {
+  color: var(--color-tenue);
+}
+
+.pm-cuando {
+  white-space: nowrap;
+}
+
+.pm-ir {
+  width: 32px;
+}
+
+.pm-tu {
+  font-weight: 400;
+}
+
+.pm-fila-atencion td:first-child {
+  box-shadow: inset 3px 0 0 var(--color-semaforo-atencion);
+}
+
+/* Las entradas en el panel van atenuadas: lo que importa del registro son las sesiones. */
+.pm-fila-entrada {
+  color: var(--color-tenue);
+}
+
+/* Lista de lo que requiere atención y actividad reciente. */
+.pm-lista {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pm-lista li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 4px 12px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--color-linea);
+}
+
+.pm-lista li:last-child {
+  border-bottom: 0;
+}
+
+.pm-que {
+  font-weight: 600;
+}
+
+.pm-por {
+  grid-column: 2;
+  color: var(--color-tenue);
+  font-size: 13px;
+}
+
+.pm-acc {
+  display: flex;
+  gap: 8px;
+}
+
+.pm-lista .pm-acc {
+  grid-column: 2;
+  margin-top: 6px;
+}
+
+.pm-actividad li {
+  grid-template-columns: 52px minmax(0, 1fr);
+}
+
+.pm-hora {
+  color: var(--color-tenue);
+}
+
+.pm-boton {
+  height: 30px;
+  padding: 0 12px;
+  border: 1px solid var(--color-linea-campo);
+  border-radius: 4px;
+  background: var(--color-panel);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.pm-boton-pri {
+  border-color: var(--color-acento);
+  background: var(--color-acento);
+  color: var(--color-sobre-acento);
+}
+
+/* Alta de administrador. */
+.pm-alta {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+}
+
+.pm-campo {
+  display: grid;
+  gap: 6px;
+  font-weight: 600;
+}
+
+.pm-campo input {
+  height: 34px;
+  padding: 0 10px;
+  border: 1px solid var(--color-linea-campo);
+  border-radius: 4px;
+  background: var(--color-panel);
+  font-weight: 400;
+}
+
+.pm-explicacion {
+  margin: 0;
+  color: var(--color-tenue);
+  font-size: 13px;
+}
+
+.pm-nota {
+  margin-top: 24px;
+  color: var(--color-tenue);
+  font-size: var(--texto-minimo);
+}
+
+@media (max-width: 1100px) {
+  .pm-c3 {
+    grid-column: span 6;
+  }
+
+  .pm-c8,
+  .pm-c4 {
+    grid-column: span 12;
+  }
+}
+
+/* En el móvil, como en la maqueta, sin navegación lateral ni búsqueda: el menú de Workray y la etiqueta siguen. */
+@media (max-width: 760px) {
+  .pm-cuerpo,
+  .pm-cuerpo.pm-plegado {
+    grid-template-columns: 1fr;
+  }
+
+  .pm-lateral,
+  .pm-buscar,
+  .pm-sesion,
+  .pm-nombre span {
+    display: none;
+  }
+
+  .pm-c3 {
+    grid-column: span 12;
+  }
+
+  .pm-pagina {
+    padding: 16px 16px 40px;
+  }
+
+  .pm-etiqueta {
+    margin-left: auto;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .pm-flecha {
+    transition: transform 0.15s ease;
+  }
+}

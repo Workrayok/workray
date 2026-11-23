@@ -24,6 +24,7 @@
     <link rel="stylesheet" href="estilos/tokens.css" />
     <link rel="stylesheet" href="estilos/base.css" />
     <link rel="stylesheet" href="estilos/portada.css" />
+    <link rel="stylesheet" href="estilos/acceso-muestra.css" />
     <script type="module" src="scripts/sitio.js"></script>
     <!-- Los textos se escriben en cuanto se ejecuta sitio.js: sus diccionarios se piden a la vez que él. -->
     <link rel="modulepreload" href="idiomas/cargar.js" />
@@ -32,6 +33,7 @@
     <link rel="modulepreload" href="scripts/version.js" />
     <script type="module" src="scripts/sitio.js"></script>
     <script type="module" src="scripts/inicio-animacion.js"></script>
+    <script type="module" src="scripts/acceso-muestra.js"></script>
   </head>
   <body>
     <a class="salto" href="#contenido" data-texto="comun.saltar">Saltar al contenido</a>
@@ -56,6 +58,20 @@
         >
       </a>
       <div class="cabecera-herramientas">
+        <!-- El acceso a la demostración del panel de control. Sin JavaScript lleva al panel; con él, antes enseña el
+             inicio de sesión simulado (scripts/acceso-muestra.js). -->
+        <a
+          class="acceso-muestra"
+          id="acceso-muestra"
+          href="panel-muestra.html"
+          aria-haspopup="dialog"
+          title="Ingresar en la demostración del panel de control"
+          data-texto-title="muestra.acceso.boton.etiqueta"
+          ><svg class="acceso-muestra-icono" viewBox="0 0 24 24" aria-hidden="true" focusable="false"
+            ><path d="M6 21V4.5A1.5 1.5 0 0 1 7.5 3h9A1.5 1.5 0 0 1 18 4.5V21M3.5 21h17" />
+            <circle cx="14.5" cy="12.5" r="1" /></svg
+          ><span class="acceso-muestra-texto" data-texto="muestra.acceso.boton">Ingresar</span></a
+        >
         <div class="idioma" data-selector-idioma>
           <button
             class="idioma-boton"
@@ -128,6 +144,46 @@
         </button>
       </div>
     </header>
+    <dialog
+      class="acceso-muestra-dialogo"
+      id="acceso-muestra-dialogo"
+      aria-labelledby="acceso-muestra-titulo"
+      aria-describedby="acceso-muestra-simulacion"
+    >
+      <div class="acceso-muestra-cabeza">
+        <svg class="marca-logo" viewBox="0 0 64 64" focusable="false" aria-hidden="true"
+          ><path class="marca-horizonte" d="M4 46C18 26 46 26 60 46" />
+          <circle class="marca-sol" cx="13" cy="35.5" r="6.6" /></svg
+        >
+        <h2 id="acceso-muestra-titulo" data-texto="muestra.acceso.titulo">Panel de control</h2>
+        <button
+          class="acceso-muestra-cerrar"
+          type="button"
+          id="acceso-muestra-cerrar"
+          aria-label="Cerrar"
+          data-texto-aria-label="muestra.acceso.cerrar"
+          ><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18" /></svg></button
+        >
+      </div>
+      <p class="acceso-muestra-simulacion" id="acceso-muestra-simulacion" data-texto="muestra.acceso.simulacion"
+        >Es una simulación: no hay inicio de sesión real y lo que se ve escrito no se envía ni se guarda.</p
+      >
+      <!-- Sin <form> ni campos: lo que se escribe solo se pinta, y ningún gestor de contraseñas puede guardarlo. -->
+      <dl class="acceso-muestra-campos">
+        <div
+          ><dt data-texto="muestra.acceso.usuario">Usuario</dt
+          ><dd class="acceso-muestra-valor" id="acceso-muestra-usuario"></dd></div
+        >
+        <div
+          ><dt data-texto="muestra.acceso.clave">Contraseña</dt
+          ><dd class="acceso-muestra-valor"
+            ><span class="solo-lectores" data-texto="muestra.acceso.clave-oculta">Contraseña de ejemplo, oculta</span
+            ><span id="acceso-muestra-clave" aria-hidden="true"></span></dd
+          ></div
+        >
+      </dl>
+      <p class="acceso-muestra-estado" id="acceso-muestra-estado" role="status"></p>
+    </dialog>
     <div class="menu-velo" id="menu-velo" hidden></div>
     <nav id="menu" class="menu" hidden aria-label="Menú principal" data-texto-aria-label="comun.menu.nombre">
       <ul class="menu-lista">

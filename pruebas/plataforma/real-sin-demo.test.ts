@@ -63,6 +63,8 @@ const PAGINAS_REALES = [
   'inicio.html',
   'instalar.html',
   'no-existe.html',
+  // La muestra del panel de control para el jurado, de solo lectura y con datos de ejemplo.
+  'panel-muestra.html',
   'que-es-faro.html',
   'recorrido.html',
   'sin-conexion.html',
@@ -133,6 +135,19 @@ const CONTRATO_HEREDADO: readonly Admitida[] = [
   },
 ];
 
+/**
+ * La muestra del panel de control (panel-muestra.html) no es la extensión demo del recorrido: es una página propia,
+ * de solo lectura y con datos de ejemplo, que lo dice con una etiqueta visible. Esa etiqueta es la única línea de la
+ * muestra que dice «Demo»; los demás textos hablan de «demostración».
+ */
+const MUESTRA_DEL_PANEL: readonly Admitida[] = [
+  {
+    archivo: /^web\/(?:panel-muestra\.html|idiomas\/(?:es|ca|en)\/panel-muestra\.js)$/u,
+    linea: /(?:'muestra\.etiqueta': '|data-texto="muestra\.etiqueta">)Demo · (?:read-only|solo lectura|només lectura)/u,
+    motivo: 'La etiqueta visible de la muestra del panel: dice que es una demostración de solo lectura.',
+  },
+];
+
 const TRANSITORIO: readonly Admitida[] = [];
 
 function archivosDe(carpeta: string): string[] {
@@ -196,7 +211,7 @@ function admitidaPor(lista: readonly Admitida[], archivo: string, linea: string)
   return lista.find((entrada) => casa(entrada.archivo, archivo, true) && casa(entrada.linea, linea, false));
 }
 
-const ADMITIDAS = [CONTRATO_HEREDADO, TRANSITORIO];
+const ADMITIDAS = [CONTRATO_HEREDADO, MUESTRA_DEL_PANEL, TRANSITORIO];
 const GUARDIA = 'el real no nombra la demo fuera del contrato heredado y de la lista transitoria';
 
 test(GUARDIA, () => {

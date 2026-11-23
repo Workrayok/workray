@@ -21,6 +21,7 @@ import { TEXTOS_INSTALACION } from './en/instalacion.js';
 import { TEXTOS_KEEPER } from './en/keeper.js';
 import { TEXTOS_LECTURAS } from './en/lecturas.js';
 import { TEXTOS_PAGINAS } from './en/paginas.js';
+import { TEXTOS_PANEL_MUESTRA } from './en/panel-muestra.js';
 import { TEXTOS_PORTADA } from './en/portada.js';
 import { TEXTOS_RECORRIDO } from './en/recorrido.js';
 import { TEXTOS_SECCIONES } from './en/secciones.js';
@@ -40,6 +41,7 @@ export default {
   ...TEXTOS_CATALOGO_CURSOS,
   ...TEXTOS_PAGINAS,
   ...TEXTOS_PORTADA,
+  ...TEXTOS_PANEL_MUESTRA,
   ...TEXTOS_SECCIONES,
   ...TEXTOS_FARO,
   ...TEXTOS_GUIA_IA,

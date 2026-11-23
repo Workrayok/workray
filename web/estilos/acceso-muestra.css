@@ -1,0 +1,190 @@
+/* El acceso a la muestra del panel desde la cabecera de la portada y su diálogo de inicio de sesión simulado
+   (scripts/acceso-muestra.js). El acceso es discreto, como el idioma y el tema: un icono de puerta y su palabra, en
+   los colores de noche de la cabecera. El diálogo es cuadrado y aparece una sola vez con un fundido corto; con
+   prefers-reduced-motion aparece sin transición. Solo usa variables de tokens.css. */
+
+.acceso-muestra {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 48px;
+  padding: 0 12px;
+  color: var(--color-tinta);
+  border: 1px solid transparent;
+  font-size: 0.875rem;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.acceso-muestra:hover {
+  background: var(--color-panel);
+}
+
+.acceso-muestra-icono {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* En el móvil queda el icono; la palabra sigue siendo el nombre del enlace para los lectores de pantalla. */
+@media (max-width: 520px) {
+  .acceso-muestra {
+    width: 48px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  .acceso-muestra-texto {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+.acceso-muestra-dialogo {
+  --color-fondo: var(--cabecera-fondo);
+  --color-panel: var(--cabecera-encima);
+  --color-tinta: var(--cabecera-tinta);
+  --color-linea: var(--cabecera-borde-control);
+  --foco: 2px solid var(--cabecera-tinta);
+  color-scheme: dark;
+  box-sizing: border-box;
+  width: min(360px, calc(100vw - 32px));
+  aspect-ratio: 1;
+  padding: 24px;
+  border: 1px solid var(--cabecera-borde-control);
+  border-radius: 12px;
+  background: var(--cabecera-fondo);
+  color: var(--cabecera-tinta);
+  font-family: var(--fuente-texto);
+}
+
+.acceso-muestra-dialogo::backdrop {
+  background: var(--velo-menu);
+}
+
+.acceso-muestra-dialogo :focus-visible {
+  outline: var(--foco);
+  outline-offset: 2px;
+}
+
+.acceso-muestra-cabeza {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.acceso-muestra-cabeza .marca-logo {
+  width: 28px;
+  height: 28px;
+}
+
+.acceso-muestra-cabeza h2 {
+  flex: 1;
+  margin: 0;
+  font-family: var(--fuente-marca);
+  font-size: 1.125rem;
+  font-weight: 500;
+}
+
+.acceso-muestra-cerrar {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 1px solid transparent;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.acceso-muestra-cerrar:hover {
+  background: var(--cabecera-encima);
+}
+
+.acceso-muestra-cerrar svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+
+.acceso-muestra-simulacion {
+  margin: 12px 0 18px;
+  color: var(--cabecera-tenue);
+  font-size: 0.8125rem;
+}
+
+.acceso-muestra-campos {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+}
+
+.acceso-muestra-campos dt {
+  margin-bottom: 4px;
+  color: var(--cabecera-tenue);
+  font-size: var(--texto-minimo);
+  font-weight: 600;
+}
+
+.acceso-muestra-campos dd {
+  margin: 0;
+}
+
+/* Parecen campos, pero no lo son: no se pueden escribir ni enviar. */
+.acceso-muestra-valor {
+  box-sizing: border-box;
+  height: 38px;
+  padding: 0 12px;
+  border: 1px solid var(--cabecera-borde-control);
+  border-radius: 6px;
+  background: var(--cabecera-encima);
+  font-family: var(--fuente-mono);
+  line-height: 36px;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.acceso-muestra-estado {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 1.5em;
+  margin: 18px 0 0;
+  font-weight: 600;
+}
+
+.acceso-muestra-iniciada .acceso-muestra-estado::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--marca-sol);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .acceso-muestra {
+    transition: background-color 0.15s ease;
+  }
+
+  .acceso-muestra-dialogo[open] {
+    transition: opacity 0.2s ease;
+  }
+
+  @starting-style {
+    .acceso-muestra-dialogo[open] {
+      opacity: 0;
+    }
+  }
+}
