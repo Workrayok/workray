@@ -7,6 +7,8 @@
 
 /* La conversación con el motor (la pregunta en palabras del Keeper y «took this as»), en su propio módulo. */
 @import url("./keeper-conversacion.css");
+/* La caja de cursos de la hoja de ruta («What would you like to learn?»), en su propio módulo. */
+@import url("./keeper-cursos.css");
 
 /* ---------- Estado: una línea discreta bajo la barra de escritura y en la cabecera del panel ---------- */
 

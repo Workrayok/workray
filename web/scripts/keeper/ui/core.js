@@ -49,6 +49,20 @@
  * @typedef {{ source: Source, option: string | null }} Choice
  */
 /**
+ * What the person wants to learn, turned into the parameters of the training engine's search.
+ * @typedef {{ source: Source, words: string[], mode: string, pace: string }} CourseSearch
+ */
+/**
+ * The courses the engine found, as the advice task reads them: identifier and official sheet; with the person's
+ * occupation and tasks.
+ * @typedef {{ occupation: string, tasks: string[], courses: { id: string, sheet: string }[] }} CourseContext
+ */
+/**
+ * At most three of those courses, each with why it fits (null when the sentence did not pass the checks), and a
+ * first sentence with the conclusion (null likewise).
+ * @typedef {{ source: Source, lead: string | null, picks: { id: string, why: string | null }[] }} CourseAdvice
+ */
+/**
  * A written answer, with an optional note about how it was produced.
  * @typedef {{ source: Source, text: string, note?: string }} Answer
  */
@@ -76,6 +90,10 @@
  * @property {(asked: Asked, options: { uiLanguage: string, signal?: AbortSignal }) => Promise<Phrased | Off>} phraseQuestion
  * @property {(answer: string, asked: Asked, options: { uiLanguage: string, signal?: AbortSignal })
  *   => Promise<Choice | Off>} readAnswer
+ * @property {(request: string, options: { uiLanguage: string, signal?: AbortSignal }) => Promise<CourseSearch | Off>}
+ *   searchCourses
+ * @property {(request: string, found: CourseContext, options: { uiLanguage: string, signal?: AbortSignal })
+ *   => Promise<CourseAdvice | Off>} adviseCourses
  * @property {(facts: string, options: ReportOptions) => Promise<Answer | Off>} explainReport
  * @property {(question: string, facts: string, options: ReportOptions) => Promise<Answer | Off>} askAboutReport
  * @property {(facts: string, options: ReportOptions) => Promise<Answer | Off>} briefReport

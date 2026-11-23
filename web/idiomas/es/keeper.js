@@ -43,6 +43,21 @@ export const TEXTOS_KEEPER = {
   'keeper.question.quoted': '«{option}»',
   'keeper.question.change': 'Cambiar',
   'keeper.question.pick': 'No tengo claro qué opción quieres decir. Elige la que mejor encaje.',
+  'keeper.courses.ask': '¿Qué te gustaría aprender?',
+  'keeper.courses.placeholder':
+    'Por ejemplo: me gustaría usar la IA para escribir mis notas más rápido, pero solo tengo las tardes.',
+  'keeper.courses.send': 'Buscar cursos',
+  'keeper.courses.searching': '{ia} está leyendo lo que te gustaría aprender…',
+  'keeper.courses.choosing': '{ia} está eligiendo en el catálogo…',
+  'keeper.courses.lead': 'Estos son los cursos del catálogo que mejor encajan con lo que pides.',
+  'keeper.courses.why': 'Por qué encaja:',
+  'keeper.courses.free': 'Gratuito',
+  'keeper.courses.note':
+    '{ia} solo propone cursos que están en el catálogo, con sus datos oficiales. Nunca se inventa ninguno.',
+  'keeper.courses.found': 'Estos cursos del catálogo coinciden con tus palabras.',
+  'keeper.courses.none': 'Ningún curso del catálogo encaja con lo que pides. Puedes consultar el catálogo completo.',
+  'keeper.courses.catalog': 'Ver el catálogo completo',
+  'keeper.courses.failed': 'Ahora no se ha podido buscar en el catálogo. Vuelve a intentarlo.',
   'keeper.tasks.suggested': 'Propuesta por {ia}',
   'keeper.tasks.marked-one': '{ia} ha marcado una tarea que mencionaste. Consérvala si es tuya o desmárcala.',
   'keeper.tasks.marked-many':

@@ -42,6 +42,21 @@ export const TEXTOS_KEEPER = {
   'keeper.question.quoted': '“{option}”',
   'keeper.question.change': 'Change',
   'keeper.question.pick': 'I am not sure which option your answer means. Pick the one that fits best.',
+  'keeper.courses.ask': 'What would you like to learn?',
+  'keeper.courses.placeholder':
+    'For example: I would like to use AI to write my notes faster, but I only have evenings.',
+  'keeper.courses.send': 'Find courses',
+  'keeper.courses.searching': '{ia} is reading what you would like to learn…',
+  'keeper.courses.choosing': '{ia} is choosing from the catalog…',
+  'keeper.courses.lead': 'These are the courses in the catalog that best fit what you asked.',
+  'keeper.courses.why': 'Why it fits:',
+  'keeper.courses.free': 'Free',
+  'keeper.courses.note':
+    '{ia} only suggests courses that are in the catalog, with their official details. It never invents one.',
+  'keeper.courses.found': 'These courses in the catalog match your words.',
+  'keeper.courses.none': 'No course in the catalog fits what you asked. You can look through the full catalog.',
+  'keeper.courses.catalog': 'See the full catalog',
+  'keeper.courses.failed': 'The catalog could not be searched just now. Try again.',
   'keeper.tasks.suggested': 'Suggested by {ia}',
   'keeper.tasks.marked-one': '{ia} marked one task you mentioned. Keep it if it is yours, or untick it.',
   'keeper.tasks.marked-many':

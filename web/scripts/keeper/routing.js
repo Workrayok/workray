@@ -9,13 +9,16 @@
 //      inference mode is ONLY_ON_DEVICE, which cannot produce a network request.
 //   3. The cloud is used, with permission, only for what the device cannot do: a language it does not write, a text
 //      that does not fit its context window, a long document, or a browser with no on-device model.
-//   4. A task whose text the person reads in the conversation (`phrase`) is never written in another language:
-//      without the cloud, it does not run and the journey says the engine's own words.
+//   4. A task whose text the person reads in the conversation (`phrase`) or beside the courses (`advise`) is never
+//      written in another language: without the cloud, it does not run, and the journey says the engine's own words
+//      or shows the courses the engine found, without explanations.
 
 /**
  * The tasks of the Keeper. `brief` is the full written summary of a report: a long document, always done in the cloud.
  * `phrase` says an engine question like a person; `read` maps a free answer to one of its options (conversation.js).
- * @typedef {'interpret' | 'match' | 'explain' | 'ask' | 'brief' | 'phrase' | 'read'} Task
+ * `search` turns what the person wants to learn into catalog search parameters; `advise` chooses and explains at
+ * most three of the courses found (courses.js).
+ * @typedef {'interpret' | 'match' | 'explain' | 'ask' | 'brief' | 'phrase' | 'read' | 'search' | 'advise'} Task
  */
 /**
  * What `LanguageModel.availability()` reports for the on-device model.
@@ -73,11 +76,11 @@
 export const DEVICE_LANGUAGES = Object.freeze(['en', 'es', 'fr', 'de', 'ja']);
 
 /**
- * The tasks written in the person's language or not at all: a question in the conversation that suddenly switches to
- * Spanish would be worse than the engine's question as it is.
+ * The tasks written in the person's language or not at all: a question in the conversation, or a reason beside a
+ * course, that suddenly switches to Spanish would be worse than the engine's own words or the bare course list.
  * @type {ReadonlySet<Task>}
  */
-const ONLY_IN_THEIR_LANGUAGE = new Set(['phrase']);
+const ONLY_IN_THEIR_LANGUAGE = new Set(['phrase', 'advise']);
 
 /** @type {Readonly<Limits>} */
 export const DEFAULT_LIMITS = Object.freeze({

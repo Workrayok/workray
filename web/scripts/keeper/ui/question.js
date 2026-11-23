@@ -78,13 +78,13 @@ function askedOf({ question, options, story }) {
 
 /**
  * Runs a Keeper request with the journey's cancellation and a time limit. Null when it was cancelled, took too long,
- * failed or was declined: the caller then goes on without the Keeper.
+ * failed or was declined: the caller then goes on without the Keeper. The course box (courses.js) uses it too.
  * @template {object} Result
  * @param {Parte} notice what the conversation says while it waits
  * @param {(keeper: import('./core.js').KeeperApi, signal: AbortSignal) => Promise<Result | import('./core.js').Off>} work
  * @returns {Promise<Result | null>}
  */
-async function withinTime(notice, work) {
+export async function withinTime(notice, work) {
   const timer = new AbortController();
   const signal = AbortSignal.any([senalDeCancelacion(), timer.signal]);
   /** @type {ReturnType<typeof setTimeout> | undefined} */

@@ -1,0 +1,142 @@
+/* La caja de cursos de la hoja de ruta (scripts/keeper/ui/courses.js), como en la maqueta aprobada del diseño B
+   (final.html, sección «cursos»): «What would you like to learn?», la respuesta con su insignia de origen arriba, las
+   tarjetas de curso con «Why it fits» y la nota fija debajo.
+   Los colores son los mismos nombres que keeper-conversacion.css (--tenue, --linea, --tinta, --dispositivo, --nube,
+   --acento), con los del recorrido como respaldo mientras tokens.css no los tenga. Sin movimiento. */
+
+/* ---------- La caja ---------- */
+
+.kp-courses {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+}
+
+/* La pregunta de la caja es su rótulo, grande como en la maqueta. */
+.kp-courses-ask {
+  color: var(--tinta, var(--rc-tinta));
+  font-size: 1.25rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.kp-courses-field {
+  width: 100%;
+  padding: 10px 12px;
+  color: var(--tinta, var(--rc-tinta));
+  font: inherit;
+  line-height: 1.5;
+  resize: vertical;
+  background: transparent;
+  border: 1px solid var(--linea, var(--rc-linea));
+  border-radius: 12px;
+}
+
+.kp-courses-field:focus-visible {
+  outline: 2px solid var(--acento, var(--rc-acento));
+  outline-offset: 2px;
+}
+
+.kp-courses > button {
+  justify-self: start;
+}
+
+/* ---------- La respuesta ---------- */
+
+.kp-courses-result {
+  display: grid;
+  gap: 12px;
+}
+
+.kp-courses-result:empty {
+  display: none;
+}
+
+/* La frase de entrada, con la insignia arriba, junto a quien habla, como la línea «quien» de la maqueta. */
+.kp-courses-lead {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  color: var(--tinta, var(--rc-tinta));
+  line-height: 1.5;
+}
+
+.kp-courses-source {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--tenue, var(--rc-tenue));
+  font-size: 0.78125rem;
+}
+
+.kp-courses-source .kp-badge[data-source="device"] {
+  color: var(--dispositivo, var(--rc-tenue));
+}
+
+.kp-courses-source .kp-badge[data-source="cloud"] {
+  color: var(--nube, var(--rc-tenue));
+}
+
+/* ---------- Las tarjetas de curso ---------- */
+
+.kp-course {
+  display: grid;
+  gap: 6px;
+  padding: 16px 18px;
+  border: 1px solid var(--linea, var(--rc-linea));
+  border-radius: 16px;
+}
+
+/* Los datos del catálogo, en una línea de texto menudo, como la «meta» de la maqueta. */
+.kp-course-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 8px;
+  margin: 0;
+  color: var(--tenue, var(--rc-tenue));
+  font-size: 0.75rem;
+  line-height: 1.5;
+}
+
+.kp-course-free::before {
+  content: "· ";
+}
+
+.kp-course h4 {
+  margin: 0;
+  font-size: 1.0625rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.kp-course h4 a {
+  color: var(--tinta, var(--rc-tinta));
+  text-underline-offset: 2px;
+}
+
+.kp-course-why {
+  margin: 0;
+  color: var(--tenue, var(--rc-tenue));
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+
+.kp-course-why b {
+  color: var(--tinta, var(--rc-tinta));
+  font-weight: 500;
+}
+
+/* La nota fija y el enlace al catálogo completo: texto tenue, sin peso de acción principal. */
+.kp-courses-note,
+.kp-courses-more {
+  margin: 0;
+  color: var(--tenue, var(--rc-tenue));
+  font-size: 0.8125rem;
+  line-height: 1.5;
+}
+
+/* El foco de los enlaces de la caja (títulos y catálogo completo), como el del resto de la conversación. */
+.kp-courses a:focus-visible {
+  outline: 2px solid var(--acento, var(--rc-acento));
+  outline-offset: 2px;
+}

@@ -13,6 +13,7 @@
 
 import { loadKeeperConfig } from './config.js';
 import { phrasePrompt, readChoice, readPhrased, readPrompt } from './conversation.js';
+import { adviseCourses as advise, searchCourses as search } from './courses.js';
 import { deviceAvailability, downloadDeviceModel as downloadThrough, GENERAL_LANGUAGES } from './device.js';
 import { factsFromReport } from './facts.js';
 import { createFirebase } from './firebase.js';
@@ -22,6 +23,7 @@ import { cloudState, runTask } from './runner.js';
 
 /** @import { KeeperConfig } from './config.js' */
 /** @import { Asked } from './conversation.js' */
+/** @import { CourseContext, CourseOptions } from './courses.js' */
 /** @import { TaskLanguages } from './device.js' */
 /** @import { Firebase } from './firebase.js' */
 /** @import { Turn } from './prompts.js' */
@@ -316,6 +318,13 @@ export function createKeeper(overrides = {}) {
     phraseQuestion: (asked, options) => phrase(context, asked, options),
     /** Maps a free answer to one option. @param {string} answer @param {Asked} asked @param {ConversationOptions} options */
     readAnswer: (answer, asked, options) => read(context, answer, asked, options),
+    /** Turns what the person wants to learn into search parameters. @param {string} request @param {CourseOptions} options */
+    searchCourses: (request, options) => search(context, request, options),
+    /**
+     * Chooses at most three of the courses found and says why each fits.
+     * @param {string} request @param {CourseContext} found @param {CourseOptions} options
+     */
+    adviseCourses: (request, found, options) => advise(context, request, found, options),
     /** Explains the report. @param {string} facts @param {ReportOptions} options */
     explainReport: (facts, options) => aboutReport(context, { task: 'explain', facts }, options),
     /** Answers a question about the report. @param {string} question @param {string} facts @param {ReportOptions} options */
@@ -338,6 +347,8 @@ export const {
   matchTasks,
   phraseQuestion,
   readAnswer,
+  searchCourses,
+  adviseCourses,
   explainReport,
   askAboutReport,
   briefReport,

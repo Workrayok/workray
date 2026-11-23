@@ -42,6 +42,21 @@ export const TEXTOS_KEEPER = {
   'keeper.question.quoted': '«{option}»',
   'keeper.question.change': 'Canvia',
   'keeper.question.pick': 'No tinc clar quina opció vols dir. Tria la que encaixi millor.',
+  'keeper.courses.ask': 'Què t’agradaria aprendre?',
+  'keeper.courses.placeholder':
+    'Per exemple: m’agradaria fer servir la IA per escriure les meves notes més de pressa, però només tinc les tardes.',
+  'keeper.courses.send': 'Cerca cursos',
+  'keeper.courses.searching': '{ia} està llegint què t’agradaria aprendre…',
+  'keeper.courses.choosing': '{ia} està triant al catàleg…',
+  'keeper.courses.lead': 'Aquests són els cursos del catàleg que encaixen millor amb el que demanes.',
+  'keeper.courses.why': 'Per què encaixa:',
+  'keeper.courses.free': 'Gratuït',
+  'keeper.courses.note':
+    '{ia} només proposa cursos que són al catàleg, amb les seves dades oficials. No se n’inventa mai cap.',
+  'keeper.courses.found': 'Aquests cursos del catàleg coincideixen amb les teves paraules.',
+  'keeper.courses.none': 'Cap curs del catàleg no encaixa amb el que demanes. Pots consultar el catàleg complet.',
+  'keeper.courses.catalog': 'Mostra el catàleg complet',
+  'keeper.courses.failed': 'Ara no s’ha pogut cercar al catàleg. Torna-ho a provar.',
   'keeper.tasks.suggested': 'Proposada per {ia}',
   'keeper.tasks.marked-one': '{ia} ha marcat una tasca que vas esmentar. Conserva-la si és teva o desmarca-la.',
   'keeper.tasks.marked-many':

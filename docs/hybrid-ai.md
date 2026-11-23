@@ -19,6 +19,8 @@ tested, where each piece lives in the code, and how to set up Chrome and Firebas
 | Ask like a person | `phraseQuestion` | When the occupation engine is unsure, it chooses the question with the most expected information; the Keeper says that same question like a person, with what the person already told. The options do not change. A wording that adds a figure, asks a second question or breaks the product's voice is rejected, and the engine's own question is shown. | Device first; in Catalan, cloud with permission or the engine's own words |
 | Hear a free answer | `readAnswer` | Maps the person's own words to exactly one option of that question, a number bounded by the schema and checked against the closed list. If the Keeper is not sure, it does not decide: the person picks an option. Under the answer, a line says how it was taken, where, and offers "Change". The engine only ever receives the chosen option. | Device first |
 | Match tasks | `matchTasks` | With the occupation chosen, marks the official tasks the person mentioned, as a proposal they keep or untick. Proposals are recorded as AI contributions, so the report's provenance stays true. | Device first |
+| Search the catalog | `searchCourses` | Turns what the person would like to learn, in their own words, into the parameters the training engine already takes: a few keywords, the format and the pace. Only admitted values are kept; without the Keeper, the request's own words are the keywords. | Device first |
+| Advise on courses | `adviseCourses` | The training engine searches the real catalog on the device; the Keeper chooses at most three of the courses it found and says in one sentence why each fits, after a first sentence with the conclusion. Only numbers of that list count, once each. A reason that cites a figure or a price its course's official sheet does not have is dropped, and the course is shown without it. Title, hours, format, price and link come from the catalog. Without the Keeper, the engine's matches are shown without reasons. | Device first; in Catalan, cloud with permission or the bare list |
 | Explain and answer | `explainReport`, `askAboutReport` | Explains the report in plain language and answers questions about it, using only a facts sheet built from the report. | Device first |
 | Brief | `briefReport` | Writes the full summary of the report, a long document. | Cloud, with permission |
 
@@ -40,6 +42,7 @@ person, online, and enabled in Remote Config.
 | Catalan output (Gemini Nano does not write Catalan), cloud allowed | Cloud | `ONLY_IN_CLOUD` |
 | Catalan output, cloud not allowed | Device, in Spanish, with a notice | `ONLY_ON_DEVICE` |
 | Catalan question in the conversation (`phrase`), cloud not allowed | Not phrased: the engine's own words are shown, or the permission is asked | none |
+| Catalan course advice (`advise`), cloud not allowed | No reasons: the courses the engine found are shown as they are, or the permission is asked | none |
 | Full brief, or a prompt larger than the on-device window | Cloud if allowed; otherwise the Keeper asks for permission | `ONLY_IN_CLOUD` |
 | Gemini Nano downloadable | The Keeper offers the download (the person's click starts it) | none |
 | No on-device model, cloud allowed | Cloud | `ONLY_IN_CLOUD` |
@@ -82,10 +85,11 @@ node --import=./pruebas/ayudas/sin-red.ts --test pruebas/web-keeper/routing.test
 | `pruebas/web-keeper/firebase.test.ts` | The gateway with the SDK double (`sdk-double.ts`): what each kind of model loads, App Check in debug mode before `getAI`, `inferenceSource`, streaming, Remote Config bounds, the hybrid parameters (declared languages, the schema on both sides, no image inputs). |
 | `pruebas/web-keeper/privacy.test.ts` | The scrubber with the real cleaner, and its fail-closed behavior. |
 | `pruebas/web-keeper/conversation.test.ts` | The conversation tasks: only an option of the closed list counts (good, ambiguous, empty and invented answers), the checks on a wording, the route (device, cloud only with permission and scrubbed, never a Catalan question in Spanish). |
+| `pruebas/web-keeper/courses.test.ts` | The course-advice tasks: only courses of the list the engine found, at most three and without repeats; a reason with a figure, a price or an address its sheet does not have is dropped; only admitted search values; the route (device, cloud only with permission and scrubbed, never a Catalan reason in Spanish). |
 | `pruebas/web-keeper/prompts.test.ts` | How answers are checked: invented tasks and reused quotes are dropped, malformed answers give nothing, task numbers that do not exist are ignored; the report instructions. |
 | `pruebas/web-keeper/facts.test.ts` | The facts sheet over a real report: dates and periods in the person's language, official names quoted, no Spanish keyword without its English label. |
 | `pruebas/web-keeper/config.test.ts` | The example configuration has the shape the loader reads, and its placeholders never count as a configuration. |
-| `pruebas/web-keeper/ui-*.test.ts` | The interface: the status line, the "What I understood" card, the engine's questions as a conversation (fallback to the engine's question and to the buttons, and the engine receiving exactly the chosen option) and the task proposals in the journey. |
+| `pruebas/web-keeper/ui-*.test.ts` | The interface: the status line, the "What I understood" card, the engine's questions as a conversation (fallback to the engine's question and to the buttons, and the engine receiving exactly the chosen option), the course box (fallback to the engine's matches without reasons, and a clear sentence when nothing fits) and the task proposals in the journey. |
 
 At the network level, `pruebas/plataforma/csp-origenes-del-keeper.test.ts` fixes that the site's Content Security
 Policy admits exactly the four origins listed under "Content Security Policy" below, so the browser itself blocks any
@@ -100,11 +104,11 @@ other destination.
 | [`web/scripts/keeper/routing.js`](../web/scripts/keeper/routing.js) | `decideRoute`, the table above, without side effects. |
 | [`web/scripts/keeper/firebase.js`](../web/scripts/keeper/firebase.js) | The only module that imports the Firebase SDK: `initializeApp`, App Check, Remote Config, `getAI` with `GoogleAIBackend`, `getGenerativeModel` with the chosen `InferenceMode`, `initializeDeviceModel`, `generateContent` and `generateContentStream`. |
 | [`web/scripts/keeper/device.js`](../web/scripts/keeper/device.js) | `LanguageModel.availability()` with the task's languages, and the model download. |
-| [`web/scripts/keeper/prompts.js`](../web/scripts/keeper/prompts.js), [`conversation.js`](../web/scripts/keeper/conversation.js) | Every instruction and JSON schema, and the checks on each answer; the conversation tasks in their own file. |
+| [`web/scripts/keeper/prompts.js`](../web/scripts/keeper/prompts.js), [`conversation.js`](../web/scripts/keeper/conversation.js), [`courses.js`](../web/scripts/keeper/courses.js) | Every instruction and JSON schema, and the checks on each answer; the conversation tasks and the course-advice tasks in their own files. |
 | [`web/scripts/keeper/facts.js`](../web/scripts/keeper/facts.js), [`labels.js`](../web/scripts/keeper/labels.js), [`wording.js`](../web/scripts/keeper/wording.js) | The facts sheet a report task may use, the English labels of the report's coded values, and the dates and official names written for the person's language. |
 | [`web/scripts/keeper/privacy.js`](../web/scripts/keeper/privacy.js) | The scrubbing before the cloud. |
 | [`web/scripts/keeper/config.js`](../web/scripts/keeper/config.js) | Reads `keeper.config.json` from the site's own origin. |
-| [`web/scripts/keeper/ui/`](../web/scripts/keeper/ui/) | The interface: status line, consent dialog, source badge, "What I understood" card, task proposals and the "Ask the Keeper" panel. |
+| [`web/scripts/keeper/ui/`](../web/scripts/keeper/ui/) | The interface: status line, consent dialog, source badge, "What I understood" card, task proposals, the "What would you like to learn?" course box (`courses.js`, with its logic in `course-search.js`) and the "Ask the Keeper" panel. |
 | [`web/terceros/firebase/`](../web/terceros/firebase/) | The ESM builds of `firebase@13.3.0`, served from this site, with their license and provenance. |
 
 The facts sheet deserves a word. The brief report carries some fields as Spanish text (periods such as "12 meses a

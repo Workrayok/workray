@@ -3,6 +3,8 @@
 import type {
   Answer,
   Choice,
+  CourseAdvice,
+  CourseSearch,
   KeeperApi,
   KeeperState,
   Off,
@@ -36,6 +38,10 @@ export interface Preparado {
   pregunta: Phrased | Off | Error | typeof SIN_FIN;
   /** La opción que el Keeper lee en una respuesta libre. */
   lectura: Choice | Off | Error | typeof SIN_FIN;
+  /** Los parámetros de búsqueda que el Keeper lee en lo que la persona quiere aprender. */
+  busqueda: CourseSearch | Off | Error | typeof SIN_FIN;
+  /** Los cursos que el Keeper elige, con por qué encaja cada uno. */
+  consejo: CourseAdvice | Off | Error | typeof SIN_FIN;
   /** Los trozos que la respuesta va escribiendo antes de terminar. */
   trozos: string[];
 }
@@ -88,6 +94,20 @@ function permisoYDescarga(preparado: Preparado, llamadas: Llamada[]) {
   } satisfies Partial<KeeperApi>;
 }
 
+/** La caja de cursos del doble: los parámetros de búsqueda y los cursos elegidos que se han preparado. */
+function consejero(preparado: Preparado, llamadas: Llamada[]) {
+  return {
+    searchCourses: (texto, opciones) => {
+      llamadas.push({ tarea: 'buscar-cursos', texto, opciones });
+      return entregarOEsperar(preparado.busqueda);
+    },
+    adviseCourses: (texto, encontrados, opciones) => {
+      llamadas.push({ tarea: 'elegir-cursos', texto, preguntada: encontrados, opciones });
+      return entregarOEsperar(preparado.consejo);
+    },
+  } satisfies Pick<KeeperApi, 'searchCourses' | 'adviseCourses'>;
+}
+
 /** Un Keeper de prueba, con lo que ha recibido (`llamadas`) y lo que responderá (`preparado`, que se puede cambiar). */
 export function keeperDoble(inicial: Partial<Preparado> = {}) {
   const preparado: Preparado = {
@@ -98,6 +118,8 @@ export function keeperDoble(inicial: Partial<Preparado> = {}) {
     respuesta: { off: 'failed' },
     pregunta: { off: 'failed' },
     lectura: { off: 'failed' },
+    busqueda: { off: 'failed' },
+    consejo: { off: 'failed' },
     trozos: [],
     ...inicial,
   };
@@ -127,6 +149,7 @@ export function keeperDoble(inicial: Partial<Preparado> = {}) {
       llamadas.push({ tarea: 'leer-respuesta', texto, preguntada, opciones });
       return entregarOEsperar(preparado.lectura);
     },
+    ...consejero(preparado, llamadas),
     explainReport: (hechos, opciones) => responder({ tarea: 'explicar', hechos }, opciones),
     askAboutReport: (pregunta, hechos, opciones) =>
       responder({ tarea: 'preguntar', texto: pregunta, hechos }, opciones),

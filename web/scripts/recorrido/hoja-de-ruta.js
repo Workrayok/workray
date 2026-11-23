@@ -1,6 +1,7 @@
 /** Formación acreditada en el recorrido: preferencias explícitas y selector del dispositivo, sin API remota. */
 import { crear } from '../dom.js';
 import { escribir } from '../idioma.js';
+import { courseBox } from '../keeper/ui/courses.js';
 import { idiomaActual, traducible } from '../textos.js';
 import { decirFaro, decirPersona, llevarALaVista, ofrecerSugerencias } from './conversacion.js';
 import { estado } from './estado.js';
@@ -405,6 +406,8 @@ export function empezarHojaDeRuta({ dicho, alAcabar: terminar, obtenerAcreditaci
   obtenerAcreditaciones = obtener;
   decirPersona(dicho);
   decirFaro(t('introduccion'));
+  // «What would you like to learn?», sobre la propuesta del motor: busca con el mismo motor y las mismas preferencias.
+  decirFaro([courseBox({ base: iniciales(), select: seleccionarEnElDispositivo, signal: vida.signal })]);
   revisar();
 }
 export function olvidarHojaDeRuta() {
