@@ -243,16 +243,16 @@ test('el CSV lleva las mismas cifras que la pantalla, con su denominador, las in
   assert.equal(lineas[4], `lote;participante;1;"'=HIPERVINCULO(""x"")";invitaciones_usadas;;Invitaciones usadas;2;3;;`);
   // Cada porcentaje va junto a su numerador y su denominador, con un decimal.
   const esperadas = [
-    'respuestas;participante;;;informe;sin_ver;¿Has podido ver tu informe de Faro? · No he podido llegar a verlo;1;2;50,0;',
+    'respuestas;participante;;;informe;sin_ver;¿Has podido ver tu informe de Lightkeeper? · No he podido llegar a verlo;1;2;50,0;',
     'respuestas;participante;;;ocupacion;si;¿La ocupación que aparece en tu informe se corresponde con tu trabajo? · Sí;1;1;100,0;',
     'indicador;participante;;;ocupacion;meta_favorables;¿La ocupación que aparece en tu informe se corresponde con tu trabajo? · Meta del piloto: al menos el 90 % de respuestas favorables;1;1;100,0;',
-    'indicador;participante;;;formacion;meta_favorables;¿Cuánto te ha ayudado Faro a decidir qué formación buscar? · Meta del piloto: al menos el 90 % de respuestas favorables;0;0;;',
-    'indicador;participante;;;formacion;fuera_de_la_base;¿Cuánto te ha ayudado Faro a decidir qué formación buscar? · Fuera de la base: no llegaron a ver la propuesta de formación;1;1;;',
+    'indicador;participante;;;formacion;meta_favorables;¿Cuánto te ha ayudado Lightkeeper a decidir qué formación buscar? · Meta del piloto: al menos el 90 % de respuestas favorables;0;0;;',
+    'indicador;participante;;;formacion;fuera_de_la_base;¿Cuánto te ha ayudado Lightkeeper a decidir qué formación buscar? · Fuera de la base: no llegaron a ver la propuesta de formación;1;1;;',
     'respuestas;profesional;;;respuestas;;Respuestas recibidas;3;;;',
-    'respuestas;profesional;;;ayudaOrientacion;4;¿Cuánto te ha ayudado Faro en tu trabajo de orientación con las personas que has atendido? · 4, Bastante;2;3;66,7;',
-    'indicador;profesional;;;ayudaOrientacion;media;¿Cuánto te ha ayudado Faro en tu trabajo de orientación con las personas que has atendido? · Media sobre 5 (suma de puntos y respuestas);13;3;;4,3',
-    'indicador;profesional;;;ayudaOrientacion;meta_media;¿Cuánto te ha ayudado Faro en tu trabajo de orientación con las personas que has atendido? · Meta del piloto: media de al menos 4 sobre 5;;;;4',
-    'respuestas;profesional;;;mejora;accesibilidad;¿Qué mejorarías primero para usar Faro en tus sesiones? · La accesibilidad;3;3;100,0;',
+    'respuestas;profesional;;;ayudaOrientacion;4;¿Cuánto te ha ayudado Lightkeeper en tu trabajo de orientación con las personas que has atendido? · 4, Bastante;2;3;66,7;',
+    'indicador;profesional;;;ayudaOrientacion;media;¿Cuánto te ha ayudado Lightkeeper en tu trabajo de orientación con las personas que has atendido? · Media sobre 5 (suma de puntos y respuestas);13;3;;4,3',
+    'indicador;profesional;;;ayudaOrientacion;meta_media;¿Cuánto te ha ayudado Lightkeeper en tu trabajo de orientación con las personas que has atendido? · Meta del piloto: media de al menos 4 sobre 5;;;;4',
+    'respuestas;profesional;;;mejora;accesibilidad;¿Qué mejorarías primero para usar Lightkeeper en tus sesiones? · La accesibilidad;3;3;100,0;',
   ];
   for (const linea of esperadas) {
     assert.ok(lineas.includes(linea), linea);

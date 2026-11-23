@@ -39,8 +39,8 @@ await cargarDiccionario('es');
 await cargarDiccionario('ca');
 
 const LITERAL = 'Saber guardar un fichero.';
-const RESUMEN = { es: 'Saber guardar un archivo en tu equipo.', ca: 'Saber desar un fitxer al teu equip.' };
-const RAZON = { es: 'Razón sintética.', ca: 'Raó sintètica.' };
+const RESUMEN = { es: 'Saber guardar un archivo en tu equipo.', ca: 'Saber desar un fitxer al teu equip.', en: 'Knowing how to save a file on your computer.' };
+const RAZON = { es: 'Razón sintética.', ca: 'Raó sintètica.', en: 'Synthetic reason.' };
 const CIFRAS_SHA = 64;
 const HUELLA = 'c'.repeat(CIFRAS_SHA);
 const vuelta = () => new Promise((resolve) => setTimeout(resolve, 0));

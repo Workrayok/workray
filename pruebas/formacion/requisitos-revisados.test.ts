@@ -11,8 +11,8 @@ import { AHORA_FORMACION, casoDeFormacion, PREFERENCIAS_FORMACION } from '../fix
 const LITERAL = 'Saber guardar un fichero.';
 const CIFRAS_SHA = 64;
 const HUELLA = 'c'.repeat(CIFRAS_SHA);
-const RAZON = { es: 'Razón sintética.', ca: 'Raó sintètica.' };
-const RESUMEN = { es: 'Saber guardar un archivo.', ca: 'Saber desar un fitxer.' };
+const RAZON = { es: 'Razón sintética.', ca: 'Raó sintètica.', en: 'Synthetic reason.' };
+const RESUMEN = { es: 'Saber guardar un archivo.', ca: 'Saber desar un fitxer.', en: 'Knowing how to save a file.' };
 
 /** El caso de formación con un requisito publicado, su identificador y una revisión que lo decide. */
 function conRequisito() {
