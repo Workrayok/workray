@@ -20,8 +20,13 @@ import { DEVICE_LANGUAGES, deviceLanguageFor } from './routing.js';
  * @typedef {{ expectedInputs: ExpectedText[], expectedOutputs: ExpectedText[] }} ExpectedLanguages
  */
 /**
+ * The same options for a session that also reads one image (photo.js): Chrome asks for the image input to be
+ * declared, and answers its availability separately.
+ * @typedef {{ expectedInputs: (ExpectedText | { type: 'image' })[], expectedOutputs: ExpectedText[] }} ExpectedWithImage
+ */
+/**
  * Where Chrome exposes the Prompt API: the window's `LanguageModel`.
- * @typedef {{ LanguageModel?: { availability?: (options: ExpectedLanguages) => Promise<unknown> } }} PromptApiScope
+ * @typedef {{ LanguageModel?: { availability?: (options: ExpectedLanguages | ExpectedWithImage) => Promise<unknown> } }} PromptApiScope
  */
 /**
  * The part of a Firebase AI Logic `GenerativeModel` that downloads the on-device model.
@@ -53,22 +58,49 @@ export function expectedLanguages({ inputs, output }) {
 }
 
 /**
+ * The create options of a session that reads one image besides its text.
+ * @param {TaskLanguages} languages @returns {ExpectedWithImage}
+ */
+export function expectedWithImage(languages) {
+  const { expectedInputs, expectedOutputs } = expectedLanguages(languages);
+  return { expectedInputs: [...expectedInputs, { type: 'image' }], expectedOutputs };
+}
+
+/** The window, as the Prompt API's scope. */
+const PAGE_SCOPE = /** @type {PromptApiScope} */ (/** @type {unknown} */ (globalThis));
+
+/**
  * The state of the on-device model for a task's languages. A browser without the Prompt API, or one that fails to
  * answer, has no model: the Keeper then depends on the cloud or stays off.
  * @param {TaskLanguages} [languages]
  * @param {PromptApiScope} [scope] the window by default
  * @returns {Promise<DeviceState>}
  */
-export async function deviceAvailability(
-  languages = GENERAL_LANGUAGES,
-  scope = /** @type {PromptApiScope} */ (/** @type {unknown} */ (globalThis)),
-) {
+export function deviceAvailability(languages = GENERAL_LANGUAGES, scope = PAGE_SCOPE) {
+  return availabilityFor(expectedLanguages(languages), scope);
+}
+
+/**
+ * The state of the on-device model for reading a photo in a task's languages.
+ * @param {TaskLanguages} languages @param {PromptApiScope} [scope] the window by default
+ * @returns {Promise<DeviceState>}
+ */
+export function photoAvailability(languages, scope = PAGE_SCOPE) {
+  return availabilityFor(expectedWithImage(languages), scope);
+}
+
+/**
+ * What Chrome answers for some create options.
+ * @param {ExpectedLanguages | ExpectedWithImage} options @param {PromptApiScope} scope
+ * @returns {Promise<DeviceState>}
+ */
+async function availabilityFor(options, scope) {
   const availability = scope.LanguageModel?.availability;
   if (typeof availability !== 'function') {
     return 'unavailable';
   }
   try {
-    const state = await availability.call(scope.LanguageModel, expectedLanguages(languages));
+    const state = await availability.call(scope.LanguageModel, options);
     if (typeof state !== 'string' || !DEVICE_STATES.has(state)) {
       return 'unavailable';
     }

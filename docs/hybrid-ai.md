@@ -23,6 +23,7 @@ tested, where each piece lives in the code, and how to set up Chrome and Firebas
 | Advise on courses | `adviseCourses` | The training engine searches the real catalog on the device; the Keeper chooses at most three of the courses it found and says in one sentence why each fits, after a first sentence with the conclusion. Only numbers of that list count, once each. A reason that cites a figure or a price its course's official sheet does not have is dropped, and the course is shown without it. Title, hours, format, price and link come from the catalog. Without the Keeper, the engine's matches are shown without reasons. | Device first; in Catalan, cloud with permission or the bare list |
 | Explain and answer | `explainReport`, `askAboutReport` | Explains the report in plain language and answers questions about it, using only a facts sheet built from the report. | Device first |
 | Brief | `briefReport`, `briefingRoute` | Writes the full summary of the report, a long document of 350 to 500 words. With the cloud allowed and a connection, it is one request to Gemini in the cloud. Otherwise Gemini Nano writes it on the device one section at a time (occupation and exposure, tasks, job market, AI at work today, and a closing with one recommendation): each section is a single-turn request that carries only its own facts and is checked for figures that are not in them; one that fails is asked for once more and then replaced by a fixed text that says where the report shows it. "Writing part 2 of 5 on this device" moves on only when a part is finished. Before the person asks, the panel says where it would be written, or why it cannot be. | Cloud with permission and a connection; otherwise the device by sections; in Catalan, only the cloud |
+| Read a photo | `photoRoute`, `readPhoto` | Reads a photo of the person's CV (their tasks) or of a job offer (the tasks of the post they apply for), JPEG or PNG up to 10 MB, checked by its bytes. Gemini Nano writes the job title and its tasks, one per line, without personal data; the engine's cleaner scrubs that answer anyway, and the person sees it as text they can correct, with "I left out your name, address, phone and dates of birth. Is this right?". Only what they confirm enters the journey, by the same path as anything they write. The reading has its own 30-second limit. Without the on-device model, the person is offered to paste the text, which follows the usual path. | Device only, always; in Catalan, written in Spanish |
 
 Every result says where it was produced: "On this device" or "Gemini in the cloud". That label comes from the SDK's
 `response.inferenceSource` (`ON_DEVICE` or `IN_CLOUD`), not from the Keeper's own expectation.
@@ -46,6 +47,8 @@ person, online, and enabled in Remote Config.
 | Full brief, cloud allowed and online | Cloud: a long document reads better from the larger model | `ONLY_IN_CLOUD` |
 | Full brief, Gemini Nano available, no usable cloud (offline, not allowed, or the person chose the device) | Device, one single-turn request per section (`document-in-parts`) | `ONLY_ON_DEVICE` |
 | Full brief in Catalan, no usable cloud | Not written on the device: the permission is asked, or the panel says why (`language`) | none |
+| A photo, Gemini Nano available, whatever the cloud (`image-on-device`) | Device; in Catalan, written in Spanish | `ONLY_ON_DEVICE` |
+| A photo, no on-device model, whatever the cloud | Not read: the download is offered if it is possible, and the person can paste the text instead | none |
 | A prompt larger than the on-device window | Cloud if allowed; otherwise the Keeper asks for permission | `ONLY_IN_CLOUD` |
 | Gemini Nano downloadable | The Keeper offers the download (the person's click starts it) | none |
 | No on-device model, cloud allowed | Cloud | `ONLY_IN_CLOUD` |
@@ -71,6 +74,14 @@ can return is `ONLY_ON_DEVICE`.
    phone numbers, identity documents, bank accounts and similar data. If the cleaner cannot be loaded, nothing is
    sent: a cloud task stops, and a device task with the cloud as a safety net runs strictly on the device.
 4. Report tasks see only the facts sheet built from the report (below), never the person's story.
+5. A photo never leaves the device, not even with the cloud permission: the cleaner works on text, and nothing can
+   remove a name, a face or an address from a picture before it is sent. The photo is read through Chrome's Prompt API
+   directly (`LanguageModel.create` with `{ type: 'image' }` among the expected inputs), which has no network path;
+   it does not go through the Firebase SDK, whose on-device adapter would fetch the image as a `data:` address that
+   the site's `connect-src` does not allow. The photo is never stored: the file picker lets go of it at once, the
+   session that read it is destroyed as soon as it answers, and nothing is written to `localStorage`, IndexedDB or the
+   Cache Storage. Without Gemini Nano the person pastes the text, which is scrubbed and goes to the cloud only with
+   their permission.
 
 ### How it is tested
 
@@ -88,12 +99,13 @@ node --import=./pruebas/ayudas/sin-red.ts --test pruebas/web-keeper/routing.test
 | `pruebas/web-keeper/keeper.test.ts` | The facade end to end, with the real router, the real gateway over a double of the Firebase SDK, and the engine's real cleaner: no App Check, Remote Config or cloud app before permission; scrubbed text in the cloud; nothing sent without the cleaner; `source` as the SDK reports it; the Catalan fallback note; Remote Config switching the cloud off; withdrawal. |
 | `pruebas/web-keeper/firebase.test.ts` | The gateway with the SDK double (`sdk-double.ts`): what each kind of model loads, App Check in debug mode before `getAI`, `inferenceSource`, streaming, Remote Config bounds, the hybrid parameters (declared languages, the schema on both sides, no image inputs). |
 | `pruebas/web-keeper/privacy.test.ts` | The scrubber with the real cleaner, and its fail-closed behavior. |
+| `pruebas/web-keeper/photo.test.ts` | The photo: never a cloud route in any of the 16 cloud situations, Spanish for Catalan, JPEG and PNG checked by their bytes (a PDF, a GIF or a renamed file are refused), the 10 MB limit, the Prompt API request as tested with Chrome 157 (image declared and sent in one turn), nothing of the Firebase SDK loaded or called, the real cleaner on the answer and failing closed, the session destroyed, cancellation, and nothing written to any storage. |
 | `pruebas/web-keeper/conversation.test.ts` | The conversation tasks: only an option of the closed list counts (good, ambiguous, empty and invented answers), the checks on a wording, the route (device, cloud only with permission and scrubbed, never a Catalan question in Spanish). |
 | `pruebas/web-keeper/courses.test.ts` | The course-advice tasks: only courses of the list the engine found, at most three and without repeats; a reason with a figure, a price or an address its sheet does not have is dropped; only admitted search values; the route (device, cloud only with permission and scrubbed, never a Catalan reason in Spanish). |
 | `pruebas/web-keeper/prompts.test.ts` | How answers are checked: invented tasks and reused quotes are dropped, malformed answers give nothing, task numbers that do not exist are ignored; the report instructions. |
 | `pruebas/web-keeper/facts.test.ts` | The facts sheet over a real report: dates and periods in the person's language, official names quoted, no Spanish keyword without its English label. |
 | `pruebas/web-keeper/config.test.ts` | The example configuration has the shape the loader reads, and its placeholders never count as a configuration. |
-| `pruebas/web-keeper/ui-*.test.ts` | The interface: the status line, the "What I understood" card, the engine's questions as a conversation (fallback to the engine's question and to the buttons, and the engine receiving exactly the chosen option), the course box (fallback to the engine's matches without reasons, and a clear sentence when nothing fits), the task proposals in the journey, and the line under "Full briefing" with its step line. |
+| `pruebas/web-keeper/ui-*.test.ts` | The interface: the status line, the "What I understood" card, the engine's questions as a conversation (fallback to the engine's question and to the buttons, and the engine receiving exactly the chosen option), the course box (fallback to the engine's matches without reasons, and a clear sentence when nothing fits), the task proposals in the journey, the line under "Full briefing" with its step line, and the photo of a CV or a job offer (no model, formats and size, confirmation before anything enters the journey, discarding, its 30-second limit, Catalan, no storage, and the parity of its texts in the three languages). |
 
 At the network level, `pruebas/plataforma/csp-origenes-del-keeper.test.ts` fixes that the site's Content Security
 Policy admits exactly the four origins listed under "Content Security Policy" below, so the browser itself blocks any
@@ -108,7 +120,8 @@ other destination.
 | [`web/scripts/keeper/briefing.js`](../web/scripts/keeper/briefing.js) | The full briefing: in the cloud, or on the device by sections, each checked, retried once and otherwise fixed. |
 | [`web/scripts/keeper/routing.js`](../web/scripts/keeper/routing.js) | `decideRoute`, the table above, without side effects. |
 | [`web/scripts/keeper/firebase.js`](../web/scripts/keeper/firebase.js) | The only module that imports the Firebase SDK: `initializeApp`, App Check, Remote Config, `getAI` with `GoogleAIBackend`, `getGenerativeModel` with the chosen `InferenceMode`, `initializeDeviceModel`, `generateContent` and `generateContentStream`. |
-| [`web/scripts/keeper/device.js`](../web/scripts/keeper/device.js) | `LanguageModel.availability()` with the task's languages, and the model download. |
+| [`web/scripts/keeper/device.js`](../web/scripts/keeper/device.js) | `LanguageModel.availability()` with the task's languages (and the image input, for a photo), and the model download. |
+| [`web/scripts/keeper/photo.js`](../web/scripts/keeper/photo.js) | A photo of a CV or a job offer: its format and size, its route (device only), the reading through the Prompt API, and the scrubbing of what was read. |
 | [`web/scripts/keeper/prompts.js`](../web/scripts/keeper/prompts.js), [`conversation.js`](../web/scripts/keeper/conversation.js), [`courses.js`](../web/scripts/keeper/courses.js) | Every instruction and JSON schema, and the checks on each answer; the conversation tasks and the course-advice tasks in their own files. |
 | [`web/scripts/keeper/facts.js`](../web/scripts/keeper/facts.js), [`labels.js`](../web/scripts/keeper/labels.js), [`wording.js`](../web/scripts/keeper/wording.js) | The facts sheet a report task may use, the English labels of the report's coded values, and the dates and official names written for the person's language. |
 | [`web/scripts/keeper/privacy.js`](../web/scripts/keeper/privacy.js) | The scrubbing before the cloud. |

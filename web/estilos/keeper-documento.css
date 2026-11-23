@@ -1,0 +1,87 @@
+/* La foto de un currículum o de una oferta (scripts/keeper/ui/photo.js), como la pantalla #documento del diseño B:
+   el botón de la caja de escritura, la tarjeta mientras se lee en el dispositivo (una página dibujada, nunca la foto)
+   y la tarjeta con lo leído, editable, y su nota.
+   Los colores son los del recorrido (--rc-*) y el de origen del dispositivo (--ia-dispositivo), de tokens.css.
+   Sin movimiento: la lectura no tiene barra ni animación; la tarjeta dice qué pasa y se retira al terminar. */
+
+/* La foto solo se ofrece en el paso 1, donde la persona cuenta su trabajo. */
+body:not([data-paso="1"]) .kp-photo {
+  display: none;
+}
+
+/* Mientras se lee: la página dibujada a la izquierda y lo que pasa a la derecha. */
+.kp-photo-reading {
+  display: grid;
+  grid-template-columns: 88px 1fr;
+  gap: 16px;
+  align-items: center;
+}
+
+/* Una página con renglones, dibujada con fondos: es decorativa y no muestra la foto, que no se enseña ni se guarda. */
+.kp-photo-page {
+  display: block;
+  width: 88px;
+  height: 112px;
+  border: 1px solid var(--rc-linea);
+  border-radius: 10px;
+  background:
+    linear-gradient(var(--rc-tenue), var(--rc-tenue)) 12px 14px / 55% 7px no-repeat,
+    repeating-linear-gradient(to bottom, var(--rc-linea) 0 5px, transparent 5px 13px) 12px 32px / calc(100% - 24px)
+    calc(100% - 44px) no-repeat,
+    var(--rc-superficie);
+}
+
+.kp-photo-reading-title {
+  margin: 0 0 4px;
+  color: var(--rc-tinta);
+  font-weight: 600;
+}
+
+.kp-photo-note {
+  margin: 10px 0 0;
+  color: var(--rc-tenue);
+  font-size: 0.9375rem;
+}
+
+.kp-photo-reading .kp-photo-note {
+  margin-top: 0;
+}
+
+/* Lo leído: el título con su insignia de origen, y el texto que la persona puede corregir antes de confirmarlo. */
+.kp-photo-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+  margin-bottom: 10px;
+}
+
+.kp-photo-text {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 7.5em;
+  padding: 10px 12px;
+  border: 1px solid var(--rc-linea-campo);
+  border-inline-start: 2px solid var(--ia-dispositivo);
+  border-radius: 10px;
+  background: var(--rc-superficie);
+  color: var(--rc-tinta);
+  font: inherit;
+  line-height: 1.5;
+  resize: vertical;
+}
+
+.kp-photo-text:disabled {
+  color: var(--rc-tenue);
+}
+
+@media (max-width: 30rem) {
+  .kp-photo-reading {
+    grid-template-columns: 1fr;
+  }
+
+  .kp-photo-page {
+    display: none;
+  }
+}

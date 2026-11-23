@@ -121,6 +121,37 @@ export const TEXTOS_KEEPER = {
   'keeper.off.not-configured': 'The cloud is not set up in this copy of Workray, so {ia} cannot do this here.',
   'keeper.off.offline': 'There is no connection, so {ia} cannot reach the cloud. Try again when you are back online.',
   'keeper.off.disabled': '{ia}’s cloud service is switched off for now. Try again later.',
+  // A photo of a CV or a job offer, read on this device only (scripts/keeper/ui/photo.js).
+  'keeper.photo.button': 'Photo of your CV or a job offer',
+  'keeper.photo.ask':
+    'Do you want to show me instead of telling me? Choose a photo of your CV or of a job offer you are thinking about. I read it on this device: the image never leaves your computer.',
+  'keeper.photo.formats': 'I read JPEG and PNG photos of up to {mb} MB.',
+  'keeper.photo.language':
+    'The model on this device does not write your language, so I will write what I read in Spanish.',
+  'keeper.photo.kind.cv': 'My CV',
+  'keeper.photo.kind.offer': 'A job offer',
+  'keeper.photo.format':
+    'I can only read JPEG and PNG photos. A PDF or another kind of file does not work: take a photo or a screenshot of the page and choose that one.',
+  'keeper.photo.too-large': 'This photo is larger than {mb} MB. Choose a smaller one, or a screenshot of the page.',
+  'keeper.photo.reading.cv': 'Reading your CV on this device…',
+  'keeper.photo.reading.offer': 'Reading the job offer on this device…',
+  'keeper.photo.reading.note': 'Nothing is uploaded. When I finish, I forget the image and keep only what you confirm.',
+  'keeper.photo.read.title': 'What I read',
+  'keeper.photo.read.left-out': 'I left out your name, address, phone and dates of birth. Is this right?',
+  'keeper.photo.confirm': 'That’s right',
+  'keeper.photo.correct': 'Let me correct it',
+  'keeper.photo.discard': 'Discard it',
+  'keeper.photo.discarded':
+    'Done, I have let it go. You can tell me about your work in your own words, or choose another photo.',
+  'keeper.photo.not-sent':
+    'I could not add it yet. Wait until I finish answering, or shorten it a little, and confirm it again.',
+  'keeper.photo.slow': 'Reading the photo was taking too long on this device, so I stopped.',
+  'keeper.photo.failed': 'I could not read this photo. Try a sharper photo of the whole page, taken straight on.',
+  'keeper.photo.no-model': 'Reading photos needs {ia}’s model on this device, and this browser does not have it.',
+  'keeper.photo.no-model.download':
+    'Reading photos needs {ia}’s model on this device. You can get it from {ia}’s status, under the box.',
+  'keeper.photo.paste':
+    'You can also paste the text of your CV or of the job offer in the box. It follows the same path as anything you write, and no image is sent.',
   'keeper.off.too-long': 'This is too long for the on-device model. It can only be done in the cloud.',
   'keeper.off.language':
     'The model on this device does not write your language, and the cloud cannot be used now. Try again later.',

@@ -121,6 +121,39 @@ export const TEXTOS_KEEPER = {
     'El núvol no està configurat en aquesta còpia de Workray, així que {ia} no ho pot fer aquí.',
   'keeper.off.offline': 'No hi ha connexió, així que {ia} no arriba al núvol. Torna-ho a provar quan la recuperis.',
   'keeper.off.disabled': 'El servei de núvol de {ia} està apagat per ara. Torna-ho a provar més tard.',
+  // A photo of a CV or a job offer, read on this device only (scripts/keeper/ui/photo.js).
+  'keeper.photo.button': 'Foto del teu currículum o d’una oferta',
+  'keeper.photo.ask':
+    'Prefereixes ensenyar-m’ho en lloc d’explicar-m’ho? Tria una foto del teu currículum o d’una oferta de feina que estiguis mirant. La llegeixo en aquest dispositiu: la imatge no surt mai del teu ordinador.',
+  'keeper.photo.formats': 'Llegeixo fotos JPEG i PNG de fins a {mb} MB.',
+  'keeper.photo.language':
+    'El model d’aquest dispositiu no escriu en català, així que escriuré en castellà el que llegeixi.',
+  'keeper.photo.kind.cv': 'El meu currículum',
+  'keeper.photo.kind.offer': 'Una oferta de feina',
+  'keeper.photo.format':
+    'Només puc llegir fotos JPEG i PNG. Un PDF o un altre tipus de fitxer no serveix: fes una foto o una captura de la pàgina i tria aquesta.',
+  'keeper.photo.too-large': 'Aquesta foto ocupa més de {mb} MB. Tria’n una de més petita, o una captura de la pàgina.',
+  'keeper.photo.reading.cv': 'Llegint el teu currículum en aquest dispositiu…',
+  'keeper.photo.reading.offer': 'Llegint l’oferta en aquest dispositiu…',
+  'keeper.photo.reading.note': 'No es puja res. Quan acabi, oblido la imatge i em quedo només amb el que confirmis.',
+  'keeper.photo.read.title': 'El que he llegit',
+  'keeper.photo.read.left-out':
+    'He deixat fora el teu nom, la teva adreça, el teu telèfon i la teva data de naixement. És correcte?',
+  'keeper.photo.confirm': 'És correcte',
+  'keeper.photo.correct': 'Ho corregeixo',
+  'keeper.photo.discard': 'Descartar-ho',
+  'keeper.photo.discarded':
+    'Fet, ho he descartat. Pots explicar-me la teva feina amb les teves paraules o triar una altra foto.',
+  'keeper.photo.not-sent':
+    'Encara no ho he pogut afegir. Espera que acabi de respondre, o escurça-ho una mica, i torna-ho a confirmar.',
+  'keeper.photo.slow': 'Llegir la foto estava trigant massa en aquest dispositiu, així que ho he aturat.',
+  'keeper.photo.failed':
+    'No he pogut llegir aquesta foto. Prova amb una foto més nítida de la pàgina sencera, feta de cara.',
+  'keeper.photo.no-model': 'Per llegir fotos cal el model de {ia} en aquest dispositiu, i aquest navegador no el té.',
+  'keeper.photo.no-model.download':
+    'Per llegir fotos cal el model de {ia} en aquest dispositiu. Pots descarregar-lo des de l’estat de {ia}, sota la caixa.',
+  'keeper.photo.paste':
+    'També pots enganxar a la caixa el text del teu currículum o de l’oferta. Segueix el mateix camí que tot el que escrius, i no s’envia cap imatge.',
   'keeper.off.too-long': 'Això és massa llarg per al model del dispositiu. Només es pot fer al núvol.',
   'keeper.off.language':
     'El model d’aquest dispositiu no escriu en català, i ara no es pot fer servir el núvol. Torna-ho a provar més tard.',

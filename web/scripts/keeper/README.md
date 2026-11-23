@@ -20,9 +20,10 @@ only with the person's permission. The design, the routing table, the privacy gu
 | `facts.js` | The facts sheet a report task may use. |
 | `labels.js` | The English labels of the report's coded values. |
 | `wording.js` | Dates, periods and official names written for the person's language. |
+| `photo.js` | A photo of a CV or a job offer, read only on the device through the Prompt API (no SDK, no network path), and the scrubbing of what was read. |
 | `privacy.js` | Personal-data scrubbing before the cloud; fails closed. |
 | `config.js` | Reads `keeper.config.json` (shape: `web/keeper.config.example.json`). |
-| `ui/` | The interface: the choice of where the AI works (device, cloud or none, remembered), status line, consent dialog, badges, the "What I understood" card, the engine's questions as a conversation (`question.js`), the course box of the roadmap (`courses.js`, `course-search.js`), task proposals, report panel and the line under its "Full briefing" (`briefing.js`). |
+| `ui/` | The interface: the choice of where the AI works (device, cloud or none, remembered), status line, consent dialog, badges, the "What I understood" card, the engine's questions as a conversation (`question.js`), the course box of the roadmap (`courses.js`, `course-search.js`), the photo of a CV or a job offer (`photo.js`), task proposals, report panel and the line under its "Full briefing" (`briefing.js`). |
 
 ## Contract of the facade
 
@@ -54,6 +55,9 @@ briefReport(facts, { uiLanguage, report, signal, onChunk, onPart, fixedPart });
 //    the sections written with fixedPart(section), without AI
 briefingRoute(uiLanguage);           // → { route: 'cloud' | 'device' } | Off: where the briefing would be written now
 factsFromReport(brief, uiLanguage);  // the facts sheet of an InformeBreve, dates in uiLanguage; '' if not a report
+photoRoute(uiLanguage);              // → { route: 'device', language } | Off: only ever the device; language is 'es' for 'ca'
+readPhoto(photo, { kind /* 'cv' | 'offer' */, uiLanguage, signal });  // → { source: 'device', text, language } | Off
+checkPhoto(photo);                   // → { format } | { problem: 'format' | 'size' }: JPEG or PNG by its bytes, MAX_PHOTO_MB
 ```
 
 No function of the facade throws: a task that cannot run resolves to `Off`, and the journey continues by hand.

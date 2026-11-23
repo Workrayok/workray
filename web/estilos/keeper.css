@@ -11,6 +11,8 @@
 @import url("./keeper-cursos.css");
 /* El resumen completo: dónde se escribe y la parte en curso en el dispositivo, en su propio módulo. */
 @import url("./keeper-resumen.css");
+/* La foto de un currículum o de una oferta, leída en el dispositivo, en su propio módulo. */
+@import url("./keeper-documento.css");
 
 /* ---------- Estado: una línea discreta bajo la barra de escritura y en la cabecera del panel ---------- */
 

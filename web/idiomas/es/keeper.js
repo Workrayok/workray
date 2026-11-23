@@ -122,6 +122,40 @@ export const TEXTOS_KEEPER = {
     'La nube no está configurada en esta copia de Workray, así que {ia} no puede hacerlo aquí.',
   'keeper.off.offline': 'No hay conexión, así que {ia} no llega a la nube. Vuelve a intentarlo cuando la recuperes.',
   'keeper.off.disabled': 'El servicio de nube de {ia} está apagado por ahora. Vuelve a intentarlo más tarde.',
+  // A photo of a CV or a job offer, read on this device only (scripts/keeper/ui/photo.js).
+  'keeper.photo.button': 'Foto de tu currículum o de una oferta',
+  'keeper.photo.ask':
+    '¿Prefieres enseñármelo en vez de contármelo? Elige una foto de tu currículum o de una oferta de empleo que estés mirando. La leo en este dispositivo: la imagen nunca sale de tu ordenador.',
+  'keeper.photo.formats': 'Leo fotos JPEG y PNG de hasta {mb} MB.',
+  'keeper.photo.language':
+    'El modelo de este dispositivo no escribe en tu idioma, así que escribiré en castellano lo que lea.',
+  'keeper.photo.kind.cv': 'Mi currículum',
+  'keeper.photo.kind.offer': 'Una oferta de empleo',
+  'keeper.photo.format':
+    'Solo puedo leer fotos JPEG y PNG. Un PDF u otro tipo de archivo no sirve: haz una foto o una captura de la página y elige esa.',
+  'keeper.photo.too-large': 'Esta foto ocupa más de {mb} MB. Elige una más pequeña, o una captura de la página.',
+  'keeper.photo.reading.cv': 'Leyendo tu currículum en este dispositivo…',
+  'keeper.photo.reading.offer': 'Leyendo la oferta en este dispositivo…',
+  'keeper.photo.reading.note':
+    'No se sube nada. Cuando termine, olvido la imagen y me quedo solo con lo que confirmes.',
+  'keeper.photo.read.title': 'Lo que he leído',
+  'keeper.photo.read.left-out':
+    'He dejado fuera tu nombre, tu dirección, tu teléfono y tu fecha de nacimiento. ¿Es correcto?',
+  'keeper.photo.confirm': 'Es correcto',
+  'keeper.photo.correct': 'Lo corrijo',
+  'keeper.photo.discard': 'Descartarlo',
+  'keeper.photo.discarded': 'Hecho, lo he descartado. Puedes contarme tu trabajo con tus palabras o elegir otra foto.',
+  'keeper.photo.not-sent':
+    'Aún no he podido añadirlo. Espera a que termine de responder, o acórtalo un poco, y vuelve a confirmarlo.',
+  'keeper.photo.slow': 'Leer la foto estaba tardando demasiado en este dispositivo, así que lo he parado.',
+  'keeper.photo.failed':
+    'No he podido leer esta foto. Prueba con una foto más nítida de la página entera, tomada de frente.',
+  'keeper.photo.no-model':
+    'Para leer fotos hace falta el modelo de {ia} en este dispositivo, y este navegador no lo tiene.',
+  'keeper.photo.no-model.download':
+    'Para leer fotos hace falta el modelo de {ia} en este dispositivo. Puedes descargarlo desde el estado de {ia}, debajo de la caja.',
+  'keeper.photo.paste':
+    'También puedes pegar en la caja el texto de tu currículum o de la oferta. Sigue el mismo camino que todo lo que escribes, y no se envía ninguna imagen.',
   'keeper.off.too-long': 'Esto es demasiado largo para el modelo del dispositivo. Solo se puede hacer en la nube.',
   'keeper.off.language':
     'El modelo de este dispositivo no escribe en tu idioma, y ahora no se puede usar la nube. Vuelve a intentarlo más tarde.',

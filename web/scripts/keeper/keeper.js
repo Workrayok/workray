@@ -15,9 +15,15 @@ import { briefingRoute as routeOfBriefing, writeBriefing } from './briefing.js';
 import { loadKeeperConfig } from './config.js';
 import { mustName, phrasePrompt, readChoice, readPhrased, readPrompt } from './conversation.js';
 import { adviseCourses as advise, searchCourses as search } from './courses.js';
-import { deviceAvailability, downloadDeviceModel as downloadThrough, GENERAL_LANGUAGES } from './device.js';
+import {
+  deviceAvailability,
+  downloadDeviceModel as downloadThrough,
+  GENERAL_LANGUAGES,
+  photoAvailability,
+} from './device.js';
 import { factsFromReport } from './facts.js';
 import { createFirebase } from './firebase.js';
+import { readPhoto as readPhotoWith, photoRoute as routeOfPhoto } from './photo.js';
 import { scrubForCloud } from './privacy.js';
 import { languageNote, matchPrompt, readMatches, readStory, reportPrompt, storyPrompt } from './prompts.js';
 import { cloudState, runTask } from './runner.js';
@@ -28,6 +34,7 @@ import { cloudState, runTask } from './runner.js';
 /** @import { CourseContext, CourseOptions } from './courses.js' */
 /** @import { TaskLanguages } from './device.js' */
 /** @import { Firebase } from './firebase.js' */
+/** @import { PhotoKind, PromptApi } from './photo.js' */
 /** @import { Turn } from './prompts.js' */
 /** @import { DeviceState } from './routing.js' */
 /** @import { Context, Off, Source } from './runner.js' */
@@ -59,6 +66,8 @@ import { cloudState, runTask } from './runner.js';
  * @property {() => Promise<KeeperConfig | null>} loadConfig
  * @property {(text: string) => Promise<{ text: string }>} scrub
  * @property {(languages: TaskLanguages) => Promise<DeviceState>} availability
+ * @property {(languages: TaskLanguages) => Promise<DeviceState>} photoAvailability The same, for reading a photo.
+ * @property {() => PromptApi | undefined} promptApi Chrome's Prompt API, which reads photos (photo.js).
  * @property {() => Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>} storage
  * @property {() => boolean} online
  * @property {Pick<EventTarget, 'addEventListener' | 'removeEventListener'> | null} events
@@ -78,6 +87,8 @@ function pageDependencies() {
     loadConfig: loadKeeperConfig,
     scrub: scrubForCloud,
     availability: deviceAvailability,
+    photoAvailability,
+    promptApi: () => /** @type {{ LanguageModel?: PromptApi }} */ (/** @type {unknown} */ (globalThis)).LanguageModel,
     storage: () => globalThis.localStorage,
     online: () => globalThis.navigator?.onLine !== false,
     events: typeof globalThis.addEventListener === 'function' ? globalThis : null,
@@ -339,6 +350,13 @@ export function createKeeper(overrides = {}) {
     briefReport: (facts, options) => writeBriefing(context, facts, options),
     /** Where the full summary would be written now. @param {string} uiLanguage */
     briefingRoute: (uiLanguage) => routeOfBriefing(context, uiLanguage),
+    /** Where a photo would be read now: only ever on this device (photo.js). @param {string} uiLanguage */
+    photoRoute: (uiLanguage) => routeOfPhoto(dependencies, uiLanguage),
+    /**
+     * Reads a photo of a CV or a job offer on this device, and scrubs what it read.
+     * @param {Blob} photo @param {{ kind: PhotoKind, uiLanguage: string, signal?: AbortSignal }} options
+     */
+    readPhoto: (photo, options) => readPhotoWith(dependencies, photo, options),
   };
 }
 
@@ -360,6 +378,10 @@ export const {
   askAboutReport,
   briefReport,
   briefingRoute,
+  photoRoute,
+  readPhoto,
 } = createKeeper();
 
+// What the interface checks before it asks for a reading: the formats and the size it says to the person.
+export { checkPhoto, MAX_PHOTO_MB, PHOTO_FORMATS } from './photo.js';
 export { factsFromReport };

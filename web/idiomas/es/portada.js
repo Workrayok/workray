@@ -12,7 +12,8 @@ export const TEXTOS_PORTADA = {
     'Los primeros rayos del sol asoman sobre el horizonte de la Tierra, vistos desde la Estación Espacial Internacional.',
   'inicio.como.titulo': 'Tres pasos. Datos oficiales. Tus palabras.',
   'inicio.como.paso-1.titulo': 'Cuéntale a {ia} a qué te dedicas',
-  'inicio.como.paso-1.texto': 'Con tus propias palabras, en castellano, catalán o inglés.',
+  'inicio.como.paso-1.texto':
+    'Con tus propias palabras, en castellano, catalán o inglés. O enséñale a {ia} una foto de tu currículum o de una oferta.',
   'inicio.como.paso-2.titulo': 'Encuentra tu ocupación oficial',
   'inicio.como.paso-2.texto':
     'Cuatro motores en tu dispositivo relacionan tu trabajo con la clasificación oficial. {ia} te pregunta cuando algo no está claro.',
@@ -21,7 +22,7 @@ export const TEXTOS_PORTADA = {
     'Cada tarea con su exposición a la IA, el mercado laboral de tu trabajo y formación gratuita que puedes empezar esta semana.',
   'inicio.hibrido.titulo': 'Híbrida por diseño.',
   'inicio.hibrido.dispositivo.quien': 'Gemini Nano en Chrome · a través de Firebase AI Logic',
-  'inicio.hibrido.dispositivo.1': 'Leer tu historia',
+  'inicio.hibrido.dispositivo.1': 'Leer tu historia y tu currículum',
   'inicio.hibrido.dispositivo.2': 'Hacerte preguntas y entender tus respuestas',
   'inicio.hibrido.dispositivo.3': 'Explicarte tu informe y responder a tus preguntas',
   'inicio.hibrido.dispositivo.4': 'Funciona sin conexión. Gratis. Nada sale de tu ordenador.',

@@ -333,6 +333,27 @@ export function ponerTexto(texto) {
 }
 
 /**
+ * Envía `texto` como si la persona lo hubiera escrito en la barra y pulsado «Enviar»: lo deja en el campo y envía el
+ * formulario, así que sigue exactamente el camino de lo escrito en el paso en curso (con la lectura del Keeper, el
+ * permiso de la nube y el limpiador). Lo hace la lectura de una foto que la persona ha confirmado (keeper/ui/photo.js).
+ * Lo que la persona tuviera escrito vuelve a la barra después, sin enviarse: no lo ha pedido. Devuelve false si no se
+ * ha enviado, porque no cabe en lo que admite la barra ahora o porque la barra no envía en este momento (llena, con una
+ * petición en curso o mientras Faro piensa); entonces tampoco se pierde nada.
+ * @param {string} texto @returns {boolean}
+ */
+export function enviarComoEscrito(texto) {
+  const borrador = campo().value;
+  if (!texto.trim() || texto.length > campo().maxLength) {
+    return false;
+  }
+  fijarTexto(texto);
+  enviarFormulario(/** @type {HTMLFormElement} */ (porId('compositor')));
+  const enviado = campo().value === '';
+  fijarTexto(borrador);
+  return enviado;
+}
+
+/**
  * Lo que hay escrito en la barra y todavía no se ha enviado.
  * @returns {string}
  */

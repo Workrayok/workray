@@ -2,6 +2,7 @@
 // Keeper, the reading itself, and forgetting everything when the conversation starts again (the engine's questions
 // as a conversation are in question.js).
 
+import { forgetPhoto } from './photo.js';
 import { forgetQuestions } from './question.js';
 import { forgetSuggestions } from './tasks.js';
 import { forgetStory } from './understood.js';
@@ -10,11 +11,13 @@ export { keeperReadsStories, understandStory } from './understood.js';
 
 /**
  * Forgets what the Keeper understood, said and proposed in this conversation: the card that was waiting for an answer,
- * the questions already said in its words, the tasks the person mentioned and the tasks already proposed.
+ * the photo being read or waiting to be confirmed, the questions already said in its words, the tasks the person
+ * mentioned and the tasks already proposed.
  * @returns {void}
  */
 export function forgetIntake() {
   forgetStory();
+  forgetPhoto();
   forgetQuestions();
   forgetSuggestions();
 }
