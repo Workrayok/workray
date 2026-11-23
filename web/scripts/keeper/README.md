@@ -14,12 +14,13 @@ only with the person's permission. The design, the routing table, the privacy gu
 | `firebase.js` | The only file that imports the Firebase SDK (`../../terceros/firebase/`). Every module is loaded on first use. |
 | `device.js` | Availability of Gemini Nano for a task's languages, and its download. |
 | `prompts.js` | Instructions, JSON schemas and the checks on each answer. |
+| `conversation.js` | The same for the conversation with the engine: saying its question like a person, and mapping a free answer to one of its options. |
 | `facts.js` | The facts sheet a report task may use. |
 | `labels.js` | The English labels of the report's coded values. |
 | `wording.js` | Dates, periods and official names written for the person's language. |
 | `privacy.js` | Personal-data scrubbing before the cloud; fails closed. |
 | `config.js` | Reads `keeper.config.json` (shape: `web/keeper.config.example.json`). |
-| `ui/` | The interface: status line, consent dialog, badges, the "What I understood" card, task proposals, report panel. |
+| `ui/` | The interface: status line, consent dialog, badges, the "What I understood" card, the engine's questions as a conversation (`question.js`), task proposals, report panel. |
 
 ## Contract of the facade
 
@@ -37,6 +38,9 @@ interpretStory(text, { uiLanguage, signal });
 //  → { source, language, occupation, workplace, tasks: string[], engineText } | Off
 //    occupation, workplace and tasks in the person's language; engineText in Spanish, for the engine
 matchTasks(mentioned, official /* { id, text }[] */, { signal });   // → { source, ids: string[] } | Off
+phraseQuestion({ question, options, story }, { uiLanguage, signal });  // → { source, text } | Off
+readAnswer(answer, { question, options, story }, { uiLanguage, signal });  // → { source, option: string | null } | Off
+//  options: { id, text }[], the engine's own; option is one of their ids, or null when the Keeper is not sure
 explainReport(facts, { uiLanguage, focus, signal, onChunk });        // → { source, text, note? } | Off
 askAboutReport(question, facts, { uiLanguage, previous, signal, onChunk });  // → the same
 briefReport(facts, { uiLanguage, signal, onChunk });                 // → the same (a long document: cloud)

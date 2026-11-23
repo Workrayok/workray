@@ -9,10 +9,13 @@
 //      inference mode is ONLY_ON_DEVICE, which cannot produce a network request.
 //   3. The cloud is used, with permission, only for what the device cannot do: a language it does not write, a text
 //      that does not fit its context window, a long document, or a browser with no on-device model.
+//   4. A task whose text the person reads in the conversation (`phrase`) is never written in another language:
+//      without the cloud, it does not run and the journey says the engine's own words.
 
 /**
  * The tasks of the Keeper. `brief` is the full written summary of a report: a long document, always done in the cloud.
- * @typedef {'interpret' | 'match' | 'explain' | 'ask' | 'brief'} Task
+ * `phrase` says an engine question like a person; `read` maps a free answer to one of its options (conversation.js).
+ * @typedef {'interpret' | 'match' | 'explain' | 'ask' | 'brief' | 'phrase' | 'read'} Task
  */
 /**
  * What `LanguageModel.availability()` reports for the on-device model.
@@ -69,6 +72,13 @@
 /** The languages Gemini Nano reads and writes in Chrome. Catalan is not one of them. */
 export const DEVICE_LANGUAGES = Object.freeze(['en', 'es', 'fr', 'de', 'ja']);
 
+/**
+ * The tasks written in the person's language or not at all: a question in the conversation that suddenly switches to
+ * Spanish would be worse than the engine's question as it is.
+ * @type {ReadonlySet<Task>}
+ */
+const ONLY_IN_THEIR_LANGUAGE = new Set(['phrase']);
+
 /** @type {Readonly<Limits>} */
 export const DEFAULT_LIMITS = Object.freeze({
   // The on-device window is 9,216 tokens. 12,000 characters is about 3,500 tokens of Spanish or English, which
@@ -122,10 +132,14 @@ function withoutCloud(blocker, instead = blocker) {
 
 /**
  * A task the on-device model can do, with the model present.
- * @param {string} outputLanguage @param {ReturnType<typeof cloudBlocker>} blocker @returns {RunDecision}
+ * @param {Task} task @param {string} outputLanguage @param {ReturnType<typeof cloudBlocker>} blocker
+ * @returns {RouteDecision}
  */
-function withDeviceModel(outputLanguage, blocker) {
+function withDeviceModel(task, outputLanguage, blocker) {
   const deviceLanguage = deviceLanguageFor(outputLanguage);
+  if (deviceLanguage !== outputLanguage && blocker && ONLY_IN_THEIR_LANGUAGE.has(task)) {
+    return withoutCloud(blocker);
+  }
   if (deviceLanguage !== outputLanguage) {
     // The device cannot write this language. With the cloud, the person gets their language; without it, the
     // device answers in the closest language it writes and the result carries a note saying so.
@@ -177,6 +191,6 @@ export function decideRoute({ task, outputLanguage, chars, device, cloud, limits
       : { route: 'cloud', mode: 'ONLY_IN_CLOUD', reason: 'exceeds-device-window', outputLanguage };
   }
   return device === 'available'
-    ? withDeviceModel(outputLanguage, blocker)
+    ? withDeviceModel(task, outputLanguage, blocker)
     : withoutDeviceModel(device, outputLanguage, blocker);
 }

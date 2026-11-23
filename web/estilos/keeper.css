@@ -5,6 +5,9 @@
    Movimiento: solo de una vez. La línea de «pensando» se llena una sola vez y se queda (scripts/keeper/ui/answer.js);
    la de la descarga sigue el avance real. Con prefers-reduced-motion, nada se mueve. */
 
+/* La conversación con el motor (la pregunta en palabras del Keeper y «took this as»), en su propio módulo. */
+@import url("./keeper-conversacion.css");
+
 /* ---------- Estado: una línea discreta bajo la barra de escritura y en la cabecera del panel ---------- */
 
 .kp-status {

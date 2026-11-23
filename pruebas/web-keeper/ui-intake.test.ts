@@ -143,7 +143,11 @@ test('en castellano el relato no pasa por el Keeper aunque esté en marcha: el m
   const { llamadas } = await empezar('es');
   await enviar('Soy camarera en un restaurante');
   await avanzar();
-  assert.deepEqual(llamadas, []);
+  // El Keeper sí puede decir con sus palabras la pregunta que elige el motor (ui-question.test.ts), pero no lee el relato.
+  assert.deepEqual(
+    llamadas.filter(({ tarea }) => tarea === 'relato'),
+    [],
+  );
   assert.deepEqual(relatosEnElMotor(), ['Soy camarera en un restaurante']);
   assert.equal(tarjeta(), undefined);
 });

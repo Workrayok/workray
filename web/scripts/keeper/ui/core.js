@@ -36,6 +36,19 @@
  * @typedef {{ source: Source, ids: string[] }} TaskMatch
  */
 /**
+ * An engine question as the conversation tasks receive it: its text and options as the person reads them, and the
+ * story told so far.
+ * @typedef {{ question: string, options: { id: string, text: string }[], story: string }} Asked
+ */
+/**
+ * An engine question said like a person.
+ * @typedef {{ source: Source, text: string }} Phrased
+ */
+/**
+ * The option a free answer means, or null when the Keeper is not sure.
+ * @typedef {{ source: Source, option: string | null }} Choice
+ */
+/**
  * A written answer, with an optional note about how it was produced.
  * @typedef {{ source: Source, text: string, note?: string }} Answer
  */
@@ -60,6 +73,9 @@
  * @property {(text: string, options: { uiLanguage: string, signal?: AbortSignal }) => Promise<Story | Off>} interpretStory
  * @property {(mentioned: string[], official: { id: string, text: string }[], options: { signal?: AbortSignal })
  *   => Promise<TaskMatch | Off>} matchTasks
+ * @property {(asked: Asked, options: { uiLanguage: string, signal?: AbortSignal }) => Promise<Phrased | Off>} phraseQuestion
+ * @property {(answer: string, asked: Asked, options: { uiLanguage: string, signal?: AbortSignal })
+ *   => Promise<Choice | Off>} readAnswer
  * @property {(facts: string, options: ReportOptions) => Promise<Answer | Off>} explainReport
  * @property {(question: string, facts: string, options: ReportOptions) => Promise<Answer | Off>} askAboutReport
  * @property {(facts: string, options: ReportOptions) => Promise<Answer | Off>} briefReport
