@@ -70,7 +70,7 @@ test('habitual: compartir solo por clic, evita duplicados y toma el texto al pul
   assert.equal(data.text, 'Título sintético\n\nInforme 15·10·2026\n');
   const file = data.files?.[0];
   assert.ok(file);
-  assert.equal(file.name, 'informe-de-lightkeeper.txt');
+  assert.equal(file.name, 'informe-de-workray.txt');
   assert.equal(
     await file.text(),
     'Título sintético\n\nInforme 15·10·2026\n\nDatos\nValor 0,735.\nPlegat llegible\nAlternativa\nDato nuevo\n',

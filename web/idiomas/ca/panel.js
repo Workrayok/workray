@@ -11,12 +11,12 @@ export const TEXTOS_PANEL = {
   ...TEXTOS_RECORRIDO,
   ...TEXTOS_RETENIDOS,
   ...TEXTOS_SERVICIO,
-  'panel.titulo': 'Administració · Lightkeeper',
+  'panel.titulo': 'Administració · Workray',
   'panel.ver-web': 'Veure el web',
   'panel.antetitulo': 'Control del servei',
-  'panel.encabezado': 'Administració de Lightkeeper',
+  'panel.encabezado': 'Administració de Workray',
   'panel.introduccion':
-    'Des d’aquí veus si Lightkeeper funciona bé, quines pàgines estan obertes i si les dades estan al dia.',
+    'Des d’aquí veus si Workray funciona bé, quines pàgines estan obertes i si les dades estan al dia.',
   'panel.sesion.titulo': 'Sessió administrativa',
   'panel.sesion.inicial': 'Obre el panell per consultar-ne els controls.',
   'panel.sesion.apertura': 'En obrir-lo aquí es tancarà qualsevol altra sessió del panell.',
@@ -37,11 +37,11 @@ export const TEXTOS_PANEL = {
   'panel.secciones.intro':
     'Obre o tanca aquestes pàgines i els seus enllaços. Les connexions per a aplicacions i assistents d’IA es gestionen a Connectivitat.',
   'panel.secciones.copias':
-    'Qui faci servir Lightkeeper sense connexió veurà l’últim estat que va conèixer fins que torni a connectar-se. L’inici i les pàgines legals, d’accessibilitat i de verificació sempre estan disponibles.',
+    'Qui faci servir Workray sense connexió veurà l’últim estat que va conèixer fins que torni a connectar-se. L’inici i les pàgines legals, d’accessibilitat i de verificació sempre estan disponibles.',
   'panel.secciones.consultar': 'Consultar les seccions',
   'panel.secciones.leyenda': 'Pàgines disponibles',
   'panel.seccion.ia': 'Què és la IA',
-  'panel.seccion.faro': 'Què és Lightkeeper',
+  'panel.seccion.faro': 'Què és Workray',
   'panel.seccion.recorrido': 'Començar: recorregut i informe d’exemple',
   'panel.seccion.cursos': 'Cursos',
   'panel.seccion.biblioteca': 'Biblioteca',
@@ -54,7 +54,7 @@ export const TEXTOS_PANEL = {
   'panel.datos.consultar': 'Consultar l’estat de les dades',
   'panel.trabajos.titulo': 'Comprovar actualitzacions',
   'panel.trabajos.intro':
-    'Lightkeeper busca dades noves a les fonts i les revisa abans de preparar-les. Les dades preparades no es veuen al web fins que es publiquen.',
+    'Workray busca dades noves a les fonts i les revisa abans de preparar-les. Les dades preparades no es veuen al web fins que es publiquen.',
   'panel.trabajos.consultar': 'Veure com va l’actualització',
   'panel.trabajos.buscar': 'Actualitzar dades',
   'panel.trabajos.reintentar': 'Tornar a intentar el que va quedar pendent',
@@ -96,7 +96,7 @@ export const TEXTOS_PANEL = {
   'panel.trabajo.confirmar-retirada':
     'Vols retirar aquesta sol·licitud? {detalle} Si l’actualització ja ha començat, no s’aturarà. El servidor només la retira si encara és possible.',
   'panel.trabajo.confirmar-reconciliacion':
-    'Vols comprovar com va acabar aquesta actualització? {detalle} Lightkeeper en preguntarà el resultat i l’anotarà. No es publica cap dada.',
+    'Vols comprovar com va acabar aquesta actualització? {detalle} Workray en preguntarà el resultat i l’anotarà. No es publica cap dada.',
   'panel.trabajo.cambiado':
     'L’actualització que veies ha canviat. Revisa’n l’estat abans de confirmar una altra operació.',
   'panel.aviso.secciones_no_disponibles':
@@ -147,7 +147,7 @@ export const TEXTOS_PANEL = {
   'panel.datos.operacion.completa': 'Consulta completa; la font no ho cobreix tot',
   'panel.datos.operacion.parcial': 'Consulta incompleta',
   'panel.datos.operacion.fallo': 'Consulta fallida',
-  'panel.datos.operacion.local': 'Comprovació dins de Lightkeeper, sense consultar la font oficial',
+  'panel.datos.operacion.local': 'Comprovació dins de Workray, sense consultar la font oficial',
   'panel.datos.alcance.copia-local': 'Còpia local conservada',
   'panel.datos.alcance.edicion-conocida': 'Edició coneguda',
   'panel.datos.alcance.catalogo-actual': 'Catàleg actual consultable',
@@ -178,9 +178,9 @@ export const TEXTOS_PANEL = {
   'panel.datos.sin-comprobacion': 'Sense registre en aquesta observació',
   'panel.datos.sin-resultado-remoto': 'Sense resultat remot conservat; no es dedueix de la data d’un intent.',
   'panel.datos.revision-manual': 'Requereix revisió manual, encara que hi consti una comprovació oficial.',
-  'panel.datos.tabla.titulo': 'Fonts que consulta Lightkeeper',
+  'panel.datos.tabla.titulo': 'Fonts que consulta Workray',
   'panel.datos.tabla.fuente': 'Font',
-  'panel.datos.tabla.local': 'Preparació a Lightkeeper',
+  'panel.datos.tabla.local': 'Preparació a Workray',
   'panel.datos.tabla.consulta': 'Consulta oficial',
   'panel.datos.tabla.cobertura': 'Cobertura',
   'panel.datos.tabla.limites': 'Límits i revisió',
@@ -236,11 +236,11 @@ export const TEXTOS_PANEL = {
   'panel.salud.estado.pendiente': 'Consulta pendent',
   'panel.salud.estado.revision': 'Revisió manual',
   'panel.salud.estado.sin-observacion': 'Sense comprovació registrada',
-  'panel.salud.estado.local': 'Comprovada dins de Lightkeeper',
+  'panel.salud.estado.local': 'Comprovada dins de Workray',
   'panel.salud.estado.comprobada': 'Comprovada',
   'panel.salud.estado.candidata': 'En preparació',
   'panel.salud.estado.externa': 'Revisada per una altra entitat',
-  'panel.salud.estado.productor-local': 'Calculada per Lightkeeper',
+  'panel.salud.estado.productor-local': 'Calculada per Workray',
   'panel.tema.cursos': 'Cursos',
   'panel.tema.ocupaciones': 'Ocupacions',
   'panel.tema.ia_y_trabajo': 'IA i treball',
@@ -253,7 +253,7 @@ export const TEXTOS_PANEL = {
   'panel.salud.mensaje.atencion': 'L’última preparació de dades necessita revisió. No s’ha publicat res de nou.',
   'panel.salud.accion.atencion': 'Avisa l’equip tècnic abans de demanar una altra actualització.',
   'panel.salud.mensaje.incidencia':
-    'L’última consulta a aquesta font no va acabar bé. Lightkeeper no canvia les dades publicades per aquesta fallada.',
+    'L’última consulta a aquesta font no va acabar bé. Workray no canvia les dades publicades per aquesta fallada.',
   'panel.salud.accion.incidencia':
     'Prem Actualitzar dades o «Tornar a intentar el que va quedar pendent». Si torna a fallar, avisa l’equip tècnic.',
   'panel.salud.mensaje.pendiente':
@@ -265,13 +265,13 @@ export const TEXTOS_PANEL = {
   'panel.salud.mensaje.sin-observacion': 'No consta cap comprovació d’aquesta font.',
   'panel.salud.accion.sin-observacion':
     'Avisa l’equip tècnic. Que no consti una comprovació no vol dir que la font hagi fallat.',
-  'panel.salud.mensaje.local': 'Aquestes dades es comproven dins de Lightkeeper, sense consultar la font oficial.',
+  'panel.salud.mensaje.local': 'Aquestes dades es comproven dins de Workray, sense consultar la font oficial.',
   'panel.salud.accion.local': 'No cal fer res.',
   'panel.salud.mensaje.comprobada': 'La font es va consultar bé en l’última comprovació.',
-  'panel.salud.accion.comprobada': 'No cal fer res. Lightkeeper la tornarà a consultar quan toqui.',
+  'panel.salud.accion.comprobada': 'No cal fer res. Workray la tornarà a consultar quan toqui.',
   'panel.salud.mensaje.candidata': 'Aquesta font està preparada, però encara no es fa servir en les actualitzacions.',
   'panel.salud.accion.candidata': 'No cal fer res. L’equip tècnic decideix quan incorporar-la.',
-  'panel.salud.mensaje.productor-local': 'Aquestes dades les calcula Lightkeeper a partir d’altres fonts ja desades.',
+  'panel.salud.mensaje.productor-local': 'Aquestes dades les calcula Workray a partir d’altres fonts ja desades.',
   'panel.salud.accion.productor-local':
     'No cal fer res. Si canvien les seves fonts, l’equip tècnic les torna a calcular.',
   'panel.salud.mensaje.externa': 'Aquestes dades les revisa una altra entitat, fora de l’actualització automàtica.',
@@ -308,7 +308,7 @@ export const TEXTOS_PANEL = {
   'panel.trabajo.finalizada': 'Acabada {v0}.',
   'panel.instituciones.titulo': 'Institucions',
   'panel.instituciones.intro':
-    'Convida una institució, lliura l’enllaç i gestiona les seves claus. Lightkeeper no envia correus. L’estat de la institució descriu les seves credencials; l’API s’encén o s’apaga a Connectivitat.',
+    'Convida una institució, lliura l’enllaç i gestiona les seves claus. Workray no envia correus. L’estat de la institució descriu les seves credencials; l’API s’encén o s’apaga a Connectivitat.',
   'panel.instituciones.consultar': 'Consultar les institucions',
   'panel.instituciones.consultar-primero': 'Consulta les institucions abans de convidar o retirar un accés.',
   'panel.instituciones.nueva': 'Nova institució',
@@ -351,10 +351,10 @@ export const TEXTOS_PANEL = {
   'panel.instituciones.copiado': 'Enllaç copiat. Lliura’l només a la institució convidada.',
   'panel.instituciones.copia-manual': 'Selecciona l’enllaç i copia’l.',
   'panel.instituciones.correo-manual':
-    'Revisa el missatge a la teva aplicació de correu abans d’enviar-lo. Lightkeeper no l’envia.',
-  'panel.instituciones.correo-asunto': 'Invitació d’accés a Lightkeeper',
+    'Revisa el missatge a la teva aplicació de correu abans d’enviar-lo. Workray no l’envia.',
+  'panel.instituciones.correo-asunto': 'Invitació d’accés a Workray',
   'panel.instituciones.correo-cuerpo':
-    'La teva institució pot activar l’accés a Lightkeeper amb aquest enllaç: {direccion}\n\nCaduca al cap de set dies i només es pot utilitzar una vegada. Prem «Generar clau» quan puguis desar-la. La clau es desa al servidor de la teva institució, mai en un web ni en un navegador.',
+    'La teva institució pot activar l’accés a Workray amb aquest enllaç: {direccion}\n\nCaduca al cap de set dies i només es pot utilitzar una vegada. Prem «Generar clau» quan puguis desar-la. La clau es desa al servidor de la teva institució, mai en un web ni en un navegador.',
   'panel.aviso.instituciones_no_disponibles':
     'No s’han pogut consultar les institucions. Torna-les a consultar abans de canviar un accés.',
   'panel.aviso.instituciones_inciertas':
@@ -419,7 +419,7 @@ export const TEXTOS_PANEL = {
   'panel.ocultas.decision': 'Decisió conservada',
   'panel.ocultas.comprobado': 'Darrera comprovació vàlida de la unitat',
   'panel.ocultas.cierra': 'Data límit publicada per la font',
-  'panel.ocultas.revisar': 'Propera revisió interna de Lightkeeper',
+  'panel.ocultas.revisar': 'Propera revisió interna de Workray',
   'panel.ocultas.intento-fallido': 'Darrera consulta sense resposta vàlida',
   'panel.ocultas.aviso.revision':
     'Revisió pendent: va vèncer {v0}. És un avís intern: no canvia l’oferta ni el que veu la persona.',

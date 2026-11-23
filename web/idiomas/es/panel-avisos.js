@@ -2,7 +2,7 @@
 export const TEXTOS_AVISOS = {
   'panel.avisos.titulo': 'Avisos',
   'panel.avisos.intro':
-    'Si la actualización de los datos se para o necesita atención, Faro te avisa por correo. Aquí eliges a qué dirección llegan los avisos.',
+    'Si la actualización de los datos se para o necesita atención, Workray te avisa por correo. Aquí eliges a qué dirección llegan los avisos.',
   'panel.avisos.campo': 'Dirección de correo',
   'panel.avisos.guardar': 'Guardar',
   'panel.avisos.probar': 'Enviar un aviso de prueba',
@@ -20,7 +20,7 @@ export const TEXTOS_AVISOS = {
   'panel.avisos.resumen.no-leido':
     'No se ha podido consultar a dónde llegan los avisos. Comprueba la conexión y pulsa «Volver a consultar».',
   'panel.avisos.resumen.no-disponible':
-    'Esta instalación de Faro no envía avisos por correo, así que aquí no se puede guardar ninguna dirección.',
+    'Esta instalación de Workray no envía avisos por correo, así que aquí no se puede guardar ninguna dirección.',
   'panel.avisos.resultado.guardado': 'Has guardado la dirección. Para confirmarla, envía un aviso de prueba.',
   'panel.avisos.resultado.quitado': 'Has quitado la dirección. Ya no llegará ningún aviso por correo.',
   'panel.avisos.resultado.conflicto':
@@ -41,15 +41,15 @@ export const TEXTOS_AVISOS = {
   'panel.avisos.confirmar.quitar':
     'Vas a quitar la dirección {correo}. Nadie recibirá un aviso por correo si la actualización se para. ¿Quieres quitarla?',
   'panel.avisos.canal.no-configurado':
-    'Esta instalación de Faro todavía no puede enviar avisos por correo. Puedes guardar la dirección: los avisos saldrán cuando quien mantiene el servicio active el envío.',
+    'Esta instalación de Workray todavía no puede enviar avisos por correo. Puedes guardar la dirección: los avisos saldrán cuando quien mantiene el servicio active el envío.',
   'panel.avisos.canal.remitente-no-admitido':
-    'Los avisos por correo no pueden salir porque la dirección desde la que los envía Faro no es del dominio del servicio. Pide a quien mantiene el servicio que la corrija.',
+    'Los avisos por correo no pueden salir porque la dirección desde la que los envía Workray no es del dominio del servicio. Pide a quien mantiene el servicio que la corrija.',
   'panel.avisos.ultimo.enviado': 'El último aviso se envió {fecha}.',
   'panel.avisos.ultimo.fallido': 'El último aviso no se pudo entregar {fecha}. {motivo}',
   'panel.avisos.comprobaciones-desactivadas':
     'Ahora mismo no saldrá ningún aviso, porque las comprobaciones automáticas de la actualización están desactivadas. Puedes guardar la dirección igualmente: los avisos llegarán cuando se vuelvan a activar.',
   'panel.avisos.motivo.remitente-no-configurado':
-    'El servicio de correo de Faro todavía no está preparado para enviar avisos. Pide a quien mantiene el servicio que termine de configurarlo.',
+    'El servicio de correo de Workray todavía no está preparado para enviar avisos. Pide a quien mantiene el servicio que termine de configurarlo.',
   'panel.avisos.motivo.destinatario-no-permitido':
     'El servicio de correo todavía no admite esta dirección. Pide a quien mantiene el servicio que la dé de alta y vuelve a probar.',
   'panel.avisos.motivo.limite-alcanzado':
@@ -68,14 +68,14 @@ export const TEXTOS_AVISOS = {
   'panel.avisos.motivo.destino-sin-verificar':
     'La dirección todavía no está confirmada. Envía un aviso de prueba para confirmarla.',
   'panel.avisos.motivo.canal-no-configurado':
-    'Esta instalación de Faro todavía no puede enviar correos. Pide a quien mantiene el servicio que active el envío de avisos.',
+    'Esta instalación de Workray todavía no puede enviar correos. Pide a quien mantiene el servicio que active el envío de avisos.',
   'panel.avisos.motivo.limite-de-pruebas':
     'Se ha enviado un aviso de prueba hace muy poco. Espera diez minutos y vuelve a probar.',
   'panel.vigilante.avisos.ninguno':
     'Los avisos no están configurados: nadie recibirá un aviso si la actualización se para. Para activarlos, guarda una dirección de correo en «Avisos».',
-  'panel.vigilante.avisos.correo.no-configurado': 'Esta instalación de Faro ya no puede enviar avisos por correo.',
+  'panel.vigilante.avisos.correo.no-configurado': 'Esta instalación de Workray ya no puede enviar avisos por correo.',
   'panel.vigilante.avisos.correo.remitente-no-admitido':
-    'Los avisos por correo no pueden salir: la dirección desde la que los envía Faro no es del dominio del servicio. Pide a quien mantiene el servicio que la corrija.',
+    'Los avisos por correo no pueden salir: la dirección desde la que los envía Workray no es del dominio del servicio. Pide a quien mantiene el servicio que la corrija.',
   'panel.vigilante.avisos.correo.sin-destino':
     'Todavía no hay ninguna dirección para los avisos por correo. Guárdala en «Avisos».',
   'panel.vigilante.avisos.correo.pendiente':

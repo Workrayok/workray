@@ -13,7 +13,7 @@ test('una tarea conserva el filtro morfológico de infinitivo', () => {
 test('el aviso de datos eliminados describe la minimización y pide evitar datos personales', () => {
   assert.equal(
     AVISO_DATOS,
-    'Lightkeeper ha quitado del texto procesado los datos personales que ha reconocido. Evita incluir datos personales.',
+    'Workray ha quitado del texto procesado los datos personales que ha reconocido. Evita incluir datos personales.',
   );
 });
 

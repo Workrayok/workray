@@ -261,7 +261,7 @@ async function deOtraCopia(otras, archivo, huella) {
     try {
       bytes = await guardada.arrayBuffer();
     } catch {
-      console.warn('Lightkeeper: una entrada guardada no se puede leer; se intenta otra copia o la red.');
+      console.warn('Workray: una entrada guardada no se puede leer; se intenta otra copia o la red.');
       continue;
     }
     if ((await sha256(bytes)) === huella) {
@@ -452,9 +452,7 @@ async function llenarCopiaDelPaquete(revisar = false, alGuardarElPrimerAnalisis 
     return true;
   }
   if (guardado) {
-    console.warn(
-      'Lightkeeper: no se ha podido confirmar que la copia de los datos esté completa; se vuelve a comprobar.',
-    );
+    console.warn('Workray: no se ha podido confirmar que la copia de los datos esté completa; se vuelve a comprobar.');
     await copia.delete(urlDelPaquete(MANIFIESTO));
   }
   // El latido (contarQueSigue) cuenta desde que empieza el intento: la página acaba de pedirlo.
@@ -477,7 +475,7 @@ async function llenarCopiaDelPaquete(revisar = false, alGuardarElPrimerAnalisis 
   const fallos = await guardarLoQueFalta(copia, manifiesto, pendientes, alGuardarElPrimerAnalisis);
   if (fallos.length) {
     console.warn(
-      `Lightkeeper: la copia de los datos para usar sin conexión no está completa; faltan ${fallos.length}.`,
+      `Workray: la copia de los datos para usar sin conexión no está completa; faltan ${fallos.length}.`,
       fallos,
     );
     return false;
@@ -523,7 +521,7 @@ function prepararPaquete(revisar = false) {
         completo = await navigator.locks
           .request(COPIA_DEL_PAQUETE, () => llenarCopiaDelPaquete(revisarAhora, () => contarElPrimerAnalisis(true)))
           .catch((error) => {
-            console.warn('Lightkeeper: no se ha podido guardar la copia de los datos para usar sin conexión.', error);
+            console.warn('Workray: no se ha podido guardar la copia de los datos para usar sin conexión.', error);
             return false;
           });
       } while (revisionPendiente);

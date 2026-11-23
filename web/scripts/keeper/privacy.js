@@ -1,4 +1,4 @@
-// The last step before any text may leave the device: removing the personal data Lightkeeper recognizes (emails,
+// The last step before any text may leave the device: removing the personal data Workray recognizes (emails,
 // phone numbers, identity documents, bank accounts, addresses, names where there is no doubt). It is the same
 // function the engine applies to every story (src/seguridad/privacidad.ts), loaded here from the engine's compiled
 // build exactly as web/scripts/recorrido/minimizar.js loads it.

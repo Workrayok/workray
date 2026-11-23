@@ -154,15 +154,15 @@ export function procedenciaDeLasNotas(deFaro: number, conNota: number): Proceden
 /** Por qué el margen da confianza baja, según de quién son las notas: los modelos de la OIT o las estimaciones. */
 const MARGEN_ANCHO: Readonly<Record<ProcedenciaDeLasNotas, ClaveBreve>> = Object.freeze({
   oit: 'los dos modelos de la OIT se separan mucho.',
-  mixta: 'el margen de las estimaciones de la OIT y de Lightkeeper es muy ancho.',
-  faro: 'el margen de las estimaciones de Lightkeeper es muy ancho.',
+  mixta: 'el margen de las estimaciones de la OIT y de Workray es muy ancho.',
+  faro: 'el margen de las estimaciones de Workray es muy ancho.',
 });
 
 /** De quién es la estimación cuando la confianza sale de su margen, y entre qué valores va. */
 const ESTIMACION_Y_MARGEN: Readonly<Record<ProcedenciaDeLasNotas, ClaveBreve>> = Object.freeze({
   oit: 'estimación de la OIT; sus dos modelos dan entre {0} y {1}.',
-  mixta: 'estimación de la OIT y de Lightkeeper; su margen va de {0} a {1}.',
-  faro: 'estimación de Lightkeeper; su margen va de {0} a {1}.',
+  mixta: 'estimación de la OIT y de Workray; su margen va de {0} a {1}.',
+  faro: 'estimación de Workray; su margen va de {0} a {1}.',
 });
 
 /** El motivo de la confianza de la exposición; los márgenes se atribuyen a quien dio las notas. */
@@ -188,7 +188,7 @@ const ZONA: Readonly<Record<Tercio, ClaveBreve>> = Object.freeze({
 });
 
 /**
- * La frase de los métodos publicados en la conclusión 01: «Los 5 métodos de medida que Lightkeeper ha comprobado
+ * La frase de los métodos publicados en la conclusión 01: «Los 5 métodos de medida que Workray ha comprobado
  * sitúan tu ocupación entre las más expuestas.» o «3 de los 5 … la sitúan en la zona media, como la OIT.»; vacía sin métodos.
  */
 export function fraseDeLosMetodos(exposicion: ExposicionBreve, idioma: Idioma = 'es'): string {
@@ -203,15 +203,15 @@ export function fraseDeLosMetodos(exposicion: ExposicionBreve, idioma: Idioma = 
     return texto(
       idioma,
       soloFaro
-        ? 'Los {0} métodos de medida que Lightkeeper ha comprobado, entre ellos el índice de la OIT, sitúan tu ocupación {1}.'
-        : 'Los {0} métodos de medida que Lightkeeper ha comprobado sitúan tu ocupación {1}.',
+        ? 'Los {0} métodos de medida que Workray ha comprobado, entre ellos el índice de la OIT, sitúan tu ocupación {1}.'
+        : 'Los {0} métodos de medida que Workray ha comprobado sitúan tu ocupación {1}.',
       metodos.total,
       zona,
     );
   }
   return texto(
     idioma,
-    '{0} de los {1} métodos de medida que Lightkeeper ha comprobado sitúan tu ocupación {2}, como la OIT.',
+    '{0} de los {1} métodos de medida que Workray ha comprobado sitúan tu ocupación {2}, como la OIT.',
     metodos.coinciden,
     metodos.total,
     zona,
@@ -368,8 +368,8 @@ export function fraseDelMercado(
 const FRASE_DE_LA_EXPOSICION: Readonly<Record<ProcedenciaDeLasNotas, ClaveBreve>> = Object.freeze({
   oit: 'Las tareas de tu ocupación tienen una exposición {0} a la IA generativa: {1} sobre 100 según el índice de la OIT, ponderado por el tiempo que dedicas a cada una.',
   mixta:
-    'Las tareas de tu ocupación tienen una exposición {0} a la IA generativa: {1} sobre 100 según la OIT y la estimación de Lightkeeper, ponderado por el tiempo que dedicas a cada una.',
-  faro: 'Las tareas de tu ocupación tienen una exposición {0} a la IA generativa: {1} sobre 100 según la estimación de Lightkeeper, ponderado por el tiempo que dedicas a cada una.',
+    'Las tareas de tu ocupación tienen una exposición {0} a la IA generativa: {1} sobre 100 según la OIT y la estimación de Workray, ponderado por el tiempo que dedicas a cada una.',
+  faro: 'Las tareas de tu ocupación tienen una exposición {0} a la IA generativa: {1} sobre 100 según la estimación de Workray, ponderado por el tiempo que dedicas a cada una.',
 });
 
 /**
@@ -394,8 +394,8 @@ export function fraseDeLaExposicion(exposicion: ExposicionBreve | null, idioma: 
 /** La frase de «Tus tareas menos expuestas», según de quién son sus notas. */
 export const FRASE_DE_LAS_MENOS_EXPUESTAS: Readonly<Record<ProcedenciaDeLasNotas, ClaveBreve>> = Object.freeze({
   oit: 'Según la OIT, son las que la IA podría hacer en menor parte.',
-  mixta: 'Según la OIT y la estimación de Lightkeeper, son las que la IA podría hacer en menor parte.',
-  faro: 'Según la estimación de Lightkeeper, son las que la IA podría hacer en menor parte.',
+  mixta: 'Según la OIT y la estimación de Workray, son las que la IA podría hacer en menor parte.',
+  faro: 'Según la estimación de Workray, son las que la IA podría hacer en menor parte.',
 });
 
 /** La frase de «En pocas palabras» sobre el uso. */

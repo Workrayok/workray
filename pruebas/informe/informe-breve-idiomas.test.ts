@@ -98,7 +98,7 @@ function estructura(nodo: Nodo): unknown[] {
   if (esLineaDePapel(nodo)) {
     return [];
   }
-  // El «title» es texto que la persona lee al pasar por encima («OIT + Lightkeeper», «ILO + Lightkeeper»): se traduce,
+  // El «title» es texto que la persona lee al pasar por encima («OIT + Workray», «ILO + Workray»): se traduce,
   // así que se compara que esté en el mismo sitio, no su valor.
   const atributos = (nodo.attrs ?? [])
     .filter(({ name }) => !['lang', 'aria-label', 'data-titulo-pdf', 'data-solo-pantalla'].includes(name))
@@ -157,7 +157,7 @@ test('el informe breve inglés traduce las dos hojas, narrativas, tablas, leyend
     'Where each figure comes from',
     'Print or save as PDF',
     'Erase the report and what you wrote',
-    'Lightkeeper report',
+    'Workray report',
   ]) {
     assert.ok(html.includes(frase), frase);
   }
@@ -259,11 +259,11 @@ for (const idioma of ['es', 'ca', 'en'] as const) {
   });
 }
 
-test('la conclusión de los métodos habla de Lightkeeper en tercera persona, nunca en plural, en los tres idiomas', () => {
+test('la conclusión de los métodos habla de Workray en tercera persona, nunca en plural, en los tres idiomas', () => {
   const frases = {
-    es: /\d+ métodos de medida que Lightkeeper ha comprobado sitúan tu ocupación /u,
-    ca: /\d+ mètodes de mesura que Lightkeeper ha comprovat situen la teva ocupació /u,
-    en: /\d+ measurement methods that Lightkeeper has checked place your occupation /u,
+    es: /\d+ métodos de medida que Workray ha comprobado sitúan tu ocupación /u,
+    ca: /\d+ mètodes de mesura que Workray ha comprovat situen la teva ocupació /u,
+    en: /\d+ measurement methods that Workray has checked place your occupation /u,
   };
   for (const idioma of ['es', 'ca', 'en'] as const) {
     for (const isco08 of ['4110', '7411']) {

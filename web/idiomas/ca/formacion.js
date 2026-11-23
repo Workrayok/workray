@@ -11,7 +11,7 @@ export const TEXTOS_FORMACION = {
   'formacion.dos.sin-matricula': 'El proveïdor no publica dates de matrícula.',
   'formacion.dos.incidencia': 'La darrera comprovació de l’enllaç va registrar una incidència.',
   'formacion.dos.sin-ficha':
-    'Lightkeeper no ha pogut revisar el programa d’aquest curs. Consulta els requisits i els continguts a la pàgina del proveïdor.',
+    'Workray no ha pogut revisar el programa d’aquest curs. Consulta els requisits i els continguts a la pàgina del proveïdor.',
   'formacion.dos.requisitos': 'Requisits publicats a la fitxa',
   'formacion.dos.sin-requisitos': 'La fitxa no publica requisits concrets; consulta les condicions del proveïdor.',
   'formacion.dos.informacion': 'La fitxa també publica aquesta informació, que no és una condició per seguir el curs.',
@@ -46,12 +46,12 @@ export const TEXTOS_FORMACION = {
   'formacion.dos.detalles': 'Veure detalls',
   'formacion.dos.objetivos': 'Objectius publicats a la fitxa',
   'formacion.dos.guardara.0':
-    'Si deses ara, el teu full no tindrà cursos: inclourà recursos de Lightkeeper per continuar aprenent mentrestant.',
+    'Si deses ara, el teu full no tindrà cursos: inclourà recursos de Workray per continuar aprenent mentrestant.',
   'formacion.dos.guardara.1': 'Si deses ara, el teu full tindrà un curs.',
   'formacion.dos.guardara.2': 'Si deses ara, el teu full tindrà dos cursos.',
   'formacion.mientras.titulo': 'Mentrestant',
   'formacion.mientras.intro':
-    'Aquest full no inclou cursos. Mentrestant, pots continuar aprenent amb aquests recursos oberts de Lightkeeper.',
+    'Aquest full no inclou cursos. Mentrestant, pots continuar aprenent amb aquests recursos oberts de Workray.',
   'formacion.mientras.guia':
     'Guia «Entendre la IA»: què és la IA generativa, per a què serveix i com fer-la servir amb cura.',
   'formacion.mientras.desafio': 'Desafiament de 12 preguntes per comprovar pel teu compte el que ja saps de la IA.',
@@ -68,7 +68,7 @@ export const TEXTOS_FORMACION = {
   'formacion.calendario.sesion': 'Sessió publicada',
   'formacion.calendario.ficha': 'Fitxa oficial del curs',
   'formacion.calendario.nota':
-    'Dia d’estudi proposat per Lightkeeper segons la teva disponibilitat. Confirma dates i horaris amb el proveïdor.',
+    'Dia d’estudi proposat per Workray segons la teva disponibilitat. Confirma dates i horaris amb el proveïdor.',
   'formacion.calendario.nota-sesion': 'Sessió publicada pel proveïdor. Confirma la data i l’horari amb el proveïdor.',
   'formacion.dijiste.titulo': 'El que ens vas dir',
   // Tarjeta de la hoja en «Tu carpeta» cuando se guarda sin cursos.

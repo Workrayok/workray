@@ -51,10 +51,10 @@ const limpio = (e: Elemento, dic: Record<string, string> = es) => texto(e, dic).
 const categorias = todos(documento, (e) => e.tagName === 'section' && tieneClase(e, 'creditos-categoria'));
 const fichas = (raiz: Elemento) => todos(raiz, (e) => e.tagName === 'li' && tieneClase(e, 'credito'));
 /**
- * Créditos de la página, incluida la atribución del modelo del que derivan los vectores, el SDK de Firebase y los dos
- * modelos del Keeper.
+ * Créditos de la página, incluida la atribución del modelo del que derivan los vectores, el SDK de Firebase, los dos
+ * modelos del Keeper y la fotografía de la NASA de la portada.
  */
-const TOTAL_DE_CREDITOS = 79;
+const TOTAL_DE_CREDITOS = 80;
 /** Fragmentos de créditos que enlazan, como mínimo, el informe y las demás páginas. */
 const MINIMO_DE_FRAGMENTOS_ENLAZADOS = 12;
 /** Anclas públicas de fuentes citadas por la presentación anterior; sus enlaces conservan destino. */
@@ -226,17 +226,14 @@ test('créditos: colaboradores y marco del proyecto, sin fórmulas de patrocinio
   for (const dic of [es, ca]) {
     const pagina = limpio(documento.childNodes.find((n) => 'tagName' in n) as Elemento, dic);
     assert.doesNotMatch(pagina, /patrocin|ganador|guanyador|premiad/i);
-    assert.match(pagina, /[Ee]quip[o]? de Lightkeeper/);
+    assert.match(pagina, /[Ee]quip[o]? de Workray/);
     assert.match(limpio(colaboradores, dic), /Compra Pública Innovadora 2026/);
-    // El programa y sus colaboradores son de Faro, el proyecto del que parte Lightkeeper; no de Lightkeeper.
-    assert.match(limpio(colaboradores, dic), /Lightkeeper parte(ix)? de Faro/);
-    assert.doesNotMatch(
-      limpio(colaboradores, dic),
-      /Lightkeeper s[e’']\s?ha desenvolupat|Lightkeeper se ha desarrollado/,
-    );
-    assert.doesNotMatch(limpio(colaboradores, dic), /[Cc]ol·?labora (amb|con|en) (l’estudi|el estudio|Lightkeeper)/);
+    // El programa y sus colaboradores son de Faro, el proyecto del que parte Workray; no de Workray.
+    assert.match(limpio(colaboradores, dic), /Workray parte(ix)? de Faro/);
+    assert.doesNotMatch(limpio(colaboradores, dic), /Workray s[e’']\s?ha desenvolupat|Workray se ha desarrollado/);
+    assert.doesNotMatch(limpio(colaboradores, dic), /[Cc]ol·?labora (amb|con|en) (l’estudi|el estudio|Workray)/);
   }
-  // Lightkeeper no usa los datos del estudio del ODEE y la Cambra (su permiso era para Faro): no se acreditan.
+  // Workray no usa los datos del estudio del ODEE y la Cambra (su permiso era para Faro): no se acreditan.
   for (const dic of [es, ca, en]) {
     const pagina = limpio(documento.childNodes.find((n) => 'tagName' in n) as Elemento, dic);
     assert.doesNotMatch(pagina, /ODEE|Cambra de Comer|Observatori Dona/);

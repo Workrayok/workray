@@ -17,18 +17,18 @@ const LICENCIA_OBERTA_CATALUNYA = "Llicència oberta d'ús d'informació – Cat
  */
 export const TEXTOS_CREDITOS = {
   'creditos.vectores.uso':
-    'Vectores para relacionar textos, ocupaciones y cursos. Ajustados y destilados para Faro, el proyecto del que parte Lightkeeper, con datos de ESCO y de la OIT.',
-  'creditos.vectores.avisos': 'Atribución y modificaciones de Lightkeeper',
+    'Vectores para relacionar textos, ocupaciones y cursos. Ajustados y destilados para Faro, el proyecto del que parte Workray, con datos de ESCO y de la OIT.',
+  'creditos.vectores.avisos': 'Atribución y modificaciones de Workray',
   'creditos.vectores.condiciones': 'Política de usos prohibidos de Gemma',
 
   // ---------- Créditos (creditos.html) ----------
   'creditos.colaboradores.i2tic':
-    'Colaboró con Faro, el proyecto del que parte Lightkeeper, aportando su investigación sobre la inteligencia artificial y la transformación del empleo.',
+    'Colaboró con Faro, el proyecto del que parte Workray, aportando su investigación sobre la inteligencia artificial y la transformación del empleo.',
   'creditos.colaboradores.i2tic.organismo': 'Grupo de investigación de la Universitat Oberta de Catalunya (UOC)',
   'creditos.colaboradores.sintech':
-    'Colaboró en el estudio de viabilidad y en el desarrollo de Faro, el proyecto del que parte Lightkeeper, con la perspectiva sindical y académica sobre la IA y el trabajo: ayudó a identificar posibles impactos, sesgos y aspectos de mejora.',
+    'Colaboró en el estudio de viabilidad y en el desarrollo de Faro, el proyecto del que parte Workray, con la perspectiva sindical y académica sobre la IA y el trabajo: ayudó a identificar posibles impactos, sesgos y aspectos de mejora.',
   'creditos.marco':
-    'Lightkeeper parte de Faro, un proyecto del mismo autor. Faro se desarrolló en el marco de la Compra Pública Innovadora 2026 de {0} (Fundació pel Foment de la Societat del Coneixement), en respuesta al reto de diseñar una herramienta de IA que ayude a las personas trabajadoras a comprender el impacto de la IA en su ocupación y las competencias que necesitan, y fue seleccionado para la fase de estudio de viabilidad (fase 2). Lightkeeper es un proyecto aparte, que no se ha desarrollado en ese programa: añade el Keeper y la versión en inglés, y su código tiene licencia Apache 2.0. Lightkeeper y sus contenidos son responsabilidad exclusiva de su autor.',
+    'Workray parte de Faro, un proyecto del mismo autor. Faro se desarrolló en el marco de la Compra Pública Innovadora 2026 de {0} (Fundació pel Foment de la Societat del Coneixement), en respuesta al reto de diseñar una herramienta de IA que ayude a las personas trabajadoras a comprender el impacto de la IA en su ocupación y las competencias que necesitan, y fue seleccionado para la fase de estudio de viabilidad (fase 2). Workray es un proyecto aparte, que no se ha desarrollado en ese programa: añade {ia} y la versión en inglés, y su código tiene licencia Apache 2.0. Workray y sus contenidos son responsabilidad exclusiva de su autor.',
   'creditos.categoria.colaboradores.marco': 'Marco del proyecto',
   'creditos.globo.natural-earth.licencia': 'Dominio público. {0}',
   'creditos.globo.natural-earth.uso':
@@ -53,26 +53,26 @@ export const TEXTOS_CREDITOS = {
   'creditos.campo.consulta': 'Fecha de consulta',
   'creditos.campo.cita': 'Cita',
   'creditos.campo.licencia': 'Licencia',
-  'creditos.campo.uso': 'Uso en Lightkeeper',
+  'creditos.campo.uso': 'Uso en Workray',
   'creditos.campo.papel': 'Papel',
   'creditos.campo.organismo': 'Organismo',
   'creditos.categoria.tipografias.intro':
-    'Las tres familias tipográficas de Lightkeeper. Se sirven desde la propia web, con la SIL Open Font License 1.1.',
+    'Las tres familias tipográficas de Workray. Se sirven desde la propia web, con la SIL Open Font License 1.1.',
   'creditos.categoria.tipografias': 'Tipografías',
   'creditos.categoria.imagenes.intro': 'Las fotografías de las portadas.',
   'creditos.categoria.mapas.intro': 'La imagen de la Tierra y las fronteras del globo de «Datos globales».',
   'creditos.categoria.mapas': 'Geografía y mapas',
   'creditos.categoria.normativa.intro':
-    'Las leyes, las decisiones y las recomendaciones que Lightkeeper cita o resume, con el enlace al texto oficial.',
+    'Las leyes, las decisiones y las recomendaciones que Workray cita o resume, con el enlace al texto oficial.',
   'creditos.categoria.normativa': 'Normativa y documentos de referencia',
   'creditos.categoria.clasificaciones.intro':
-    'Clasificaciones, marcos de referencia y vocabularios con que Lightkeeper ordena las ocupaciones y las competencias y reconoce nombres propios.',
+    'Clasificaciones, marcos de referencia y vocabularios con que Workray ordena las ocupaciones y las competencias y reconoce nombres propios.',
   'creditos.categoria.clasificaciones': 'Clasificaciones y vocabularios',
   'creditos.categoria.otros-paises.intro':
-    'Las oficinas de estadística y los ministerios de otros países cuyas cifras usa «El mundo», en «Datos globales»: el uso de la IA, que cada país mide a su manera y no se compara entre países, y el empleo por ocupación con que se calcula la exposición. Ninguno ha revisado Lightkeeper ni lo respalda.',
+    'Las oficinas de estadística y los ministerios de otros países cuyas cifras usa «El mundo», en «Datos globales»: el uso de la IA, que cada país mide a su manera y no se compara entre países, y el empleo por ocupación con que se calcula la exposición. Ninguno ha revisado Workray ni lo respalda.',
   'creditos.categoria.otros-paises': 'Estadísticas de otros países',
   'creditos.categoria.estadisticas.intro':
-    'Las cifras oficiales del informe, de «Datos globales» y de las fichas en PDF de la Biblioteca. Junto a cada cifra aparecen su fuente y su año. Lo que Lightkeeper calcula con ellas es elaboración propia. Ninguna de estas entidades ha revisado Lightkeeper ni lo respalda.',
+    'Las cifras oficiales del informe, de «Datos globales» y de las fichas en PDF de la Biblioteca. Junto a cada cifra aparecen su fuente y su año. Lo que Workray calcula con ellas es elaboración propia. Ninguna de estas entidades ha revisado Workray ni lo respalda.',
   'creditos.categoria.estadisticas': 'Datos oficiales y estadísticas',
   'creditos.categoria.colaboradores.grupo': 'Colaboradores',
   'creditos.categoria.colaboradores': 'Colaboradores y marco del proyecto',
@@ -80,30 +80,30 @@ export const TEXTOS_CREDITOS = {
   'creditos.grupo.idescat.licencia':
     'Aviso legal del Idescat (https://www.idescat.cat/institut/web/?lang=es) y condiciones de uso de sus API (https://www.idescat.cat/dev/api/?lang=es): reutilización permitida citando la fuente («Fuente: elaboración propia a partir de datos del Idescat») con la fecha de la última actualización, enlazando con idescat.cat, sin modificar los datos al presentarlos y sin sugerir que el Idescat apoya el uso.',
   'creditos.abre-en-otra-pestana': 'Los enlaces a otras webs se abren en otra pestaña.',
-  'creditos.autoria': 'Lightkeeper lo hace el equipo de Lightkeeper.',
+  'creditos.autoria': 'Workray lo hace el equipo de Workray.',
   'creditos.bibliotecas.country-flag-icons.uso':
-    'Las banderas de los países de «El mundo», salvo las de diseño propio de Lightkeeper, y la bandera británica del selector de idioma',
+    'Las banderas de los países de «El mundo», salvo las de diseño propio de Workray, y la bandera británica del selector de idioma',
   'creditos.bibliotecas.firebase.uso':
-    'La conexión del Keeper con Firebase AI Logic: el modelo del dispositivo en Chrome y, solo con tu permiso, Gemini en la nube. Son cuatro módulos del paquete, copiados con los cambios que describe su registro.',
+    'La conexión de {ia} con Firebase AI Logic: el modelo del dispositivo en Chrome y, solo con tu permiso, Gemini en la nube. Son cuatro módulos del paquete, copiados con los cambios que describe su registro.',
   'creditos.bibliotecas.firebase.avisos': 'Procedencia y cambios',
   'creditos.modelos.gemini.uso':
-    'El modelo del Keeper en la nube. Solo se usa con tu permiso, a través de Firebase AI Logic.',
+    'El modelo de {ia} en la nube. Solo se usa con tu permiso, a través de Firebase AI Logic.',
   'creditos.modelos.gemini.condiciones': 'Condiciones de servicio de la API de Gemini',
   'creditos.modelos.gemini-nano.uso':
-    'El modelo del Keeper en este dispositivo, cuando Chrome lo ofrece. Lo descarga y lo ejecuta Chrome; Lightkeeper no lo distribuye.',
+    'El modelo de {ia} en este dispositivo, cuando Chrome lo ofrece. Lo descarga y lo ejecuta Chrome; Workray no lo distribuye.',
   'creditos.modelos.gemini-nano.condiciones': 'Política de usos prohibidos de la IA generativa',
-  'creditos.bibliotecas.noble.uso': 'Criptografía para comprobar las firmas de la web de Lightkeeper',
+  'creditos.bibliotecas.noble.uso': 'Criptografía para comprobar las firmas de la web de Workray',
   'creditos.bibliotecas.qrcode-generator.uso': 'El código QR de «Pasar a otro dispositivo»',
-  'creditos.citar': 'Cómo citar Lightkeeper',
-  'creditos.citar-texto': 'Equipo de Lightkeeper (2026). Lightkeeper · IA, trabajo y formación. Versión 1.0.0.',
+  'creditos.citar': 'Cómo citar Workray',
+  'creditos.citar-texto': 'Equipo de Workray (2026). Workray · IA, trabajo y formación. Versión 1.0.0.',
   'creditos.colaboradores.gracias':
     'Gracias también a los organismos que publican sus datos con licencias abiertas y los mantienen al día.',
   'creditos.descripcion':
-    'Quién hace posible Lightkeeper y de dónde salen sus datos, sus imágenes y su software, con su licencia.',
+    'Quién hace posible Workray y de dónde salen sus datos, sus imágenes y su software, con su licencia.',
   'creditos.entradilla':
-    'Quién hace posible Lightkeeper y de dónde salen sus datos, sus imágenes y su software, con la licencia de cada uno.',
+    'Quién hace posible Workray y de dónde salen sus datos, sus imágenes y su software, con la licencia de cada uno.',
   'creditos.formacion.intro':
-    'Quién publica la formación, los certificados y las acreditaciones que te propone Lightkeeper. Lightkeeper enseña los datos de cada curso y enlaza su ficha oficial.',
+    'Quién publica la formación, los certificados y las acreditaciones que te propone Workray. Workray enseña los datos de cada curso y enlaza su ficha oficial.',
   'creditos.fuente.acreditacion-competencias.conjunto': 'Certificados profesionales y acreditación de competencias',
   'creditos.fuente.acreditacion-competencias.licencia':
     "Condiciones del BOE, aviso legal del INE, ODC-BY 1.0 y Llicència oberta d'ús d'informació – Catalunya",
@@ -117,7 +117,7 @@ export const TEXTOS_CREDITOS = {
     'La acreditación ACTIC del bloque de competencias digitales, según las órdenes EMT/47/2026 y EMT/48/2026 (DOGC 9634) y EMT/136/2026 (DOGC 9712).',
   'creditos.fuente.barcelona-activa.conjunto': 'Catálogo de ocupaciones y formaciones de IA del Cibernàrium',
   'creditos.fuente.barcelona-activa.licencia':
-    'Aviso legal de Barcelona Activa: Lightkeeper solo enlaza, sin copiar sus textos',
+    'Aviso legal de Barcelona Activa: Workray solo enlaza, sin copiar sus textos',
   'creditos.fuente.barcelona-activa.uso':
     'La ficha de tu ocupación en su catálogo y sus formaciones de IA, solo con el enlace.',
   'creditos.fuente.citilab-cursos.conjunto': 'Cursos de citilab.eu',
@@ -133,7 +133,7 @@ export const TEXTOS_CREDITOS = {
   'creditos.fuente.consorci-cursos.licencia': LICENCIA_OBERTA_CATALUNYA,
   'creditos.fuente.consorci-cursos.uso': 'Cursos para personas que trabajan.',
   'creditos.fuente.crl.conjunto': 'Recomendaciones sobre digitalización e IA para la negociación colectiva (2025)',
-  'creditos.fuente.crl.licencia': 'CC BY-NC-ND 3.0: Lightkeeper lo resume y lo enlaza',
+  'creditos.fuente.crl.licencia': 'CC BY-NC-ND 3.0: Workray lo resume y lo enlaza',
   'creditos.fuente.crl.uso': 'El resumen de lo que recomienda sobre la IA en el trabajo, con el enlace al documento.',
   'creditos.fuente.derechos-formacion.conjunto':
     'Estatuto de los Trabajadores, Real Decreto 694/2017 y Ley Orgánica 3/2018',
@@ -181,7 +181,7 @@ export const TEXTOS_CREDITOS = {
   'creditos.fuente.oit.conjunto': 'Índice de exposición a la IA generativa por tareas (Working Paper 140, 2025)',
   'creditos.fuente.oit.licencia': 'CC BY 4.0, con la cita y los avisos de la OIT',
   'creditos.fuente.oit.uso':
-    'Las tareas oficiales de cada tipo de trabajo y su nota de exposición, con las notas por tarea que publica su autor principal. Lightkeeper las traduce con IA y las resume.',
+    'Las tareas oficiales de cada tipo de trabajo y su nota de exposición, con las notas por tarea que publica su autor principal. Workray las traduce con IA y las resume.',
   'creditos.fuente.sepe-especialidades.conjunto': 'Catálogo de Especialidades Formativas',
   'creditos.fuente.sepe-especialidades.licencia': LICENCIA_SEPE,
   'creditos.fuente.sepe-especialidades.uso': 'Las especialidades formativas que el SEPE relaciona con tu ocupación.',
@@ -197,19 +197,24 @@ export const TEXTOS_CREDITOS = {
   'creditos.fuente.uned-abierta.conjunto': 'Cursos abiertos en línea (iedra)',
   'creditos.fuente.uned-abierta.licencia': 'Solo enlaces, sin reutilizar sus contenidos',
   'creditos.fuente.uned-abierta.uso':
-    'Cursos gratuitos en línea de competencias digitales. Lightkeeper escribe sus propias fichas y enlaza el curso.',
+    'Cursos gratuitos en línea de competencias digitales. Workray escribe sus propias fichas y enlaza el curso.',
   'creditos.imagenes.aprendizaje.tema': 'Un bolígrafo sobre un cuaderno',
   'creditos.imagenes.aprendizaje.uso': 'Acceso a «Cómo funciona».',
   'creditos.imagenes.autoria': 'Fotografía de {0} · {1}',
+  'creditos.imagenes.dominio-publico': 'Dominio público',
   'creditos.imagenes.faro-penmon.tema': 'Faro de Trwyn Du, Penmon (Gales)',
   'creditos.imagenes.faro-penmon.uso': 'Portada de inicio y del informe.',
   'creditos.imagenes.faro-portland.tema': 'Portland Head Light, Cape Elizabeth (Estados Unidos)',
-  'creditos.imagenes.faro-portland.uso': 'Acceso y cabecera de «Qué es Lightkeeper».',
+  'creditos.imagenes.faro-portland.uso': 'Acceso y cabecera de «Qué es Workray».',
   'creditos.imagenes.intro':
     'Las fotografías proceden de Unsplash y se usan con su licencia, que no exige crédito: lo damos igualmente. Solo se han redimensionado y convertido a WebP.',
   'creditos.imagenes.licencia': 'Licencia de Unsplash',
   'creditos.imagenes.marca':
-    'El símbolo de Lightkeeper, sus iconos y las banderas española y catalana del selector de idioma son dibujos propios.',
+    'El símbolo de Workray, sus iconos y las banderas española y catalana del selector de idioma son dibujos propios.',
+  'creditos.imagenes.nasa.intro':
+    'La fotografía es de la NASA, tomada en la Expedición 59 de la Estación Espacial Internacional, y es de dominio público. Solo se ha redimensionado y convertido a WebP.',
+  'creditos.imagenes.primera-luz.tema': 'Los primeros rayos del Sol sobre el horizonte de la Tierra',
+  'creditos.imagenes.primera-luz.uso': 'Portada de inicio.',
   'creditos.imagenes.trabajo.tema': 'Manos escribiendo en un portátil',
   'creditos.imagenes.trabajo.uso': 'Acceso y cabecera de «Qué es la IA».',
   'creditos.indice.nombre': 'En esta página',
@@ -217,48 +222,48 @@ export const TEXTOS_CREDITOS = {
   'creditos.reutilizar.1':
     'Código: licencia Apache 2.0. Puedes usarlo, copiarlo, modificarlo y distribuirlo, también con fines comerciales, siempre que conserves la licencia y sus avisos e indiques los archivos que cambies.',
   'creditos.reutilizar.2':
-    'Textos y cálculos propios de Lightkeeper (notas por ocupación, resúmenes de tareas): licencia CC BY 4.0. Si los reutilizas, cita a Lightkeeper y a la fuente original.',
+    'Textos y cálculos propios de Workray (notas por ocupación, resúmenes de tareas): licencia CC BY 4.0. Si los reutilizas, cita a Workray y a la fuente original.',
   'creditos.reutilizar.3':
     'Datos de terceros: conservan su licencia. Si los reutilizas, cita la fuente original tal como figura en esta página.',
   'creditos.reutilizar.4':
-    'Las tareas de la OIT que muestra Lightkeeper son traducciones hechas con IA, no traducciones oficiales: llevan el aviso de la OIT.',
+    'Las tareas de la OIT que muestra Workray son traducciones hechas con IA, no traducciones oficiales: llevan el aviso de la OIT.',
   'creditos.reutilizar.5':
-    'Las guías y las lecturas de la Biblioteca son de sus autores y conservan su licencia: Lightkeeper las enlaza tal como se publican. Sus resúmenes los escribe Lightkeeper con sus propias palabras (CC BY 4.0).',
+    'Las guías y las lecturas de la Biblioteca son de sus autores y conservan su licencia: Workray las enlaza tal como se publican. Sus resúmenes los escribe Workray con sus propias palabras (CC BY 4.0).',
   'creditos.rotulo': 'Transparencia',
   'creditos.seccion.formacion': 'Formación',
   'creditos.seccion.imagenes': 'Imágenes y fotografía',
   'creditos.seccion.reutilizar': 'Reutilizar',
   'creditos.seccion.software': 'Software y modelos de IA',
   'creditos.software.intro':
-    'Lo que llega a tu navegador además del código propio de Lightkeeper, con su licencia, y los modelos de IA que usa el Keeper, con sus condiciones.',
+    'Lo que llega a tu navegador además del código propio de Workray, con su licencia, y los modelos de IA que usa {ia}, con sus condiciones.',
   'creditos.tipografias.jetbrains-mono.uso': 'Cifras y códigos',
   'creditos.tipografias.sora.uso': 'Marca y titulares',
   'creditos.tipografias.space-grotesk.uso': 'Texto',
-  'creditos.titulo': 'Créditos · Lightkeeper',
+  'creditos.titulo': 'Créditos · Workray',
   'creditos.titulo-principal': 'Créditos',
   // ---------- Informe de ejemplo (informe-ejemplo.html; el informe lo escribe el motor) ----------
-  'informe-ejemplo.aviso': 'Informe de ejemplo de Lightkeeper con un caso ficticio y datos oficiales. {0}',
+  'informe-ejemplo.aviso': 'Informe de ejemplo de Workray con un caso ficticio y datos oficiales. {0}',
   'informe-ejemplo.descripcion':
-    'Ejemplo de informe de Lightkeeper con un caso ficticio: qué puede cambiar en un trabajo con la IA, tarea a tarea, y de dónde sale cada dato.',
+    'Ejemplo de informe de Workray con un caso ficticio: qué puede cambiar en un trabajo con la IA, tarea a tarea, y de dónde sale cada dato.',
   'informe-ejemplo.no-guarda':
     'En el recorrido, este botón borra el informe y todo lo escrito en la página. Este ejemplo no guarda nada.',
-  'informe-ejemplo.titulo': 'Informe de ejemplo · Lightkeeper',
+  'informe-ejemplo.titulo': 'Informe de ejemplo · Workray',
   'verificable.descripcion':
-    'Lightkeeper verificable: comprueba en tu navegador que el motor y los datos que descarga Lightkeeper son los de su lista de huellas.',
-  'verificable.titulo': 'Lightkeeper verificable · Lightkeeper',
-  'verificable.rotulo': 'Lightkeeper verificable',
-  'verificable.titulo-principal': 'Comprobar que Lightkeeper es el que se publicó',
+    'Workray verificable: comprueba en tu navegador que el motor y los datos que descarga Workray son los de su lista de huellas.',
+  'verificable.titulo': 'Workray verificable · Workray',
+  'verificable.rotulo': 'Workray verificable',
+  'verificable.titulo-principal': 'Comprobar que Workray es el que se publicó',
   'verificable.entradilla':
-    'Para usar Lightkeeper en este dispositivo, tu navegador descarga el motor de Lightkeeper y sus datos. Esta página los vuelve a pedir, calcula la huella SHA-256 de cada archivo y la compara con la lista de huellas de esta versión, el manifiesto.',
+    'Para usar Workray en este dispositivo, tu navegador descarga el motor de Workray y sus datos. Esta página los vuelve a pedir, calcula la huella SHA-256 de cada archivo y la compara con la lista de huellas de esta versión, el manifiesto.',
   'verificable.huellas.titulo': 'Huellas y firma',
   'verificable.huellas.texto':
-    'Que las huellas coincidan dice que los archivos son los que nombra el manifiesto. Quién publicó el manifiesto solo lo dice su firma, que se comprueba con las claves raíz que lleva el código de Lightkeeper. Si esta versión aún no las lleva, la página lo dice y no da Lightkeeper por verificado.',
+    'Que las huellas coincidan dice que los archivos son los que nombra el manifiesto. Quién publicó el manifiesto solo lo dice su firma, que se comprueba con las claves raíz que lleva el código de Workray. Si esta versión aún no las lleva, la página lo dice y no da Workray por verificado.',
   'verificable.repetir': 'Volver a comprobar',
   'verificable.estado.comprobando': 'Comprobando…',
   'verificable.resultado.titulo': 'Resultado',
   'verificable.firma': 'Firma:',
-  'verificable.firma.comprobada': 'comprobada con las claves raíz de esta versión de Lightkeeper',
-  'verificable.firma.sin-activar': 'sin activar: esta versión de Lightkeeper aún no lleva las claves raíz',
+  'verificable.firma.comprobada': 'comprobada con las claves raíz de esta versión de Workray',
+  'verificable.firma.sin-activar': 'sin activar: esta versión de Workray aún no lleva las claves raíz',
   'verificable.firma.sin-comprobar': 'sin comprobar: no hay un manifiesto válido que comprobar',
   'verificable.firma.no-valida': 'no vale (motivo técnico: {motivo})',
   'verificable.paquete': 'Paquete de datos:',
@@ -279,22 +284,22 @@ export const TEXTOS_CREDITOS = {
   'verificable.veredicto.manifiesto-no-valido': 'El manifiesto no es válido: no hay con qué comparar.',
   'verificable.veredicto.firma-no-valida': 'La firma del manifiesto no vale: no se compara ningún archivo.',
   'verificable.significado.verificado':
-    'Lo que usa Lightkeeper en este dispositivo es, byte a byte, lo que se firmó con las claves de Lightkeeper.',
+    'Lo que usa Workray en este dispositivo es, byte a byte, lo que se firmó con las claves de Workray.',
   'verificable.significado.coinciden-sin-firma':
     'Los archivos que recibe tu navegador son los que nombra el manifiesto de esta versión. Como la firma aún no está activada, esto no demuestra quién publicó el manifiesto: llega del mismo servidor que los archivos.',
   'verificable.significado.no-coinciden':
     'Los archivos marcados no son los que nombra el manifiesto. Puede ser una actualización a medias: vuelve a comprobarlo en unos minutos. Si sigue igual, lo que recibe este dispositivo no es lo que se publicó.',
   'verificable.significado.incompleto':
-    'Sin conexión, o mientras no está completa la copia para usar Lightkeeper sin conexión, algunos archivos no llegan. Lo que ha llegado coincide; vuelve a comprobarlo con conexión.',
+    'Sin conexión, o mientras no está completa la copia para usar Workray sin conexión, algunos archivos no llegan. Lo que ha llegado coincide; vuelve a comprobarlo con conexión.',
   'verificable.significado.sin-manifiesto':
     'Sin el manifiesto no se puede comprobar nada. Revisa la conexión y vuelve a comprobarlo.',
   'verificable.significado.manifiesto-no-valido':
-    'No es el manifiesto que escribe Lightkeeper al publicar una versión, así que no sirve para comparar ningún archivo.',
+    'No es el manifiesto que escribe Workray al publicar una versión, así que no sirve para comparar ningún archivo.',
   'verificable.significado.firma-no-valida':
-    'Una lista de huellas cuya firma no vale no dice nada de los archivos. Mientras no valga, el motor de Lightkeeper tampoco usa nada en este dispositivo.',
+    'Una lista de huellas cuya firma no vale no dice nada de los archivos. Mientras no valga, el motor de Workray tampoco usa nada en este dispositivo.',
   'informe.compartir': 'Compartir mi informe',
   'informe.compartir.ayuda':
-    'Se comparte desde tu dispositivo, con la aplicación que elijas: Lightkeeper no lo envía a ningún sitio.',
+    'Se comparte desde tu dispositivo, con la aplicación que elijas: Workray no lo envía a ningún sitio.',
   'informe.compartir.fallo': 'No se ha podido compartir el informe desde este dispositivo. Puedes guardarlo en PDF.',
   'informe.escuchar': 'Escuchar mi informe',
   'informe.escuchar.pausar': 'Pausar la lectura',
@@ -303,7 +308,7 @@ export const TEXTOS_CREDITOS = {
   'informe.escuchar.ayuda':
     'Lo lee una voz de tu dispositivo: el texto no sale de él. Si usas un lector de pantalla, pausa su lectura mientras tanto para que no se pisen las dos voces.',
   'informe.escuchar.sin-voz':
-    'Para escuchar tu informe hace falta una voz en {lengua} instalada en este dispositivo. Lightkeeper no usa voces de internet: así el texto no sale de él.',
+    'Para escuchar tu informe hace falta una voz en {lengua} instalada en este dispositivo. Workray no usa voces de internet: así el texto no sale de él.',
   'informe.escuchar.fallo': 'La voz del dispositivo no ha podido leer el informe.',
   'creditos.fuente.fundae.conjunto': 'Oferta de formación subvencionada para personas trabajadoras',
   'creditos.fuente.fundae.cita':
@@ -314,7 +319,7 @@ export const TEXTOS_CREDITOS = {
     'Condiciones de uso de FUNDAE. No se atribuye una licencia abierta a este catálogo.',
   'creditos.fuente.fundae.condiciones': 'Información y condiciones de FUNDAE',
   'informacion-y-creditos.datos.encuesta':
-    'Si participas en el piloto de Lightkeeper, puede que te den un enlace de invitación para responder una encuesta breve al terminar el recorrido. La encuesta es anónima: el código del enlace no lleva tu nombre, no se guarda con tus respuestas y deja de servir en cuanto lo usas. Lightkeeper solo guarda cuántas personas han elegido cada respuesta.',
+    'Si participas en el piloto de Workray, puede que te den un enlace de invitación para responder una encuesta breve al terminar el recorrido. La encuesta es anónima: el código del enlace no lleva tu nombre, no se guarda con tus respuestas y deja de servir en cuanto lo usas. Workray solo guarda cuántas personas han elegido cada respuesta.',
   'informacion-y-creditos.datos.invitacion':
     'Si llegas con una invitación del piloto, su código se guarda solo en esta pestaña hasta que respondes la encuesta o cierras la pestaña, y «Borrar todo» también lo borra. El enlace sigue en tu correo y en el historial del navegador, y si el navegador recupera la pestaña cerrada, el código vuelve con ella.',
 };

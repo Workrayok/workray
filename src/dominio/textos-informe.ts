@@ -186,7 +186,7 @@ function textoConfirmacion({ grupo, secundario, tituloEsco, palabra, propuestoPo
   if (propuestoPorIa) {
     const final = concordancia(secundario, null);
     const esco = tituloEsco ? ` · Ocupación «${tituloEsco}», elegida por ti` : '';
-    return `${grupos}, propuest${final} por la IA de Lightkeeper y confirmad${final} por ti${origen}${esco}`;
+    return `${grupos}, propuest${final} por la IA de Workray y confirmad${final} por ti${origen}${esco}`;
   }
   const sujeto = tituloEsco ? `Ocupación «${tituloEsco}» · ${grupos}` : grupos;
   return `${sujeto}, confirmad${concordancia(secundario, tituloEsco)} por ti${origen}`;
@@ -216,14 +216,14 @@ export const TEXTOS_INFORME_ES: TextosInforme = {
     },
     {
       cuando: 'En 6 meses',
-      paso: 'Vuelve a consultar Lightkeeper',
+      paso: 'Vuelve a consultar Workray',
       detalle: 'Las fuentes se actualizan y tus tareas pueden cambiar.',
     },
   ],
   limites: [
     'No predice si perderás tu empleo ni cuándo.',
     'No evalúa tu capacidad, tu rendimiento ni lo que te falta.',
-    'No decide qué debes aprender: muestra la formación que las fuentes oficiales relacionan con tu ocupación; las sugerencias de Lightkeeper van marcadas y eliges tú.',
+    'No decide qué debes aprender: muestra la formación que las fuentes oficiales relacionan con tu ocupación; las sugerencias de Workray van marcadas y eliges tú.',
     'No sabe cómo se trabaja en tu centro concreto ni si ya usa IA.',
     'Las notas describen exposición potencial a IA generativa en tareas genéricas. No prueban que una herramienta concreta las ejecute bien ni que tu centro la adopte.',
     'El rango descriptivo no es un intervalo de confianza individual. Una nota estable entre repeticiones puede ser errónea.',
@@ -232,30 +232,30 @@ export const TEXTOS_INFORME_ES: TextosInforme = {
   fuentes: {
     notasPorTarea:
       'Notas por tarea que la OIT publica junto a su documento de trabajo n.º 140 (Working Paper 140), en el repositorio del autor principal. Reutilizables citando a la OIT según su política de acceso abierto.',
-    esco: '© Unión Europea. ESCO v1.2.1, clasificación europea de capacidades, competencias, cualificaciones y ocupaciones. Lightkeeper selecciona y adapta estos datos.',
+    esco: '© Unión Europea. ESCO v1.2.1, clasificación europea de capacidades, competencias, cualificaciones y ocupaciones. Workray selecciona y adapta estos datos.',
     ine: 'INE, CNO-11 y correspondencia con la CIUO-08.',
-    elaboracionFaro: 'Traducciones, resúmenes, franjas y reparto del tiempo: elaboración de Lightkeeper.',
+    elaboracionFaro: 'Traducciones, resúmenes, franjas y reparto del tiempo: elaboración de Workray.',
     citilab: (fecha) =>
-      `Citilab (citilab.eu): fichas de formación consultadas el ${fecha}. Lightkeeper solo muestra hechos de cada ficha, con su enlace.`,
+      `Citilab (citilab.eu): fichas de formación consultadas el ${fecha}. Workray solo muestra hechos de cada ficha, con su enlace.`,
     nombresIdescat: (fecha) =>
       `Fuente: elaboración propia a partir de datos del Idescat. Nombres oficiales en catalán de los grupos de ocupación (CIUO-2008 (ca), CCO-2011 (ca) y su correspondencia con la CNO-2011), consultados el ${fecha} en www.idescat.cat.`,
     formacionAbierta: (criterio) =>
-      `Formación abierta en línea: selección de Lightkeeper con su criterio publicado (${criterio}) y fichas redactadas por Lightkeeper con el enlace a cada curso. Lightkeeper no recibe nada por estos enlaces.`,
+      `Formación abierta en línea: selección de Workray con su criterio publicado (${criterio}) y fichas redactadas por Workray con el enlace a cada curso. Workray no recibe nada por estos enlaces.`,
     ingles: null,
   },
   avisos: {
-    ejemplo: 'Incluye una estimación de ejemplo, que no ha calculado Lightkeeper.',
+    ejemplo: 'Incluye una estimación de ejemplo, que no ha calculado Workray.',
     sinValidar:
-      'Incluye estimaciones de Lightkeeper con un rango provisional: todavía no se ha medido su error frente a la OIT.',
+      'Incluye estimaciones de Workray con un rango provisional: todavía no se ha medido su error frente a la OIT.',
     textosConIa: 'Algunos textos de las tareas oficiales están traducidos o redactados con IA.',
-    sinCataluna: 'Esta versión de Lightkeeper no tiene datos de Cataluña por ocupación.',
-    sinFormacion: 'Todavía no hay datos de formación en esta versión de Lightkeeper.',
+    sinCataluna: 'Esta versión de Workray no tiene datos de Cataluña por ocupación.',
+    sinFormacion: 'Todavía no hay datos de formación en esta versión de Workray.',
     inciertas:
-      'Algunas estimaciones de Lightkeeper son inciertas: al repetirlas, la IA dio notas muy distintas. Se muestran con todo su rango.',
+      'Algunas estimaciones de Workray son inciertas: al repetirlas, la IA dio notas muy distintas. Se muestran con todo su rango.',
     insuficientes:
       'Algunas tareas no tienen nota publicada ni estimación: aparecen marcadas como información insuficiente.',
     sinReferencias:
-      'La OIT no publica notas de las tareas de tu grupo de ocupaciones y Lightkeeper no tiene tareas de referencia para estimarlas: aparecen marcadas como información insuficiente.',
+      'La OIT no publica notas de las tareas de tu grupo de ocupaciones y Workray no tiene tareas de referencia para estimarlas: aparecen marcadas como información insuficiente.',
     grupoSinEsco:
       'Confirmaste tu grupo de ocupaciones en la clasificación internacional (CIUO-08), pero no una ocupación concreta del catálogo europeo ESCO. Por eso los datos de Cataluña y la formación se refieren a todo el grupo.',
     competenciasSinOcupacion:
@@ -266,42 +266,41 @@ export const TEXTOS_INFORME_ES: TextosInforme = {
   origen: {
     incierta:
       'Estimación incierta: al repetirla, la IA dio notas muy distintas; se muestra la mediana con todo su rango. ',
-    ejemplo: 'Valor de ejemplo, fijo en el caso de esta página: no lo ha calculado Lightkeeper',
+    ejemplo: 'Valor de ejemplo, fijo en el caso de esta página: no lo ha calculado Workray',
     margenMedido: 'su rango es la nota más y menos el mayor error medio medido frente a notas publicadas de la OIT',
     margenProvisional: 'rango provisional: todavía no se ha comparado con la OIT',
     metodoOit: (margen) =>
-      `Estimación de Lightkeeper con el método de la OIT (las tareas oficiales más parecidas y los extremos de la escala); ${margen}`,
+      `Estimación de Workray con el método de la OIT (las tareas oficiales más parecidas y los extremos de la escala); ${margen}`,
     subgrupo:
-      'Estimación de Lightkeeper con los criterios de puntuación de la OIT y tareas de referencia de ocupaciones cercanas (mismo subgrupo CIUO-08), porque la OIT no publica tareas de esta ocupación; rango provisional',
-    rubrica: (margen) => `Estimación de Lightkeeper con los criterios de puntuación de la OIT; ${margen}`,
+      'Estimación de Workray con los criterios de puntuación de la OIT y tareas de referencia de ocupaciones cercanas (mismo subgrupo CIUO-08), porque la OIT no publica tareas de esta ocupación; rango provisional',
+    rubrica: (margen) => `Estimación de Workray con los criterios de puntuación de la OIT; ${margen}`,
     oficialEquivalente: ({ cita, isco08, indice }) =>
       `OIT 2025 · tarea oficial equivalente «${cita}», de otra ocupación (CIUO-08 ${isco08}, tarea ${indice})`,
     oficialDelGrupo: ({ cita, indice, isco08, titulo }) =>
       `OIT 2025 · tarea oficial «${cita}», tarea ${indice} del grupo ${isco08} · ${titulo}`,
     oficialPropia: ({ cita, indice, isco08 }) =>
       `OIT 2025 · tarea oficial «${cita}», tarea ${indice} de tu ocupación (CIUO-08 ${isco08})`,
-    insuficiente:
-      'Información insuficiente: no hay nota publicada de la OIT ni estimación de Lightkeeper para esta tarea',
+    insuficiente: 'Información insuficiente: no hay nota publicada de la OIT ni estimación de Workray para esta tarea',
     estimacionNoDisponible: 'Estimación no disponible',
     sinReferencias:
-      'Información insuficiente: la OIT no publica notas de las tareas de tu grupo de ocupaciones y Lightkeeper no tiene tareas de referencia para estimar la de esta tarea',
+      'Información insuficiente: la OIT no publica notas de las tareas de tu grupo de ocupaciones y Workray no tiene tareas de referencia para estimar la de esta tarea',
   },
   hallazgos: {
     sinDatos: {
-      titulo: 'Lightkeeper no tiene datos suficientes sobre tus tareas.',
+      titulo: 'Workray no tiene datos suficientes sobre tus tareas.',
       texto:
-        'No hay notas publicadas de la OIT ni estimaciones de Lightkeeper para las tareas que has confirmado. Aparecen igualmente en el informe, marcadas como información insuficiente.',
+        'No hay notas publicadas de la OIT ni estimaciones de Workray para las tareas que has confirmado. Aparecen igualmente en el informe, marcadas como información insuficiente.',
       sinReferencias:
-        'La OIT no publica notas de las tareas de tu grupo de ocupaciones y Lightkeeper no tiene tareas de referencia para estimarlas. Aparecen igualmente en el informe, marcadas como información insuficiente.',
+        'La OIT no publica notas de las tareas de tu grupo de ocupaciones y Workray no tiene tareas de referencia para estimarlas. Aparecen igualmente en el informe, marcadas como información insuficiente.',
       detalle: 'Información insuficiente',
     },
     deLasQueTienenDatos: ' de las que tienen datos',
     detalleOit: 'Estimación de la OIT · con su rango',
-    detalleOitYFaro: 'Estimación de la OIT y de Lightkeeper',
-    detalleFaro: 'Estimación de Lightkeeper con los criterios de puntuación de la OIT',
+    detalleOitYFaro: 'Estimación de la OIT y de Workray',
+    detalleFaro: 'Estimación de Workray con los criterios de puntuación de la OIT',
     segunOit: 'Según la OIT',
-    segunOitYFaro: 'Según la OIT y la estimación de Lightkeeper',
-    segunFaro: 'Según la estimación de Lightkeeper',
+    segunOitYFaro: 'Según la OIT y la estimación de Workray',
+    segunFaro: 'Según la estimación de Workray',
     ningunaAlta: (deLas) => `Ninguna de tus tareas${deLas} tiene su nota en la franja alta.`,
     ningunaAltaTexto: 'Su rango puede llegar a otras franjas; consulta cada tarea.',
     franjas: { baja: 'baja', media: 'media', alta: 'alta' },
@@ -339,7 +338,7 @@ export const TEXTOS_INFORME_ES: TextosInforme = {
       `Comparar una respuesta de IA para «${texto}» con fuentes contrastables y explicar sus errores y límites.`,
   },
   contexto: {
-    sinDatosCataluna: 'Esta versión de Lightkeeper no tiene datos de Cataluña por ocupación.',
+    sinDatosCataluna: 'Esta versión de Workray no tiene datos de Cataluña por ocupación.',
     sinDatosOcupacion: 'No hay datos oficiales de Cataluña para esta ocupación.',
     demasiadosGrupos: (cantidad, codigos) =>
       `Tu ocupación se reparte en ${cantidad} grupos de la estadística catalana (CNO-11 ${codigos}): son demasiados para que una cifra la describa bien.`,

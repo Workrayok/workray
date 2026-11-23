@@ -1,4 +1,4 @@
-Firebase JavaScript SDK in Lightkeeper
+Firebase JavaScript SDK in Workray
 
 Origin: Google LLC, npm package "firebase", version 13.3.0.
 Files: firebase-app.js, firebase-ai.js, firebase-app-check.js and
@@ -6,7 +6,7 @@ firebase-remote-config.js, the ES module builds published at the root of
 that package.
 License: Apache License 2.0; the full text accompanies this notice in LICENSE.
 
-Changes made by Lightkeeper:
+Changes made by Workray:
 - In firebase-ai.js, firebase-app-check.js and firebase-remote-config.js, the
   single absolute import of firebase-app.js from www.gstatic.com is replaced by
   the relative import ./firebase-app.js, so that the browser loads the module

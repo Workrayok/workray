@@ -10,10 +10,10 @@ import { ERRORES_RECORRIDO } from './errores-recorrido.js';
 export const TEXTOS_RECORRIDO = {
   // ---------- The journey (recorrido.html and scripts/recorrido/) ----------
   'recorrido.abre-en-otra-pestana': 'This opens in another tab: your conversation stays in this one.',
-  'recorrido.autor.faro': 'Lightkeeper',
+  'recorrido.autor.faro': 'Workray',
   'recorrido.autor.persona': 'You',
   'recorrido.aviso-del-motor.datos-personales':
-    'Lightkeeper has removed the personal data it recognized from the processed text. Avoid including personal data.',
+    'Workray has removed the personal data it recognized from the processed text. Avoid including personal data.',
   'recorrido.aviso-del-motor.fuera-de-tema':
     'I can only help you with the description of your work. Tell me what tasks you do.',
   'recorrido.ayuda.024':
@@ -33,16 +33,15 @@ export const TEXTOS_RECORRIDO = {
   'recorrido.ayudas.tareas.descripcion':
     'A task is clearer when it says what you do. Choose a beginning and finish it.',
   'recorrido.ayudas.titulo': 'Help getting started',
-  'recorrido.borrado-en-otra-pestana':
-    'You erased your Lightkeeper data in another tab, so I have started over here too.',
+  'recorrido.borrado-en-otra-pestana': 'You erased your Workray data in another tab, so I have started over here too.',
   'recorrido.compositor.ampliar': 'Expand',
-  'recorrido.compositor.aviso-ia': 'Lightkeeper uses AI and can make mistakes.',
+  'recorrido.compositor.aviso-ia': 'Workray uses AI and can make mistakes.',
   'recorrido.marca.ia': 'AI',
   'recorrido.compositor.contador': '{escritas} of {limite} characters',
   'recorrido.compositor.enter': 'Enter to send',
   'recorrido.compositor.enter-ampliado': '{tecla} + Enter to send',
-  'recorrido.compositor.enviar': 'Send to Lightkeeper',
-  'recorrido.compositor.etiqueta': 'Your message to Lightkeeper',
+  'recorrido.compositor.enviar': 'Send to Workray',
+  'recorrido.compositor.etiqueta': 'Your message to Workray',
   'recorrido.compositor.maximo': 'Your text has reached the maximum of {maximo} characters.',
   'recorrido.compositor.ocupacion.etiqueta': 'What you do for a living',
   'recorrido.compositor.reducir': 'Collapse',
@@ -70,14 +69,14 @@ export const TEXTOS_RECORRIDO = {
   'recorrido.confirmar.tambien': 'I will also take into account: {titulo}.',
   'recorrido.continuar': 'Continue',
   'recorrido.conversacion.aviso':
-    'Lightkeeper uses AI and can make mistakes. You do not need to include your name or the name of your company.',
+    'Workray uses AI and can make mistakes. You do not need to include your name or the name of your company.',
   'recorrido.conversacion.hoy': 'Today',
-  'recorrido.conversacion.titulo': 'Conversation with Lightkeeper',
+  'recorrido.conversacion.titulo': 'Conversation with Workray',
   'recorrido.descripcion':
-    'Lightkeeper: tell Lightkeeper what you do for a living, choose your occupation, mark your tasks, and get your report on AI, task by task.',
+    'Workray: tell Workray what you do for a living, choose your occupation, mark your tasks, and get your report on AI, task by task.',
   'recorrido.dialogo.aviso':
     'The scores come from the ILO; tasks without an official reference appear without a score.',
-  'recorrido.dialogo.enlaces': 'More about Lightkeeper',
+  'recorrido.dialogo.enlaces': 'More about Workray',
   'recorrido.dialogo.texto': 'One conversation, four steps. You can go back whenever you want.',
   'recorrido.documento.hoja': '1 page',
   'recorrido.documento.hojas': '{numero} pages',
@@ -130,7 +129,7 @@ export const TEXTOS_RECORRIDO = {
     'You can try again now or continue with your roadmap. I will offer it to you again at the end.',
   'recorrido.agente.listo': 'Your report is ready.',
   'recorrido.agente.paralelo': 'You can continue with your roadmap',
-  'recorrido.agente.preparando': 'Lightkeeper is preparing your report right now.',
+  'recorrido.agente.preparando': 'Workray is preparing your report right now.',
   'recorrido.agente.si': 'Yes, go ahead',
   'recorrido.agente.sin-terminar': 'Your report could not be finished.',
   'recorrido.agente.solo-informe': 'Not now, just the report',
@@ -177,22 +176,22 @@ export const TEXTOS_RECORRIDO = {
   'recorrido.informe.sin-estimar-varias':
     'The {numero} tasks you wrote ({tareas}) do not match any official task, so they have no score: {motivo} In the report they appear as insufficient information.',
   'recorrido.informe.sin-paso':
-    'I could not prepare your report: part of Lightkeeper did not load. Check your connection and select “See my report” again. What you have done so far is still here.',
+    'I could not prepare your report: part of Workray did not load. Check your connection and select “See my report” again. What you have done so far is still here.',
   'recorrido.informe.version-nueva':
-    'I cannot prepare your report on this page: Lightkeeper was updated while you were on your journey. To continue, the page must be reloaded, and that erases what you have done so far: first write down anything you want to keep.',
+    'I cannot prepare your report on this page: Workray was updated while you were on your journey. To continue, the page must be reloaded, and that erases what you have done so far: first write down anything you want to keep.',
   'recorrido.informe.volver-tareas': 'Back to my tasks',
-  'recorrido.lector.faro': 'Lightkeeper: ',
+  'recorrido.lector.faro': 'Workray: ',
   'recorrido.lector.persona': 'You: ',
   'recorrido.lista.y': '{inicio} and {ultimo}',
 
-  'recorrido.motivo.contenido': 'Lightkeeper cannot assess this text.',
-  'recorrido.motivo.otro': 'something went wrong in Lightkeeper.',
-  'recorrido.motivo.salida': 'Lightkeeper could not process this task.',
-  'recorrido.motivo.sin-estimacion-acreditada': 'Lightkeeper only scores official tasks.',
+  'recorrido.motivo.contenido': 'Workray cannot assess this text.',
+  'recorrido.motivo.otro': 'something went wrong in Workray.',
+  'recorrido.motivo.salida': 'Workray could not process this task.',
+  'recorrido.motivo.sin-estimacion-acreditada': 'Workray only scores official tasks.',
   'recorrido.motivo.sin-limpieza': 'I could not prepare the personal data filter on this device.',
   'recorrido.motivo.sin-referencias':
     'the ILO does not publish reference tasks for your type of work or for similar ones.',
-  'recorrido.motivo.tarda': 'the answer from Lightkeeper did not arrive in time.',
+  'recorrido.motivo.tarda': 'the answer from Workray did not arrive in time.',
   'recorrido.nueva.borrar': 'Start over',
   'recorrido.nueva.boton': '{0}New conversation',
 
@@ -248,7 +247,7 @@ export const TEXTOS_RECORRIDO = {
     'This code cannot be read: it may be damaged or incomplete. Create a new one on the other device.',
   'recorrido.pasar.qr': 'QR code with the link to your report. The same link is below.',
   'recorrido.pasar.recibido':
-    'This is the report you brought over from another device, rebuilt here with Lightkeeper’s data.',
+    'This is the report you brought over from another device, rebuilt here with Workray’s data.',
   'recorrido.pasar.seleccionado': 'Link selected: copy it with your browser menu.',
   'recorrido.pasar.sin-viajar':
     'The tasks you described in your own words stayed on the other device: what you write does not travel.',
@@ -263,7 +262,7 @@ export const TEXTOS_RECORRIDO = {
   'recorrido.paso.4.nombre': 'Your report',
   'recorrido.paso.pastilla': 'Step {paso} of {total}',
   'recorrido.pasos.titulo': 'Your journey',
-  'recorrido.pensamiento.barra': 'Lightkeeper is thinking…',
+  'recorrido.pensamiento.barra': 'Workray is thinking…',
   'recorrido.pensamiento.paso.analizar': 'Analyzing your answer',
   'recorrido.pensamiento.paso.clasificador': 'Double-checking the type of work',
   'recorrido.pensamiento.paso.comparar': 'Comparing with the official occupations',
@@ -280,10 +279,10 @@ export const TEXTOS_RECORRIDO = {
   'recorrido.persona.mi-ocupacion': 'My occupation: {titulo}',
   'recorrido.privacidad.boton': '{0}Privacy',
   'recorrido.privacidad.local':
-    'Lightkeeper uses official data to guide you about your work. Its engines run on this device, and what you write is not sent to any Lightkeeper server. The Keeper, its generative AI, works on this device when your browser offers a model; it sends text to Gemini, from Google, only if you allow the cloud, after Lightkeeper removes the personal data it recognizes. Avoid writing your name, the name of your company, health data, or data about other people.',
+    'Workray uses official data to guide you about your work. Its engines run on this device, and what you write is not sent to any Workray server. {ia}, its generative AI, works on this device when your browser offers a model; it sends text to Gemini, from Google, only if you allow the cloud, after Workray removes the personal data it recognizes. Avoid writing your name, the name of your company, health data, or data about other people.',
   'recorrido.privacidad.mas': 'More about your data and your rights',
   'recorrido.privacidad.texto-2':
-    'What you write lives only on this page: when you close it or erase your report, it disappears from Lightkeeper. Each answer from the Keeper says where it was made, and you can withdraw the cloud permission at any time.',
+    'What you write lives only on this page: when you close it or erase your report, it disappears from Workray. Each answer from {ia} says where it was made, and you can withdraw the cloud permission at any time.',
   'recorrido.privacidad.titulo': 'What we do with your text',
   'recorrido.reintentar': 'Try again',
   'recorrido.revision.cambiada-una': 'You changed a task: check its official task before requesting the report.',
@@ -293,12 +292,12 @@ export const TEXTOS_RECORRIDO = {
   'recorrido.revision.falta-tiempo-una': 'I still need to know how much time you spend on the marked task.',
   'recorrido.revision.sin-tareas':
     'I need at least one task to prepare your report. Write it below or add one from the official list.',
-  'recorrido.saludo.hola': 'Hello, I am Lightkeeper.',
+  'recorrido.saludo.hola': 'Hello, I am Workray.',
   'recorrido.saludo.pregunta': 'What do you do for a living?',
   'recorrido.saludo.tras-borrar':
     'I have erased our conversation and everything you had told me. We are starting over.',
 
-  'recorrido.sin-textos': 'The Lightkeeper texts could not be loaded. Check your connection and {0}.',
+  'recorrido.sin-textos': 'The Workray texts could not be loaded. Check your connection and {0}.',
   'recorrido.sin-textos.recargar': 'reload the page',
   'recorrido.tarea.cambiada':
     'You changed the task: choose its official task again. Without a reference, it will have no score.',
@@ -311,7 +310,7 @@ export const TEXTOS_RECORRIDO = {
   'recorrido.tarea.numero': 'Task {numero}',
   'recorrido.tarea.oficial-etiqueta': 'Matching official ILO task',
   'recorrido.tarea.origen.elegida': 'Chosen by you.',
-  'recorrido.tarea.origen.propuesta': 'Suggested by Lightkeeper. You can change it.',
+  'recorrido.tarea.origen.propuesta': 'Suggested by Workray. You can change it.',
   'recorrido.tarea.origen.sin': 'No official task: the text is kept without assigning it a score.',
   'recorrido.tarea.origen.ya-contada':
     'The reference “{oficial}” is already counted in another task. If it is the same task, remove this one so it is not counted twice; if not, keep it without assigning it that reference.',
@@ -364,7 +363,7 @@ export const TEXTOS_RECORRIDO = {
   'recorrido.tareas.marcada': 'Task marked. Indicate below how much time you spend on it.',
   'recorrido.tareas.mas-detalle':
     'Write the task with a little more detail; ideally, start with a verb: “Prepare the orders”.',
-  'recorrido.tareas.maximo': 'Lightkeeper accepts up to {numero} tasks. Remove one if you want to add another.',
+  'recorrido.tareas.maximo': 'Workray accepts up to {numero} tasks. Remove one if you want to add another.',
   'recorrido.tareas.ninguna-donde':
     'There are no tasks yet. Mark the ones you do in the official list or write others below.',
   'recorrido.tareas.ninguna-escribe': 'There are no tasks yet. Write the first one below.',
@@ -391,10 +390,10 @@ export const TEXTOS_RECORRIDO = {
   'recorrido.tiempo.mucho': 'Most of it',
   'recorrido.tiempo.poco': 'Very little',
   'recorrido.tiempo.pregunta': 'How much time do you spend on it?',
-  'recorrido.titulo': 'Your journey · Lightkeeper',
-  'recorrido.titulo-principal': 'Your journey with Lightkeeper',
+  'recorrido.titulo': 'Your journey · Workray',
+  'recorrido.titulo-principal': 'Your journey with Workray',
   'recorrido.volver': 'Back',
-  'recorrido.volver-inicio': 'Back to the Lightkeeper home page',
+  'recorrido.volver-inicio': 'Back to the Workray home page',
   // Texts for the local engine and its setup.
   'recorrido.local.aclarar.texto': 'Can you tell me what you do on a normal day?',
   'recorrido.local.aclarar.titulo': 'I did not fully understand you',
@@ -406,7 +405,7 @@ export const TEXTOS_RECORRIDO = {
     'You are welcome. Whenever you are ready, tell me about your work: your job or what you do on a normal day.',
   'recorrido.local.cortesia.saludo': 'Hello. Tell me about your work: your job or what you do on a normal day.',
   'recorrido.local.cortesia.sobre-faro':
-    'I am Lightkeeper, and I am not a chatbot: from what you tell me, I find your occupation and its official tasks. Tell me about your work: your job or what you do on a normal day.',
+    'I am Workray, and I am not a chatbot: from what you tell me, I find your occupation and its official tasks. Tell me about your work: your job or what you do on a normal day.',
   'recorrido.local.familias.sin-entender':
     'I am sorry, I still do not quite understand. Browse the occupation families: they are all here.',
   'recorrido.local.familias.tras-rechazos': 'I did not guess right. Browse the occupation families: they are all here.',
@@ -420,21 +419,21 @@ export const TEXTOS_RECORRIDO = {
   'recorrido.local.lo-cuento.ejemplo': 'For example: “I do the payroll and the contracts.”',
   'recorrido.local.lo-cuento.etiqueta': 'Tell me what you do, in your own words',
   'recorrido.local.preparando':
-    'Lightkeeper is getting its engine ready on your device, so the engine can understand you without sending anything. This only happens the first time and may take a little while: it will continue on its own as soon as it is ready.',
-  'recorrido.local.preparando.anuncio': 'Preparing Lightkeeper: {porcentaje}%.',
-  'recorrido.local.preparando.anuncio-listo': 'Lightkeeper is ready.',
+    'Workray is getting its engine ready on your device, so the engine can understand you without sending anything. This only happens the first time and may take a little while: it will continue on its own as soon as it is ready.',
+  'recorrido.local.preparando.anuncio': 'Preparing Workray: {porcentaje}%.',
+  'recorrido.local.preparando.anuncio-listo': 'Workray is ready.',
   'recorrido.local.preparando.archivos': '{guardados} of {archivos} files',
-  'recorrido.local.preparando.avance': 'Preparing Lightkeeper on your device: {porcentaje}% ({detalle})',
-  'recorrido.local.preparando.barra': 'Lightkeeper setup on your device',
+  'recorrido.local.preparando.avance': 'Preparing Workray on your device: {porcentaje}% ({detalle})',
+  'recorrido.local.preparando.barra': 'Workray setup on your device',
   'recorrido.local.preparando.fase.datos': 'loading the data',
   'recorrido.local.preparando.fase.ia': 'loading the engine’s AI',
   'recorrido.local.preparando.fase.listo': 'ready',
-  'recorrido.local.preparando.fase.motor': 'getting Lightkeeper ready to respond',
+  'recorrido.local.preparando.fase.motor': 'getting Workray ready to respond',
   'recorrido.local.preparando.fase.reintento': 'retrying…',
   'recorrido.local.preparando.megas': '{hechos} of {total} MB',
   'recorrido.carpeta.hoja-dos-cursos': 'Plan with two courses',
   'recorrido.informe.fallo-al-prepararlo':
-    'Lightkeeper could not prepare your full report. You can try again, or prepare a report now with only the official tasks you have marked.',
+    'Workray could not prepare your full report. You can try again, or prepare a report now with only the official tasks you have marked.',
   'recorrido.informe.hecho-solo-oficiales': 'Here is your report with the official tasks you have marked.',
   'recorrido.informe.solo-oficiales': 'Prepare it with only the official tasks',
   'recorrido.local.comparacion-reducida':

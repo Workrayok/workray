@@ -17,7 +17,7 @@ import { comoFrase, type LenguaHtml } from '../lengua-html.ts';
 import type { TareaConsultable } from './consulta-tareas.ts';
 import { cuadricula, medidor, semicirculo } from './graficos.ts';
 import { type ClaveBreve, texto } from './idioma.ts';
-import { banda, cierre, confianza, MARCA, sello } from './piezas.ts';
+import { banda, cierre, confianza, MARCA, sello, tituloDelPie } from './piezas.ts';
 import { type RepartoEnPapel, repartoEnPapel, type TextosDeLaHoja } from './tareas-en-papel.ts';
 import { contextoIaConGraficos, fuenteBreve, tarjetasDeExposicion } from './tarjetas-contexto.ts';
 import {
@@ -140,7 +140,7 @@ function deLaExposicion(exposicion: ExposicionBreve, idioma: Idioma): string {
   );
   return conclusion(CONCLUSION.exposicion, {
     titulo: texto(idioma, TITULO_EXPOSICION[exposicion.nivel]),
-    texto: `${texto(idioma, soloFaro ? 'Lightkeeper estima cada tarea con los criterios de puntuación de la OIT, de 0 (la IA no puede hacerla) a 100 (podría hacerla entera). La media de tus tareas, según el tiempo que dedicas a cada una, es <b>{0}</b>.' : 'La OIT puntúa cada tarea de 0 (la IA no puede hacerla) a 100 (podría hacerla entera). La media de tus tareas, según el tiempo que dedicas a cada una, es <b>{0}</b>.', exposicion.valor)}${escapar(sinNota)} ${escapar(fraseDeLosMetodos(exposicion, idioma))}`,
+    texto: `${texto(idioma, soloFaro ? 'Workray estima cada tarea con los criterios de puntuación de la OIT, de 0 (la IA no puede hacerla) a 100 (podría hacerla entera). La media de tus tareas, según el tiempo que dedicas a cada una, es <b>{0}</b>.' : 'La OIT puntúa cada tarea de 0 (la IA no puede hacerla) a 100 (podría hacerla entera). La media de tus tareas, según el tiempo que dedicas a cada una, es <b>{0}</b>.', exposicion.valor)}${escapar(sinNota)} ${escapar(fraseDeLosMetodos(exposicion, idioma))}`,
     sellos:
       (soloFaro && !exposicion.metodos ? '' : sello('estudio', texto(idioma, OIT), idioma)) +
       sello('tu', texto(idioma, 'tus tiempos'), idioma) +
@@ -292,7 +292,7 @@ function tareasUnaAUna(tareas: readonly TareaConsultable[], enPapel: readonly bo
   <div class="ib-tareas-cabeza"${caben ? '' : ' data-solo-pantalla'}><span>${texto(idioma, 'Tarea')}</span><span>${texto(idioma, 'Tiempo')}</span><span class="ib-escala"><span>0</span><span>50</span><span>100</span></span><span></span></div>
   <ol class="ib-tareas">${tareas.map((tarea, i) => filaDeTarea(tarea, lengua, enPapel[i] === true)).join('')}</ol>${tareasFueraDelPapel(caben, tareas.length, idioma)}
   <p class="ib-leyenda-tareas"${caben ? '' : ' data-solo-pantalla'}><i class="ib-l-rampa"></i>${texto(idioma, 'Más oscuro, más expuesta')} ${sellosDeLasNotas(tareas, idioma)} ${sello('tu', texto(idioma, 'el tiempo de cada tarea'), idioma)}</p>
-  ${fuenteBreve('Lightkeeper', idioma)}
+  ${fuenteBreve('Workray', idioma)}
 </section>`;
 }
 
@@ -364,7 +364,7 @@ export function textosDeLaHoja(breve: InformeBreve, tituloTexto: string, idioma:
   return {
     idioma,
     ocupacion: `${tituloTexto} ${codigoDeLaOcupacion(breve, idioma)}`,
-    pie: texto(idioma, 'Lightkeeper · Informe de {0} · Las fuentes, en la hoja 2', tituloTexto),
+    pie: texto(idioma, 'Workray · Informe de {0} · Las fuentes, en la hoja 2', tituloTexto),
   };
 }
 
@@ -390,5 +390,5 @@ export function hojaDeLaIa(ambito: AmbitoDeLaHoja): string {
   const idioma = lengua.idioma;
   const reparto: RepartoEnPapel = repartoEnPapel(breve, textosDeLaHoja(breve, tituloTexto, idioma));
   const cuerpo = `${cabecera(ambito)}${enPocasPalabras(breve, lengua)}${tarjetasDeExposicion(breve, lengua)}${tareasUnaAUna(tareas, reparto.tareas, lengua)}${contextoIaConGraficos(breve, lengua)}`;
-  return `<section class="hoja ib" aria-label="${texto(idioma, 'Hoja 1, tu trabajo y la IA')}">${banda(1, hojas, idioma, ejemplo)}<div class="ib-cuerpo">${cuerpo}</div>${cierre(loTuyo(breve, reparto.menos, lengua), 1, hojas, texto(idioma, 'Lightkeeper · Informe de {0}', tituloVisto))}</section>`;
+  return `<section class="hoja ib" aria-label="${texto(idioma, 'Hoja 1, tu trabajo y la IA')}">${banda(1, hojas, idioma, ejemplo)}<div class="ib-cuerpo">${cuerpo}</div>${cierre(loTuyo(breve, reparto.menos, lengua), 1, hojas, texto(idioma, 'Workray · Informe de {0}', tituloDelPie(tituloVisto)))}</section>`;
 }

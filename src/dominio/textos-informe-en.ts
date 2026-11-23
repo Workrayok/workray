@@ -20,7 +20,7 @@ function textoConfirmacion({ grupo, secundario, tituloEsco, palabra, propuestoPo
   const origen = palabra ? ` based on ${citado(palabra)}` : '';
   if (propuestoPorIa) {
     const esco = tituloEsco ? ` · Occupation ${citado(tituloEsco)}, chosen by you` : '';
-    return `${grupos}, suggested by Lightkeeper’s AI and confirmed by you${origen}${esco}`;
+    return `${grupos}, suggested by Workray’s AI and confirmed by you${origen}${esco}`;
   }
   const sujeto = tituloEsco ? `Occupation ${citado(tituloEsco)} · ${grupos}` : grupos;
   return `${sujeto}, confirmed by you${origen}`;
@@ -50,14 +50,14 @@ export const TEXTOS_INFORME_EN: TextosInforme = {
     },
     {
       cuando: 'In 6 months',
-      paso: 'Come back to Lightkeeper',
+      paso: 'Come back to Workray',
       detalle: 'The sources are updated and your tasks may change.',
     },
   ],
   limites: [
     'It does not predict whether you will lose your job, or when.',
     'It does not assess your ability, your performance, or what you lack.',
-    'It does not decide what you should learn: it shows the training that official sources link to your occupation; Lightkeeper’s suggestions are marked, and you choose.',
+    'It does not decide what you should learn: it shows the training that official sources link to your occupation; Workray’s suggestions are marked, and you choose.',
     'It does not know how work is done at your workplace or whether AI is already used there.',
     'The scores describe potential exposure to generative AI in generic tasks. They do not show that a specific tool performs them well or that your workplace will adopt it.',
     'The descriptive range is not an individual confidence interval. A score that is stable across repetitions can still be wrong.',
@@ -66,15 +66,15 @@ export const TEXTOS_INFORME_EN: TextosInforme = {
   fuentes: {
     notasPorTarea:
       'Task scores that the ILO publishes with its Working Paper 140, in the lead author’s repository. Reusable with credit to the ILO under its open access policy.',
-    esco: '© European Union. ESCO v1.2.1, the European classification of Skills, Competences, Qualifications and Occupations. Lightkeeper selects and adapts these data.',
+    esco: '© European Union. ESCO v1.2.1, the European classification of Skills, Competences, Qualifications and Occupations. Workray selects and adapts these data.',
     ine: 'INE, CNO-11 and its correspondence with ISCO-08.',
-    elaboracionFaro: 'Translations, summaries, bands, and time distribution: prepared by Lightkeeper.',
+    elaboracionFaro: 'Translations, summaries, bands, and time distribution: prepared by Workray.',
     citilab: (fecha) =>
-      `Citilab (citilab.eu): training listings consulted on ${fecha}. Lightkeeper only shows facts from each listing, with its link.`,
+      `Citilab (citilab.eu): training listings consulted on ${fecha}. Workray only shows facts from each listing, with its link.`,
     nombresIdescat: (fecha) =>
       `Source: own elaboration based on Idescat data. Official Catalan names of the occupation groups (CIUO-2008 (ca), CCO-2011 (ca) and their correspondence with CNO-2011), consulted on ${fecha} at www.idescat.cat.`,
     formacionAbierta: (criterio) =>
-      `Open online training: selected by Lightkeeper under its published criteria (${criterio}), with listings written by Lightkeeper and a link to each course. Lightkeeper receives nothing for these links.`,
+      `Open online training: selected by Workray under its published criteria (${criterio}), with listings written by Workray and a link to each course. Workray receives nothing for these links.`,
     ingles: {
       oficiales: (versionEsco) =>
         `English texts: the titles of the 4-digit ISCO-08 groups and the full text of each task are the official English versions published by the ILO, and occupation titles are the official English labels of ESCO ${versionEsco}. Only the short name of each task was translated into English with AI.`,
@@ -82,17 +82,17 @@ export const TEXTOS_INFORME_EN: TextosInforme = {
     },
   },
   avisos: {
-    ejemplo: 'It includes a sample estimate that Lightkeeper did not calculate.',
+    ejemplo: 'It includes a sample estimate that Workray did not calculate.',
     sinValidar:
-      'It includes Lightkeeper estimates with a provisional range: their error against the ILO has not been measured yet.',
+      'It includes Workray estimates with a provisional range: their error against the ILO has not been measured yet.',
     textosConIa: 'Some texts of the official tasks were translated or written with AI.',
-    sinCataluna: 'This version of Lightkeeper has no data for Catalonia by occupation.',
-    sinFormacion: 'This version of Lightkeeper has no training data yet.',
+    sinCataluna: 'This version of Workray has no data for Catalonia by occupation.',
+    sinFormacion: 'This version of Workray has no training data yet.',
     inciertas:
-      'Some Lightkeeper estimates are uncertain: when they were repeated, the AI gave very different scores. They are shown with their full range.',
+      'Some Workray estimates are uncertain: when they were repeated, the AI gave very different scores. They are shown with their full range.',
     insuficientes: 'Some tasks have no published score and no estimate: they are marked as insufficient information.',
     sinReferencias:
-      'The ILO does not publish scores for the tasks of your occupation group, and Lightkeeper has no reference tasks to estimate them: they are marked as insufficient information.',
+      'The ILO does not publish scores for the tasks of your occupation group, and Workray has no reference tasks to estimate them: they are marked as insufficient information.',
     grupoSinEsco:
       'You confirmed your occupation group in the international classification (ISCO-08), but not a specific occupation in the European ESCO catalog. That is why the data for Catalonia and the training refer to the whole group.',
     competenciasSinOcupacion:
@@ -102,47 +102,47 @@ export const TEXTOS_INFORME_EN: TextosInforme = {
     deFaro:
       'The short name of each task, and the “AI could” and “What stays yours” sentences when they appear in English, were translated into English with AI. Group titles, occupation titles, and the full text of each task are official.',
     sinTraducir:
-      'Some official data do not have an English translation yet: they are shown in Spanish or Catalan, the language in which the sources or Lightkeeper have them.',
+      'Some official data do not have an English translation yet: they are shown in Spanish or Catalan, the language in which the sources or Workray have them.',
   },
   confirmacion: textoConfirmacion,
   origen: {
     incierta:
       'Uncertain estimate: when it was repeated, the AI gave very different scores; the median is shown with its full range. ',
-    ejemplo: 'Sample value, fixed in the case on this page: Lightkeeper did not calculate it',
+    ejemplo: 'Sample value, fixed in the case on this page: Workray did not calculate it',
     margenMedido: 'its range is the score plus and minus the largest mean error measured against published ILO scores',
     margenProvisional: 'provisional range: not yet compared with the ILO',
     metodoOit: (margen) =>
-      `Lightkeeper estimate using the ILO method (the most similar official tasks and the ends of the scale); ${margen}`,
+      `Workray estimate using the ILO method (the most similar official tasks and the ends of the scale); ${margen}`,
     subgrupo:
-      'Lightkeeper estimate using the ILO scoring criteria and reference tasks from related occupations (same ISCO-08 sub-major group), because the ILO does not publish tasks for this occupation; provisional range',
-    rubrica: (margen) => `Lightkeeper estimate using the ILO scoring criteria; ${margen}`,
+      'Workray estimate using the ILO scoring criteria and reference tasks from related occupations (same ISCO-08 sub-major group), because the ILO does not publish tasks for this occupation; provisional range',
+    rubrica: (margen) => `Workray estimate using the ILO scoring criteria; ${margen}`,
     oficialEquivalente: ({ cita, isco08, indice }) =>
       `ILO 2025 · equivalent official task ${citado(cita)}, from another occupation (ISCO-08 ${isco08}, task ${indice})`,
     oficialDelGrupo: ({ cita, indice, isco08, titulo }) =>
       `ILO 2025 · official task ${citado(cita)}, task ${indice} of group ${isco08} · ${titulo}`,
     oficialPropia: ({ cita, indice, isco08 }) =>
       `ILO 2025 · official task ${citado(cita)}, task ${indice} of your occupation (ISCO-08 ${isco08})`,
-    insuficiente: 'Insufficient information: there is no published ILO score and no Lightkeeper estimate for this task',
+    insuficiente: 'Insufficient information: there is no published ILO score and no Workray estimate for this task',
     estimacionNoDisponible: 'Estimate not available',
     sinReferencias:
-      'Insufficient information: the ILO does not publish scores for the tasks of your occupation group, and Lightkeeper has no reference tasks to estimate this one',
+      'Insufficient information: the ILO does not publish scores for the tasks of your occupation group, and Workray has no reference tasks to estimate this one',
   },
   hallazgos: {
     sinDatos: {
-      titulo: 'Lightkeeper does not have enough data on your tasks.',
+      titulo: 'Workray does not have enough data on your tasks.',
       texto:
-        'There are no published ILO scores and no Lightkeeper estimates for the tasks you confirmed. They still appear in the report, marked as insufficient information.',
+        'There are no published ILO scores and no Workray estimates for the tasks you confirmed. They still appear in the report, marked as insufficient information.',
       sinReferencias:
-        'The ILO does not publish scores for the tasks of your occupation group, and Lightkeeper has no reference tasks to estimate them. They still appear in the report, marked as insufficient information.',
+        'The ILO does not publish scores for the tasks of your occupation group, and Workray has no reference tasks to estimate them. They still appear in the report, marked as insufficient information.',
       detalle: 'Insufficient information',
     },
     deLasQueTienenDatos: ' with data',
     detalleOit: 'ILO estimate · with its range',
-    detalleOitYFaro: 'ILO and Lightkeeper estimates',
-    detalleFaro: 'Lightkeeper’s estimate with the ILO scoring criteria',
+    detalleOitYFaro: 'ILO and Workray estimates',
+    detalleFaro: 'Workray’s estimate with the ILO scoring criteria',
     segunOit: 'According to the ILO',
-    segunOitYFaro: 'According to the ILO and Lightkeeper’s estimate',
-    segunFaro: 'According to Lightkeeper’s estimate',
+    segunOitYFaro: 'According to the ILO and Workray’s estimate',
+    segunFaro: 'According to Workray’s estimate',
     ningunaAlta: (deLas) => `None of your tasks${deLas} has its score in the high band.`,
     ningunaAltaTexto: 'Their range may reach other bands; check each task.',
     franjas: { baja: 'low', media: 'medium', alta: 'high' },
@@ -179,7 +179,7 @@ export const TEXTOS_INFORME_EN: TextosInforme = {
       `Compare an AI answer for ${citado(texto)} with sources you can verify and explain its errors and limits.`,
   },
   contexto: {
-    sinDatosCataluna: 'This version of Lightkeeper has no data for Catalonia by occupation.',
+    sinDatosCataluna: 'This version of Workray has no data for Catalonia by occupation.',
     sinDatosOcupacion: 'There are no official data for Catalonia for this occupation.',
     demasiadosGrupos: (cantidad, codigos) =>
       `Your occupation is spread across ${cantidad} groups in the Catalan statistics (CNO-11 ${codigos}): too many for a single figure to describe it well.`,

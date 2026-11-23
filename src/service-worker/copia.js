@@ -336,7 +336,7 @@ async function guardarCopia() {
   });
   if (faltan.length) {
     console.warn(
-      `Lightkeeper: la copia sin conexión se ha guardado sin ${faltan.length} de ${COMPLEMENTARIOS.length} archivos complementarios (tipografías, imágenes o la página del recorrido).`,
+      `Workray: la copia sin conexión se ha guardado sin ${faltan.length} de ${COMPLEMENTARIOS.length} archivos complementarios (tipografías, imágenes o la página del recorrido).`,
       faltan.map((error) => /** @type {ConMensaje} */ (error)?.message ?? error),
     );
   }
@@ -400,7 +400,7 @@ async function reponerLaEntradaDelRecorrido(alRecibir) {
     anotarEscrituraEnLaCopia();
     return true;
   } catch (error) {
-    console.warn('Lightkeeper: la copia sin conexión sigue sin la página del recorrido.', error);
+    console.warn('Workray: la copia sin conexión sigue sin la página del recorrido.', error);
     return false;
   } finally {
     if (respuesta && !respuesta.bodyUsed) {

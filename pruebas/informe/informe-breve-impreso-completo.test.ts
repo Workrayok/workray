@@ -59,6 +59,11 @@ const OCULTABLES = new Set([
 // Recortes que se aplican también al imprimir y no ocultan nada que se vea: el texto para lectores de pantalla, que
 // tampoco se ve en pantalla, y la altura del gráfico de columnas, igual en pantalla y en papel (el SVG se escala dentro).
 const RECORTES_SIN_OCULTAR = new Set(['.informe-breve .solo-lectores', '.informe-breve .ib-columnas-v2']);
+// El único recorte con puntos suspensivos del papel: el título de la ocupación dentro del pie. El pie es una sola línea
+// de referencia (marca, título, página y «las fuentes, en la hoja 2») que no puede partir ni alargar la hoja con ningún
+// título; el título ya sale entero en la cabecera de la misma hoja, así que el pie solo lo recorta a su ancho, y lo fijo
+// se ve siempre.
+const TITULO_DEL_PIE = '.informe-breve .hoja-pie-titulo';
 // Lo único que impresion.js puede cambiar mientras se imprime: el título y el idioma.
 const OCULTAR_DESDE_JS =
   /\.hidden\b|\.style\b|classList\.(?:add|remove|toggle|replace)|setAttribute|removeAttribute|\.remove\(|removeChild|replaceChildren|replaceWith|innerHTML|outerHTML|textContent\s*=|innerText\s*=|insertRule|adoptedStyleSheets|CSSStyleSheet/u;
@@ -226,7 +231,10 @@ function recortesEnVigor(deImpresion: readonly Regla[]): string[] {
   return [...ultimas]
     .filter(
       ([, { selector, recorta: si }]) =>
-        si && !RECORTES_SIN_OCULTAR.has(selector) && !/::(?:before|after)$/u.test(selector),
+        si &&
+        !RECORTES_SIN_OCULTAR.has(selector) &&
+        selector !== TITULO_DEL_PIE &&
+        !/::(?:before|after)$/u.test(selector),
     )
     .map(([clave]) => clave);
 }
@@ -291,7 +299,9 @@ test('al imprimir la hoja mide el ancho A4 y nada la amplía, la reduce ni la tr
 test('al imprimir no hay recortes ni puntos suspensivos, y la hoja crece con su contenido', () => {
   for (const { selectores, declaraciones: d, exclusiva } of DE_IMPRESION) {
     const donde = selectores.join(', ');
-    assert.notEqual(d.get('text-overflow'), 'ellipsis', donde);
+    if (!selectores.every((selector) => selector === TITULO_DEL_PIE)) {
+      assert.notEqual(d.get('text-overflow'), 'ellipsis', donde);
+    }
     assert.equal(d.get('-webkit-line-clamp') ?? d.get('line-clamp'), undefined, donde);
     if (exclusiva) {
       assert.doesNotMatch(d.get('max-height') ?? '', /\d/u, donde);
@@ -316,6 +326,10 @@ test('al imprimir no hay recortes ni puntos suspensivos, y la hoja crece con su 
   // Las reglas generales también se imprimen: ningún recorte (overflow, max-height, clip-path o clip) queda en vigor al
   // imprimir, salvo los que no ocultan nada y los adornos sin texto (::before y ::after).
   assert.deepEqual(recortesEnVigor(DE_IMPRESION), []);
+  // El título del pie se recorta en una línea, con sus puntos suspensivos.
+  const tituloDelPie = DE_IMPRESION.filter(({ selectores }) => selectores.includes(TITULO_DEL_PIE));
+  assert.equal(tituloDelPie.at(-1)?.declaraciones.get('text-overflow'), 'ellipsis');
+  assert.equal(tituloDelPie.at(-1)?.declaraciones.get('white-space'), 'nowrap');
 });
 
 test('la impresión no reduce la letra: el papel usa los tamaños de la hoja aprobada', () => {

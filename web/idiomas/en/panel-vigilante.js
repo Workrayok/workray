@@ -86,7 +86,7 @@ export const TEXTOS_VIGILANTE = {
   'panel.vigilante.eventos.resultado.omitida-ocupado': 'It was not started because an update was already running.',
   'panel.vigilante.eventos.resultado.fallida': 'The daily check could not be done: {fase} failed. {fallo}',
   'panel.vigilante.eventos.fila-despacho':
-    '{fecha}: {motivo} The check was reserved, but its start could not be confirmed. {fallo} Lightkeeper will check it in the next daily check.',
+    '{fecha}: {motivo} The check was reserved, but its start could not be confirmed. {fallo} Workray will check it in the next daily check.',
   'panel.vigilante.eventos.fase.configuracion': 'reading the configuration',
   'panel.vigilante.eventos.fase.validacion': 'checking the schedule',
   'panel.vigilante.eventos.fase.preparacion': 'preparing the panel',

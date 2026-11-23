@@ -3,34 +3,33 @@
 /** @type {Readonly<Record<string, string>>} */
 export const ERRORES_RECORRIDO = {
   'recorrido.error.actualizar':
-    'Aquesta pàgina de Lightkeeper necessita actualitzar-se. Recarrega-la per continuar; en recarregar s’esborra el que has fet.',
+    'Aquesta pàgina de Workray necessita actualitzar-se. Recarrega-la per continuar; en recarregar s’esborra el que has fet.',
   'recorrido.error.formato': 'No he pogut llegir les tasques. Revisa-les i torna-ho a provar.',
   'recorrido.error.contenido':
-    'Lightkeeper no ha pogut fer servir aquest text. Escriu-lo d’una altra manera, explicant què fas a la feina, i torna’l a enviar.',
+    'Workray no ha pogut fer servir aquest text. Escriu-lo d’una altra manera, explicant què fas a la feina, i torna’l a enviar.',
   'recorrido.error.cancelada': 'Petició cancel·lada.',
-  'recorrido.error.generico': 'Alguna cosa ha fallat a Lightkeeper. Torna-ho a provar.',
+  'recorrido.error.generico': 'Alguna cosa ha fallat a Workray. Torna-ho a provar.',
   'recorrido.error.motor-no-coincide':
-    'Cal reparar la còpia de Lightkeeper desada en aquest dispositiu. Connecta’t a Internet i prem «Reparar Lightkeeper». Les teves preferències es conservaran. Quan s’acabi la reparació, aquesta conversa tornarà a començar.',
-  'recorrido.reparar': 'Reparar Lightkeeper',
-  'recorrido.reparando': 'Lightkeeper s’està reparant…',
-  'recorrido.reparado': 'Lightkeeper ja està reparat.',
-  'recorrido.error.reparar-sin-completar':
-    'No s’ha pogut reparar Lightkeeper. Comprova la connexió i torna-ho a provar.',
-  'recorrido.error.reparar-no-coincide': 'No s’ha pogut reparar Lightkeeper ara. Torna-ho a provar més tard.',
+    'Cal reparar la còpia de Workray desada en aquest dispositiu. Connecta’t a Internet i prem «Reparar Workray». Les teves preferències es conservaran. Quan s’acabi la reparació, aquesta conversa tornarà a començar.',
+  'recorrido.reparar': 'Reparar Workray',
+  'recorrido.reparando': 'Workray s’està reparant…',
+  'recorrido.reparado': 'Workray ja està reparat.',
+  'recorrido.error.reparar-sin-completar': 'No s’ha pogut reparar Workray. Comprova la connexió i torna-ho a provar.',
+  'recorrido.error.reparar-no-coincide': 'No s’ha pogut reparar Workray ara. Torna-ho a provar més tard.',
   'recorrido.error.instalacion-no-coincide':
-    'Lightkeeper no s’ha pogut carregar correctament en aquest dispositiu. Torna-ho a provar més tard.',
+    'Workray no s’ha pogut carregar correctament en aquest dispositiu. Torna-ho a provar més tard.',
   'recorrido.error.motor-local':
-    'Lightkeeper no ha pogut respondre en aquest dispositiu. Torna-ho a provar. Si continua sense respondre, torna a carregar la pàgina; en recarregar s’esborra el que has fet.',
+    'Workray no ha pogut respondre en aquest dispositiu. Torna-ho a provar. Si continua sense respondre, torna a carregar la pàgina; en recarregar s’esborra el que has fet.',
   'recorrido.error.reloj-atrasado':
-    'La data d’aquest dispositiu sembla endarrerida: és anterior a la de les dades de Lightkeeper. Corregeix la data i l’hora del dispositiu i torna-ho a provar.',
-  'recorrido.error.sin-datos': 'Lightkeeper encara no ha acabat de preparar-se. Torna-ho a provar d’aquí a un moment.',
-  'recorrido.error.bloqueo': 'Lightkeeper no ha pogut preparar-se. Torna-ho a provar.',
+    'La data d’aquest dispositiu sembla endarrerida: és anterior a la de les dades de Workray. Corregeix la data i l’hora del dispositiu i torna-ho a provar.',
+  'recorrido.error.sin-datos': 'Workray encara no ha acabat de preparar-se. Torna-ho a provar d’aquí a un moment.',
+  'recorrido.error.bloqueo': 'Workray no ha pogut preparar-se. Torna-ho a provar.',
   'recorrido.error.service-worker-no-disponible':
-    'Aquest navegador no permet preparar Lightkeeper. Fes servir un navegador compatible per continuar.',
+    'Aquest navegador no permet preparar Workray. Fes servir un navegador compatible per continuar.',
   'recorrido.error.sin-service-worker':
-    'No he pogut preparar Lightkeeper en aquest navegador. Torna a carregar la pàgina per tornar-ho a provar.',
-  'recorrido.error.sin-resultado': 'Lightkeeper no ha pogut obtenir un resultat aquesta vegada. Torna-ho a provar.',
+    'No he pogut preparar Workray en aquest navegador. Torna a carregar la pàgina per tornar-ho a provar.',
+  'recorrido.error.sin-resultado': 'Workray no ha pogut obtenir un resultat aquesta vegada. Torna-ho a provar.',
   'recorrido.error.sin-limpieza':
     'No he pogut preparar el text en aquest dispositiu. Pots cercar la teva ocupació a la classificació oficial o tornar a carregar la pàgina i tornar-ho a provar. En recarregar s’esborra el que has fet.',
-  'recorrido.error.tarda': 'Lightkeeper triga massa a respondre. Torna-ho a provar d’aquí a uns minuts.',
+  'recorrido.error.tarda': 'Workray triga massa a respondre. Torna-ho a provar d’aquí a uns minuts.',
 };

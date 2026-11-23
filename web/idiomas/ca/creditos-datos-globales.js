@@ -125,7 +125,7 @@ export const TEXTOS_CREDITOS_DATOS_GLOBALES = {
     'Què opina la gent a Catalunya sobre si la IA substituirà persones a la feina (pregunta 26, ponderada).',
   'creditos.fuente.ilostat.conjunto': 'Ocupació per sexe i professió (ILOSTAT)',
   'creditos.fuente.ilostat.licencia':
-    'Política d’accés obert de l’OIT (https://www.ilo.org/es/derechos-y-autorizaciones; la seva captura és un original de la font `oit`): des del 3/5/2023, els materials publicats o posats a disposició per l’OIT, bases de dades incloses, es reutilitzen amb la llicència CC BY 4.0, citant l’OIT i indicant els canvis. Lightkeeper no tradueix les seves xifres: hi calcula percentatges i ho diu.',
+    'Política d’accés obert de l’OIT (https://www.ilo.org/es/derechos-y-autorizaciones; la seva captura és un original de la font `oit`): des del 3/5/2023, els materials publicats o posats a disposició per l’OIT, bases de dades incloses, es reutilitzen amb la llicència CC BY 4.0, citant l’OIT i indicant els canvis. Workray no tradueix les seves xifres: hi calcula percentatges i ho diu.',
   'creditos.fuente.ilostat.uso':
     "L’ocupació per gran grup d’ocupació i sexe dels països d’«El món». Són els grans grups de la CIUO-08 sense les ocupacions militars: per això i per l’arrodoniment, la suma pot no donar 100. Als gràfics, cada grup porta un nom curt; el seu nom oficial, el que llegeixen els lectors de pantalla, és: 1, Directors i gerents; 2, Professionals científics i intel·lectuals; 3, Tècnics i professionals de nivell mitjà; 4, Personal de suport administratiu; 5, Treballadors dels serveis i venedors de comerços i mercats; 6, Agricultors i treballadors qualificats agropecuaris, forestals i pesquers; 7, Oficials, operaris i artesans d'arts mecàniques i d'altres oficis; 8, Operadors d'instal·lacions i de màquines i muntadors; 9, Ocupacions elementals.",
   'creditos.fuente.abs.conjunto': 'Characteristics of Australian Business 2024–25, taula BCSDC06',
@@ -176,7 +176,7 @@ export const TEXTOS_CREDITOS_DATOS_GLOBALES = {
   'creditos.fuente.oit-wp140.conjunto':
     'Generative AI and Jobs: A Refined Global Index of Occupational Exposure (WP140)',
   'creditos.fuente.oit-wp140.licencia':
-    'OIT, WP140: CC BY 4.0, citant: {0} Les xifres per país les calcula Lightkeeper amb les microdades de cada enquesta, amb la seva llicència i la seva cita.',
+    'OIT, WP140: CC BY 4.0, citant: {0} Les xifres per país les calcula Workray amb les microdades de cada enquesta, amb la seva llicència i la seva cita.',
   'creditos.fuente.oit-wp140.uso':
     'L’exposició calculada a la IA generativa d’«El món»: el gradient de cada ocupació (taula A1) aplicat a l’ocupació de l’enquesta oficial de cada país. És l’exposició de les ocupacions per les seves tasques, no l’ús de la IA ni una predicció. Cada xifra porta el seu interval de confiança del 95 %; si una part de l’ocupació no es pot assignar a una ocupació de 4 dígits, se’n donen les cotes.',
   'creditos.fuente.ibge-pnadc.conjunto': 'Pesquisa Nacional por Amostra de Domicílios Contínua',

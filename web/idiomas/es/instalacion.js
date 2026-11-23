@@ -6,23 +6,23 @@
  * @type {Readonly<Record<string, string>>}
  */
 export const TEXTOS_INSTALACION = {
-  // ---------- Comprobar Lightkeeper (doctor.html y scripts/doctor/) ----------
+  // ---------- Comprobar Workray (doctor.html y scripts/doctor/) ----------
   'doctor.descripcion':
-    'Comprobar Lightkeeper: comprueba en unos segundos si Lightkeeper funciona bien en este dispositivo y qué hacer si algo falla.',
-  'doctor.titulo': 'Comprobación · Lightkeeper',
-  'doctor.rotulo': 'Comprobar Lightkeeper',
-  'doctor.titulo-principal': 'Comprobar Lightkeeper en este dispositivo',
+    'Comprobar Workray: comprueba en unos segundos si Workray funciona bien en este dispositivo y qué hacer si algo falla.',
+  'doctor.titulo': 'Comprobación · Workray',
+  'doctor.rotulo': 'Comprobar Workray',
+  'doctor.titulo-principal': 'Comprobar Workray en este dispositivo',
   'doctor.entradilla':
-    'En unos segundos, Lightkeeper mira tu navegador, la conexión, el servidor y la copia guardada para usarlo sin conexión, y te dice qué hacer en cada caso.',
+    'En unos segundos, Workray mira tu navegador, la conexión, el servidor y la copia guardada para usarlo sin conexión, y te dice qué hacer en cada caso.',
   'doctor.privacidad.titulo': 'Lo que se mira y lo que no',
   'doctor.privacidad.texto':
-    'Solo se mira cómo funciona Lightkeeper. Nada tuyo: ni lo que has contado, ni tus tareas, ni tu informe, ni tu ocupación. Más abajo ves el informe de la comprobación entero, tal como saldrá; no sale de este dispositivo si tú no lo descargas o lo envías.',
+    'Solo se mira cómo funciona Workray. Nada tuyo: ni lo que has contado, ni tus tareas, ni tu informe, ni tu ocupación. Más abajo ves el informe de la comprobación entero, tal como saldrá; no sale de este dispositivo si tú no lo descargas o lo envías.',
   'doctor.repetir': 'Volver a comprobar',
   'doctor.estado.comprobando': 'Comprobando…',
   'doctor.estado.hecho': 'Comprobado: {bien} bien, {atencion} que conviene revisar y {fallo} que no funcionan.',
   'doctor.resultado.titulo': 'Resultado',
   'doctor.fecha': 'Fecha:',
-  'doctor.version': 'Versión de Lightkeeper:',
+  'doctor.version': 'Versión de Workray:',
   'doctor.version.desconocida': 'desconocida (el servidor no responde)',
   'doctor.navegador': 'Navegador:',
   'doctor.que-hacer': 'Qué hacer:',
@@ -31,32 +31,32 @@ export const TEXTOS_INSTALACION = {
   'doctor.semaforo.fallo': 'No funciona',
   'doctor.informe.titulo': 'Lo que lleva el informe',
   'doctor.informe.texto': 'Este es el informe entero. Es lo único que lleva el PDF y, si lo envías, el correo.',
-  'doctor.informe.cabecera': 'Comprobar Lightkeeper: informe técnico',
+  'doctor.informe.cabecera': 'Comprobar Workray: informe técnico',
   'doctor.pdf': 'Descargar informe (PDF)',
-  'doctor.pdf.archivo': 'Comprobar Lightkeeper · informe {fecha}',
+  'doctor.pdf.archivo': 'Comprobar Workray · informe {fecha}',
   'doctor.pdf.ayuda': 'En la ventana que se abre, elige «Guardar como PDF».',
   'doctor.correo': 'Enviar por correo',
   'doctor.correo.ayuda': 'Se abre tu programa de correo con el resumen escrito; adjunta el PDF antes de enviarlo.',
-  'doctor.correo.asunto': 'Comprobar Lightkeeper: informe {fecha}',
+  'doctor.correo.asunto': 'Comprobar Workray: informe {fecha}',
   'doctor.correo.adjunto': 'Adjunto el informe en PDF.',
   'doctor.navegador.nombre': 'Navegador',
-  'doctor.navegador.completo.detalle': 'Tiene todo lo que Lightkeeper necesita.',
+  'doctor.navegador.completo.detalle': 'Tiene todo lo que Workray necesita.',
   'doctor.navegador.completo.accion': 'No hace falta hacer nada.',
   'doctor.navegador.sin-copia.detalle': 'Le falta: {faltan}.',
   'doctor.navegador.sin-copia.accion':
-    'Lightkeeper funciona, pero no podrá guardar una copia para usarlo sin conexión. Si puedes, actualiza el navegador.',
+    'Workray funciona, pero no podrá guardar una copia para usarlo sin conexión. Si puedes, actualiza el navegador.',
   'doctor.navegador.viejo.detalle': 'Le falta: {faltan}.',
-  'doctor.navegador.viejo.accion': 'Actualiza el navegador o abre Lightkeeper con otro más reciente.',
+  'doctor.navegador.viejo.accion': 'Actualiza el navegador o abre Workray con otro más reciente.',
   'doctor.conexion.nombre': 'Conexión',
-  'doctor.conexion.con-red.detalle': 'Hay conexión con el servidor de Lightkeeper.',
+  'doctor.conexion.con-red.detalle': 'Hay conexión con el servidor de Workray.',
   'doctor.conexion.con-red.accion': 'No hace falta hacer nada.',
   'doctor.conexion.sin-red.detalle': 'Este dispositivo no tiene conexión a internet.',
   'doctor.conexion.sin-red.accion':
     'Sin conexión puedes leer las páginas guardadas. Para hacer el recorrido, su descarga para uso sin conexión debe haber terminado. Si el acceso está protegido, necesitas conexión para comprobarlo.',
-  'doctor.conexion.sin-servidor.detalle': 'Hay red, pero el servidor de Lightkeeper no contesta.',
+  'doctor.conexion.sin-servidor.detalle': 'Hay red, pero el servidor de Workray no contesta.',
   'doctor.conexion.sin-servidor.accion':
     'Vuelve a comprobarlo en unos minutos. Si continúa, guarda este informe de comprobación.',
-  'doctor.servidor.nombre': 'Servidor de Lightkeeper',
+  'doctor.servidor.nombre': 'Servidor de Workray',
   'doctor.servidor.responde.detalle': 'Responde. Versión {version}.',
   'doctor.servidor.responde.accion': 'No hace falta hacer nada.',
   'doctor.servidor.sin-respuesta.detalle': 'No responde.',
@@ -64,40 +64,40 @@ export const TEXTOS_INSTALACION = {
   'doctor.servidor.error.detalle': 'Ha respondido con un error ({estado}).',
   'doctor.servidor.error.accion': 'Recarga la página. Si continúa, guarda este informe de comprobación.',
   'doctor.copia.nombre': 'Copia para usar sin conexión',
-  'doctor.copia.no-admite.detalle': 'Este navegador no guarda copias de Lightkeeper.',
-  'doctor.copia.no-admite.accion': 'Lightkeeper funciona igual con conexión.',
+  'doctor.copia.no-admite.detalle': 'Este navegador no guarda copias de Workray.',
+  'doctor.copia.no-admite.accion': 'Workray funciona igual con conexión.',
   'doctor.copia.sin-copia.detalle': 'Todavía no hay copia guardada.',
   'doctor.copia.sin-copia.accion': 'Recarga la página una vez con conexión.',
   'doctor.copia.anterior.detalle': 'La copia guardada ({instalada}) es anterior a la del servidor ({publicada}).',
-  'doctor.copia.anterior.accion': 'Cierra todas las pestañas de Lightkeeper y vuelve a abrirlo: se pondrá al día.',
+  'doctor.copia.anterior.accion': 'Cierra todas las pestañas de Workray y vuelve a abrirlo: se pondrá al día.',
   'doctor.copia.al-dia.detalle': 'Guardada y al día ({instalada}).',
   'doctor.copia.al-dia.accion': 'No hace falta hacer nada.',
   'doctor.copia.sin-comparar.detalle': 'Guardada ({instalada}); sin conexión no se puede comparar con la del servidor.',
   'doctor.copia.sin-comparar.accion': 'No hace falta hacer nada.',
   'doctor.espacio.nombre': 'Espacio',
-  'doctor.espacio.holgado.detalle': 'Lightkeeper usa {usado}; quedan {libre} libres.',
+  'doctor.espacio.holgado.detalle': 'Workray usa {usado}; quedan {libre} libres.',
   'doctor.espacio.holgado.accion': 'No hace falta hacer nada.',
   'doctor.espacio.justo.detalle': 'Queda poco espacio: {libre}.',
-  'doctor.espacio.justo.accion': 'Libera espacio en el dispositivo para que Lightkeeper pueda guardar su copia.',
+  'doctor.espacio.justo.accion': 'Libera espacio en el dispositivo para que Workray pueda guardar su copia.',
   'doctor.espacio.sin-dato.detalle': 'El navegador no dice cuánto espacio queda.',
   'doctor.espacio.sin-dato.accion': 'No hace falta hacer nada.',
   'doctor.idioma.nombre': 'Idioma',
-  'doctor.idioma.castellano.detalle': 'Lightkeeper está en castellano; tu navegador prefiere «{navegador}».',
+  'doctor.idioma.castellano.detalle': 'Workray está en castellano; tu navegador prefiere «{navegador}».',
   'doctor.idioma.castellano.accion': 'Puedes cambiar de idioma con el botón de la bandera, arriba.',
-  'doctor.idioma.catalan.detalle': 'Lightkeeper está en catalán; tu navegador prefiere «{navegador}».',
+  'doctor.idioma.catalan.detalle': 'Workray está en catalán; tu navegador prefiere «{navegador}».',
   'doctor.idioma.catalan.accion': 'Puedes cambiar de idioma con el botón de la bandera, arriba.',
-  'doctor.idioma.ingles.detalle': 'Lightkeeper está en inglés; tu navegador prefiere «{navegador}».',
+  'doctor.idioma.ingles.detalle': 'Workray está en inglés; tu navegador prefiere «{navegador}».',
   'doctor.idioma.ingles.accion': 'Puedes cambiar de idioma con el botón de la bandera, arriba.',
   'doctor.verificable':
-    'Para comprobar que el motor y los datos que descarga Lightkeeper son los que se publicaron, abre {0}.',
+    'Para comprobar que el motor y los datos que descarga Workray son los que se publicaron, abre {0}.',
 
   // ---------- Sin conexión (sin-conexion.html) ----------
   'sin-conexion.descripcion':
-    'Lightkeeper sin conexión: esta página no está disponible ahora. Vuelve a intentarlo cuando tengas conexión.',
+    'Workray sin conexión: esta página no está disponible ahora. Vuelve a intentarlo cuando tengas conexión.',
   'sin-conexion.rotulo': 'Sin conexión',
   'sin-conexion.texto':
     'Puedes leer las secciones guardadas o volver a intentarlo con conexión. Para hacer el recorrido, su descarga para uso sin conexión debe haber terminado.',
-  'sin-conexion.titulo': 'Sin conexión · Lightkeeper',
+  'sin-conexion.titulo': 'Sin conexión · Workray',
   'sin-conexion.titulo-principal': 'Esta página no está disponible',
   'sin-conexion.volver': 'Volver al inicio',
 
@@ -106,57 +106,56 @@ export const TEXTOS_INSTALACION = {
     'Puede que la dirección esté mal escrita o que la página haya cambiado de sitio. Puedes volver al inicio y seguir desde allí.',
   'no-existe.texto':
     'Puede que la dirección esté mal escrita o que la página haya cambiado de sitio. Puedes volver al inicio y seguir desde allí.',
-  'no-existe.titulo': 'Página no encontrada · Lightkeeper',
+  'no-existe.titulo': 'Página no encontrada · Workray',
   'no-existe.titulo-principal': 'Esta página no existe',
   'no-existe.volver': 'Ir al inicio',
 
   // ---------- Páginas de estado del service worker (herramientas/web/servicio/politica-del-servicio.ts) ----------
   'servicio.no-comprobada':
     'No se ha podido comprobar si esta sección está disponible. Vuelve a intentarlo dentro de un rato.',
-  'servicio.otra-version':
-    'Esta página es de otra versión de Lightkeeper. Vuelve al inicio para cargar la versión actual.',
-  'servicio.retirada': 'Esta sección está desactivada. Puedes volver al inicio para seguir usando Lightkeeper.',
+  'servicio.otra-version': 'Esta página es de otra versión de Workray. Vuelve al inicio para cargar la versión actual.',
+  'servicio.retirada': 'Esta sección está desactivada. Puedes volver al inicio para seguir usando Workray.',
 
   // ---------- Copia sin conexión del recorrido (scripts/recorrido/preparacion.js) ----------
   'copia-sin-conexion.detenida':
-    'La copia sin conexión no se ha podido completar. Lightkeeper sigue funcionando con conexión.',
+    'La copia sin conexión no se ha podido completar. Workray sigue funcionando con conexión.',
   'copia-sin-conexion.empezar': 'Ya puedes empezar. La copia sin conexión sigue preparándose.',
   'copia-sin-conexion.lista': 'La copia sin conexión está lista.',
 
-  // ---------- Enlace «Instalar Lightkeeper» y aviso de versión nueva (scripts/instalacion.js) ----------
+  // ---------- Enlace «Instalar Workray» y aviso de versión nueva (scripts/instalacion.js) ----------
   'instalacion.actualizar': 'Actualizar',
   'instalacion.confirmar':
-    'Al actualizar, la página se vuelve a cargar y se borra lo que llevas hecho en ella, porque Lightkeeper no lo guarda en ninguna parte. ¿Actualizar ahora?',
+    'Al actualizar, la página se vuelve a cargar y se borra lo que llevas hecho en ella, porque Workray no lo guarda en ninguna parte. ¿Actualizar ahora?',
   'instalacion.mas-tarde': 'Más tarde',
   'instalacion.mas-tarde-nombre': 'Actualizar más tarde',
   'instalacion.otra-pestana':
-    'Lightkeeper está abierto en otra pestaña con algo a medias. Termina allí o cierra esa pestaña, y vuelve a pulsar «Actualizar».',
-  'instalacion.titulo': 'Instalar Lightkeeper',
+    'Workray está abierto en otra pestaña con algo a medias. Termina allí o cierra esa pestaña, y vuelve a pulsar «Actualizar».',
+  'instalacion.titulo': 'Instalar Workray',
   'instalacion.version-anuncio':
-    'Hay una nueva versión de Lightkeeper. Actualizar vuelve a cargar la página y borra lo que llevas hecho en ella. Si quieres, termina antes o guarda tu informe en PDF, y pulsa «Actualizar» cuando acabes.',
-  'instalacion.version-nombre': 'Versión nueva de Lightkeeper',
+    'Hay una nueva versión de Workray. Actualizar vuelve a cargar la página y borra lo que llevas hecho en ella. Si quieres, termina antes o guarda tu informe en PDF, y pulsa «Actualizar» cuando acabes.',
+  'instalacion.version-nombre': 'Versión nueva de Workray',
   'instalacion.version-nueva':
-    'Hay una nueva versión de Lightkeeper. Actualizar vuelve a cargar la página y borra lo que llevas hecho en ella: si quieres, termina antes o guarda tu informe en PDF.',
+    'Hay una nueva versión de Workray. Actualizar vuelve a cargar la página y borra lo que llevas hecho en ella: si quieres, termina antes o guarda tu informe en PDF.',
 
-  // ---------- Instalar Lightkeeper (instalar.html y scripts/instalar.js) ----------
+  // ---------- Instalar Workray (instalar.html y scripts/instalar.js) ----------
   // Los pasos conservan los nombres literales de los menús de cada navegador.
   'instalar.descripcion':
-    'Instala Lightkeeper como una aplicación en tu ordenador o tu móvil: cómo hacerlo en Brave, Chrome, Edge, Safari y Firefox.',
-  'instalar.titulo': 'Instalación · Lightkeeper',
+    'Instala Workray como una aplicación en tu ordenador o tu móvil: cómo hacerlo en Brave, Chrome, Edge, Safari y Firefox.',
+  'instalar.titulo': 'Instalación · Workray',
   'instalar.rotulo': 'Aplicación',
   'instalar.entradilla':
-    'Usa Lightkeeper como una aplicación en tu ordenador o tu móvil, con su propio icono y en su propia ventana. Es la misma web, con los mismos datos y la misma privacidad. Elige tu navegador.',
+    'Usa Workray como una aplicación en tu ordenador o tu móvil, con su propio icono y en su propia ventana. Es la misma web, con los mismos datos y la misma privacidad. Elige tu navegador.',
   'instalar.navegadores': 'Instalar según el navegador',
   'instalar.chromium.titulo': 'Brave, Chrome y Edge',
-  'instalar.chromium.intro': 'Estos navegadores pueden instalar Lightkeeper como una aplicación.',
-  'instalar.boton': 'Descargar e instalar Lightkeeper',
+  'instalar.chromium.intro': 'Estos navegadores pueden instalar Workray como una aplicación.',
+  'instalar.boton': 'Descargar e instalar Workray',
   'instalar.boton.nota': 'Se abre la ventana del navegador que te pregunta si quieres instalarlo.',
-  'instalar.abierta': 'Lightkeeper ya está instalado: lo estás usando como aplicación.',
-  'instalar.instalada': 'Lightkeeper está instalado. Ya puedes abrirlo desde su icono, como cualquier otra aplicación.',
+  'instalar.abierta': 'Workray ya está instalado: lo estás usando como aplicación.',
+  'instalar.instalada': 'Workray está instalado. Ya puedes abrirlo desde su icono, como cualquier otra aplicación.',
   'instalar.manual':
     'Ahora el navegador no abre su ventana de instalación desde esta página. Instálalo desde el icono de instalar de la barra de direcciones o desde el menú del navegador:',
   'instalar.brave':
-    '{0}: el icono «Instalar» de la barra de direcciones o, en el menú principal, «Guardar y compartir» › «Instalar Lightkeeper…».',
+    '{0}: el icono «Instalar» de la barra de direcciones o, en el menú principal, «Guardar y compartir» › «Instalar Workray…».',
   'instalar.chrome':
     '{0}: el botón «Instalar» de la barra de direcciones o, en el menú Más, «Enviar, guardar y compartir» › «Instalar página como aplicación…». En Android, Más › «Instalar y crear acceso directo» › «Instalar».',
   'instalar.edge':
@@ -164,12 +163,12 @@ export const TEXTOS_INSTALACION = {
   'instalar.ya-instalada': 'Si ya lo instalaste, búscalo entre tus aplicaciones.',
   'instalar.safari-firefox.titulo': 'Safari y Firefox',
   'instalar.mac.titulo': 'Safari en Mac',
-  'instalar.mac.1': 'Abre Lightkeeper en Safari. Hace falta macOS Sonoma 14 o posterior.',
+  'instalar.mac.1': 'Abre Workray en Safari. Hace falta macOS Sonoma 14 o posterior.',
   'instalar.mac.2':
     'En la barra de menús, elige Archivo › «Añadir al Dock». También puedes pulsar el botón Compartir de la barra de herramientas y elegir «Añadir al Dock».',
-  'instalar.mac.3': 'Haz clic en «Añadir». Lightkeeper queda en el Dock y en las aplicaciones de Spotlight.',
+  'instalar.mac.3': 'Haz clic en «Añadir». Workray queda en el Dock y en las aplicaciones de Spotlight.',
   'instalar.iphone.titulo': 'Safari en iPhone o iPad',
-  'instalar.iphone.1': 'Abre Lightkeeper en Safari.',
+  'instalar.iphone.1': 'Abre Workray en Safari.',
   'instalar.iphone.2':
     'Toca el botón «Menú de página» y después «Compartir». Si tus pestañas están arriba o abajo, toca directamente el botón «Compartir».',
   'instalar.iphone.3':
@@ -178,9 +177,9 @@ export const TEXTOS_INSTALACION = {
   'instalar.iphone.otros': 'En iPhone y iPad también puedes hacerlo desde el menú Compartir de Chrome, Edge o Firefox.',
   'instalar.firefox.titulo': 'Firefox',
   'instalar.firefox.ordenador':
-    'En el ordenador, Firefox no instala Lightkeeper como aplicación en Mac ni en Linux. En Windows, desde la versión 143, puede fijarlo en la barra de tareas para abrirlo en una ventana sencilla.',
+    'En el ordenador, Firefox no instala Workray como aplicación en Mac ni en Linux. En Windows, desde la versión 143, puede fijarlo en la barra de tareas para abrirlo en una ventana sencilla.',
   'instalar.firefox.android':
-    'En Android, Firefox no lo instala como aplicación: puede añadir a la pantalla de inicio un acceso directo que abre Lightkeeper en el navegador. Búscalo en el menú de Firefox.',
+    'En Android, Firefox no lo instala como aplicación: puede añadir a la pantalla de inicio un acceso directo que abre Workray en el navegador. Búscalo en el menú de Firefox.',
   'instalar.alternativa':
-    'Si tu navegador no permite instalarlo, puedes usar Lightkeeper en una pestaña, con todo lo que ofrece, o instalarlo desde Brave, Chrome o Edge.',
+    'Si tu navegador no permite instalarlo, puedes usar Workray en una pestaña, con todo lo que ofrece, o instalarlo desde Brave, Chrome o Edge.',
 };

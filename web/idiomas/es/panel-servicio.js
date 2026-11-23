@@ -32,18 +32,19 @@ export const TEXTOS_SERVICIO = {
   'panel.servicio.accion.esperar': 'Espera a que termine; puedes ver cómo va en Actualizaciones.',
   'panel.servicio.accion.consultar': 'Vuelve a abrir el panel o consulta la lectura en su apartado.',
   'panel.servicio.causa.atencion':
-    'La última preparación de datos de {fuentes} necesita revisión. Faro no cambia los datos publicados por este fallo.',
+    'La última preparación de datos de {fuentes} necesita revisión. Workray no cambia los datos publicados por este fallo.',
   'panel.servicio.causa.incidencia':
-    'La última consulta a {fuentes} no terminó bien. Faro no cambia los datos publicados por este fallo.',
+    'La última consulta a {fuentes} no terminó bien. Workray no cambia los datos publicados por este fallo.',
   'panel.servicio.causa.pendiente':
-    'Ya toca volver a consultar {fuentes}. Mientras tanto, Faro no cambia los datos publicados.',
+    'Ya toca volver a consultar {fuentes}. Mientras tanto, Workray no cambia los datos publicados.',
   'panel.servicio.causa.sin-observacion': 'No consta ninguna comprobación de {fuentes}.',
   'panel.servicio.causa.revision': 'Toca revisar a mano {fuentes}.',
-  'panel.servicio.causa.local': 'Los datos de {fuentes} se comprueban dentro de Faro, sin consultar la fuente oficial.',
+  'panel.servicio.causa.local':
+    'Los datos de {fuentes} se comprueban dentro de Workray, sin consultar la fuente oficial.',
   'panel.servicio.causa.comprobada': 'Las fuentes de este tema se consultaron bien en su última comprobación.',
   'panel.servicio.causa.candidata': 'Todavía no se usan en las actualizaciones: {fuentes}.',
   'panel.servicio.causa.externa': 'Los datos de {fuentes} los revisa otra entidad.',
-  'panel.servicio.causa.productor-local': 'Los datos de {fuentes} los calcula Faro a partir de otras fuentes.',
+  'panel.servicio.causa.productor-local': 'Los datos de {fuentes} los calcula Workray a partir de otras fuentes.',
   'panel.servicio.fuentes.titulo': 'Fuentes',
   'panel.servicio.fuentes.sin-lectura':
     'No se ha podido leer el estado de las fuentes, así que no se puede decir si están al día.',
@@ -60,14 +61,14 @@ export const TEXTOS_SERVICIO = {
   'panel.servicio.nuevos.sin-cambios':
     'La última actualización terminó {fecha} sin nada pendiente y no preparó datos nuevos.',
   'panel.servicio.nuevos.sin-datos':
-    'La última actualización terminó {fecha} sin preparar datos nuevos. Faro no cambia los datos publicados por este fallo.',
+    'La última actualización terminó {fecha} sin preparar datos nuevos. Workray no cambia los datos publicados por este fallo.',
   'panel.servicio.nuevos.preparados-sin-comprobar':
     'Hay datos nuevos preparados {fecha}, pero no se ha podido leer si ya están publicados.',
   'panel.servicio.nuevos.pendientes': 'Datos nuevos preparados {fecha}, aún no publicados.',
   'panel.servicio.nuevos.publicados':
     'Según el registro del servidor, los datos preparados {fecha} se publicaron {publicados}.',
   'panel.servicio.nuevos.rechazados':
-    'Los datos preparados {fecha} no se han podido publicar. Faro no cambia los datos publicados por este fallo.',
+    'Los datos preparados {fecha} no se han podido publicar. Workray no cambia los datos publicados por este fallo.',
   'panel.servicio.nuevos.publicandose': 'Los datos preparados {fecha} se están publicando.',
   'panel.servicio.servida.etiqueta': 'Versión que ven las personas',
   'panel.servicio.servida.sin-comprobar': 'Sin comprobar: el servidor todavía no ofrece esta lectura.',
@@ -95,17 +96,17 @@ export const TEXTOS_SERVICIO = {
   'panel.confirmar.seccion.abrir': 'Abrir «{nombre}»: las personas volverán a ver esta página y sus enlaces.{efecto}',
   'panel.confirmar.recorrido.cerrar': 'Nadie podrá empezar el recorrido ni ver el informe de ejemplo.',
   'panel.confirmar.recorrido.abrir': 'Las personas podrán empezar el recorrido y ver el informe de ejemplo.',
-  'panel.confirmar.sin-conexion': 'Quien use Faro sin conexión verá el cambio cuando vuelva a conectarse.',
+  'panel.confirmar.sin-conexion': 'Quien use Workray sin conexión verá el cambio cuando vuelva a conectarse.',
   'panel.confirmar.api.apagar':
-    'Apagar la API para aplicaciones: las instituciones dejarán de poder consultar Faro desde sus sistemas. Sus claves se conservan.',
+    'Apagar la API para aplicaciones: las instituciones dejarán de poder consultar Workray desde sus sistemas. Sus claves se conservan.',
   'panel.confirmar.api.encender':
-    'Encender la API para aplicaciones: las instituciones con clave podrán consultar Faro desde sus sistemas.',
-  'panel.confirmar.mcp.apagar': 'Apagar la conexión para asistentes de IA: dejarán de poder consultar Faro.',
+    'Encender la API para aplicaciones: las instituciones con clave podrán consultar Workray desde sus sistemas.',
+  'panel.confirmar.mcp.apagar': 'Apagar la conexión para asistentes de IA: dejarán de poder consultar Workray.',
   'panel.confirmar.mcp.encender':
-    'Encender la conexión para asistentes de IA: podrán consultar los datos públicos de Faro.',
-  'panel.confirmar.a2a.apagar': 'Apagar la conexión para agentes de IA: dejarán de poder consultar Faro.',
+    'Encender la conexión para asistentes de IA: podrán consultar los datos públicos de Workray.',
+  'panel.confirmar.a2a.apagar': 'Apagar la conexión para agentes de IA: dejarán de poder consultar Workray.',
   'panel.confirmar.a2a.encender':
-    'Encender la conexión para agentes de IA: podrán consultar los datos públicos de Faro.',
+    'Encender la conexión para agentes de IA: podrán consultar los datos públicos de Workray.',
   'panel.confirmar.web-sigue': 'La web sigue funcionando igual para las personas.',
   'panel.fecha.registro-dia': 'día registrado: {fecha}',
   'panel.servicio.nuevos.retirado': 'La actualización se retiró {fecha} y no preparó datos nuevos.',

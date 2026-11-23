@@ -85,11 +85,11 @@ test('los rótulos HTML del panel tienen ambas lenguas y no queda una paleta ind
 });
 
 test('las secciones del panel nombran las páginas vigentes en ES/CA, sin anunciar los reenvíos retirados', () => {
-  assert.equal(es['panel.seccion.faro'], 'Qué es Lightkeeper');
-  assert.equal(ca['panel.seccion.faro'], 'Què és Lightkeeper');
+  assert.equal(es['panel.seccion.faro'], 'Qué es Workray');
+  assert.equal(ca['panel.seccion.faro'], 'Què és Workray');
   assert.equal(es['panel.seccion.biblioteca'], 'Biblioteca');
   assert.equal(ca['panel.seccion.biblioteca'], 'Biblioteca');
   const fuente = readFileSync(new URL('../../web/administracion/index.html', import.meta.url), 'utf8');
-  assert.match(fuente, /<span data-texto="panel.seccion.faro">Qué es Lightkeeper<\/span>/u);
+  assert.match(fuente, /<span data-texto="panel.seccion.faro">Qué es Workray<\/span>/u);
   assert.match(fuente, /<span data-texto="panel.seccion.biblioteca">Biblioteca<\/span>/u);
 });

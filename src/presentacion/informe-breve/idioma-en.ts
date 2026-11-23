@@ -113,21 +113,21 @@ export const TEXTOS_BREVES_EN: Readonly<Record<ClaveBreve, string>> = Object.fre
   '{0} de {1} métodos coinciden.': '{0} of {1} methods agree.',
   'estimación de la OIT; sus dos modelos dan entre {0} y {1}.':
     'ILO estimate; its two models give between {0} and {1}.',
-  'estimación de la OIT y de Lightkeeper; su margen va de {0} a {1}.':
-    'ILO and Lightkeeper estimate; its margin runs from {0} to {1}.',
-  'estimación de Lightkeeper; su margen va de {0} a {1}.': 'Lightkeeper estimate; its margin runs from {0} to {1}.',
-  'el margen de las estimaciones de la OIT y de Lightkeeper es muy ancho.':
-    'the margin of the ILO and Lightkeeper estimates is very wide.',
-  'el margen de las estimaciones de Lightkeeper es muy ancho.': 'the margin of the Lightkeeper estimates is very wide.',
+  'estimación de la OIT y de Workray; su margen va de {0} a {1}.':
+    'ILO and Workray estimate; its margin runs from {0} to {1}.',
+  'estimación de Workray; su margen va de {0} a {1}.': 'Workray estimate; its margin runs from {0} to {1}.',
+  'el margen de las estimaciones de la OIT y de Workray es muy ancho.':
+    'the margin of the ILO and Workray estimates is very wide.',
+  'el margen de las estimaciones de Workray es muy ancho.': 'the margin of the Workray estimates is very wide.',
   'entre las más expuestas': 'among the most exposed',
   'en la zona media': 'in the middle range',
   'entre las menos expuestas': 'among the least exposed',
-  'Los {0} métodos de medida que Lightkeeper ha comprobado sitúan tu ocupación {1}.':
-    'All {0} measurement methods that Lightkeeper has checked place your occupation {1}.',
-  'Los {0} métodos de medida que Lightkeeper ha comprobado, entre ellos el índice de la OIT, sitúan tu ocupación {1}.':
-    'All {0} measurement methods that Lightkeeper has checked, including the ILO index, place your occupation {1}.',
-  '{0} de los {1} métodos de medida que Lightkeeper ha comprobado sitúan tu ocupación {2}, como la OIT.':
-    '{0} of the {1} measurement methods that Lightkeeper has checked place your occupation {2}, as the ILO does.',
+  'Los {0} métodos de medida que Workray ha comprobado sitúan tu ocupación {1}.':
+    'All {0} measurement methods that Workray has checked place your occupation {1}.',
+  'Los {0} métodos de medida que Workray ha comprobado, entre ellos el índice de la OIT, sitúan tu ocupación {1}.':
+    'All {0} measurement methods that Workray has checked, including the ILO index, place your occupation {1}.',
+  '{0} de los {1} métodos de medida que Workray ha comprobado sitúan tu ocupación {2}, como la OIT.':
+    '{0} of the {1} measurement methods that Workray has checked place your occupation {2}, as the ILO does.',
   'es un grupo amplio': 'it is a broad group',
   'es todo el grupo de {0}': 'it covers the whole group of {0}',
   'tu ocupación': 'your occupation',
@@ -167,12 +167,12 @@ export const TEXTOS_BREVES_EN: Readonly<Record<ClaveBreve, string>> = Object.fre
     'Your tasks have no score in the ILO index, so this report cannot say how much of them AI could do.',
   'Las tareas de tu ocupación tienen una exposición {0} a la IA generativa: {1} sobre 100 según el índice de la OIT, ponderado por el tiempo que dedicas a cada una.':
     'The tasks of your occupation have {0} exposure to generative AI: {1} out of 100 in the ILO index, weighted by the time you spend on each one.',
-  'Las tareas de tu ocupación tienen una exposición {0} a la IA generativa: {1} sobre 100 según la OIT y la estimación de Lightkeeper, ponderado por el tiempo que dedicas a cada una.':
-    'The tasks of your occupation have {0} exposure to generative AI: {1} out of 100 according to the ILO and Lightkeeper’s estimate, weighted by the time you spend on each one.',
-  'Las tareas de tu ocupación tienen una exposición {0} a la IA generativa: {1} sobre 100 según la estimación de Lightkeeper, ponderado por el tiempo que dedicas a cada una.':
-    'The tasks of your occupation have {0} exposure to generative AI: {1} out of 100 according to Lightkeeper’s estimate, weighted by the time you spend on each one.',
-  'Lightkeeper estima cada tarea con los criterios de puntuación de la OIT, de 0 (la IA no puede hacerla) a 100 (podría hacerla entera). La media de tus tareas, según el tiempo que dedicas a cada una, es <b>{0}</b>.':
-    'Lightkeeper scores each task with the ILO scoring criteria, from 0 (AI cannot do it) to 100 (AI could do all of it). The average of your tasks, weighted by the time you spend on each one, is <b>{0}</b>.',
+  'Las tareas de tu ocupación tienen una exposición {0} a la IA generativa: {1} sobre 100 según la OIT y la estimación de Workray, ponderado por el tiempo que dedicas a cada una.':
+    'The tasks of your occupation have {0} exposure to generative AI: {1} out of 100 according to the ILO and Workray’s estimate, weighted by the time you spend on each one.',
+  'Las tareas de tu ocupación tienen una exposición {0} a la IA generativa: {1} sobre 100 según la estimación de Workray, ponderado por el tiempo que dedicas a cada una.':
+    'The tasks of your occupation have {0} exposure to generative AI: {1} out of 100 according to Workray’s estimate, weighted by the time you spend on each one.',
+  'Workray estima cada tarea con los criterios de puntuación de la OIT, de 0 (la IA no puede hacerla) a 100 (podría hacerla entera). La media de tus tareas, según el tiempo que dedicas a cada una, es <b>{0}</b>.':
+    'Workray scores each task with the ILO scoring criteria, from 0 (AI cannot do it) to 100 (AI could do all of it). The average of your tasks, weighted by the time you spend on each one, is <b>{0}</b>.',
   'En Cataluña': 'In Catalonia',
   'En España': 'In Spain',
   '{0}, {1} de cada 100 {2} la usaron para trabajar en {3}.': '{0}, {1} out of every 100 {2} used it for work in {3}.',
@@ -189,7 +189,7 @@ export const TEXTOS_BREVES_EN: Readonly<Record<ClaveBreve, string>> = Object.fre
   'Dato oficial': 'Official data',
   Estudio: 'Study',
   Norma: 'Regulation',
-  'Cálculo de Lightkeeper': 'Lightkeeper calculation',
+  'Cálculo de Workray': 'Workray calculation',
   IA: 'AI',
   'Confianza {0}': 'Confidence: {0}',
   'Uso personal': 'Personal use',
@@ -201,7 +201,7 @@ export const TEXTOS_BREVES_EN: Readonly<Record<ClaveBreve, string>> = Object.fre
   'La IA y tu trabajo · {0}': 'AI and your job · {0}',
   'Grupo {0}': 'Group {0}',
   'datos hasta {0}': 'data through {0}',
-  'Informe Lightkeeper': 'Lightkeeper report',
+  'Informe Workray': 'Workray report',
   'Tu trabajo y la IA': 'Your job and AI',
   Ocupación: 'Occupation',
   Ámbito: 'Area',
@@ -244,16 +244,16 @@ export const TEXTOS_BREVES_EN: Readonly<Record<ClaveBreve, string>> = Object.fre
   'Tus tareas menos expuestas': 'Your least exposed tasks',
   'Según la OIT, son las que la IA podría hacer en menor parte.':
     'According to the ILO, these are the tasks of which AI could do the smallest part.',
-  'Según la OIT y la estimación de Lightkeeper, son las que la IA podría hacer en menor parte.':
-    'According to the ILO and Lightkeeper’s estimate, these are the tasks of which AI could do the smallest part.',
-  'Según la estimación de Lightkeeper, son las que la IA podría hacer en menor parte.':
-    'According to Lightkeeper’s estimate, these are the tasks of which AI could do the smallest part.',
+  'Según la OIT y la estimación de Workray, son las que la IA podría hacer en menor parte.':
+    'According to the ILO and Workray’s estimate, these are the tasks of which AI could do the smallest part.',
+  'Según la estimación de Workray, son las que la IA podría hacer en menor parte.':
+    'According to Workray’s estimate, these are the tasks of which AI could do the smallest part.',
   'Lo que la IA no hace por ti': 'What AI does not do for you',
   'redactado con IA': 'written with AI',
   Conclusiones: 'Conclusions',
   'Hoja 1, tu trabajo y la IA': 'Sheet 1, your job and AI',
-  'Lightkeeper · Informe de {0} · Las fuentes, en la hoja 2': 'Lightkeeper · Report on {0} · Sources on sheet 2',
-  'Lightkeeper · Informe de {0}': 'Lightkeeper · Report on {0}',
+  'Workray · Informe de {0} · Las fuentes, en la hoja 2': 'Workray · Report on {0} · Sources on sheet 2',
+  'Workray · Informe de {0}': 'Workray · Report on {0}',
   ': las mismas que {0}': ': the same as {0}',
   ': {0} que {1}': ': {0} than {1}',
   ', hasta {0}': ', through {0}',
@@ -323,10 +323,10 @@ export const TEXTOS_BREVES_EN: Readonly<Record<ClaveBreve, string>> = Object.fre
   'En aplicación {0}': 'In force {0}',
   'Fecha por confirmar': 'Date to be confirmed',
   'Publicada la de {0}': '{0} edition published',
-  'El INE publicó la edición de {0}; Lightkeeper lo comprobó {1}. La incorporará cuando el INE publique los datos detallados de la encuesta.':
-    'INE published the {0} edition; Lightkeeper checked it {1}. Lightkeeper will add it when INE publishes the detailed survey data.',
-  'El INE publicó la edición de {0}; Lightkeeper lo comprobó {1}. La incorporará cuando haya comprobado que se puede comparar con la anterior.':
-    'INE published the {0} edition; Lightkeeper checked it {1}. Lightkeeper will add it once it has checked that it can be compared with the previous one.',
+  'El INE publicó la edición de {0}; Workray lo comprobó {1}. La incorporará cuando el INE publique los datos detallados de la encuesta.':
+    'INE published the {0} edition; Workray checked it {1}. Workray will add it when INE publishes the detailed survey data.',
+  'El INE publicó la edición de {0}; Workray lo comprobó {1}. La incorporará cuando haya comprobado que se puede comparar con la anterior.':
+    'INE published the {0} edition; Workray checked it {1}. Workray will add it once it has checked that it can be compared with the previous one.',
   'Fecha prevista: {0}': 'Expected date: {0}',
   'Empresas catalanas que usan IA': 'Catalan companies that use AI',
   'Sube ({0} en 2023, {1} en 2024)': 'Up ({0} in 2023, {1} in 2024)',
@@ -365,8 +365,8 @@ export const TEXTOS_BREVES_EN: Readonly<Record<ClaveBreve, string>> = Object.fre
   '{0} en Cataluña': '{0} in Catalonia',
   'Observatori del Treball e INE': 'Observatori del Treball and INE',
   'Hoja 2, el mercado laboral': 'Sheet 2, the job market',
-  'Lightkeeper · Informe de {0} · {1}': 'Lightkeeper · Report on {0} · {1}',
-  'Informe Lightkeeper · {0}': 'Lightkeeper report · {0}',
+  'Workray · Informe de {0} · {1}': 'Workray · Report on {0} · {1}',
+  'Informe Workray · {0}': 'Workray report · {0}',
   'OIT, 2025': 'ILO, 2025',
   'OIT/NASK 2025': 'ILO/NASK 2025',
   '{0} de 100': '{0} out of 100',

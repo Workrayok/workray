@@ -29,7 +29,7 @@ export const TEXTOS_PILOTO = {
     'No hay conexión, así que no se ha creado nada. Comprueba la conexión y vuelve a intentarlo.',
   'panel.piloto.enlaces.titulo': 'Enlaces para {nombre} ({cantidad})',
   'panel.piloto.enlaces.aviso':
-    'Estos enlaces solo se pueden ver ahora: Faro no los guarda y desaparecen al salir de este apartado. Cópialos o descárgalos antes de seguir. Si se pierden, crea otro lote.',
+    'Estos enlaces solo se pueden ver ahora: Workray no los guarda y desaparecen al salir de este apartado. Cópialos o descárgalos antes de seguir. Si se pierden, crea otro lote.',
   'panel.piloto.enlaces.encabezado': 'Enlaces para enviar',
   'panel.piloto.enlaces.lista': 'Enlaces, uno por línea',
   'panel.piloto.copiar': 'Copiar todos los enlaces',
@@ -44,13 +44,13 @@ export const TEXTOS_PILOTO = {
     'No se ha podido copiar automáticamente. El texto está seleccionado: cópialo con el teclado.',
   'panel.piloto.correo.saludo': 'Hola, equipo de {nombre}:',
   'panel.piloto.correo.participante':
-    'Os enviamos {cantidad} enlaces de invitación para el piloto de Faro. Cada enlace es para una sola persona: dadle uno a cada participante, sin anotar quién recibe cuál. Con su enlace, la persona hace el recorrido de Faro y, al terminar, responde unas pocas preguntas.',
+    'Os enviamos {cantidad} enlaces de invitación para el piloto de Workray. Cada enlace es para una sola persona: dadle uno a cada participante, sin anotar quién recibe cuál. Con su enlace, la persona hace el recorrido de Workray y, al terminar, responde unas pocas preguntas.',
   'panel.piloto.correo.profesional':
-    'Os enviamos {cantidad} enlaces de invitación para profesionales de orientación del piloto de Faro. Cada enlace es para una sola persona: dadle uno a cada profesional, sin anotar quién recibe cuál. Con su enlace, responde unas pocas preguntas sobre la sesión.',
+    'Os enviamos {cantidad} enlaces de invitación para profesionales de orientación del piloto de Workray. Cada enlace es para una sola persona: dadle uno a cada profesional, sin anotar quién recibe cuál. Con su enlace, responde unas pocas preguntas sobre la sesión.',
   'panel.piloto.correo.anonimo':
-    'La encuesta es anónima: Faro no sabe qué enlace tiene cada persona ni guarda quién responde. Cada enlace sirve para responder una sola vez.',
+    'La encuesta es anónima: Workray no sabe qué enlace tiene cada persona ni guarda quién responde. Cada enlace sirve para responder una sola vez.',
   'panel.piloto.correo.contrasena':
-    'Para entrar en Faro hace falta además la contraseña general del sitio, que os enviamos por separado.',
+    'Para entrar en Workray hace falta además la contraseña general del sitio, que os enviamos por separado.',
   'panel.piloto.correo.enlaces': 'Los enlaces van a continuación, uno por línea (o en el archivo adjunto):',
   'panel.piloto.correo.despedida': 'Gracias por colaborar.',
   'panel.piloto.lotes': 'Lotes de invitaciones',
@@ -98,7 +98,7 @@ export const TEXTOS_PILOTO = {
   'panel.piloto.csv.meta-proporcion': 'Meta del piloto: al menos el {objetivo} % de respuestas favorables',
   'panel.piloto.csv.fuera': 'Fuera de la base: no llegaron a ver la propuesta de formación',
   'panel.piloto.error.cuestionario_anterior':
-    'Esta instalación guarda respuestas de un cuestionario anterior, así que Faro no abre la encuesta para no mezclarlas con las del cuestionario actual. Vuelve a poner en marcha la versión de Faro que recogió esas respuestas, cierra allí la encuesta y descarga sus resultados; después, abre el cuestionario actual en una instalación nueva. La guía de la encuesta del piloto explica cada paso.',
+    'Esta instalación guarda respuestas de un cuestionario anterior, así que Workray no abre la encuesta para no mezclarlas con las del cuestionario actual. Vuelve a poner en marcha la versión de Workray que recogió esas respuestas, cierra allí la encuesta y descarga sus resultados; después, abre el cuestionario actual en una instalación nueva. La guía de la encuesta del piloto explica cada paso.',
   'panel.piloto.csv': 'Descargar los resultados (CSV)',
   'panel.piloto.archivo.enlaces': 'faro-invitaciones',
   'panel.piloto.archivo.resultados': 'faro-resultados-encuesta.csv',

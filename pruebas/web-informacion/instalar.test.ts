@@ -172,7 +172,7 @@ test('Brave sin ventana del navegador: el botón despliega sus pasos, con el foc
   assert.equal(Pieza.enfocado?.pieza, pagina.porId('instalar-pasos'));
   assert.equal(pagina.porId('instalar-estado').getAttribute('aria-live'), 'polite');
   const pasos = pagina.porId('instalar-pasos').textContent;
-  assert.ok(pasos.includes('«Instalar Lightkeeper…»'));
+  assert.ok(pasos.includes('«Instalar Workray…»'));
   assert.ok(pasos.includes(es['instalar.ya-instalada'] ?? '-'));
 });
 
@@ -241,14 +241,14 @@ test('si la persona no acepta, el botón sigue y, al pulsarlo de nuevo, enseña 
   assert.deepEqual(pagina.visibles(), ['instalar-accion', 'instalar-pasos']);
 });
 
-test('appinstalled (instalado desde la barra de direcciones): «Lightkeeper está instalado», sin botón', async (t) => {
+test('appinstalled (instalado desde la barra de direcciones): «Workray está instalado», sin botón', async (t) => {
   const pagina = await abrir(t, CHROME);
   ofrecerVentana(t, pagina);
   pagina.ventana.dispatchEvent(new Event('appinstalled'));
   assert.deepEqual(pagina.visibles(), ['instalar-instalada']);
 });
 
-test('abierto como aplicación (display-mode: standalone): «Lightkeeper ya está instalado», sin botón', async (t) => {
+test('abierto como aplicación (display-mode: standalone): «Workray ya está instalado», sin botón', async (t) => {
   const pagina = await abrir(t, { ...BRAVE, comoAplicacion: true });
   assert.deepEqual(pagina.visibles(), ['instalar-abierta']);
   assert.equal(pagina.porId('instalar-abierta').textContent, es['instalar.abierta']);

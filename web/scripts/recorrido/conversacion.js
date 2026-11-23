@@ -1,5 +1,5 @@
 // La conversación con Faro: una sola superficie, sin burbujas. Cada turno ocupa todo el ancho y empieza con su autor
-// («Lightkeeper», con su monograma, o «Tú»). También el mensaje de espera mientras responde la API y
+// («Workray», con su monograma, o «Tú»). También el mensaje de espera mientras responde la API y
 // las respuestas rápidas que Faro ofrece debajo de su último mensaje.
 //
 // Lectores de pantalla: #conversacion es un role="log" con aria-live="polite", así que solo se anuncia cada mensaje
@@ -58,7 +58,7 @@ const NOMBRE_DE = Object.freeze({
   faro: traducible('recorrido.lector.faro'),
   persona: traducible('recorrido.lector.persona'),
 });
-/** La inicial del monograma de Lightkeeper; la raya de luz sobre ella la dibuja estilos/recorrido/conversacion.css. */
+/** La inicial del monograma de Workray; la raya de luz sobre ella la dibuja estilos/recorrido/conversacion.css. */
 const INICIAL_DE_FARO = 'L';
 /** El tipo del aviso con que la moderación ofrece el teléfono 024 (src/seguridad/avisos.ts). */
 export const AVISO_DE_AYUDA = 'ayuda';

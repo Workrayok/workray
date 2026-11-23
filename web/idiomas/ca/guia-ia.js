@@ -8,17 +8,17 @@
  */
 export const TEXTOS_GUIA_IA = {
   // ---------- Capçalera i parts ----------
-  'entender-ia.titulo': 'Què és la IA · Lightkeeper',
+  'entender-ia.titulo': 'Què és la IA · Workray',
   'entender-ia.descripcion':
-    'Guia de Lightkeeper sobre intel·ligència artificial: què és, com aprèn, quines precaucions cal prendre i què pot canviar en la teva feina. Amb un glossari i un desafiament per posar-te a prova.',
-  'entender-ia.antetitulo': 'Què és la IA · Guia de Lightkeeper',
+    'Guia de Workray sobre intel·ligència artificial: què és, com aprèn, quines precaucions cal prendre i què pot canviar en la teva feina. Amb un glossari i un desafiament per posar-te a prova.',
+  'entender-ia.antetitulo': 'Què és la IA · Guia de Workray',
   'entender-ia.titulo-principal': 'Intel·ligència artificial',
   'entender-ia.intro':
     'El que és essencial per entendre què és, com funciona, quines precaucions cal prendre i què pot canviar en la teva feina. Es llegeix en uns minuts i, al final, pots posar-te a prova amb el desafiament. Si una paraula t’atura, mira-la al {0}.',
   'entender-ia.intro.glosario': 'glossari',
   'entender-ia.etapas.nombre': 'Parts de la guia',
   'entender-ia.etapas.controles': 'Canviar de part',
-  'entender-ia.etapas.rotulo': 'Guia de Lightkeeper · {numero} de {total}',
+  'entender-ia.etapas.rotulo': 'Guia de Workray · {numero} de {total}',
   'entender-ia.etapas.paso': '{numero} de {total} · {nombre}',
   'entender-ia.etapas.final': 'Final de la guia',
   'entender-ia.etapas.empezar': 'Començar el teu recorregut',
@@ -124,12 +124,12 @@ export const TEXTOS_GUIA_IA = {
   'entender-ia.p5.pregunta':
     'Quan es parla d’IA i ocupació, la pregunta habitual és: «Desapareixerà el meu lloc de treball?». La pregunta útil és una altra: quines tasques del meu lloc de treball podria fer o canviar la IA? Un lloc de treball és un conjunt de tasques, i la IA no les toca totes igual. L’Organització Internacional del Treball (OIT) conclou que la majoria de les ocupacions només estan exposades en part, i que el més probable és que la IA generativa complementi la feina més que no pas que la substitueixi{0}.',
   'entender-ia.p5.recepcion':
-    'Pensa en el personal de recepció d’una oficina o d’una clínica. En l’índex de l’OIT que fa servir Lightkeeper, donar hora té el doble de puntuació d’exposició que rebre qui arriba{0}. Que una tasca estigui exposada no vol dir que hagi de desaparèixer: la IA en podria fer una part o canviar la manera de fer-la. El que passi depèn també de les empreses, de les lleis i de les persones que hi treballen.',
+    'Pensa en el personal de recepció d’una oficina o d’una clínica. En l’índex de l’OIT que fa servir Workray, donar hora té el doble de puntuació d’exposició que rebre qui arriba{0}. Que una tasca estigui exposada no vol dir que hagi de desaparèixer: la IA en podria fer una part o canviar la manera de fer-la. El que passi depèn també de les empreses, de les lleis i de les persones que hi treballen.',
   'entender-ia.p5.accion.titulo': 'Què pots fer',
   'entender-ia.p5.accion':
     'Mirar la teva feina tasca per tasca t’ajuda a decidir amb informació. En unes tasques, la IA et pot estalviar temps, com quan prepares esborranys o resumeixes documents. D’altres depenen del que aporta una persona: el tracte amb la gent, l’experiència i el criteri. Saber quines són et serveix per triar quines habilitats reforçar o quina formació buscar.',
   'entender-ia.p5.cierre':
-    'Al final, la IA proposa i tu decideixes. Lightkeeper t’ensenya les dades tasca per tasca, sense dir-te què has de fer. Quan vulguis veure-ho aplicat a la teva feina, {0}.',
+    'Al final, la IA proposa i tu decideixes. Workray t’ensenya les dades tasca per tasca, sense dir-te què has de fer. Quan vulguis veure-ho aplicat a la teva feina, {0}.',
   'entender-ia.p5.cierre.enlace': 'comença el teu recorregut',
 
   // ---------- 6 · Glossari (scripts/glosario.js l'ordena segons la llengua) ----------
@@ -384,7 +384,7 @@ export const TEXTOS_GUIA_IA = {
   'entender-ia.desafio.10.c.porque':
     'Les dades personals no han de sortir d’on són. La Lucía les afegeix ella al final, al seu correu.',
   'entender-ia.desafio.11.pregunta':
-    'Treballes a recepció. A Lightkeeper veus que «donar hora» és una de les teves tasques més exposades a la IA. Què vol dir?',
+    'Treballes a recepció. A Workray veus que «donar hora» és una de les teves tasques més exposades a la IA. Què vol dir?',
   'entender-ia.desafio.11.a': 'Que la IA podria fer una part d’aquesta tasca o canviar com es fa.',
   'entender-ia.desafio.11.a.porque': 'És informació per decidir, no una sentència.',
   'entender-ia.desafio.11.b': 'Que el teu lloc de treball desapareixerà.',

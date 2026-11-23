@@ -11,7 +11,7 @@ import { comoTexto, fragmentosDe, informeDe } from './lectura-del-informe.js';
 import { traducible } from './textos.js';
 
 /** El archivo compartido se llama igual en castellano y en catalán. */
-const NOMBRE_DEL_ARCHIVO = 'informe-de-lightkeeper.txt';
+const NOMBRE_DEL_ARCHIVO = 'informe-de-workray.txt';
 /** Texto llano: los navegadores dicen con canShare si lo pueden compartir como archivo. */
 const TIPO_DEL_ARCHIVO = 'text/plain';
 /** El id del botón de compartir, único en la página. */

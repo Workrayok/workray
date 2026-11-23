@@ -27,10 +27,10 @@ export interface ContenidoDeRecurso {
   contents: { uri: string; mimeType: string; text: string }[];
 }
 
-/** Cómo leer lo que responde Lightkeeper, en pocas líneas. */
-const ACERCA = `# Lightkeeper: datos comprobados sobre el trabajo y la IA
+/** Cómo leer lo que responde Workray, en pocas líneas. */
+const ACERCA = `# Workray: datos comprobados sobre el trabajo y la IA
 
-Lightkeeper ayuda a las personas trabajadoras de Cataluña a entender cómo puede cambiar su trabajo con la IA generativa y
+Workray ayuda a las personas trabajadoras de Cataluña a entender cómo puede cambiar su trabajo con la IA generativa y
 qué formación oficial tienen a su alcance. Ofrece ocho consultas factuales sin llamadas a modelos durante
 la consulta: ${HERRAMIENTAS.map(({ name }) => `\`${name}\``).join(', ')}.
 El recorrido reconoce la ocupación con la IA local del dispositivo; la persona confirma sus elecciones.
@@ -38,13 +38,13 @@ El recorrido reconoce la ocupación con la IA local del dispositivo; la persona 
 - La ocupación se ancla en un grupo de 4 cifras de la CIUO-08 (ISCO-08); una ocupación ESCO del grupo solo afina.
 - La nota de cada tarea (0 a 1) es la exposición a la IA generativa según la OIT (Working Paper 140, 2025). Mide
   cuánto de la tarea podría hacer o ayudar a hacer la IA, no si un empleo desaparece.
-- Franjas de Lightkeeper: alta con nota ≥ ${UMBRALES.alta}, media desde ${UMBRALES.media} y baja por debajo.
+- Franjas de Workray: alta con nota ≥ ${UMBRALES.alta}, media desde ${UMBRALES.media} y baja por debajo.
 - Cada respuesta de las ocho consultas lleva \`procedencia\`: las fuentes con su cita, su fecha y su licencia, qué es dato oficial y qué ha
-  hecho Lightkeeper (traducciones, orden, franjas).
+  hecho Workray (traducciones, orden, franjas).
 - ${ALCANCE}
-- Antes de buscar, Lightkeeper retira los datos personales que reconoce su filtro. No envíes datos personales en las consultas.
+- Antes de buscar, Workray retira los datos personales que reconoce su filtro. No envíes datos personales en las consultas.
 
-Versión de Lightkeeper: ${VERSION_FARO}.
+Versión de Workray: ${VERSION_FARO}.
 `;
 
 /** Los recursos, en el orden fijo en que se listan. */
@@ -52,9 +52,9 @@ const RECURSOS: readonly Recurso[] = [
   {
     uri: 'faro://acerca',
     name: 'acerca',
-    title: 'Qué es Lightkeeper y cómo leer sus datos',
+    title: 'Qué es Workray y cómo leer sus datos',
     description:
-      'Qué ofrece Lightkeeper, cómo se leen la nota de la OIT y las franjas, y qué no es una respuesta de Lightkeeper.',
+      'Qué ofrece Workray, cómo se leen la nota de la OIT y las franjas, y qué no es una respuesta de Workray.',
     mimeType: 'text/markdown',
     texto: () => ACERCA,
   },
@@ -62,7 +62,7 @@ const RECURSOS: readonly Recurso[] = [
     uri: 'faro://fuentes',
     name: 'fuentes',
     title: 'Fuentes y licencias',
-    description: 'La licencia o las condiciones de reutilización de cada fuente que cita Lightkeeper.',
+    description: 'La licencia o las condiciones de reutilización de cada fuente que cita Workray.',
     mimeType: 'application/json',
     texto: () => JSON.stringify({ faro: VERSION_FARO, licencias: LICENCIAS }, null, 2),
   },

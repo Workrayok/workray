@@ -2,7 +2,7 @@
 export const TEXTOS_RETENIDOS = {
   'panel.retenidos.titulo': 'Cambios retenidos',
   'panel.retenidos.intro':
-    'Cuando una actualización trae muchos menos datos de los que hay publicados, Faro no los publica: conserva lo que ya ven las personas y espera a que alguien lo revise.',
+    'Cuando una actualización trae muchos menos datos de los que hay publicados, Workray no los publica: conserva lo que ya ven las personas y espera a que alguien lo revise.',
   'panel.retenidos.archivo': 'Archivo de datos {archivo}',
   'panel.retenidos.perdida.entradas': 'Había {antes} entradas publicadas y esta actualización trae {despues}.',
   'panel.retenidos.perdida.cursos-soc': 'Había {antes} cursos del SOC publicados y esta actualización trae {despues}.',

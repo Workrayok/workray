@@ -11,14 +11,14 @@ import { type Lectura, type Registro, RegistroInvalido, TIPOS } from './registro
  */
 const IDENTIFICADOR = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 /**
- * La fuente del contenido escrito por el equipo de Lightkeeper: solo él puede enlazar una página de Lightkeeper o ir sin
+ * La fuente del contenido escrito por el equipo de Workray: solo él puede enlazar una página de Workray o ir sin
  * enlace (una guía en preparación). Es a la vez la marca que se compara y el texto que la ficha enseña como fuente, así
  * que debe coincidir letra a letra con el campo `fuente` del catálogo.
  */
-export const FUENTE_PROPIA = 'Equipo de Lightkeeper';
+export const FUENTE_PROPIA = 'Equipo de Workray';
 
 /**
- * Si el enlace de una lectura es contenido propio de Lightkeeper: una página o una ficha PDF de Lightkeeper, o ningún
+ * Si el enlace de una lectura es contenido propio de Workray: una página o una ficha PDF de Workray, o ningún
  * enlace (una guía en preparación). Lo que se publica fuera va siempre por https://.
  *
  * @param lectura - La lectura.
@@ -29,8 +29,8 @@ export function esPropia(lectura: Pick<Lectura, 'enlace'>): boolean {
 }
 
 /**
- * El catálogo enlaza publicaciones HTTPS, fichas PDF locales y, para el contenido del equipo de Lightkeeper, páginas de
- * Lightkeeper.
+ * El catálogo enlaza publicaciones HTTPS, fichas PDF locales y, para el contenido del equipo de Workray, páginas de
+ * Workray.
  */
 function enlaceAdmitido(enlace: string, delEquipo: boolean): boolean {
   if (enlace.startsWith('https://')) {
@@ -52,7 +52,7 @@ function enlaceNoAdmitido(lectura: Lectura): string | undefined {
 }
 
 /**
- * Lo que una lectura necesita y no tiene, o nombra y no existe: el enlace (solo el equipo de Lightkeeper puede dejar una
+ * Lo que una lectura necesita y no tiene, o nombra y no existe: el enlace (solo el equipo de Workray puede dejar una
  * guía en preparación) y su tema.
  *
  * @param lectura - La lectura.

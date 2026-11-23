@@ -2,7 +2,7 @@
 export const TEXTOS_RETENIDOS = {
   'panel.retenidos.titulo': 'Held changes',
   'panel.retenidos.intro':
-    'When an update brings much less data than what is published, Lightkeeper does not publish it: it keeps what people already see and waits for someone to review it.',
+    'When an update brings much less data than what is published, Workray does not publish it: it keeps what people already see and waits for someone to review it.',
   'panel.retenidos.archivo': 'Data file {archivo}',
   'panel.retenidos.perdida.entradas': 'There were {antes} published entries and this update brings {despues}.',
   'panel.retenidos.perdida.cursos-soc': 'There were {antes} published SOC courses and this update brings {despues}.',

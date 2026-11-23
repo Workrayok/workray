@@ -35,7 +35,7 @@ const ROTULOS = {
     modalidades: { 'en-linea': 'En línea', presencial: 'Presencial', mixta: 'Mixta' },
     ritmos: { asincrona: 'A tu ritmo', sincrona: 'Con sesiones a horas fijas', mixta: 'Mixto' },
     limite: 'El proveedor indica que la oferta está publicada {fecha}.',
-    comprobada: 'Lightkeeper comprobó la oferta {fecha}.',
+    comprobada: 'Workray comprobó la oferta {fecha}.',
   },
   ca: {
     imparte: 'L’imparteix',
@@ -59,7 +59,7 @@ const ROTULOS = {
     modalidades: { 'en-linea': 'En línia', presencial: 'Presencial', mixta: 'Mixta' },
     ritmos: { asincrona: 'Al teu ritme', sincrona: 'Amb sessions a hores fixes', mixta: 'Mixt' },
     limite: 'El proveïdor indica que l’oferta està publicada {fecha}.',
-    comprobada: 'Lightkeeper va comprovar l’oferta {fecha}.',
+    comprobada: 'Workray va comprovar l’oferta {fecha}.',
   },
   en: {
     imparte: 'Taught by',
@@ -83,7 +83,7 @@ const ROTULOS = {
     modalidades: { 'en-linea': 'Online', presencial: 'In person', mixta: 'In person and online' },
     ritmos: { asincrona: 'At your own pace', sincrona: 'With sessions at set times', mixta: 'Mixed' },
     limite: 'The provider says the offer is published {fecha}.',
-    comprobada: 'Lightkeeper checked the offer {fecha}.',
+    comprobada: 'Workray checked the offer {fecha}.',
   },
 };
 /** @param {HechoCatalogo} hecho */
@@ -268,7 +268,7 @@ export function lineasDeLaFicha(opcion, idioma) {
   ];
 }
 /** Lo que no consta de la oferta, en frases: el curso se propone igualmente y la persona lo confirma en su ficha.
- * Una orientación de Lightkeeper se explica con las mismas palabras que en Cursos.
+ * Una orientación de Workray se explica con las mismas palabras que en Cursos.
  * @param {OpcionPlan} opcion @param {IdiomaPlan} idioma @returns {string[]} */
 export function avisosPorConfirmar(opcion, idioma) {
   const r = ROTULOS[idioma];

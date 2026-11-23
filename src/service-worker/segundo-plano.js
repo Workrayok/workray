@@ -73,7 +73,7 @@ async function actualizarEnSegundoPlano() {
     await self.registration.update();
   } catch (error) {
     // Sin red o con el servidor caído: se vuelve a intentar en la próxima sincronización o al abrir Faro.
-    console.warn('Lightkeeper: no se ha podido buscar una versión nueva en segundo plano.', error);
+    console.warn('Workray: no se ha podido buscar una versión nueva en segundo plano.', error);
     return;
   }
   const instalando = self.registration.installing;

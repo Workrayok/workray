@@ -13,7 +13,7 @@ test('sin agentes publica REST con OpenAPI y salud exactos sin anunciar servicio
     linkset: [
       {
         anchor: `${ORIGEN}/.well-known/api-catalog`,
-        item: [{ href: `${ORIGEN}/api/`, title: 'API REST de Lightkeeper' }],
+        item: [{ href: `${ORIGEN}/api/`, title: 'API REST de Workray' }],
       },
       {
         anchor: `${ORIGEN}/api/`,

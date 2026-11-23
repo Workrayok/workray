@@ -1,6 +1,6 @@
 # Despliegue
 
-Lightkeeper es una web estática. Lo que se publica es la carpeta `web/` de una construcción, y se sirve desde
+Workray es una web estática. Lo que se publica es la carpeta `web/` de una construcción, y se sirve desde
 Firebase Hosting. El servidor de Node del repositorio (`npm run servir`) es el entorno local: sirve la misma web con
 las mismas cabeceras y, además, la API y el panel para trabajar en el equipo. Firebase Hosting no ejecuta código del
 repositorio.

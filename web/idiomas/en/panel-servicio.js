@@ -31,19 +31,19 @@ export const TEXTOS_SERVICIO = {
   'panel.servicio.accion.esperar': 'Wait until it finishes; you can see how it is going in Updates.',
   'panel.servicio.accion.consultar': 'Open the panel again or check the reading in its section.',
   'panel.servicio.causa.atencion':
-    'The latest data preparation for {fuentes} needs a review. Lightkeeper does not change the published data because of this failure.',
+    'The latest data preparation for {fuentes} needs a review. Workray does not change the published data because of this failure.',
   'panel.servicio.causa.incidencia':
-    'The latest query to {fuentes} did not finish well. Lightkeeper does not change the published data because of this failure.',
+    'The latest query to {fuentes} did not finish well. Workray does not change the published data because of this failure.',
   'panel.servicio.causa.pendiente':
-    'It is time to query {fuentes} again. In the meantime, Lightkeeper does not change the published data.',
+    'It is time to query {fuentes} again. In the meantime, Workray does not change the published data.',
   'panel.servicio.causa.sin-observacion': 'No check of {fuentes} is recorded.',
   'panel.servicio.causa.revision': '{fuentes} must be reviewed by hand.',
   'panel.servicio.causa.local':
-    'The data from {fuentes} is checked within Lightkeeper, without querying the official source.',
+    'The data from {fuentes} is checked within Workray, without querying the official source.',
   'panel.servicio.causa.comprobada': 'The sources for this topic were queried successfully in their last check.',
   'panel.servicio.causa.candidata': 'Not used in updates yet: {fuentes}.',
   'panel.servicio.causa.externa': 'The data from {fuentes} is reviewed by another organization.',
-  'panel.servicio.causa.productor-local': 'The data from {fuentes} is calculated by Lightkeeper from other sources.',
+  'panel.servicio.causa.productor-local': 'The data from {fuentes} is calculated by Workray from other sources.',
   'panel.servicio.fuentes.titulo': 'Sources',
   'panel.servicio.fuentes.sin-lectura':
     'The status of the sources could not be read, so it is not possible to say whether they are up to date.',
@@ -59,14 +59,14 @@ export const TEXTOS_SERVICIO = {
   'panel.servicio.nuevos.sin-cambios':
     'The latest update finished {fecha} with nothing pending and did not prepare new data.',
   'panel.servicio.nuevos.sin-datos':
-    'The latest update finished {fecha} without preparing new data. Lightkeeper does not change the published data because of this failure.',
+    'The latest update finished {fecha} without preparing new data. Workray does not change the published data because of this failure.',
   'panel.servicio.nuevos.preparados-sin-comprobar':
     'There is new data prepared {fecha}, but it was not possible to read whether it is already published.',
   'panel.servicio.nuevos.pendientes': 'New data prepared {fecha}, not published yet.',
   'panel.servicio.nuevos.publicados':
     'According to the server log, the data prepared {fecha} was published {publicados}.',
   'panel.servicio.nuevos.rechazados':
-    'The data prepared {fecha} could not be published. Lightkeeper does not change the published data because of this failure.',
+    'The data prepared {fecha} could not be published. Workray does not change the published data because of this failure.',
   'panel.servicio.nuevos.publicandose': 'The data prepared {fecha} is being published.',
   'panel.servicio.servida.etiqueta': 'Version people see',
   'panel.servicio.servida.sin-comprobar': 'Not checked: the server does not offer this reading yet.',
@@ -94,19 +94,18 @@ export const TEXTOS_SERVICIO = {
   'panel.confirmar.seccion.abrir': 'Open “{nombre}”: people will see this page and its links again.{efecto}',
   'panel.confirmar.recorrido.cerrar': 'Nobody will be able to start the journey or see the sample report.',
   'panel.confirmar.recorrido.abrir': 'People will be able to start the journey and see the sample report.',
-  'panel.confirmar.sin-conexion': 'Anyone using Lightkeeper offline will see the change when they reconnect.',
+  'panel.confirmar.sin-conexion': 'Anyone using Workray offline will see the change when they reconnect.',
   'panel.confirmar.api.apagar':
-    'Turn off the API for applications: institutions will no longer be able to query Lightkeeper from their systems. Their keys are kept.',
+    'Turn off the API for applications: institutions will no longer be able to query Workray from their systems. Their keys are kept.',
   'panel.confirmar.api.encender':
-    'Turn on the API for applications: institutions with a key will be able to query Lightkeeper from their systems.',
+    'Turn on the API for applications: institutions with a key will be able to query Workray from their systems.',
   'panel.confirmar.mcp.apagar':
-    'Turn off the connection for AI assistants: they will no longer be able to query Lightkeeper.',
+    'Turn off the connection for AI assistants: they will no longer be able to query Workray.',
   'panel.confirmar.mcp.encender':
-    'Turn on the connection for AI assistants: they will be able to query Lightkeeper’s public data.',
-  'panel.confirmar.a2a.apagar':
-    'Turn off the connection for AI agents: they will no longer be able to query Lightkeeper.',
+    'Turn on the connection for AI assistants: they will be able to query Workray’s public data.',
+  'panel.confirmar.a2a.apagar': 'Turn off the connection for AI agents: they will no longer be able to query Workray.',
   'panel.confirmar.a2a.encender':
-    'Turn on the connection for AI agents: they will be able to query Lightkeeper’s public data.',
+    'Turn on the connection for AI agents: they will be able to query Workray’s public data.',
   'panel.confirmar.web-sigue': 'The website keeps working the same way for people.',
   'panel.fecha.registro-dia': 'recorded day: {fecha}',
   'panel.servicio.nuevos.retirado': 'The update was withdrawn {fecha} and did not prepare new data.',

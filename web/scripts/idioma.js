@@ -59,7 +59,7 @@ const POSICION_DE_HIJO = /^\{(\d+)\}$/;
 /** El nombre con que se mide cada cambio de idioma (performance.measure). */
 const MEDIDA_DEL_CAMBIO = 'faro-cambio-de-idioma';
 /**
- * El manifiesto de cada idioma, que es donde están el nombre y la descripción con que se instala Lightkeeper (todos los
+ * El manifiesto de cada idioma, que es donde están el nombre y la descripción con que se instala Workray (todos los
  * manifiestos tienen el mismo `id`: para el sistema son la misma aplicación). La primera vez lo apunta, antes de
  * pintar, scripts/idioma-inicial.js, con la misma lista.
  * @type {Record<Idioma, string>}
@@ -360,7 +360,7 @@ async function traerDiccionario(idioma) {
     return;
   }
   if (versionCambiada()) {
-    throw new VersionNueva(`El diccionario «${idioma}» llegaría de otra versión de Lightkeeper`);
+    throw new VersionNueva(`El diccionario «${idioma}» llegaría de otra versión de Workray`);
   }
   try {
     await cargarDiccionario(idioma);
@@ -377,7 +377,7 @@ async function seHaCargado(idioma) {
     await cargarDiccionario(idioma);
     return true;
   } catch (error) {
-    console.warn(`Lightkeeper no ha podido cargar el diccionario «${idioma}».`, error);
+    console.warn(`Workray no ha podido cargar el diccionario «${idioma}».`, error);
     return false;
   }
 }

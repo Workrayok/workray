@@ -337,7 +337,7 @@ function comprobarEnlace(entrada: Pieza, titulo: Pieza, abre: Pieza, lectura: Le
   if (!lectura.enlace.startsWith('https://') && !lectura.enlace.startsWith('fichas/')) {
     assert.equal(principal.getAttribute('target'), null, id);
     assert.equal(principal.getAttribute('rel'), null, id);
-    assert.equal(limpio(abre), 'Página de Lightkeeper en esta pestaña');
+    assert.equal(limpio(abre), 'Página de Workray en esta pestaña');
   } else {
     assert.equal(principal.getAttribute('target'), '_blank', id);
     assert.equal(principal.getAttribute('rel'), 'noopener noreferrer', id);

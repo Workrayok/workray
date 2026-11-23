@@ -10,10 +10,10 @@ import { ERRORES_RECORRIDO } from './errores-recorrido.js';
 export const TEXTOS_RECORRIDO = {
   // ---------- El recorrido (recorrido.html y scripts/recorrido/) ----------
   'recorrido.abre-en-otra-pestana': 'Se abre en otra pestaña: tu conversación sigue en esta.',
-  'recorrido.autor.faro': 'Lightkeeper',
+  'recorrido.autor.faro': 'Workray',
   'recorrido.autor.persona': 'Tú',
   'recorrido.aviso-del-motor.datos-personales':
-    'Lightkeeper ha quitado del texto procesado los datos personales que ha reconocido. Evita incluir datos personales.',
+    'Workray ha quitado del texto procesado los datos personales que ha reconocido. Evita incluir datos personales.',
   'recorrido.aviso-del-motor.fuera-de-tema':
     'Solo puedo ayudarte con la descripción de tu trabajo. Cuéntame qué tareas haces.',
   'recorrido.ayuda.024':
@@ -34,15 +34,15 @@ export const TEXTOS_RECORRIDO = {
     'Una tarea se entiende mejor si dice qué haces. Elige un comienzo y termínalo.',
   'recorrido.ayudas.titulo': 'Ayuda para empezar',
   'recorrido.borrado-en-otra-pestana':
-    'Has borrado tus datos de Lightkeeper en otra pestaña, así que aquí también he empezado de nuevo.',
+    'Has borrado tus datos de Workray en otra pestaña, así que aquí también he empezado de nuevo.',
   'recorrido.compositor.ampliar': 'Ampliar',
-  'recorrido.compositor.aviso-ia': 'Lightkeeper usa IA y puede equivocarse.',
+  'recorrido.compositor.aviso-ia': 'Workray usa IA y puede equivocarse.',
   'recorrido.marca.ia': 'IA',
   'recorrido.compositor.contador': '{escritas} de {limite} caracteres',
   'recorrido.compositor.enter': 'Enter para enviar',
   'recorrido.compositor.enter-ampliado': '{tecla} + Enter para enviar',
-  'recorrido.compositor.enviar': 'Enviar a Lightkeeper',
-  'recorrido.compositor.etiqueta': 'Tu mensaje para Lightkeeper',
+  'recorrido.compositor.enviar': 'Enviar a Workray',
+  'recorrido.compositor.etiqueta': 'Tu mensaje para Workray',
   'recorrido.compositor.maximo': 'Tu texto ya tiene el máximo de {maximo} caracteres.',
   'recorrido.compositor.ocupacion.etiqueta': 'A qué te dedicas',
   'recorrido.compositor.reducir': 'Reducir',
@@ -70,13 +70,13 @@ export const TEXTOS_RECORRIDO = {
   'recorrido.confirmar.tambien': 'También tendré en cuenta: {titulo}.',
   'recorrido.continuar': 'Continuar',
   'recorrido.conversacion.aviso':
-    'Lightkeeper usa IA y puede equivocarse. No hace falta que pongas tu nombre ni el de tu empresa.',
+    'Workray usa IA y puede equivocarse. No hace falta que pongas tu nombre ni el de tu empresa.',
   'recorrido.conversacion.hoy': 'Hoy',
-  'recorrido.conversacion.titulo': 'Conversación con Lightkeeper',
+  'recorrido.conversacion.titulo': 'Conversación con Workray',
   'recorrido.descripcion':
-    'Lightkeeper: cuéntale a Lightkeeper a qué te dedicas, elige tu ocupación, marca tus tareas y recibe tu informe sobre la IA, tarea a tarea.',
+    'Workray: cuéntale a Workray a qué te dedicas, elige tu ocupación, marca tus tareas y recibe tu informe sobre la IA, tarea a tarea.',
   'recorrido.dialogo.aviso': 'Las notas vienen de la OIT; las tareas sin referencia oficial aparecen sin nota.',
-  'recorrido.dialogo.enlaces': 'Más sobre Lightkeeper',
+  'recorrido.dialogo.enlaces': 'Más sobre Workray',
   'recorrido.dialogo.texto': 'Una conversación, cuatro pasos. Puedes volver atrás cuando quieras.',
   'recorrido.documento.hoja': '1 hoja',
   'recorrido.documento.hojas': '{numero} hojas',
@@ -129,7 +129,7 @@ export const TEXTOS_RECORRIDO = {
     'Puedes volver a intentarlo ahora o seguir con tu hoja de ruta. Al final te lo vuelvo a ofrecer.',
   'recorrido.agente.listo': 'Tu informe ya está listo.',
   'recorrido.agente.paralelo': 'Puedes continuar con tu hoja de ruta',
-  'recorrido.agente.preparando': 'Lightkeeper está preparando tu informe en este momento.',
+  'recorrido.agente.preparando': 'Workray está preparando tu informe en este momento.',
   'recorrido.agente.si': 'Sí, avancemos',
   'recorrido.agente.sin-terminar': 'Tu informe no se ha podido terminar.',
   'recorrido.agente.solo-informe': 'Ahora no, solo el informe',
@@ -157,7 +157,7 @@ export const TEXTOS_RECORRIDO = {
   'recorrido.hoja.preparar': 'Preparar mi hoja de ruta',
 
   'recorrido.informe.fallo-al-prepararlo':
-    'Lightkeeper no ha podido preparar tu informe completo. Puedes volver a intentarlo o preparar ahora un informe solo con las tareas oficiales que has marcado.',
+    'Workray no ha podido preparar tu informe completo. Puedes volver a intentarlo o preparar ahora un informe solo con las tareas oficiales que has marcado.',
   'recorrido.informe.hecho-sin-las-tuyas':
     'Este informe incluye solo las tareas oficiales que has marcado. Las que escribiste con tus palabras sin una tarea oficial se han quedado fuera esta vez.',
   'recorrido.informe.hecho-solo-oficiales': 'Aquí tienes tu informe con las tareas oficiales que has marcado.',
@@ -181,22 +181,22 @@ export const TEXTOS_RECORRIDO = {
   'recorrido.informe.sin-estimar-varias':
     'Las {numero} tareas que escribiste ({tareas}) no corresponden a ninguna tarea oficial y por eso van sin nota: {motivo} En el informe aparecen como información insuficiente.',
   'recorrido.informe.sin-paso':
-    'No he podido preparar tu informe: no ha llegado una parte de Lightkeeper. Comprueba tu conexión y vuelve a pulsar «Ver mi informe». Lo que llevas hecho sigue aquí.',
+    'No he podido preparar tu informe: no ha llegado una parte de Workray. Comprueba tu conexión y vuelve a pulsar «Ver mi informe». Lo que llevas hecho sigue aquí.',
   'recorrido.informe.version-nueva':
-    'No puedo preparar tu informe en esta página: Lightkeeper se ha actualizado mientras hacías el recorrido. Para seguir hay que volver a cargarla, y eso borra lo que llevas hecho: apunta antes lo que quieras conservar.',
+    'No puedo preparar tu informe en esta página: Workray se ha actualizado mientras hacías el recorrido. Para seguir hay que volver a cargarla, y eso borra lo que llevas hecho: apunta antes lo que quieras conservar.',
   'recorrido.informe.volver-tareas': 'Volver a mis tareas',
-  'recorrido.lector.faro': 'Lightkeeper: ',
+  'recorrido.lector.faro': 'Workray: ',
   'recorrido.lector.persona': 'Tú: ',
   'recorrido.lista.y': '{inicio} y {ultimo}',
 
-  'recorrido.motivo.contenido': 'Lightkeeper no puede valorar este texto.',
-  'recorrido.motivo.otro': 'algo ha fallado en Lightkeeper.',
-  'recorrido.motivo.salida': 'Lightkeeper no ha podido procesar esta tarea.',
-  'recorrido.motivo.sin-estimacion-acreditada': 'Lightkeeper solo pone nota a las tareas oficiales.',
+  'recorrido.motivo.contenido': 'Workray no puede valorar este texto.',
+  'recorrido.motivo.otro': 'algo ha fallado en Workray.',
+  'recorrido.motivo.salida': 'Workray no ha podido procesar esta tarea.',
+  'recorrido.motivo.sin-estimacion-acreditada': 'Workray solo pone nota a las tareas oficiales.',
   'recorrido.motivo.sin-limpieza': 'no he podido preparar el filtro de datos personales en este dispositivo.',
   'recorrido.motivo.sin-referencias':
     'la OIT no publica tareas de referencia para tu tipo de trabajo ni para los parecidos.',
-  'recorrido.motivo.tarda': 'la respuesta de Lightkeeper no ha llegado a tiempo.',
+  'recorrido.motivo.tarda': 'la respuesta de Workray no ha llegado a tiempo.',
   'recorrido.nueva.borrar': 'Empezar de nuevo',
   'recorrido.nueva.boton': '{0}Nueva conversación',
 
@@ -252,7 +252,7 @@ export const TEXTOS_RECORRIDO = {
     'Este código no se puede leer: puede estar dañado o incompleto. Pide uno nuevo en el otro dispositivo.',
   'recorrido.pasar.qr': 'Código QR con el enlace a tu informe. El mismo enlace está debajo.',
   'recorrido.pasar.recibido':
-    'Este es el informe que has pasado desde otro dispositivo, rehecho aquí con los datos de Lightkeeper.',
+    'Este es el informe que has pasado desde otro dispositivo, rehecho aquí con los datos de Workray.',
   'recorrido.pasar.seleccionado': 'Enlace seleccionado: cópialo con el menú del navegador.',
   'recorrido.pasar.sin-viajar':
     'Las tareas que contaste con tus palabras se han quedado en el otro dispositivo: lo que escribes no viaja.',
@@ -267,7 +267,7 @@ export const TEXTOS_RECORRIDO = {
   'recorrido.paso.4.nombre': 'Tu informe',
   'recorrido.paso.pastilla': 'Paso {paso} de {total}',
   'recorrido.pasos.titulo': 'Tu recorrido',
-  'recorrido.pensamiento.barra': 'Lightkeeper está pensando…',
+  'recorrido.pensamiento.barra': 'Workray está pensando…',
   'recorrido.pensamiento.paso.analizar': 'Analizando tu respuesta',
   'recorrido.pensamiento.paso.clasificador': 'Contrastando el tipo de trabajo',
   'recorrido.pensamiento.paso.comparar': 'Comparando con las ocupaciones oficiales',
@@ -284,10 +284,10 @@ export const TEXTOS_RECORRIDO = {
   'recorrido.persona.mi-ocupacion': 'Mi ocupación: {titulo}',
   'recorrido.privacidad.boton': '{0}Privacidad',
   'recorrido.privacidad.local':
-    'Lightkeeper utiliza datos oficiales para orientarte sobre tu trabajo. Sus motores funcionan en este dispositivo, y lo que escribes no se envía a ningún servidor de Lightkeeper. El Keeper, su IA generativa, trabaja en este dispositivo cuando tu navegador ofrece un modelo; solo envía texto a Gemini, de Google, si permites la nube, después de que Lightkeeper quite los datos personales que reconoce. Evita escribir tu nombre, el de tu empresa, datos de salud o datos de otras personas.',
+    'Workray utiliza datos oficiales para orientarte sobre tu trabajo. Sus motores funcionan en este dispositivo, y lo que escribes no se envía a ningún servidor de Workray. {ia}, su IA generativa, trabaja en este dispositivo cuando tu navegador ofrece un modelo; solo envía texto a Gemini, de Google, si permites la nube, después de que Workray quite los datos personales que reconoce. Evita escribir tu nombre, el de tu empresa, datos de salud o datos de otras personas.',
   'recorrido.privacidad.mas': 'Más sobre tus datos y tus derechos',
   'recorrido.privacidad.texto-2':
-    'Lo que escribes solo vive en esta página: al cerrarla o al borrar tu informe, desaparece de Lightkeeper. Cada respuesta del Keeper dice dónde se hizo, y puedes retirar el permiso de nube cuando quieras.',
+    'Lo que escribes solo vive en esta página: al cerrarla o al borrar tu informe, desaparece de Workray. Cada respuesta de {ia} dice dónde se hizo, y puedes retirar el permiso de nube cuando quieras.',
   'recorrido.privacidad.titulo': 'Qué hacemos con tu texto',
   'recorrido.reintentar': 'Volver a intentarlo',
   'recorrido.revision.cambiada-una': 'Has cambiado una tarea: revisa su tarea oficial antes de pedir el informe.',
@@ -297,12 +297,12 @@ export const TEXTOS_RECORRIDO = {
   'recorrido.revision.falta-tiempo-una': 'Me falta saber cuánto tiempo dedicas a la tarea marcada.',
   'recorrido.revision.sin-tareas':
     'Necesito al menos una tarea para preparar tu informe. Escríbela abajo o añade una de la lista oficial.',
-  'recorrido.saludo.hola': 'Hola, soy Lightkeeper.',
+  'recorrido.saludo.hola': 'Hola, soy Workray.',
   'recorrido.saludo.pregunta': '¿A qué te dedicas?',
   'recorrido.saludo.tras-borrar':
     'He borrado nuestra conversación y todo lo que me habías contado. Empezamos de nuevo.',
 
-  'recorrido.sin-textos': 'No se han podido cargar los textos de Lightkeeper. Comprueba tu conexión y {0}.',
+  'recorrido.sin-textos': 'No se han podido cargar los textos de Workray. Comprueba tu conexión y {0}.',
   'recorrido.sin-textos.recargar': 'vuelve a cargar la página',
   'recorrido.tarea.cambiada':
     'Has cambiado la tarea: vuelve a elegir su tarea oficial. Sin una referencia, quedará sin nota.',
@@ -315,7 +315,7 @@ export const TEXTOS_RECORRIDO = {
   'recorrido.tarea.numero': 'Tarea {numero}',
   'recorrido.tarea.oficial-etiqueta': 'Tarea oficial de la OIT que le corresponde',
   'recorrido.tarea.origen.elegida': 'Elegida por ti.',
-  'recorrido.tarea.origen.propuesta': 'Propuesta de Lightkeeper. Puedes cambiarla.',
+  'recorrido.tarea.origen.propuesta': 'Propuesta de Workray. Puedes cambiarla.',
   'recorrido.tarea.origen.sin': 'Sin tarea oficial: se conserva el texto sin atribuirle una nota.',
   'recorrido.tarea.origen.ya-contada':
     'La referencia «{oficial}» ya se cuenta en otra tarea. Si es la misma tarea, retira esta para no contarla dos veces; si no, consérvala sin atribuirle esa referencia.',
@@ -368,7 +368,7 @@ export const TEXTOS_RECORRIDO = {
   'recorrido.tareas.marcada': 'Tarea marcada. Indica debajo cuánto tiempo le dedicas.',
   'recorrido.tareas.mas-detalle':
     'Escríbeme la tarea con algo más de detalle; mejor si empieza por un verbo: «Preparar los pedidos».',
-  'recorrido.tareas.maximo': 'Lightkeeper admite hasta {numero} tareas. Quita alguna si quieres añadir otra.',
+  'recorrido.tareas.maximo': 'Workray admite hasta {numero} tareas. Quita alguna si quieres añadir otra.',
   'recorrido.tareas.ninguna-donde':
     'Todavía no hay ninguna tarea. Marca las que hagas en la lista oficial o escribe otras abajo.',
   'recorrido.tareas.ninguna-escribe': 'Todavía no hay ninguna tarea. Escribe abajo la primera.',
@@ -395,10 +395,10 @@ export const TEXTOS_RECORRIDO = {
   'recorrido.tiempo.mucho': 'La mayor parte',
   'recorrido.tiempo.poco': 'Muy poco',
   'recorrido.tiempo.pregunta': '¿Cuánto tiempo le dedicas?',
-  'recorrido.titulo': 'Tu recorrido · Lightkeeper',
-  'recorrido.titulo-principal': 'Tu recorrido con Lightkeeper',
+  'recorrido.titulo': 'Tu recorrido · Workray',
+  'recorrido.titulo-principal': 'Tu recorrido con Workray',
   'recorrido.volver': 'Volver',
-  'recorrido.volver-inicio': 'Volver al inicio de Lightkeeper',
+  'recorrido.volver-inicio': 'Volver al inicio de Workray',
   // Textos del motor local y su preparación.
   'recorrido.local.aclarar.texto': '¿Me cuentas qué haces en un día normal?',
   'recorrido.local.aclarar.titulo': 'No te he entendido del todo',
@@ -412,7 +412,7 @@ export const TEXTOS_RECORRIDO = {
     '¡De nada! Cuando quieras, cuéntame a qué te dedicas: tu puesto o lo que haces en un día normal.',
   'recorrido.local.cortesia.saludo': '¡Hola! Cuéntame a qué te dedicas: tu puesto o lo que haces en un día normal.',
   'recorrido.local.cortesia.sobre-faro':
-    'Soy Lightkeeper y no soy un chat: con lo que me cuentes de tu trabajo, busco tu ocupación y sus tareas oficiales. Cuéntame a qué te dedicas: tu puesto o lo que haces en un día normal.',
+    'Soy Workray y no soy un chat: con lo que me cuentes de tu trabajo, busco tu ocupación y sus tareas oficiales. Cuéntame a qué te dedicas: tu puesto o lo que haces en un día normal.',
   'recorrido.local.familias.sin-entender':
     'Sigo sin entenderlo bien, perdona. Busquemos tu ocupación por familias: aquí están todas.',
   'recorrido.local.familias.tras-rechazos': 'No la he acertado. Busquemos tu ocupación por familias: aquí están todas.',
@@ -426,16 +426,16 @@ export const TEXTOS_RECORRIDO = {
   'recorrido.local.lo-cuento.ejemplo': 'Por ejemplo: «Hago las nóminas y los contratos».',
   'recorrido.local.lo-cuento.etiqueta': 'Cuéntame qué haces, con tus palabras',
   'recorrido.local.preparando':
-    'Lightkeeper está preparando su motor en tu dispositivo, para que el motor te entienda sin enviar nada. Solo pasa la primera vez y puede tardar un poco: seguirá solo en cuanto esté listo.',
-  'recorrido.local.preparando.anuncio': 'Preparando Lightkeeper: {porcentaje} %.',
-  'recorrido.local.preparando.anuncio-listo': 'Lightkeeper está listo.',
+    'Workray está preparando su motor en tu dispositivo, para que el motor te entienda sin enviar nada. Solo pasa la primera vez y puede tardar un poco: seguirá solo en cuanto esté listo.',
+  'recorrido.local.preparando.anuncio': 'Preparando Workray: {porcentaje} %.',
+  'recorrido.local.preparando.anuncio-listo': 'Workray está listo.',
   'recorrido.local.preparando.archivos': '{guardados} de {archivos} archivos',
-  'recorrido.local.preparando.avance': 'Preparando Lightkeeper en tu dispositivo: {porcentaje} % ({detalle})',
-  'recorrido.local.preparando.barra': 'Preparación de Lightkeeper en tu dispositivo',
+  'recorrido.local.preparando.avance': 'Preparando Workray en tu dispositivo: {porcentaje} % ({detalle})',
+  'recorrido.local.preparando.barra': 'Preparación de Workray en tu dispositivo',
   'recorrido.local.preparando.fase.datos': 'cargando los datos',
   'recorrido.local.preparando.fase.ia': 'cargando la IA del motor',
   'recorrido.local.preparando.fase.listo': 'listo',
-  'recorrido.local.preparando.fase.motor': 'preparando Lightkeeper para responder',
+  'recorrido.local.preparando.fase.motor': 'preparando Workray para responder',
   'recorrido.local.preparando.fase.reintento': 'reintentando…',
   'recorrido.local.preparando.megas': '{hechos} de {total} MB',
 };

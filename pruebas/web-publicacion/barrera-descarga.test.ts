@@ -23,9 +23,9 @@ const NO_ENCONTRADO = 404;
 const ESPERA_POSTERIOR_MS = 3000;
 const PLAZO_ACTIVACION_MS = 30_000;
 const TEXTO_ES =
-  'No se ha podido comprobar la versión de Lightkeeper. Recarga la página con el botón de tu navegador; si sigue igual, revisa la conexión.';
+  'No se ha podido comprobar la versión de Workray. Recarga la página con el botón de tu navegador; si sigue igual, revisa la conexión.';
 const TEXTO_CA =
-  'No s’ha pogut comprovar la versió de Lightkeeper. Torna a carregar la pàgina amb el botó del navegador; si continua igual, revisa la connexió.';
+  'No s’ha pogut comprovar la versió de Workray. Torna a carregar la pàgina amb el botó del navegador; si continua igual, revisa la connexió.';
 /** El fragmento con el que llega quien escanea un QR: la recarga no puede perderlo. */
 const FRAGMENTO_QR = '#pasar=prueba-qr';
 const TIPOS: Readonly<Record<string, string>> = {

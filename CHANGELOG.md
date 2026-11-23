@@ -1,8 +1,8 @@
 # Changelog
 
-## Lightkeeper (unreleased)
+## Workray (unreleased)
 
-Lightkeeper is the open release of Faro 1.0.0 for the #BuildHybridAI 2026 challenge. The first commit of the
+Workray is the open release of Faro 1.0.0 for the #BuildHybridAI 2026 challenge. The first commit of the
 repository is the Faro 1.0.0 source; these are the changes since then.
 
 - The Keeper, a generative AI layer built on Firebase AI Logic. It understands the person's own description of their
@@ -20,7 +20,7 @@ repository is the Faro 1.0.0 source; these are the changes since then.
 - The occupation engine searches English descriptions when the Keeper is off
   (`motores/ocupaciones/src/busqueda/ingles.ts`). Its measurement bank gives the same reference fingerprints as in
   Faro 1.0.0, and its seal was renewed.
-- The product name visible to people is Lightkeeper. Internal identifiers inherited from Faro keep their names.
+- The product name visible to people is Workray. Internal identifiers inherited from Faro keep their names.
 - The source code is licensed under the Apache License 2.0 (`LICENSE`, `NOTICE`), replacing the all-rights-reserved
   terms of Faro. Third-party materials keep their own terms (`AVISOS-DE-TERCEROS.md`).
 - Public documentation in English: `README.md`, `SECURITY.md`, `docs/README.md` and `docs/hybrid-ai.md`.

@@ -2,7 +2,7 @@
 export const TEXTOS_AVISOS = {
   'panel.avisos.titulo': 'Notices',
   'panel.avisos.intro':
-    'If the data update stops or needs attention, Lightkeeper notifies you by email. Here you choose which address receives the notices.',
+    'If the data update stops or needs attention, Workray notifies you by email. Here you choose which address receives the notices.',
   'panel.avisos.campo': 'Email address',
   'panel.avisos.guardar': 'Save',
   'panel.avisos.probar': 'Send a test notice',
@@ -20,7 +20,7 @@ export const TEXTOS_AVISOS = {
   'panel.avisos.resumen.no-leido':
     'It was not possible to check where the notices are sent. Check the connection and select “Check again”.',
   'panel.avisos.resumen.no-disponible':
-    'This Lightkeeper installation does not send email notices, so no address can be saved here.',
+    'This Workray installation does not send email notices, so no address can be saved here.',
   'panel.avisos.resultado.guardado': 'You saved the address. To confirm it, send a test notice.',
   'panel.avisos.resultado.quitado': 'You removed the address. No more notices will arrive by email.',
   'panel.avisos.resultado.conflicto':
@@ -40,15 +40,15 @@ export const TEXTOS_AVISOS = {
   'panel.avisos.confirmar.quitar':
     'You are about to remove the address {correo}. Nobody will receive an email notice if the update stops. Do you want to remove it?',
   'panel.avisos.canal.no-configurado':
-    'This Lightkeeper installation cannot send email notices yet. You can save the address: the notices will go out when whoever maintains the service turns sending on.',
+    'This Workray installation cannot send email notices yet. You can save the address: the notices will go out when whoever maintains the service turns sending on.',
   'panel.avisos.canal.remitente-no-admitido':
-    'Email notices cannot go out because the address Lightkeeper sends them from is not on the service’s domain. Ask whoever maintains the service to correct it.',
+    'Email notices cannot go out because the address Workray sends them from is not on the service’s domain. Ask whoever maintains the service to correct it.',
   'panel.avisos.ultimo.enviado': 'The last notice was sent {fecha}.',
   'panel.avisos.ultimo.fallido': 'The last notice could not be delivered {fecha}. {motivo}',
   'panel.avisos.comprobaciones-desactivadas':
     'No notice will go out right now, because the automatic update checks are turned off. You can still save the address: the notices will arrive when they are turned on again.',
   'panel.avisos.motivo.remitente-no-configurado':
-    'Lightkeeper’s email service is not ready to send notices yet. Ask whoever maintains the service to finish setting it up.',
+    'Workray’s email service is not ready to send notices yet. Ask whoever maintains the service to finish setting it up.',
   'panel.avisos.motivo.destinatario-no-permitido':
     'The email service does not accept this address yet. Ask whoever maintains the service to register it and try again.',
   'panel.avisos.motivo.limite-alcanzado': 'Too many emails have been sent in a short time. Wait a while and try again.',
@@ -63,13 +63,13 @@ export const TEXTOS_AVISOS = {
   'panel.avisos.motivo.sin-destino': 'There is no address yet. Save one before sending the test notice.',
   'panel.avisos.motivo.destino-sin-verificar': 'The address is not confirmed yet. Send a test notice to confirm it.',
   'panel.avisos.motivo.canal-no-configurado':
-    'This Lightkeeper installation cannot send emails yet. Ask whoever maintains the service to turn on notice sending.',
+    'This Workray installation cannot send emails yet. Ask whoever maintains the service to turn on notice sending.',
   'panel.avisos.motivo.limite-de-pruebas': 'A test notice was sent very recently. Wait ten minutes and try again.',
   'panel.vigilante.avisos.ninguno':
     'Notices are not set up: nobody will receive a notice if the update stops. To turn them on, save an email address in “Notices”.',
-  'panel.vigilante.avisos.correo.no-configurado': 'This Lightkeeper installation can no longer send email notices.',
+  'panel.vigilante.avisos.correo.no-configurado': 'This Workray installation can no longer send email notices.',
   'panel.vigilante.avisos.correo.remitente-no-admitido':
-    'Email notices cannot go out: the address Lightkeeper sends them from is not on the service’s domain. Ask whoever maintains the service to correct it.',
+    'Email notices cannot go out: the address Workray sends them from is not on the service’s domain. Ask whoever maintains the service to correct it.',
   'panel.vigilante.avisos.correo.sin-destino': 'There is no address for email notices yet. Save it in “Notices”.',
   'panel.vigilante.avisos.correo.pendiente':
     'The address for email notices is pending confirmation: send a test notice from “Notices”.',

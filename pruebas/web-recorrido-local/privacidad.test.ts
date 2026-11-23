@@ -3,7 +3,9 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { TEXTOS_RECORRIDO as CA } from '../../web/idiomas/ca/recorrido.js';
 import { TEXTOS_RECORRIDO as EN } from '../../web/idiomas/en/recorrido.js';
+import { TEXTOS_KEEPER as KEEPER_ES } from '../../web/idiomas/es/keeper.js';
 import { TEXTOS_RECORRIDO as ES } from '../../web/idiomas/es/recorrido.js';
+import { conMarcadoresDelDiccionario } from '../../web/scripts/textos.js';
 
 const html = readFileSync(new URL('../../web/recorrido.html', import.meta.url), 'utf8');
 const avisos = [...html.matchAll(/<p\b[^>]*data-texto="(recorrido\.privacidad\.[\w-]+)"[^>]*>([\s\S]*?)<\/p\s*>/gu)];
@@ -17,27 +19,27 @@ const modeloRetirado = /\bIA\s+(?:ON|OFF)\b|proveedor|proveïdor|provider|modelo
 
 /**
  * Lo que el aviso tiene que decir en cada idioma (texto canónico de la privacidad): los motores en el dispositivo y
- * ningún servidor de Lightkeeper; el Keeper, que solo envía texto a Gemini, de Google, si la persona permite la nube y
+ * ningún servidor de Workray; el Keeper, que solo envía texto a Gemini, de Google, si la persona permite la nube y
  * después de quitar los datos personales; y que ese permiso se puede retirar.
  */
 const VERDAD = {
   es: [
     /motores funcionan en este dispositivo/u,
-    /ningún servidor de Lightkeeper/u,
+    /ningún servidor de Workray/u,
     /Gemini, de Google, si permites la nube/u,
     /quite los datos personales/u,
     /retirar el permiso de nube/u,
   ],
   ca: [
     /motors funcionen en aquest dispositiu/u,
-    /cap servidor de Lightkeeper/u,
+    /cap servidor de Workray/u,
     /Gemini, de Google, si permets el núvol/u,
     /tregui les dades personals/u,
     /retirar el permís de núvol/u,
   ],
   en: [
     /engines run on this device/u,
-    /any Lightkeeper server/u,
+    /any Workray server/u,
     /Gemini, from Google, only if you allow the cloud/u,
     /removes the personal data/u,
     /withdraw the cloud permission/u,
@@ -64,7 +66,9 @@ for (const [idioma, diccionario] of [
       assert.ok(texto, clave);
       assert.doesNotMatch(texto, modeloRetirado, clave);
       if (idioma === 'es') {
-        assert.equal(textoPlano(aviso[2] ?? ''), textoPlano(texto), clave);
+        // El HTML lleva escrito el castellano con el nombre de la IA ya puesto.
+        const escrito = conMarcadoresDelDiccionario(texto, (otra) => KEEPER_ES[otra]);
+        assert.equal(textoPlano(aviso[2] ?? ''), textoPlano(escrito), clave);
       }
     }
     const juntos = avisos.map((aviso) => diccionario[aviso[1] ?? ''] ?? '').join(' ');

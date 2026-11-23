@@ -176,7 +176,7 @@ test('recuperación exige positiva identificada nueva y repetición es idéntica
   assert.equal(proyectar(entrada).objetivos[0]?.abrir, true);
   assert.deepEqual(proyectar(entrada), proyectar(entrada));
 });
-test('archivo ausente es desconocido, no un catálogo vacío ni 75 verificaciones', () => {
+test('archivo ausente es desconocido, no un catálogo vacío ni 73 verificaciones', () => {
   const salida = proyectar(null);
   assert.equal(salida.disponibilidad_observaciones, 'no_disponible');
   assert.equal(salida.objetivos.length, 1);

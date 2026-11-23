@@ -9,17 +9,17 @@
  */
 export const TEXTOS_GUIA_IA = {
   // ---------- Cabecera y partes ----------
-  'entender-ia.titulo': 'Qué es la IA · Lightkeeper',
+  'entender-ia.titulo': 'Qué es la IA · Workray',
   'entender-ia.descripcion':
-    'Guía de Lightkeeper sobre inteligencia artificial: qué es, cómo aprende, qué precauciones tomar y qué puede cambiar en tu trabajo. Con un glosario y un desafío para ponerte a prueba.',
-  'entender-ia.antetitulo': 'Qué es la IA · Guía de Lightkeeper',
+    'Guía de Workray sobre inteligencia artificial: qué es, cómo aprende, qué precauciones tomar y qué puede cambiar en tu trabajo. Con un glosario y un desafío para ponerte a prueba.',
+  'entender-ia.antetitulo': 'Qué es la IA · Guía de Workray',
   'entender-ia.titulo-principal': 'Inteligencia artificial',
   'entender-ia.intro':
     'Lo esencial para entender qué es, cómo funciona, qué precauciones tomar y qué puede cambiar en tu trabajo. Se lee en unos minutos y, al final, puedes ponerte a prueba con el desafío. Si una palabra te frena, mírala en el {0}.',
   'entender-ia.intro.glosario': 'glosario',
   'entender-ia.etapas.nombre': 'Partes de la guía',
   'entender-ia.etapas.controles': 'Cambiar de parte',
-  'entender-ia.etapas.rotulo': 'Guía de Lightkeeper · {numero} de {total}',
+  'entender-ia.etapas.rotulo': 'Guía de Workray · {numero} de {total}',
   'entender-ia.etapas.paso': '{numero} de {total} · {nombre}',
   'entender-ia.etapas.final': 'Final de la guía',
   'entender-ia.etapas.empezar': 'Empezar tu recorrido',
@@ -125,12 +125,12 @@ export const TEXTOS_GUIA_IA = {
   'entender-ia.p5.pregunta':
     'Cuando se habla de IA y empleo, la pregunta habitual es: «¿Va a desaparecer mi puesto?». La pregunta útil es otra: ¿qué tareas de mi puesto podría hacer o cambiar la IA? Un puesto es un conjunto de tareas, y la IA no las toca todas por igual. La Organización Internacional del Trabajo (OIT) concluye que la mayoría de las ocupaciones solo están expuestas en parte, y que lo más probable es que la IA generativa complemente el trabajo más que sustituirlo{0}.',
   'entender-ia.p5.recepcion':
-    'Piensa en el personal de recepción de una oficina o una clínica. En el índice de la OIT que usa Lightkeeper, dar citas tiene el doble de puntuación de exposición que recibir a quien llega{0}. Que una tarea esté expuesta no quiere decir que vaya a desaparecer: la IA podría hacer una parte o cambiar la forma de hacerla. Lo que ocurra depende también de las empresas, de las leyes y de quienes trabajan.',
+    'Piensa en el personal de recepción de una oficina o una clínica. En el índice de la OIT que usa Workray, dar citas tiene el doble de puntuación de exposición que recibir a quien llega{0}. Que una tarea esté expuesta no quiere decir que vaya a desaparecer: la IA podría hacer una parte o cambiar la forma de hacerla. Lo que ocurra depende también de las empresas, de las leyes y de quienes trabajan.',
   'entender-ia.p5.accion.titulo': 'Qué puedes hacer',
   'entender-ia.p5.accion':
     'Mirar tu trabajo tarea a tarea te ayuda a decidir con información. En unas tareas, la IA puede ahorrarte tiempo, como al preparar borradores o resumir documentos. Otras dependen de lo que aporta una persona: el trato con la gente, la experiencia y el criterio. Saber cuáles son te sirve para elegir qué habilidades reforzar o qué formación buscar.',
   'entender-ia.p5.cierre':
-    'Al final, la IA propone y tú decides. Lightkeeper te enseña los datos tarea a tarea, sin decirte qué hacer. Cuando quieras verlo aplicado a tu trabajo, {0}.',
+    'Al final, la IA propone y tú decides. Workray te enseña los datos tarea a tarea, sin decirte qué hacer. Cuando quieras verlo aplicado a tu trabajo, {0}.',
   'entender-ia.p5.cierre.enlace': 'empieza tu recorrido',
 
   // ---------- 6 · Glosario (scripts/glosario.js lo ordena según la lengua) ----------
@@ -381,7 +381,7 @@ export const TEXTOS_GUIA_IA = {
   'entender-ia.desafio.10.c.porque':
     'Los datos personales no deben salir de donde están. Lucía los añade ella al final, en su correo.',
   'entender-ia.desafio.11.pregunta':
-    'Trabajas en recepción. En Lightkeeper ves que «dar citas» es una de tus tareas más expuestas a la IA. ¿Qué significa?',
+    'Trabajas en recepción. En Workray ves que «dar citas» es una de tus tareas más expuestas a la IA. ¿Qué significa?',
   'entender-ia.desafio.11.a': 'Que la IA podría hacer una parte de esa tarea o cambiar cómo se hace.',
   'entender-ia.desafio.11.a.porque': 'Es información para decidir, no una sentencia.',
   'entender-ia.desafio.11.b': 'Que tu puesto va a desaparecer.',

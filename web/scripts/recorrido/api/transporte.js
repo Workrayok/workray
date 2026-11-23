@@ -66,14 +66,14 @@ function falloDelMotorLocal(error) {
     throw error;
   }
   if (error instanceof MotorQueNoCoincide) {
-    console.error('Lightkeeper: el motor del dispositivo no es el de esta versión.', error);
+    console.error('Workray: el motor del dispositivo no es el de esta versión.', error);
     throw new ErrorFaro(traducible(ERROR_MOTOR_QUE_NO_COINCIDE), 0);
   }
   if (error instanceof MotorBloqueado) {
-    console.error('Lightkeeper: el motor del dispositivo no ha arrancado.', error);
+    console.error('Workray: el motor del dispositivo no ha arrancado.', error);
     throw new ErrorFaro(traducible(ERROR_DE_ARRANQUE), 0);
   }
-  console.error('Lightkeeper: el motor del dispositivo no ha podido responder.', error);
+  console.error('Workray: el motor del dispositivo no ha podido responder.', error);
   throw new ErrorFaro(traducible(ERROR_DEL_MOTOR_LOCAL), 0);
 }
 
@@ -86,10 +86,7 @@ function rutaSinFiltro(error) {
   if (!(error instanceof RutaSinFiltro)) {
     throw error;
   }
-  console.error(
-    'Lightkeeper: una petición no ha salido porque su ruta no está en el filtro de datos personales.',
-    error,
-  );
+  console.error('Workray: una petición no ha salido porque su ruta no está en el filtro de datos personales.', error);
   throw new ErrorFaro(ERROR_GENERICO, 0);
 }
 
@@ -107,7 +104,7 @@ function errorSinRespuesta(error) {
     return errorDeCancelacion();
   }
   // La pista técnica va a la consola; la persona ve un mensaje sencillo.
-  console.warn('Lightkeeper: el motor del dispositivo no ha respondido.', error);
+  console.warn('Workray: el motor del dispositivo no ha respondido.', error);
   return new ErrorFaro(traducible(ERROR_DEL_MOTOR_LOCAL), 0);
 }
 

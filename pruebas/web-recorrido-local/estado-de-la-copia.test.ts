@@ -111,11 +111,11 @@ test('detenida la copia, se dice con el texto aprobado en los dos idiomas, y la 
   assert.equal(porcentajeDeLaPreparacion(detenida, CON_LA_COPIA), CIEN - 1);
   assert.equal(
     ES['copia-sin-conexion.detenida'],
-    'La copia sin conexión no se ha podido completar. Lightkeeper sigue funcionando con conexión.',
+    'La copia sin conexión no se ha podido completar. Workray sigue funcionando con conexión.',
   );
   assert.equal(
     CA['copia-sin-conexion.detenida'],
-    'La còpia sense connexió no s’ha pogut completar. Lightkeeper continua funcionant amb connexió.',
+    'La còpia sense connexió no s’ha pogut completar. Workray continua funcionant amb connexió.',
   );
   assert.equal(es['copia-sin-conexion.detenida'], ES['copia-sin-conexion.detenida']);
   assert.equal(ca['copia-sin-conexion.detenida'], CA['copia-sin-conexion.detenida']);

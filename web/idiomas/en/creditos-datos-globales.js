@@ -123,7 +123,7 @@ export const TEXTOS_CREDITOS_DATOS_GLOBALES = {
     'What people in Catalonia think about whether AI will replace people at work (question 26, weighted).',
   'creditos.fuente.ilostat.conjunto': 'Employment by sex and occupation (ILOSTAT)',
   'creditos.fuente.ilostat.licencia':
-    'ILO open access policy (https://www.ilo.org/es/derechos-y-autorizaciones; its capture is an original of the `oit` source): since 3/5/2023, materials published or made available by the ILO, including databases, are reused under the CC BY 4.0 license, crediting the ILO and indicating the changes. Lightkeeper does not translate its figures: it calculates percentages from them and says so.',
+    'ILO open access policy (https://www.ilo.org/es/derechos-y-autorizaciones; its capture is an original of the `oit` source): since 3/5/2023, materials published or made available by the ILO, including databases, are reused under the CC BY 4.0 license, crediting the ILO and indicating the changes. Workray does not translate its figures: it calculates percentages from them and says so.',
   'creditos.fuente.ilostat.uso':
     'Employment by major occupation group and sex for the countries in “The world”. These are the ISCO-08 major groups without the armed forces occupations: for that reason and because of rounding, the total may not add up to 100. In the charts, each group has a short name; its official name, the one screen readers read, is: 1, Managers; 2, Professionals; 3, Technicians and associate professionals; 4, Clerical support workers; 5, Service and sales workers; 6, Skilled agricultural, forestry and fishery workers; 7, Craft and related trades workers; 8, Plant and machine operators, and assemblers; 9, Elementary occupations.',
   'creditos.fuente.abs.conjunto': 'Characteristics of Australian Business 2024–25, table BCSDC06',
@@ -174,7 +174,7 @@ export const TEXTOS_CREDITOS_DATOS_GLOBALES = {
   'creditos.fuente.oit-wp140.conjunto':
     'Generative AI and Jobs: A Refined Global Index of Occupational Exposure (WP140)',
   'creditos.fuente.oit-wp140.licencia':
-    'ILO, WP140: CC BY 4.0, citing: {0} The figures by country are calculated by Lightkeeper with the microdata of each survey, under its license and with its citation.',
+    'ILO, WP140: CC BY 4.0, citing: {0} The figures by country are calculated by Workray with the microdata of each survey, under its license and with its citation.',
   'creditos.fuente.oit-wp140.uso':
     'The calculated exposure to generative AI in “The world”: the gradient of each occupation (table A1) applied to employment from each country’s official survey. It is the exposure of occupations through their tasks, not the use of AI or a prediction. Each figure has its 95 % confidence interval; if part of employment cannot be assigned to a 4-digit occupation, its bounds are given.',
   'creditos.fuente.ibge-pnadc.conjunto': 'Pesquisa Nacional por Amostra de Domicílios Contínua',

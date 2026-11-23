@@ -18,14 +18,14 @@ const REPETIR = conVersiones({
   en: 'Start the journey again',
 });
 const ENCUESTA_TITULO = conVersiones({
-  es: 'Tu opinión sobre Lightkeeper',
-  ca: 'La teva opinió sobre Lightkeeper',
-  en: 'Your opinion of Lightkeeper',
+  es: 'Tu opinión sobre Workray',
+  ca: 'La teva opinió sobre Workray',
+  en: 'Your opinion of Workray',
 });
 const ENCUESTA_TEXTO = conVersiones({
-  es: 'Has llegado con una invitación del piloto. Si quieres, cuéntanos qué te ha parecido Lightkeeper: son unas pocas preguntas cerradas, se responden en un minuto y la encuesta es anónima.',
-  ca: 'Has arribat amb una invitació de la prova pilot. Si vols, explica’ns què t’ha semblat Lightkeeper: són unes poques preguntes tancades, es responen en un minut i l’enquesta és anònima.',
-  en: 'You came with an invitation to the pilot. If you like, tell us what you thought of Lightkeeper: there are a few multiple-choice questions, they take a minute to answer, and the survey is anonymous.',
+  es: 'Has llegado con una invitación del piloto. Si quieres, cuéntanos qué te ha parecido Workray: son unas pocas preguntas cerradas, se responden en un minuto y la encuesta es anónima.',
+  ca: 'Has arribat amb una invitació de la prova pilot. Si vols, explica’ns què t’ha semblat Workray: són unes poques preguntes tancades, es responen en un minut i l’enquesta és anònima.',
+  en: 'You came with an invitation to the pilot. If you like, tell us what you thought of Workray: there are a few multiple-choice questions, they take a minute to answer, and the survey is anonymous.',
 });
 const ENCUESTA_BOTON = conVersiones({
   es: 'Responder la encuesta',

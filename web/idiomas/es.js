@@ -5,7 +5,7 @@ import { TEXTOS_FORMACION } from './es/formacion.js';
 import { TEXTOS_PANEL } from './es/panel.js';
 import { TEXTOS_PANEL_ACTIVACION } from './es/panel-activacion.js';
 import { TEXTOS_VIGILANTE } from './es/panel-vigilante.js';
-// Los textos de Faro en castellano, el idioma de partida. El HTML de cada página los lleva escritos igual (su clave
+// Los textos de Workray en castellano, el idioma de partida. El HTML de cada página los lleva escritos igual (su clave
 // va en data-texto o data-texto-<atributo>), así que sin JavaScript la web se lee en castellano; los scripts los piden
 // por su clave (scripts/textos.js). Un texto con {nombre} lleva un valor que pone el script; uno con {0}, {1}…, los
 // elementos que el HTML tiene dentro (un enlace, un icono), en su orden. pruebas/web-idiomas/textos.test.ts comprueba
@@ -26,7 +26,7 @@ import { TEXTOS_RECORRIDO } from './es/recorrido.js';
 import { TEXTOS_SECCIONES } from './es/secciones.js';
 
 /**
- * Los textos de Faro en castellano, por clave (el catálogo del que parten las demás lenguas).
+ * Los textos de Workray en castellano, por clave (el catálogo del que parten las demás lenguas).
  *
  * @type {Readonly<Record<string, string>>}
  */

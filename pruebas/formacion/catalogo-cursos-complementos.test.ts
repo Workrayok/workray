@@ -68,7 +68,7 @@ test('la norma general conserva el reparto de usos sin afirmar observación de m
   assert.ok(idioma.resumen?.es && idioma.resumen.ca && idioma.resumen.en);
 });
 
-test('las 125 inferencias mantienen origen Faro, confianza baja y advertencia en los tres idiomas', () => {
+test('las 125 inferencias mantienen origen propio, confianza baja y advertencia en los tres idiomas', () => {
   for (const oferta of complementadas) {
     const idioma = idiomaClasificadoDelCurso(oferta);
     if (idioma?.origen !== 'faro') {
@@ -77,12 +77,12 @@ test('las 125 inferencias mantienen origen Faro, confianza baja y advertencia en
     assert.equal(idioma.alcance, 'orientacion');
     assert.equal(idioma.confianza, 'baja');
     assert.equal(idioma.literal, null);
-    assert.match(idioma.motivo.es, /^Faro/u);
-    assert.match(idioma.motivo.ca, /^Faro/u);
-    assert.match(idioma.resumen?.es ?? '', /Faro.*confianza baja/u);
-    assert.match(idioma.resumen?.ca ?? '', /Faro.*confiança baixa/u);
-    assert.match(idioma.motivo.en, /^Lightkeeper/u);
-    assert.match(idioma.resumen?.en ?? '', /Lightkeeper.*Low-confidence/u);
+    assert.match(idioma.motivo.es, /^Workray/u);
+    assert.match(idioma.motivo.ca, /^Workray/u);
+    assert.match(idioma.resumen?.es ?? '', /Workray.*confianza baja/u);
+    assert.match(idioma.resumen?.ca ?? '', /Workray.*confiança baixa/u);
+    assert.match(idioma.motivo.en, /^Workray/u);
+    assert.match(idioma.resumen?.en ?? '', /Workray.*Low-confidence/u);
     assert.match(idioma.motivo.es, /no confirma la lengua/u);
     assert.match(idioma.motivo.en, /does not confirm the language/u);
   }

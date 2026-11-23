@@ -1,9 +1,9 @@
-// The Keeper: Lightkeeper's hybrid generative-AI layer, built on Firebase AI Logic. This is the facade the interface
+// The Keeper: Workray's hybrid generative-AI layer, built on Firebase AI Logic. This is the facade the interface
 // uses (web/scripts/keeper/ui/). Every task follows the same steps (runner.js):
 //
 //   1. Ask the browser whether Gemini Nano is on this device, for the languages of the task (device.js).
 //   2. Decide where the task runs: the device first, the cloud only with the person's permission (routing.js).
-//   3. If the text could reach the cloud, remove the personal data Lightkeeper recognizes (privacy.js). If that
+//   3. If the text could reach the cloud, remove the personal data Workray recognizes (privacy.js). If that
 //      cannot be done, nothing is sent.
 //   4. Build a Firebase AI Logic model in the inference mode the route calls for, and generate (firebase.js).
 //   5. Report where the answer was produced, as the SDK states it (`inferenceSource`), and check the answer against

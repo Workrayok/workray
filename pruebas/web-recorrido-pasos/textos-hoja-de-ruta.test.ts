@@ -30,7 +30,7 @@ const CLAVES_DEL_DOCUMENTO = [
   'comprobado',
 ] as const;
 
-test('los textos propios de la hoja de ruta tienen su versión inglesa y la marca Lightkeeper', () => {
+test('los textos propios de la hoja de ruta tienen su versión inglesa y la marca Workray', () => {
   assert.equal(textoDocumento('en', 'objetivo'), 'Your goal');
   assert.equal(textoDocumento('ca', 'objetivo'), 'El teu objectiu');
   assert.equal(textoDocumento('es', 'objetivo'), 'Tu objetivo');
@@ -39,8 +39,8 @@ test('los textos propios de la hoja de ruta tienen su versión inglesa y la marc
       assert.ok(textoDocumento(idioma, clave)?.trim(), `${clave} · ${idioma}`);
     }
   }
-  assert.match(DOCUMENTO, /'LIGHTKEEPER'/u);
-  assert.match(DOCUMENTO, /`LIGHTKEEPER \/ /u);
+  assert.match(DOCUMENTO, /'WORKRAY'/u);
+  assert.match(DOCUMENTO, /`WORKRAY \/ /u);
   assert.doesNotMatch(DOCUMENTO, /FARO|Faro/u);
   assert.equal(segunIdioma('en', 'y', 'i', 'and'), 'and');
   assert.equal(segunIdioma('ca', 'y', 'i', 'and'), 'i');

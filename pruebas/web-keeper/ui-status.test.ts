@@ -4,6 +4,7 @@ import './ui-isolate.ts';
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
 import { cargarDiccionario } from '../../web/idiomas/cargar.js';
+import { TEXTOS_KEEPER } from '../../web/idiomas/en/keeper.js';
 import type { Snapshot } from '../../web/scripts/keeper/ui/core.js';
 import { fijarIdioma, resolver } from '../../web/scripts/textos.js';
 import { Nodo, pagina, prepararDom } from '../web-recorrido-pasos/dom.ts';
@@ -11,6 +12,9 @@ import { avanzar, EN_EL_DISPOSITIVO, keeperDoble, SIN_NADA, SOLO_NUBE_SIN_PERMIS
 
 const { keeperCanWork, keeperNow, startKeeper, useKeeper } = await import('../../web/scripts/keeper/ui/core.js');
 const { mountKeeperStatus, statusIsEmpty, statusView } = await import('../../web/scripts/keeper/ui/status.js');
+
+/** El nombre visible de la IA, de su única clave: las frases lo siguen si cambia. */
+const IA = TEXTOS_KEEPER['marca.ia'];
 await cargarDiccionario('en');
 
 /** Un avance de la descarga a medias: el 42 %. */
@@ -55,8 +59,8 @@ test('sin estado conocido o sin nada que ofrecer, el indicador no se ve y el Kee
   assert.equal(keeperCanWork(instantanea(SIN_NADA)), false);
 });
 
-test('con el modelo en el dispositivo dice «Keeper ready on this device» y no ofrece la nube', () => {
-  assert.equal(frase(EN_EL_DISPOSITIVO), 'Keeper ready on this device');
+test('con el modelo en el dispositivo dice «{ia} ready on this device» y no ofrece la nube', () => {
+  assert.equal(frase(EN_EL_DISPOSITIVO), `${IA} ready on this device`);
   assert.deepEqual(acciones(EN_EL_DISPOSITIVO), []);
   assert.equal(statusView(instantanea(EN_EL_DISPOSITIVO)).on, true);
   assert.equal(keeperCanWork(instantanea(EN_EL_DISPOSITIVO)), true);
@@ -82,14 +86,14 @@ test('la descarga dice su avance real y no se ofrece otra vez mientras dura', ()
   );
 });
 
-test('sin modelo y con la nube pendiente de permiso, «Keeper is off · allow the cloud»', () => {
+test('sin modelo y con la nube pendiente de permiso, «{ia} is off · allow the cloud»', () => {
   assert.equal(frase(SOLO_NUBE_SIN_PERMISO), null);
   assert.deepEqual(acciones(SOLO_NUBE_SIN_PERMISO), ['allow']);
 });
 
 test('con la nube permitida dice dónde trabaja y deja retirar el permiso, también sin conexión', () => {
   const enLaNube = { device: 'unavailable', cloud: 'ready', allowed: true } as const;
-  assert.equal(frase(enLaNube), 'Keeper ready · Gemini in the cloud');
+  assert.equal(frase(enLaNube), `${IA} ready · Gemini in the cloud`);
   assert.deepEqual(acciones(enLaNube), ['withdraw']);
   assert.deepEqual(acciones({ device: 'unavailable', cloud: 'offline', allowed: true }), ['withdraw']);
   assert.deepEqual(acciones({ device: 'available', cloud: 'ready', allowed: true }), ['withdraw']);
@@ -105,7 +109,7 @@ test('el indicador montado sigue al Keeper: oculto sin nada que ofrecer y verdad
   await startKeeper();
   assert.equal(lugar.hidden, false);
   assert.equal(lugar.dataset.keeper, 'on');
-  assert.match(lugar.textContent, /Keeper ready on this device/);
+  assert.match(lugar.textContent, new RegExp(`${IA} ready on this device`));
   assert.equal(botones(lugar).length, 0);
 });
 
@@ -124,7 +128,7 @@ test('«Get the on-device model» descarga con el gesto de la persona y el Keepe
     ['descargar'],
   );
   assert.equal(keeperNow()?.device, 'available');
-  assert.match(lugar.textContent, /Keeper ready on this device/);
+  assert.match(lugar.textContent, new RegExp(`${IA} ready on this device`));
 });
 
 test('el permiso de nube se retira desde el indicador y el Keeper vuelve a quedar apagado', async () => {
@@ -144,6 +148,6 @@ test('el permiso de nube se retira desde el indicador y el Keeper vuelve a queda
   assert.equal(keeperCanWork(), false);
   assert.deepEqual(
     botones(lugar).map((boton) => boton.textContent),
-    ['Keeper is off · allow the cloud'],
+    [`${IA} is off · allow the cloud`],
   );
 });

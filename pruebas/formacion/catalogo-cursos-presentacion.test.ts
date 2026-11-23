@@ -22,9 +22,9 @@ test('las estimaciones conservan el aviso en fichas y en su texto compacto', () 
     for (const idioma of ['es', 'ca', 'en'] as const) {
       const vista = presentarIdiomas(oferta, idioma);
       assert.ok(vista.valor);
-      assert.match(vista.nota, /Lightkeeper/u);
+      assert.match(vista.nota, /Workray/u);
       assert.match(vista.nota, { es: /Confianza baja/u, ca: /Confiança baixa/u, en: /Low confidence/u }[idioma]);
-      assert.match(vista.compacto ?? '', idioma === 'en' ? /estimated by Lightkeeper/u : /orientaci[oó]/u);
+      assert.match(vista.compacto ?? '', idioma === 'en' ? /estimated by Workray/u : /orientaci[oó]/u);
       assert.match(vista.compacto ?? '', /confirm/u);
     }
   }

@@ -81,7 +81,7 @@ test('la acreditación en inglés usa sus textos y la fecha inglesa', () => {
   assert.doesNotMatch(JSON.stringify(bloque), /\bFaro\b/u);
 });
 
-test('los textos del informe inglés nombran el producto como Lightkeeper', () => {
+test('los textos del informe inglés nombran el producto como Workray', () => {
   const { plan, limites, avisos, fuentes } = informeEn('en');
   assert.doesNotMatch(JSON.stringify({ plan, limites, avisos, fuentes }), /\bFaro\b/u);
 });

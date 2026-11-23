@@ -40,7 +40,7 @@ const LICENCIA_ESCO =
   'indicated.';
 const MODIFICACIONES_ESCO =
   'Selection: the English preferred label and the English alternative labels of each ESCO occupation, unchanged. ' +
-  'Lightkeeper does not edit them.';
+  'Workray does not edit them.';
 
 const BYTES_POR_KB = 1024;
 

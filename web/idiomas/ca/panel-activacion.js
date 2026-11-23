@@ -25,21 +25,21 @@ export const TEXTOS_PANEL_ACTIVACION = {
   'panel.activacion.fase.abandonada':
     'La publicació s’ha tancat sense acabar i se segueix servint la versió anterior del web.',
   'panel.activacion.abandono.a-mano':
-    'S’ha tancat a mà i se segueix servint la versió anterior. Faro no ho tornarà a intentar sol: per publicar aquestes dades, fes-ho a mà seguint la guia d’actualització remota.',
+    'S’ha tancat a mà i se segueix servint la versió anterior. Workray no ho tornarà a intentar sol: per publicar aquestes dades, fes-ho a mà seguint la guia d’actualització remota.',
   'panel.activacion.abandono.rechazo-previo':
-    'S’ha tancat sola perquè alguna cosa va canviar a l’allotjament del web abans de publicar, i el web no es va arribar a modificar. Faro ho tornarà a intentar sol en la propera actualització.',
+    'S’ha tancat sola perquè alguna cosa va canviar a l’allotjament del web abans de publicar, i el web no es va arribar a modificar. Workray ho tornarà a intentar sol en la propera actualització.',
   'panel.activacion.abandono.rechazo-previo-sin-reintento':
-    'S’ha tancat sola perquè alguna cosa va canviar a l’allotjament del web abans de publicar, i el web no es va arribar a modificar. Faro no ho tornarà a intentar sol: per publicar aquestes dades, fes-ho a mà seguint la guia d’actualització remota.',
+    'S’ha tancat sola perquè alguna cosa va canviar a l’allotjament del web abans de publicar, i el web no es va arribar a modificar. Workray no ho tornarà a intentar sol: per publicar aquestes dades, fes-ho a mà seguint la guia d’actualització remota.',
   'panel.activacion.abandono.rechazo-previo-reintento':
-    'El segon intent també s’ha tancat perquè alguna cosa va canviar a l’allotjament del web abans de publicar, i el web no es va arribar a modificar. Faro no ho tornarà a intentar sol: per publicar aquestes dades, fes-ho a mà seguint la guia d’actualització remota.',
+    'El segon intent també s’ha tancat perquè alguna cosa va canviar a l’allotjament del web abans de publicar, i el web no es va arribar a modificar. Workray no ho tornarà a intentar sol: per publicar aquestes dades, fes-ho a mà seguint la guia d’actualització remota.',
   'panel.activacion.abandono.rechazo-proveedor':
-    'S’ha tancat sola perquè l’allotjament del web va rebutjar la publicació, i el web no es va arribar a modificar. Faro no ho tornarà a intentar sol: per publicar aquestes dades, fes-ho a mà seguint la guia d’actualització remota.',
+    'S’ha tancat sola perquè l’allotjament del web va rebutjar la publicació, i el web no es va arribar a modificar. Workray no ho tornarà a intentar sol: per publicar aquestes dades, fes-ho a mà seguint la guia d’actualització remota.',
   'panel.activacion.reintento':
     'És el segon intent de publicar unes dades que no es van poder publicar la primera vegada.',
   'panel.activacion.sin-publicar-reintento':
-    'Hi ha dades validades sense publicar des de {v0}; Faro està tornant a intentar publicar-les.',
+    'Hi ha dades validades sense publicar des de {v0}; Workray està tornant a intentar publicar-les.',
   'panel.activacion.abandono.rechazo-previo-sin-artefacto':
-    'Faro no ho ha pogut tornar a intentar perquè el paquet ja no es conserva. Per publicar aquestes dades, fes-ho a mà seguint la guia d’actualització remota.',
+    'Workray no ho ha pogut tornar a intentar perquè el paquet ja no es conserva. Per publicar aquestes dades, fes-ho a mà seguint la guia d’actualització remota.',
   'panel.activacion.sin-publicar':
     'Hi ha dades validades sense publicar des de {v0}. Mentrestant, el web continua mostrant les anteriors.',
   'panel.activacion.detenida.rechazo-previo':
@@ -58,9 +58,9 @@ export const TEXTOS_PANEL_ACTIVACION = {
     'No s’ha tornat a intentar perquè el web ha canviat des que es va tancar la publicació, i així no es desfà el que s’hagi publicat entremig. Per publicar aquestes dades, fes-ho a mà seguint la guia d’actualització remota.',
   'panel.activacion.cierre.boton': 'Tanca aquesta publicació',
   'panel.activacion.cierre.confirmar':
-    'Faro tancarà aquesta publicació sense acabar-la, i només si el web continua servint la versió anterior. Per fer-ho, Faro posarà en marxa una actualització; si troba dades noves, les publicarà després. Vols tancar-la?',
+    'Workray tancarà aquesta publicació sense acabar-la, i només si el web continua servint la versió anterior. Per fer-ho, Workray posarà en marxa una actualització; si troba dades noves, les publicarà després. Vols tancar-la?',
   'panel.activacion.cierre.en-curso':
-    'Has demanat tancar aquesta publicació. Faro ho farà quan acabi l’actualització que acaba de posar en marxa; en veuràs aquí el resultat.',
+    'Has demanat tancar aquesta publicació. Workray ho farà quan acabi l’actualització que acaba de posar en marxa; en veuràs aquí el resultat.',
   'panel.activacion.cierre.no-cumplido':
     'El tancament que vas demanar no s’ha arribat a fer. Pots tornar-ho a demanar.',
   'panel.activacion.cierre.sin-constancia':

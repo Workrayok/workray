@@ -82,7 +82,7 @@ const vistaSecciones = {
   campos: elemento('campos-secciones', HTMLFieldSetElement),
   guardar: elemento('guardar-secciones', HTMLButtonElement),
 };
-// Solo las secciones con páginas tienen interruptor; las demás (como-funciona, unida a «Qué es Lightkeeper», y guias, unida a la
+// Solo las secciones con páginas tienen interruptor; las demás (como-funciona, unida a «Qué es Workray», y guias, unida a la
 // Biblioteca) conservan al guardar el valor que se consultó, sin que el panel lo cambie.
 const camposSecciones = SECCIONES_WEB.filter(({ rutas }) => rutas.length > 0).map(({ id }) => ({
   id,

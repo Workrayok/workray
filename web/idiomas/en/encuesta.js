@@ -5,14 +5,14 @@
  * @type {Readonly<Record<string, string>>}
  */
 export const TEXTOS_ENCUESTA = {
-  'encuesta.titulo': 'Survey · Lightkeeper',
-  'encuesta.descripcion': 'Tell us with a few closed answers what you thought of Lightkeeper. The survey is anonymous.',
+  'encuesta.titulo': 'Survey · Workray',
+  'encuesta.descripcion': 'Tell us with a few closed answers what you thought of Workray. The survey is anonymous.',
   'encuesta.rotulo': 'Survey',
-  'encuesta.titulo-principal': 'Your opinion of Lightkeeper',
+  'encuesta.titulo-principal': 'Your opinion of Workray',
   'encuesta.entradilla':
-    'This survey helps us know whether Lightkeeper was useful to you and what we should improve. It has five closed questions and takes less than two minutes. It is anonymous: we do not ask for your name or any information about you, and Lightkeeper only stores how many times each answer was chosen. Answering is voluntary: you can leave at any time without sending anything. You can read {0}.',
+    'This survey helps us know whether Workray was useful to you and what we should improve. It has five closed questions and takes less than two minutes. It is anonymous: we do not ask for your name or any information about you, and Workray only stores how many times each answer was chosen. Answering is voluntary: you can leave at any time without sending anything. You can read {0}.',
   'encuesta.entradilla-profesional':
-    'This survey collects your assessment as a career guidance professional after using Lightkeeper in your sessions. It has five closed questions and takes about two minutes. It is anonymous and voluntary: we do not ask for your name or your organization’s name, and Lightkeeper only stores how many times each answer was chosen.',
+    'This survey collects your assessment as a career guidance professional after using Workray in your sessions. It has five closed questions and takes about two minutes. It is anonymous and voluntary: we do not ask for your name or your organization’s name, and Workray only stores how many times each answer was chosen.',
   'encuesta.entradilla.enlace': 'how your answers are protected',
   'encuesta.codigo.titulo': 'Your code',
   'encuesta.codigo.ayuda':
@@ -27,7 +27,7 @@ export const TEXTOS_ENCUESTA = {
   'encuesta.escala.4': 'Quite a lot',
   'encuesta.escala.5': 'A lot',
   'encuesta.participante.titulo': 'Your answers',
-  'encuesta.participante.informe': 'Were you able to see your Lightkeeper report?',
+  'encuesta.participante.informe': 'Were you able to see your Workray report?',
   'encuesta.participante.informe.visto': 'Yes, I saw my report',
   'encuesta.participante.informe.sin-ver': 'No, I could not get to it',
   'encuesta.participante.ocupacion': 'Does the occupation in your report match your job?',
@@ -36,7 +36,7 @@ export const TEXTOS_ENCUESTA = {
   'encuesta.participante.ocupacion.no': 'No',
   'encuesta.participante.comprension':
     'How much did your report help you understand how AI may change the tasks in your job?',
-  'encuesta.participante.formacion': 'How much did Lightkeeper help you decide what training to look for?',
+  'encuesta.participante.formacion': 'How much did Workray help you decide what training to look for?',
   'encuesta.participante.formacion.sin-ver': 'I did not get to see the training proposal',
   'encuesta.participante.dificultad': 'Which part was hardest for you?',
   'encuesta.participante.dificultad.describir-trabajo': 'Describing my job',
@@ -46,13 +46,13 @@ export const TEXTOS_ENCUESTA = {
   'encuesta.participante.dificultad.nada': 'Nothing in particular',
   'encuesta.profesional.titulo': 'Your assessment as a professional',
   'encuesta.profesional.ayuda-orientacion':
-    'How much did Lightkeeper help you in your guidance work with the people you assisted?',
+    'How much did Workray help you in your guidance work with the people you assisted?',
   'encuesta.profesional.explicar-cambio':
-    'How much did Lightkeeper help you explain how AI may change each person’s tasks?',
+    'How much did Workray help you explain how AI may change each person’s tasks?',
   'encuesta.profesional.encaje-formacion':
-    'How well does the training Lightkeeper suggests match what those people needed?',
-  'encuesta.profesional.fiabilidad': 'How reliable do you find the information Lightkeeper shows?',
-  'encuesta.profesional.mejora': 'What would you improve first to use Lightkeeper in your sessions?',
+    'How well does the training Workray suggests match what those people needed?',
+  'encuesta.profesional.fiabilidad': 'How reliable do you find the information Workray shows?',
+  'encuesta.profesional.mejora': 'What would you improve first to use Workray in your sessions?',
   'encuesta.profesional.mejora.explicacion-informe': 'The explanation of the report',
   'encuesta.profesional.mejora.ocupacion': 'The occupation it suggests',
   'encuesta.profesional.mejora.datos-fuentes': 'The data and its sources',
@@ -71,8 +71,8 @@ export const TEXTOS_ENCUESTA = {
   'encuesta.estado.sin-conexion':
     'Your answers could not be sent. Check your connection and try again: they are still marked.',
   'encuesta.estado.no-disponible':
-    'Lightkeeper cannot receive answers right now. Try again in a few minutes: they are still marked.',
+    'Workray cannot receive answers right now. Try again in a few minutes: they are still marked.',
   'encuesta.gracias.titulo': 'Thank you for your time',
   'encuesta.gracias.texto':
-    'Your answers have been added to everyone else’s; Lightkeeper does not store what each person answered. Your code no longer works and you can close this page.',
+    'Your answers have been added to everyone else’s; Workray does not store what each person answered. Your code no longer works and you can close this page.',
 };

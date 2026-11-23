@@ -1,8 +1,8 @@
 {
-  "name": "lightkeeper",
+  "name": "workray",
   "version": "1.0.0",
   "private": true,
-  "description": "Lightkeeper: see how generative AI affects your occupation, task by task, with official data and on-device engines, plus the Keeper, a hybrid AI layer built on Firebase AI Logic.",
+  "description": "Workray: see how generative AI affects your occupation, task by task, with official data and on-device engines, plus a hybrid AI layer built on Firebase AI Logic.",
   "author": "Equipo Faro",
   "license": "Apache-2.0",
   "type": "module",

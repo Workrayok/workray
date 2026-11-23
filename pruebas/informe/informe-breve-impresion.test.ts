@@ -172,7 +172,7 @@ for (const idioma of ['es', 'ca'] as const) {
       assert.equal(conClase(celda, 'ib-tarea-nombre').length, 1);
       assert.match(
         contenido(conClase(celda, 'ib-tarea-marcas')[0] as Elemento),
-        idioma === 'es' ? /^Cálculo de Lightkeeper/u : /^Càlcul de Lightkeeper/u,
+        idioma === 'es' ? /^Cálculo de Workray/u : /^Càlcul de Workray/u,
       );
     }
     assert.equal(

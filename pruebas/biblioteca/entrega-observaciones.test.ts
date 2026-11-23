@@ -10,12 +10,12 @@ import { cargarProyeccionLecturas } from '../../herramientas/web/lecturas/observ
 const RAIZ = new URL('../../', import.meta.url);
 const CATALOGO = new URL('datos/lecturas.json', RAIZ);
 const WEB = new URL('web/', RAIZ);
-const TOTAL_FICHAS = 75;
-const TOTAL_OBJETIVOS = 84;
-const TOTAL_EXTERNOS = 83;
+const TOTAL_FICHAS = 73;
+const TOTAL_OBJETIVOS = 82;
+const TOTAL_EXTERNOS = 81;
 const AHORA = '2026-10-23T12:00:00Z';
 
-test('catálogo real sin artefacto conserva 75 fichas, 84 objetivos y una integridad local', () => {
+test('catálogo real sin artefacto conserva 73 fichas, 82 objetivos y una integridad local', () => {
   const temporal = mkdtempSync(join(tmpdir(), 'biblioteca-'));
   try {
     const antes = readFileSync(CATALOGO);

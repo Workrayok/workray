@@ -59,7 +59,7 @@ async function guardadaQueCuadra(copia, clave) {
   if (await cuadraLaEntradaGuardada(guardada, huella)) {
     return servida;
   }
-  console.warn(`Lightkeeper: ${clave} ha cambiado en la copia sin conexión; se descarta y se pide a la red.`);
+  console.warn(`Workray: ${clave} ha cambiado en la copia sin conexión; se descarta y se pide a la red.`);
   await copia.delete(clave);
   anotarEscrituraEnLaCopia();
   return undefined;
@@ -292,7 +292,7 @@ async function paginaDelFallo(copia, clave, error, navegacion) {
   if (!esFalloDeLaRed(error)) {
     throw error;
   }
-  console.warn(`Lightkeeper: ${clave} no se ha podido traer de la red.`, error);
+  console.warn(`Workray: ${clave} no se ha podido traer de la red.`, error);
   if (nombreDelError(error) !== 'FalloDeLaRed') {
     return paginaDeEstado(HTTP_SECCIONES.noDisponible, 'otra-version');
   }
@@ -412,7 +412,7 @@ async function guardarSiEsDeEstaVersion(copia, clave, respuesta) {
     if (!(error instanceof HuellaQueNoCoincide) && error?.constructor !== Error) {
       throw error;
     }
-    console.warn(`Lightkeeper: ${error.message}; no se guarda en la copia sin conexión.`);
+    console.warn(`Workray: ${error.message}; no se guarda en la copia sin conexión.`);
     return false;
   }
   const guardada = await copia.put(clave, comprobada).then(

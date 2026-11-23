@@ -12,7 +12,7 @@ import { MotorBloqueado } from './motor-local-doble.ts';
 await cargarDiccionario('es');
 
 const ARRANQUE = 'recorrido.error.bloqueo';
-const TEXTO = 'Lightkeeper no ha podido prepararse. Vuelve a intentarlo.';
+const TEXTO = 'Workray no ha podido prepararse. Vuelve a intentarlo.';
 /** Lo que pide la clasificación oficial: un nivel (gruposHijos) y la ficha de un grupo (fichaDeGrupo). */
 const RUTAS = ['/grupos?padre=', '/grupos?padre=51', '/grupos/5131'];
 

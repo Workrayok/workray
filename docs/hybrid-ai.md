@@ -1,9 +1,12 @@
-# Hybrid AI in Lightkeeper: the Keeper
+# Hybrid AI in Workray: the Keeper
 
-The Keeper is Lightkeeper's generative-AI layer. It runs Gemini Nano on the device through Firebase AI Logic and
-uses Gemini in the cloud, through the same SDK, only when the person allows it. Everything else in Lightkeeper (the
+The Keeper is Workray's generative-AI layer. It runs Gemini Nano on the device through Firebase AI Logic and
+uses Gemini in the cloud, through the same SDK, only when the person allows it. Everything else in Workray (the
 occupation engine, the exposure figures, the job-market data, the report) works without it: the Keeper reads and
 explains, and the official figures stay the authority.
+
+"Keeper" is the module's name in the code; the interface shows the AI under its visible name, one dictionary key per
+language (`marca.ia`, resolved for every `{ia}` marker by `web/scripts/textos.js`).
 
 This document covers what the Keeper does, how it decides where each task runs, the privacy guarantee and how it is
 tested, where each piece lives in the code, and how to set up Chrome and Firebase to run it.
@@ -46,7 +49,7 @@ can return is `ONLY_ON_DEVICE`.
 
 ## The privacy guarantee
 
-1. Before the person allows the cloud, Lightkeeper makes no request to Google: no App Check, no Remote Config, no
+1. Before the person allows the cloud, Workray makes no request to Google: no App Check, no Remote Config, no
    Firebase Installations, no model call. On-device tasks use a separate Firebase app (`keeper-device`) built with
    placeholder options that identify no project; in `ONLY_ON_DEVICE` mode the SDK has no code path to the network.
    The cloud app (`keeper-cloud`), App Check and Remote Config are created only by a task that goes to the cloud with
@@ -115,7 +118,7 @@ macOS 13 or later, Linux, or ChromeOS on Chromebook Plus; at least 22 GB free on
 profile; a GPU with more than 4 GB of video memory, or 16 GB of RAM and 4 CPU cores; and an unmetered connection for
 the first download. If free space falls below 10 GB after the download, Chrome removes the model.
 
-1. Open Lightkeeper in Chrome on `http://localhost` or `http://127.0.0.1` (`npm run servir`), or on its HTTPS address.
+1. Open Workray in Chrome on `http://localhost` or `http://127.0.0.1` (`npm run servir`), or on its HTTPS address.
 2. If the Keeper's status line offers "Get the on-device model", click it. Chrome downloads the model once; the
    status line shows the real progress. Afterwards the model works without a network.
 3. If the Keeper says the on-device model is not available, open `chrome://on-device-internals`: it shows the model's
@@ -134,7 +137,7 @@ The device route needs no Firebase project. The cloud route does:
 3. Register a web app when the console asks, and copy its `firebaseConfig` object.
 4. App Check: Firebase AI Logic rejects every request without a valid App Check token. In **Security > App Check >
    APIs**, check that Firebase AI Logic is enforced. Then, in **App Check > Apps**, open the web app's menu, choose
-   **Manage debug tokens** and add a debug token. Lightkeeper uses App Check only with that debug token and a custom
+   **Manage debug tokens** and add a debug token. Workray uses App Check only with that debug token and a custom
    provider that is never called, so no reCAPTCHA script is loaded.
 5. Copy the example configuration and fill it in with the `firebaseConfig` values and the debug token:
 
@@ -179,11 +182,11 @@ SDK modules are served from the site itself, so `script-src` does not change.
 - **A production App Check provider is a deliberate change.** For the web, Firebase lists reCAPTCHA Enterprise. Using
   it means loading Google's reCAPTCHA script and frames, which requires deliberate changes to the site's
   Content Security Policy (`script-src`, `frame-src`, `connect-src`), its Trusted Types policies and its
-  Cross-Origin-Embedder-Policy. Lightkeeper does not include that path today.
+  Cross-Origin-Embedder-Policy. Workray does not include that path today.
 - **Restrict the Firebase API key by API and rely on App Check, not on the referrer.** The site sends
   `Referrer-Policy: no-referrer`, so an HTTP-referrer restriction on the key would block every request. Restrict the
   key to the APIs it needs in the Google Cloud console instead, and keep App Check enforced.
-- **The free tier of the Gemini Developer API may use the data sent to improve Google's products.** Lightkeeper
+- **The free tier of the Gemini Developer API may use the data sent to improve Google's products.** Workray
   removes the personal data it recognizes before sending, and the consent dialog says what is sent and to whom. A
   deployment that needs stronger terms should use a paid tier or the Agent Platform backend.
 

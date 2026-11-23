@@ -34,7 +34,7 @@ function oficial(texto: string): { texto: string; nivel: 'oficial' } {
 /**
  * La cita de la OIT con los dos avisos que exige su licencia, literales y en inglés: el de adaptación, porque las notas
  * y las medias son una adaptación del WP140, y el de traducción, porque las tareas oficiales salen traducidas por
- * Lightkeeper en castellano y en catalán, y su nombre corto también en inglés. Los dos van en todos los informes.
+ * Workray en castellano y en catalán, y su nombre corto también en inglés. Los dos van en todos los informes.
  *
  * @param datos - El paquete de datos.
  * @param lengua - La lengua del informe.

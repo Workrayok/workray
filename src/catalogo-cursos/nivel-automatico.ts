@@ -76,16 +76,16 @@ function formarNivelContenido(dato: NivelContenidoObservado, localizador: string
     motivo: {
       es:
         dato.valor === 'intermedio' && dato.campo === 'descripcion'
-          ? 'Orientación de Lightkeeper por las acciones y el contexto descritos. Consulta los requisitos publicados.'
-          : 'Orientación de Lightkeeper basada en la categoría o la descripción que publica el centro.',
+          ? 'Orientación de Workray por las acciones y el contexto descritos. Consulta los requisitos publicados.'
+          : 'Orientación de Workray basada en la categoría o la descripción que publica el centro.',
       ca:
         dato.valor === 'intermedio' && dato.campo === 'descripcion'
-          ? 'Orientació de Lightkeeper per les accions i el context descrits. Consulta els requisits publicats.'
-          : 'Orientació de Lightkeeper basada en la categoria o la descripció que publica el centre.',
+          ? 'Orientació de Workray per les accions i el context descrits. Consulta els requisits publicats.'
+          : 'Orientació de Workray basada en la categoria o la descripció que publica el centre.',
       en:
         dato.valor === 'intermedio' && dato.campo === 'descripcion'
-          ? 'Lightkeeper’s guidance, based on the actions and context described. Check the published requirements.'
-          : 'Lightkeeper’s guidance, based on the category or description that the training center publishes.',
+          ? 'Workray’s guidance, based on the actions and context described. Check the published requirements.'
+          : 'Workray’s guidance, based on the category or description that the training center publishes.',
     },
   };
 }
@@ -223,16 +223,16 @@ function nivelDeItinerario(oferta: OfertaCatalogo): NivelClasificado | 'conflict
     motivo: {
       es:
         dato.version === 'cibernarium-itinerario-v1'
-          ? 'Orientación de Lightkeeper: el curso es una etapa posterior dentro del itinerario recomendado. No es un nivel oficial ni un requisito de acceso.'
-          : 'Orientación de Lightkeeper según las tareas descritas en el temario. No es un nivel oficial ni un requisito de acceso.',
+          ? 'Orientación de Workray: el curso es una etapa posterior dentro del itinerario recomendado. No es un nivel oficial ni un requisito de acceso.'
+          : 'Orientación de Workray según las tareas descritas en el temario. No es un nivel oficial ni un requisito de acceso.',
       ca:
         dato.version === 'cibernarium-itinerario-v1'
-          ? 'Orientació de Lightkeeper: el curs és una etapa posterior dins de l’itinerari recomanat. No és un nivell oficial ni un requisit d’accés.'
-          : 'Orientació de Lightkeeper segons les tasques descrites en el temari. No és un nivell oficial ni un requisit d’accés.',
+          ? 'Orientació de Workray: el curs és una etapa posterior dins de l’itinerari recomanat. No és un nivell oficial ni un requisit d’accés.'
+          : 'Orientació de Workray segons les tasques descrites en el temari. No és un nivell oficial ni un requisit d’accés.',
       en:
         dato.version === 'cibernarium-itinerario-v1'
-          ? 'Lightkeeper’s guidance: the course is a later stage in the recommended pathway. It is not an official level or an entry requirement.'
-          : 'Lightkeeper’s guidance, based on the tasks described in the syllabus. It is not an official level or an entry requirement.',
+          ? 'Workray’s guidance: the course is a later stage in the recommended pathway. It is not an official level or an entry requirement.'
+          : 'Workray’s guidance, based on the tasks described in the syllabus. It is not an official level or an entry requirement.',
     },
   };
 }
@@ -316,9 +316,9 @@ export function nivelAutomatico(
     alcance: 'orientacion',
     escala: 'inicial-intermedio-avanzado',
     motivo: {
-      es: 'Orientación de Lightkeeper basada en el nivel que indica el título del curso.',
-      ca: 'Orientació de Lightkeeper basada en el nivell que indica el títol del curs.',
-      en: 'Lightkeeper’s guidance, based on the level stated in the course title.',
+      es: 'Orientación de Workray basada en el nivel que indica el título del curso.',
+      ca: 'Orientació de Workray basada en el nivell que indica el títol del curs.',
+      en: 'Workray’s guidance, based on the level stated in the course title.',
     },
   };
 }

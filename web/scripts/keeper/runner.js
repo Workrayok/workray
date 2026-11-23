@@ -3,7 +3,7 @@
 //   1. Ask the browser whether Gemini Nano is on this device, for the languages of the task (device.js), and read
 //      the state of the cloud. Remote Config is consulted only with the person's permission.
 //   2. Decide where the task runs (routing.js). A task that cannot run resolves to `{ off: reason }`.
-//   3. If the text could reach the cloud, remove the personal data Lightkeeper recognizes (privacy.js). If that
+//   3. If the text could reach the cloud, remove the personal data Workray recognizes (privacy.js). If that
 //      cannot be done, a task meant for the device stays strictly on the device, and a cloud task sends nothing.
 //   4. Build a Firebase AI Logic model in the inference mode the route calls for, and generate (firebase.js).
 //

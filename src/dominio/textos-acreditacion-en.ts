@@ -1,5 +1,5 @@
 // Los textos del bloque «Acreditar lo que ya sabes hacer» en inglés: los mismos que textos-acreditacion.ts, con la
-// misma estructura y los mismos criterios (Lightkeeper orienta y no decide sobre la persona). Los nombres de los
+// misma estructura y los mismos criterios (Workray orienta y no decide sobre la persona). Los nombres de los
 // trámites, organismos y normas (Agència FP.CAT, SOC, Real Decreto…) se quedan como los publica la fuente.
 
 import { listaEn, numeroEn } from './formato-en-idioma.ts';
@@ -33,11 +33,11 @@ export const TEXTOS_ACREDITACION_EN: TextosAcreditacion = {
     'them this way, because the body that regulates the profession does not provide for it (Real Decreto 659/2023, ' +
     'art. 175.2). At an information and guidance point they can explain what options there are.',
   soloSepe:
-    'The SEPE links some professional certificates to your occupation, but Lightkeeper has not checked that link in ' +
+    'The SEPE links some professional certificates to your occupation, but Workray has not checked that link in ' +
     'the royal decree of each certificate. At an information and guidance point they can explain the skills ' +
     'accreditation procedure.',
   sinRelacion:
-    'Lightkeeper has no official link between your occupation and a professional certificate. At an information ' +
+    'Workray has no official link between your occupation and a professional certificate. At an information ' +
     'and guidance point they can explain the skills accreditation procedure.',
   certificado: ({ nombre, codigo, nivel, unidades, relacion }) =>
     `The professional certificate ${nombre} (${codigo}, level ${nivel}) ` +
@@ -50,12 +50,12 @@ export const TEXTOS_ACREDITACION_EN: TextosAcreditacion = {
     titulo: 'Other certificates that the SEPE links to your occupation',
     nota: (perfil, anio) =>
       `This comes from the Spanish Public Employment Service (SEPE), in its professional profile for “${perfil}” ` +
-      `(${anio}). Lightkeeper has not checked these links one by one.`,
+      `(${anio}). Workray has not checked these links one by one.`,
     certificado: ({ nombre, codigo, nivel, unidades }) =>
       `The professional certificate ${nombre} (${codigo}, level ${nivel}). ${unidadesEn(unidades)}`,
     notaInforme:
       'The Spanish Public Employment Service (SEPE) links these certificates to the training your occupation needs. ' +
-      'Lightkeeper has not checked these links one by one.',
+      'Workray has not checked these links one by one.',
     certificadoDelInforme: ({ nombre, codigo, nivel, unidades }, nombradas) =>
       `The professional certificate ${nombre} (${codigo}, level ${nivel}). ` +
       (nombradas.length === 0
@@ -68,7 +68,7 @@ export const TEXTOS_ACREDITACION_EN: TextosAcreditacion = {
   },
   equivalencia: (actuales) => `Today it is equivalent to ${actuales} (Real Decreto 151/2022).`,
   comprueba: (fecha) =>
-    'Check whether you meet the requirements. Lightkeeper does not check them or ask you for this information: the ' +
+    'Check whether you meet the requirements. Workray does not check them or ask you for this information: the ' +
     `Agència FP.CAT reviews it when you register. These requirements were checked on the official pages on ${fecha}; ` +
     'confirm them on the procedure page before you register.',
   requisitosTitulo: (niveles) =>

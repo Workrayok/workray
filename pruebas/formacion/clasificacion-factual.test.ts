@@ -19,9 +19,9 @@ const NO_DISPONIBLE = 503;
 const CONTRATO_ANTERIOR = 6;
 const TEXTO = 'recepcionista';
 const AVISO = {
-  es: 'Lightkeeper busca por palabras las ocupaciones que encajan con lo que cuentas, y tú eliges la tuya.',
-  ca: 'Lightkeeper cerca per paraules les ocupacions que encaixen amb el que expliques, i tu tries la teva.',
-  en: 'Lightkeeper searches by words for the occupations that match what you describe, and you choose yours.',
+  es: 'Workray busca por palabras las ocupaciones que encajan con lo que cuentas, y tú eliges la tuya.',
+  ca: 'Workray cerca per paraules les ocupacions que encaixen amb el que expliques, i tu tries la teva.',
+  en: 'Workray searches by words for the occupations that match what you describe, and you choose yours.',
 };
 function peticion(idioma: 'es' | 'ca' | 'en', contrato: number | null = CONTRATO_API) {
   return new Request('https://factual.example/api/clasificar', {

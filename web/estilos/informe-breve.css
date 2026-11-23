@@ -67,7 +67,8 @@
   white-space: nowrap;
 }
 
-/* El logotipo del informe, como el de la web: once letras con 0,14 em de espaciado y la luz sobre la L. */
+/* El logotipo del informe: la palabra de la marca con 0,14 em de espaciado; el margen negativo compensa el espaciado
+   que sigue a la última letra, para que la palabra acabe en el borde de la caja. */
 .informe-breve .ib-marca {
   display: inline-block;
   font-family: var(--fuente-titulo);
@@ -76,18 +77,6 @@
   letter-spacing: 0.14em;
   margin-right: -0.14em;
   white-space: nowrap;
-}
-
-.informe-breve .ib-marca-f {
-  position: relative;
-}
-
-.informe-breve .ib-marca-luz {
-  position: absolute;
-  top: -0.31em;
-  left: 0.035em;
-  width: 0.586em;
-  height: 0.276em;
 }
 
 .informe-breve .hoja-pie {
@@ -102,6 +91,22 @@
   border-top: 1px solid var(--linea);
   font-size: var(--t-xs);
   color: var(--tenue);
+}
+
+/* El pie va siempre en una línea: una segunda alargaría la hoja impresa más allá de su página. Lo fijo (la marca y, en la
+   hoja 2, la fecha) son trozos de texto que no se parten ni encogen y conservan los espacios de sus
+   bordes; solo el título de la ocupación cede el sitio y se recorta con puntos suspensivos. */
+.informe-breve .hoja-pie-texto {
+  display: flex;
+  min-width: 0;
+  white-space: pre;
+}
+
+.informe-breve .hoja-pie-titulo {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .informe-breve .sello {

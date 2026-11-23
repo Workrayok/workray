@@ -1,25 +1,25 @@
 // Notices about the data status: the edition a survey publishes, what the last output leaves out and the course store failure.
 export const TEXTOS_AVISOS_DATOS = {
   'panel.datos.almacen.almacen-ausente':
-    'The course catalog store is missing from this installation. Lightkeeper has not built a new catalog. What to do: ask the technical team to restore the kept copy of the store or, if there is none, to create a new one.',
+    'The course catalog store is missing from this installation. Workray has not built a new catalog. What to do: ask the technical team to restore the kept copy of the store or, if there is none, to create a new one.',
   'panel.datos.almacen.almacen-ilegible':
-    'The course catalog store cannot be read correctly. Lightkeeper has not built a new catalog. What to do: ask the technical team to restore the kept copy of the store.',
+    'The course catalog store cannot be read correctly. Workray has not built a new catalog. What to do: ask the technical team to restore the kept copy of the store.',
   'panel.datos.almacen.almacen-vacio':
-    'The course catalog store has no courses after applying the sources. Lightkeeper does not publish an empty catalog. What to do: ask the technical team to restore the kept copy of the store or to wait until a source provides courses.',
+    'The course catalog store has no courses after applying the sources. Workray does not publish an empty catalog. What to do: ask the technical team to restore the kept copy of the store or to wait until a source provides courses.',
   'panel.datos.aviso-instalacion': 'Notice about the data of this installation',
   'panel.datos.atencion-por-aviso': 'This source needs a person to review it: the notice below says what to do.',
   'panel.datos.edicion-nueva.publicada-sin-microdatos':
     'Edition {v0} published, still without its microdata. Observed: {v1}.',
   'panel.datos.edicion-nueva.pendiente-de-incorporar':
-    'Edition {v0} published with its microdata; Lightkeeper still shows the previous one. Observed: {v1}.',
+    'Edition {v0} published with its microdata; Workray still shows the previous one. Observed: {v1}.',
   'panel.datos.aviso-edicion.edicion-no-verificable':
     'It was not possible to check which edition the INE announces; the current one is still shown.',
   'panel.datos.aviso-edicion.observacion-anterior-descartada':
     'The latest query discarded an earlier record that could not be read; the date of the new edition is the date of that query.',
   'panel.datos.aviso-edicion.sin-contraste-con-la-tich':
-    'The Idescat figures come from an edition earlier than the INE survey edition Lightkeeper uses; they will be cross-checked when Idescat publishes the same edition.',
+    'The Idescat figures come from an edition earlier than the INE survey edition Workray uses; they will be cross-checked when Idescat publishes the same edition.',
   'panel.datos.aviso-edicion.sin-contraste-del-motivo':
-    'The Idescat figures on people who did not know how to use AI could not be cross-checked with Lightkeeper’s calculation, because that calculation does not exist yet for the same edition. The other figures have been checked.',
+    'The Idescat figures on people who did not know how to use AI could not be cross-checked with Workray’s calculation, because that calculation does not exist yet for the same edition. The other figures have been checked.',
   'panel.datos.grupos-en-su-gran-grupo.uno':
     '{v0} occupation group is shown with the figure of its major group because the EPA does not confirm how they are distributed.',
   'panel.datos.grupos-en-su-gran-grupo.otros':
@@ -28,7 +28,7 @@ export const TEXTOS_AVISOS_DATOS = {
   'panel.datos.salida-parcial.descartadas.uno': '{v0} course page discarded',
   'panel.datos.salida-parcial.descartadas.otros': '{v0} course pages discarded',
   'panel.datos.salida-parcial.motivo.indice-caido':
-    'The FUNDAE catalog did not respond: the previous offer is kept. Lightkeeper will query it again in the next update.',
+    'The FUNDAE catalog did not respond: the previous offer is kept. Workray will query it again in the next update.',
   'panel.datos.salida-parcial.motivo.fichas-fallidas':
     'Some course pages did not respond: the courses on those pages stay as they were until the next query.',
   'panel.datos.salida-parcial.motivo.tope-de-consultas':
@@ -50,7 +50,7 @@ export const TEXTOS_AVISOS_DATOS = {
   'panel.datos.salida-parcial.motivo.portlet-cambiado':
     'Cibernàrium changed the address of its query: the new one was used. Nothing needs to be done.',
   'panel.datos.salida-parcial.motivo.codigo-de-inscripcion-desconocido':
-    'One or more Cibernàrium training programs have a registration status that Lightkeeper does not recognize: their places are not recorded. What to do: ask the technical team to review it.',
+    'One or more Cibernàrium training programs have a registration status that Workray does not recognize: their places are not recorded. What to do: ask the technical team to review it.',
   'panel.datos.salida-parcial.motivo.texto-de-plazas-desconocido':
     'One or more Cibernàrium training programs give their places with different wording: they are not recorded. What to do: ask the technical team to review it.',
   'panel.datos.edicion-nueva.detenida-por-controles':
@@ -65,7 +65,7 @@ export const TEXTOS_AVISOS_DATOS = {
   'panel.datos.edicion-nueva.parte.opciones': 'The answer options about the use of AI at work have changed.',
   'panel.datos.edicion-nueva.parte.codigos': 'The answer values have changed.',
   'panel.datos.aviso-edicion.edicion-no-coincide':
-    'The year of the published edition does not match the edition Lightkeeper is using. What to do: ask the technical team to review it.',
+    'The year of the published edition does not match the edition Workray is using. What to do: ask the technical team to review it.',
   'panel.datos.grupos-sin-clase.uno':
     '{v0} occupation group has no manual or non-manual class in this edition; its report does not say how many people did not know how to use AI.',
   'panel.datos.grupos-sin-clase.otros':
@@ -88,7 +88,7 @@ export const TEXTOS_AVISOS_DATOS = {
   'panel.datos.salida-parcial.motivo.censo-digitalizate-forma-inesperada':
     'The Digitalízate provider pages have changed format: the affected courses stay as they were. What to do: ask the technical team to review it.',
   'panel.datos.salida-parcial.motivo.censo-digitalizate-tope-de-proveedores':
-    'Digitalízate lists more providers than Lightkeeper queries in one day: no courses are added or removed today. What to do: tell the technical team.',
+    'Digitalízate lists more providers than Workray queries in one day: no courses are added or removed today. What to do: tell the technical team.',
   'panel.datos.salida-parcial.motivo.censo-digitalizate-contradice-al-indice':
     'The Digitalízate provider pages and its search engine disagree on a course: what the active providers’ pages say prevails, and anything doubtful stays as it was.',
   'panel.datos.salida-parcial.motivo.fundae-conjunto-sin-aplicar':
@@ -96,19 +96,19 @@ export const TEXTOS_AVISOS_DATOS = {
   'panel.datos.salida-parcial.motivo.dominio-con-limite':
     'A website asked to be queried less: the rest of its links are left for the next update.',
   'panel.datos.salida-parcial.motivo.indice-de-hp-life-sin-completar':
-    'Lightkeeper could not read the full HP LIFE course list. It continues with the courses it already knows and does not remove any until it can check the list.',
+    'Workray could not read the full HP LIFE course list. It continues with the courses it already knows and does not remove any until it can check the list.',
   'panel.datos.salida-parcial.motivo.ficha-integra-fuera-del-listado':
-    'One or more courses no longer appear in the HP LIFE catalog, but their page still works. Lightkeeper keeps them and will review them again.',
+    'One or more courses no longer appear in the HP LIFE catalog, but their page still works. Workray keeps them and will review them again.',
   'panel.datos.salida-parcial.motivo.ausente-del-listado-sin-confirmar':
-    'One or more courses no longer appear in the HP LIFE catalog and their page could not be checked. Lightkeeper keeps them and will review them again.',
+    'One or more courses no longer appear in the HP LIFE catalog and their page could not be checked. Workray keeps them and will review them again.',
   'panel.datos.salida-parcial.motivo.gratuidad-de-hp-life-sin-comprobar':
-    'Lightkeeper could not check that HP LIFE still declares its courses free. It keeps the last checked information and does not renew it until it can check it.',
+    'Workray could not check that HP LIFE still declares its courses free. It keeps the last checked information and does not renew it until it can check it.',
   'panel.datos.salida-parcial.motivo.curso-fuera-del-catalogo-con-su-pagina':
-    'One or more courses no longer appear in the Cibervoluntarios catalog, but the course page still works. Lightkeeper keeps them and will review them again.',
+    'One or more courses no longer appear in the Cibervoluntarios catalog, but the course page still works. Workray keeps them and will review them again.',
   'panel.datos.salida-parcial.motivo.curso-fuera-del-catalogo-sin-confirmar':
-    'One or more courses no longer appear in the Cibervoluntarios catalog and their page could not be checked. Lightkeeper keeps them and will review them again.',
+    'One or more courses no longer appear in the Cibervoluntarios catalog and their page could not be checked. Workray keeps them and will review them again.',
   'panel.datos.salida-parcial.motivo.estado-desconocido-en-el-catalogo':
-    'The Cibervoluntarios catalog has a status that Lightkeeper does not recognize: no course is removed today. What to do: ask the technical team to review it.',
+    'The Cibervoluntarios catalog has a status that Workray does not recognize: no course is removed today. What to do: ask the technical team to review it.',
   'panel.datos.salida-parcial.a-revisar.uno':
     '{v0} excluded FUNDAE specialty seems to be about AI, digital skills or data. The technical team can decide whether to include it.',
   'panel.datos.salida-parcial.a-revisar.otros':

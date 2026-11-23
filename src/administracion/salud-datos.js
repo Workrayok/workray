@@ -215,7 +215,7 @@ const EXPLICACIONES = Object.freeze({
   ],
   revision: [
     'Esta fuente requiere intervención o revisión manual dentro del alcance declarado.',
-    'Revisa sus entradas y evidencia con el equipo de Lightkeeper; una descarga por sí sola no completa esa revisión.',
+    'Revisa sus entradas y evidencia con el equipo de Workray; una descarga por sí sola no completa esa revisión.',
   ],
   'sin-observacion': [
     'Esta observación no conserva una comprobación suficiente de la fuente.',

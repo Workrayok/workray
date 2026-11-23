@@ -57,16 +57,16 @@ test('la propuesta de IA habla del grupo y conserva la elección de la ocupació
     const datos = { grupo: GRUPO, secundario, tituloEsco, palabra: 'Palabra', propuestoPorIa: true };
     assert.equal(
       TEXTOS_INFORME_ES.confirmacion(datos),
-      `${grupos.es}, propuest${finalIaEs} por la IA de Lightkeeper y confirmad${finalIaEs} por ti a partir de «Palabra»${escoEs}`,
+      `${grupos.es}, propuest${finalIaEs} por la IA de Workray y confirmad${finalIaEs} por ti a partir de «Palabra»${escoEs}`,
     );
     assert.equal(
       TEXTOS_INFORME_CA.confirmacion(datos),
-      `${grupos.ca}, proposa${finalIaCa} per la IA de Lightkeeper i confirma${finalIaCa} per tu a partir de «Palabra»${escoCa}`,
+      `${grupos.ca}, proposa${finalIaCa} per la IA de Workray i confirma${finalIaCa} per tu a partir de «Palabra»${escoCa}`,
     );
     const escoEn = tituloEsco ? ' · Occupation “Oficio”, chosen by you' : '';
     assert.equal(
       TEXTOS_INFORME_EN.confirmacion(datos),
-      `${grupos.en}, suggested by Lightkeeper’s AI and confirmed by you based on “Palabra”${escoEn}`,
+      `${grupos.en}, suggested by Workray’s AI and confirmed by you based on “Palabra”${escoEn}`,
     );
   }
 });
@@ -174,10 +174,10 @@ test('las citas interpolan los datos y conservan los espacios con que tareas y h
   assert.deepEqual(FUENTE_DE_LA_OCUPACION, { contratos: 61.2, imputada: 18.8 });
 });
 
-test('los textos del informe nombran el producto como Lightkeeper en los tres idiomas', () => {
+test('los textos del informe nombran el producto como Workray en los tres idiomas', () => {
   for (const textos of [TEXTOS_INFORME_ES, TEXTOS_INFORME_CA, TEXTOS_INFORME_EN]) {
     const todo = JSON.stringify(textos);
     assert.doesNotMatch(todo, /\bFaro\b/u);
-    assert.match(textos.plan[2]?.paso ?? '', /Lightkeeper/u);
+    assert.match(textos.plan[2]?.paso ?? '', /Workray/u);
   }
 });

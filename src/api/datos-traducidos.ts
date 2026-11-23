@@ -7,7 +7,7 @@
 //
 // De dónde sale cada texto:
 // - Catalán: el nombre de un grupo ISCO-08 es el oficial de la CIUO-2008 (ca), del Idescat; los títulos de ocupación y
-//   los textos de tarea son traducciones de Lightkeeper hechas con IA.
+//   los textos de tarea son traducciones de Workray hechas con IA.
 // - Inglés: los nombres de grupo y los textos de tarea son los oficiales de la OIT, y los títulos de ocupación, los
 //   oficiales de ESCO. Solo el nombre corto de cada tarea (`corto_en`) es una traducción hecha con IA.
 // El texto inglés de una tarea ya viaja en la ficha (`texto_en`, el de la OIT, con cualquier idioma): es el mismo

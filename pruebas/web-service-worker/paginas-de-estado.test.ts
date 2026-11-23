@@ -62,9 +62,9 @@ const CLAVES_ESPERADAS: Record<EstadoDelServicio, string> = {
 /** El texto aprobado de cada estado, byte a byte, en cada idioma: un cambio en los diccionarios lo pone en rojo. */
 const TEXTOS_APROBADOS: Record<EstadoDelServicio, Record<IdiomaDeLaPagina, string>> = {
   'sin-conexion': {
-    es: 'Lightkeeper sin conexión: esta página no está disponible ahora. Vuelve a intentarlo cuando tengas conexión.',
-    ca: 'Lightkeeper sense connexió: aquesta pàgina no està disponible ara. Torna-ho a provar quan tinguis connexió.',
-    en: 'Lightkeeper offline: this page is not available right now. Try again when you have a connection.',
+    es: 'Workray sin conexión: esta página no está disponible ahora. Vuelve a intentarlo cuando tengas conexión.',
+    ca: 'Workray sense connexió: aquesta pàgina no està disponible ara. Torna-ho a provar quan tinguis connexió.',
+    en: 'Workray offline: this page is not available right now. Try again when you have a connection.',
   },
   'no-comprobada': {
     es: 'No se ha podido comprobar si esta sección está disponible. Vuelve a intentarlo dentro de un rato.',
@@ -72,14 +72,14 @@ const TEXTOS_APROBADOS: Record<EstadoDelServicio, Record<IdiomaDeLaPagina, strin
     en: 'It was not possible to check whether this section is available. Try again in a little while.',
   },
   retirada: {
-    es: 'Esta sección está desactivada. Puedes volver al inicio para seguir usando Lightkeeper.',
-    ca: 'Aquesta secció està desactivada. Pots tornar a l’inici per continuar fent servir Lightkeeper.',
-    en: 'This section is turned off. You can go back to home to keep using Lightkeeper.',
+    es: 'Esta sección está desactivada. Puedes volver al inicio para seguir usando Workray.',
+    ca: 'Aquesta secció està desactivada. Pots tornar a l’inici per continuar fent servir Workray.',
+    en: 'This section is turned off. You can go back to home to keep using Workray.',
   },
   'otra-version': {
-    es: 'Esta página es de otra versión de Lightkeeper. Vuelve al inicio para cargar la versión actual.',
-    ca: 'Aquesta pàgina és d’una altra versió de Lightkeeper. Torna a l’inici per carregar la versió actual.',
-    en: 'This page belongs to another version of Lightkeeper. Go back to home to load the current version.',
+    es: 'Esta página es de otra versión de Workray. Vuelve al inicio para cargar la versión actual.',
+    ca: 'Aquesta pàgina és d’una altra versió de Workray. Torna a l’inici per carregar la versió actual.',
+    en: 'This page belongs to another version of Workray. Go back to home to load the current version.',
   },
 };
 
@@ -274,7 +274,7 @@ test('cada texto visible de las páginas de estado está en los tres diccionario
   }
   for (const [clave, html] of Object.entries(paginasDelServicio())) {
     const titulo = sinEntidades(html.match(/<title>(.*?)<\/title>/)?.[1] ?? '');
-    assert.equal(titulo, `${DICCIONARIOS.es['sin-conexion.titulo-principal']} · Lightkeeper`, `título de ${clave}`);
+    assert.equal(titulo, `${DICCIONARIOS.es['sin-conexion.titulo-principal']} · Workray`, `título de ${clave}`);
     const visibles = [...html.replace(/<(title|style)>.*?<\/\1>/g, '').matchAll(/>([^<]+)</g)].map(([, t]) =>
       sinEntidades(t),
     );
@@ -301,7 +301,7 @@ test('las fuentes del service worker no escriben textos visibles: los toman de l
       'Esta sección está desactivada.',
       'comprobar el acceso',
       "'No se puede comprobar la disponibilidad.",
-      'actualiza Lightkeeper desde el inicio',
+      'actualiza Workray desde el inicio',
     ]) {
       assert.ok(!fuente.includes(viejo), `${archivo} no lleva «${viejo}»`);
     }

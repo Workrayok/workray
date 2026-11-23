@@ -2,7 +2,7 @@ export const TEXTOS_CATALOGO_CURSOS = {
   'catalogo.tema.no-indicado': 'No indicat',
   'catalogo.icono.no-indicado': 'No indicat',
   'catalogo.titulo': 'Cursos',
-  'catalogo.pagina-titulo': 'Cursos · Lightkeeper',
+  'catalogo.pagina-titulo': 'Cursos · Workray',
   'catalogo.descripcion': 'Cursos gratuïts per millorar a la feina, amb enllaç a la fitxa oficial.',
   'catalogo.antetitulo': 'Formació gratuïta',
   'catalogo.entradilla':
@@ -35,7 +35,7 @@ export const TEXTOS_CATALOGO_CURSOS = {
   'catalogo.nivel.avanzado': 'Avançat',
   'catalogo.nivel.no-indicado': 'Per confirmar',
   'catalogo.nivel.origen.fuente': 'Dada conservada de la font',
-  'catalogo.nivel.origen.faro': 'Orientació de Lightkeeper',
+  'catalogo.nivel.origen.faro': 'Orientació de Workray',
   'catalogo.nivel.origen.por-confirmar': 'Nivell per confirmar',
   'catalogo.modalidad.en-linea': 'En línia',
   'catalogo.modalidad.presencial': 'Presencial',

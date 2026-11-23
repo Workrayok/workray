@@ -2,7 +2,7 @@ export const TEXTOS_CATALOGO_CURSOS = {
   'catalogo.tema.no-indicado': 'Not specified',
   'catalogo.icono.no-indicado': 'Not specified',
   'catalogo.titulo': 'Courses',
-  'catalogo.pagina-titulo': 'Courses · Lightkeeper',
+  'catalogo.pagina-titulo': 'Courses · Workray',
   'catalogo.descripcion': 'Free courses to help you grow in your work, with a link to the official course page.',
   'catalogo.antetitulo': 'Free training',
   'catalogo.entradilla':
@@ -35,7 +35,7 @@ export const TEXTOS_CATALOGO_CURSOS = {
   'catalogo.nivel.avanzado': 'Advanced',
   'catalogo.nivel.no-indicado': 'To be confirmed',
   'catalogo.nivel.origen.fuente': 'As stated by the source',
-  'catalogo.nivel.origen.faro': 'Guidance from Lightkeeper',
+  'catalogo.nivel.origen.faro': 'Guidance from Workray',
   'catalogo.nivel.origen.por-confirmar': 'Level to be confirmed',
   'catalogo.modalidad.en-linea': 'Online',
   'catalogo.modalidad.presencial': 'In person',

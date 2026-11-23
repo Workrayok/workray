@@ -89,7 +89,7 @@ export const TEXTOS_VIGILANTE = {
     'No es va llançar perquè ja hi havia una actualització en marxa.',
   'panel.vigilante.eventos.resultado.fallida': 'No es va poder fer la comprovació diària: va fallar {fase}. {fallo}',
   'panel.vigilante.eventos.fila-despacho':
-    '{fecha}: {motivo} Es va reservar la comprovació, però no se’n va poder confirmar l’inici. {fallo} Faro ho comprovarà a la propera comprovació diària.',
+    '{fecha}: {motivo} Es va reservar la comprovació, però no se’n va poder confirmar l’inici. {fallo} Workray ho comprovarà a la propera comprovació diària.',
   'panel.vigilante.eventos.fase.configuracion': 'la lectura de la configuració',
   'panel.vigilante.eventos.fase.validacion': 'la comprovació de l’horari',
   'panel.vigilante.eventos.fase.preparacion': 'la preparació del tauler',

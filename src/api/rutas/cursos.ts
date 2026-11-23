@@ -104,12 +104,12 @@ export function responderSinMotorDeCursos(
   sin: SinMotor,
   que: string,
 ): Response {
-  console.warn(`Lightkeeper: el motor de cursos no está disponible (${sin.motivo}).`);
+  console.warn(`Workray: el motor de cursos no está disponible (${sin.motivo}).`);
   return responderUnProblema(contexto, peticion, {
     type: `${RAIZ_DE_LOS_PROBLEMAS}${MOTIVO_SIN_MOTOR}`,
     title: 'Motor de cursos no disponible',
     status: ESTADO_HTTP.noDisponible,
-    detail: `${que} no está disponible ahora mismo. El resto de Lightkeeper sigue funcionando; vuelve a intentarlo más tarde.`,
+    detail: `${que} no está disponible ahora mismo. El resto de Workray sigue funcionando; vuelve a intentarlo más tarde.`,
     error: MOTIVO_SIN_MOTOR,
     motivo: sin.motivo,
   });

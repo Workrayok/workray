@@ -13,7 +13,7 @@ const PAGINA = readFileSync(new URL('que-es-faro.html', WEB), 'utf8');
 const ETAPAS = new URL('../../web/scripts/etapas.js', import.meta.url);
 /** Las pestañas: su id y su nombre en castellano y en catalán. */
 const PESTANAS = [
-  ['que-es', 'Qué es Lightkeeper', 'Què és Lightkeeper'],
+  ['que-es', 'Qué es Workray', 'Què és Workray'],
   ['como-funciona', 'Cómo funciona', 'Com funciona'],
   ['tus-datos', 'Tu privacidad', 'La teva privadesa'],
   ['conectividad', 'Conectividad', 'Connectivitat'],

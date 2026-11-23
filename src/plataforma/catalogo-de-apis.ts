@@ -102,12 +102,10 @@ function contextosDeLosAgentes(origen: string, agentes: AgentesPublicados): Cont
 export function catalogoDeApis(origen: string, agentes: AgentesPublicados): Catalogo {
   const api = `${origen}/api/`;
   const elementos: DestinoDelEnlace[] = [
-    { href: api, title: 'API REST de Lightkeeper' },
-    ...(agentes.mcp ? [{ href: `${origen}${RUTA_MCP}`, title: 'Servidor MCP de Lightkeeper, de solo lectura' }] : []),
-    ...(agentes.a2a ? [{ href: `${origen}${RUTA_A2A}`, title: 'Agente A2A de Lightkeeper, de solo lectura' }] : []),
-    ...(agentes.socios
-      ? [{ href: `${origen}${RUTA_SOCIOS}/`, title: 'API para socios de Lightkeeper (OAuth 2.0)' }]
-      : []),
+    { href: api, title: 'API REST de Workray' },
+    ...(agentes.mcp ? [{ href: `${origen}${RUTA_MCP}`, title: 'Servidor MCP de Workray, de solo lectura' }] : []),
+    ...(agentes.a2a ? [{ href: `${origen}${RUTA_A2A}`, title: 'Agente A2A de Workray, de solo lectura' }] : []),
+    ...(agentes.socios ? [{ href: `${origen}${RUTA_SOCIOS}/`, title: 'API para socios de Workray (OAuth 2.0)' }] : []),
   ];
   return {
     linkset: [

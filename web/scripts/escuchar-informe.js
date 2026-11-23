@@ -21,7 +21,7 @@ const ID_DE_PARAR = 'parar-lectura';
 const ID_DE_LA_AYUDA = 'escuchar-ayuda';
 const ID_DE_SIN_VOZ = 'escuchar-sin-voz';
 /**
- * Entre varias voces locales de una lengua se prefiere la de su región en Lightkeeper: España en castellano y en catalán
+ * Entre varias voces locales de una lengua se prefiere la de su región en Workray: España en castellano y en catalán
  * (es-ES, ca-ES) y Estados Unidos en inglés (en-US), que es la ortografía de su inglés.
  * @type {Readonly<Record<string, string>>}
  */

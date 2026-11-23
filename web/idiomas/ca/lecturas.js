@@ -10,13 +10,13 @@ export const TEXTOS_LECTURAS = {
   // ---------- Guías y Biblioteca: lo escribe herramientas/web/lecturas.ts ----------
   'biblioteca.antetitulo': 'Lectures i informes',
   'biblioteca.aviso':
-    'Selecció de l’equip de Lightkeeper, revisada el 7/10/2026. Cap d’aquestes entitats no ha revisat Lightkeeper ni l’avala. Els resums són nostres: davant de qualsevol dubte, val el document original.',
+    'Selecció de l’equip de Workray, revisada el 7/10/2026. Cap d’aquestes entitats no ha revisat Workray ni l’avala. Els resums són nostres: davant de qualsevol dubte, val el document original.',
   'biblioteca.comprobado': 'Comprovat: {fecha}',
   'biblioteca.comprobado-con-incidencia':
     'Comprovat: {fecha}. A la darrera revisió, aquest enllaç no va respondre com s’esperava. Si no s’obre, cerca el document pel seu títol al web de la font.',
   'biblioteca.cuenta': 'Es mostren {vistas} de {total} lectures.',
   'biblioteca.descripcion':
-    'Biblioteca de Lightkeeper: lectures breus i informes sobre la IA i la feina, cadascun amb la seva font, la seva data i un resum propi.',
+    'Biblioteca de Workray: lectures breus i informes sobre la IA i la feina, cadascun amb la seva font, la seva data i un resum propi.',
   'biblioteca.enlace-incidencia':
     'A la darrera revisió, aquest enllaç no va respondre com s’esperava. Si no s’obre, cerca el document pel seu títol al web de la font.',
   'biblioteca.enlace-no-disponible': 'Enllaç no disponible',
@@ -31,11 +31,11 @@ export const TEXTOS_LECTURAS = {
   'biblioteca.segmentos': 'Apartats de la biblioteca',
   'biblioteca.tipos.guia': 'Guies',
   'biblioteca.tipos.nota': 'Notes',
-  'biblioteca.titulo': 'Biblioteca · Lightkeeper',
+  'biblioteca.titulo': 'Biblioteca · Workray',
   'biblioteca.todos': 'Tots',
   'guias.aviso':
-    'Selecció de l’equip de Lightkeeper, revisada el 7/10/2026. Cap de les entitats citades no ha revisat Lightkeeper ni l’avala. Les guies donen informació general: no són assessorament jurídic.',
-  'lecturas.abre.pagina-faro': 'Pàgina de Lightkeeper',
+    'Selecció de l’equip de Workray, revisada el 7/10/2026. Cap de les entitats citades no ha revisat Workray ni l’avala. Les guies donen informació general: no són assessorament jurídic.',
+  'lecturas.abre.pagina-faro': 'Pàgina de Workray',
   'lecturas.adopcion-ia-empresas-espanolas-banco-espana.interes':
     'Dona la visió de les empreses, útil per contrastar-la amb la de les persones treballadores. Fa servir vocabulari econòmic.',
   'lecturas.adopcion-ia-empresas-espanolas-banco-espana.resumen':
@@ -227,18 +227,6 @@ export const TEXTOS_LECTURAS = {
   'lecturas.idiomas.ca': 'Català',
   'lecturas.idiomas.es': 'Castellà',
   'lecturas.idiomas.es-ca': 'Castellà i català',
-  'lecturas.impacte-ia-generativa-mercat-laboral-cambra.interes':
-    'És l’estudi que millor descriu les ocupacions administratives a Catalunya. El seu indicador mesura el potencial de transformació, no el risc de perdre la feina.',
-  'lecturas.impacte-ia-generativa-mercat-laboral-cambra.resumen':
-    'Estudi de l’Observatori Dona, Empresa i Economia de la Cambra de Comerç de Barcelona. Mesura, amb dades del Cens i el mètode de l’OIT, l’exposició de 163 ocupacions de Catalunya a la IA generativa. Les més exposades es concentren en tasques administratives i de gestió de la informació, amb molta presència de dones. Analitza també la contractació i els acomiadaments col·lectius entre el 2023 i el 2025.',
-  'lecturas.impacte-ia-generativa-mercat-laboral-cambra.titulo':
-    'L’impacte de la IA generativa en el mercat laboral català, amb perspectiva de gènere i edat',
-  'lecturas.impacte-ia-mercat-laboral-presentacio-cambra.interes':
-    'És l’entrada curta a l’estudi, amb frases breus i gràfics. L’exposició mesura quant poden canviar les tasques, no el risc de perdre la feina; les dades del Cens són anteriors a l’arribada de la IA generativa.',
-  'lecturas.impacte-ia-mercat-laboral-presentacio-cambra.resumen':
-    'Presentació dels resultats de l’estudi de la Cambra de Comerç de Barcelona (maig del 2026). Amb dades del Cens del 2021-2022 i el mètode de l’OIT, el 26 % de les persones ocupades a Catalunya té una exposició mitjana o alta a la IA generativa: el 30 % de les dones i el 23 % dels homes. Les ocupacions més exposades són administratives i d’atenció al públic, amb molta presència de dones.',
-  'lecturas.impacte-ia-mercat-laboral-presentacio-cambra.titulo':
-    'La IA generativa i l’ocupació a Catalunya, per gènere i edat: els resultats',
   'lecturas.impacto-socioeconomico-laboral-cambio-tecnologico-ces.interes':
     'És una anàlisi llarga i en castellà que reuneix diversos punts de vista. Convé llegir només els apartats que t’interessin.',
   'lecturas.impacto-socioeconomico-laboral-cambio-tecnologico-ces.resumen':
@@ -356,7 +344,7 @@ export const TEXTOS_LECTURAS = {
     'És el punt de partida si mai no t’han explicat com funciona la IA, i el desafiament et diu què convé repassar.',
   'lecturas.que-es-la-ia-generativa.resumen':
     'Què és la intel·ligència artificial, com aprèn, com escriu un assistent, quines precaucions cal prendre i què pot canviar en la teva feina. Amb un glossari de 30 paraules i un desafiament de 12 preguntes.',
-  'lecturas.que-es-la-ia-generativa.titulo': 'Què és la IA: la guia de Lightkeeper',
+  'lecturas.que-es-la-ia-generativa.titulo': 'Què és la IA: la guia de Workray',
   'lecturas.que-es-un-deepfake.interes':
     'És una definició clara en un minut i et porta a casos reals per aprendre a dubtar.',
   'lecturas.que-es-un-deepfake.resumen':

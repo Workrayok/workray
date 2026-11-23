@@ -2,7 +2,7 @@
 export const TEXTOS_RETENIDOS = {
   'panel.retenidos.titulo': 'Canvis retinguts',
   'panel.retenidos.intro':
-    'Quan una actualització porta moltes menys dades de les que hi ha publicades, Faro no les publica: conserva el que ja veuen les persones i espera que algú ho revisi.',
+    'Quan una actualització porta moltes menys dades de les que hi ha publicades, Workray no les publica: conserva el que ja veuen les persones i espera que algú ho revisi.',
   'panel.retenidos.archivo': 'Fitxer de dades {archivo}',
   'panel.retenidos.perdida.entradas':
     'Hi havia {antes} entrades publicades i aquesta actualització en porta {despues}.',

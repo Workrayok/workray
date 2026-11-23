@@ -44,7 +44,7 @@ async function comprobarDocumento(url: string): Promise<void> {
   assert.equal(respuesta.status, ESTADO_HTTP.correcto, url);
   assert.equal(respuesta.headers.get('content-type'), 'text/plain; charset=utf-8');
   const texto = await respuesta.text();
-  assert.match(texto, /^# Lightkeeper\n\n> /);
+  assert.match(texto, /^# Workray\n\n> /);
   const cabecera = await pedir(url, 'HEAD');
   assert.equal(cabecera.status, ESTADO_HTTP.correcto);
   assert.equal(cabecera.headers.get('content-type'), respuesta.headers.get('content-type'));

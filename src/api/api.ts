@@ -209,14 +209,9 @@ export function problemaSinRuta(camino: string): RespuestaDeError {
     const respuesta = respuestaDeProblema(problema(ESTADO_HTTP.metodoNoAdmitido, 'metodo_no_admitido', detalle));
     return { ...respuesta, cabeceras: { allow: lista } };
   }
-  const desconocida = problema(
-    ESTADO_HTTP.noEncontrado,
-    'ruta_desconocida',
-    'La API de Lightkeeper no tiene esta ruta.',
-    {
-      error: 'ruta desconocida',
-    },
-  );
+  const desconocida = problema(ESTADO_HTTP.noEncontrado, 'ruta_desconocida', 'La API de Workray no tiene esta ruta.', {
+    error: 'ruta desconocida',
+  });
   return respuestaDeProblema(desconocida);
 }
 

@@ -4,7 +4,7 @@ Partes de [../ca.js](../ca.js), que las reúne conservando los valores y el orde
 Cada clave vive en una sola parte y cada valor es una cadena preparada de antemano.
 
 - `paginas.js`: Textos comunes y de las páginas de presentación.
-- `faro.js`: La página «Qué es Lightkeeper», con sus cuatro etapas.
+- `faro.js`: La página «Qué es Workray», con sus cuatro etapas.
 - `guia-ia.js`: La guía «Qué es la IA», con su glosario y su desafío.
 - `creditos.js`: Créditos, fuentes y ejemplo del informe.
 - `creditos-datos-globales.js`: Créditos de las tablas de datos globales.

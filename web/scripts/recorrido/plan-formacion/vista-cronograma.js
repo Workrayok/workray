@@ -337,9 +337,9 @@ export function vistaCronograma(plan, agenda) {
     crear('p', {
       className: 'pe-nota',
       textContent: l(
-        'Los días de estudio son una propuesta de Lightkeeper según tu disponibilidad; las sesiones publicadas las fija cada proveedor.',
-        'Els dies d’estudi són una proposta de Lightkeeper segons la teva disponibilitat; les sessions publicades les fixa cada proveïdor.',
-        'The study days are Lightkeeper’s suggestion based on your availability; each provider sets its published sessions.',
+        'Los días de estudio son una propuesta de Workray según tu disponibilidad; las sesiones publicadas las fija cada proveedor.',
+        'Els dies d’estudi són una proposta de Workray segons la teva disponibilitat; les sessions publicades les fixa cada proveïdor.',
+        'The study days are Workray’s suggestion based on your availability; each provider sets its published sessions.',
       ),
     }),
   );

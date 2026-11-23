@@ -25,7 +25,7 @@ export interface Lengua {
   readonly textos: TextosInforme;
   /** El texto de un dato; si no está en el idioma del informe, se apunta. */
   usar(dato: DatoEnIdioma): string;
-  /** Un texto de una fuente que Lightkeeper no traduce (CNO-11, competencias ESCO, SEPE…), en `idioma`. */
+  /** Un texto de una fuente que Workray no traduce (CNO-11, competencias ESCO, SEPE…), en `idioma`. */
   original(texto: string, idioma: IdiomaDeDato): string;
   /** El título de un grupo ISCO-08 o, si no existe, su código. */
   tituloIsco(codigo: string): string;
@@ -42,7 +42,7 @@ export interface Lengua {
   fraseDeIa(frase: DatoEnIdioma): DatoEnIdioma;
   /** Los textos usados que no están en el idioma del informe, en el orden en que aparecieron y sin repetir. */
   sinTraducir(): TextoSinTraducir[];
-  /** Si el informe usa alguna traducción de Lightkeeper. */
+  /** Si el informe usa alguna traducción de Workray. */
   hayTraducciones(): boolean;
 }
 
@@ -81,7 +81,7 @@ export function crearLengua(
   // posición de la primera vez.
   const apuntados = new Map<string, IdiomaDeDato>();
   let traducciones = 0;
-  // Un nombre oficial en el idioma del informe no es una traducción de Lightkeeper: no lleva su aviso.
+  // Un nombre oficial en el idioma del informe no es una traducción de Workray: no lleva su aviso.
   const usar = ({ texto, idioma: delDato, oficial }: DatoEnIdioma): string => {
     if (delDato !== idioma) {
       apuntados.set(texto, delDato);

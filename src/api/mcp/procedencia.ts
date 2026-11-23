@@ -39,7 +39,7 @@ export const LICENCIAS = {
   consorci: "Llicència oberta d'ús d'informació – Catalunya: citar la fuente y la fecha de la última actualización.",
   acreditacion:
     "Condiciones de reutilización del BOE («Basado en datos de la Agencia Estatal Boletín Oficial del Estado») y Llicència oberta d'ús d'informació – Catalunya (Agència FP.CAT).",
-  faro: 'Elaboración de Lightkeeper, con licencia del proyecto.',
+  faro: 'Elaboración de Workray, con licencia del proyecto.',
 } as const;
 
 /** Alcance de las consultas: se añade al texto que describe la elaboración de Faro. */

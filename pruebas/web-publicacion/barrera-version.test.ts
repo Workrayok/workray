@@ -544,8 +544,8 @@ test('si no puede guardar la guarda de recarga, no recarga en bucle', async () =
 });
 test('sin almacenamiento para la guarda, el aviso no culpa a la conexión y su botón vuelve a cargar la página', async () => {
   for (const [idioma, anterior, conexion] of [
-    ['es', /no coincide con la versión instalada de Lightkeeper/, /conexión/],
-    ['ca', /no coincideix amb la versió instal·lada de Lightkeeper/, /connexió/],
+    ['es', /no coincide con la versión instalada de Workray/, /conexión/],
+    ['ca', /no coincideix amb la versió instal·lada de Workray/, /connexió/],
   ] as const) {
     const r = await ensayar({
       controlador: true,
@@ -569,8 +569,8 @@ test('con la página antigua recarga sola una vez y anota la guarda en la sesió
 });
 test('si tras recargar la página sigue antigua, no recarga sola: pide volver a cargarla y su botón lo hace', async () => {
   for (const [idioma, texto, rotulo] of [
-    ['es', /no coincide con la versión instalada de Lightkeeper/, 'Volver a cargar'],
-    ['ca', /no coincideix amb la versió instal·lada de Lightkeeper/, 'Torna a carregar'],
+    ['es', /no coincide con la versión instalada de Workray/, 'Volver a cargar'],
+    ['ca', /no coincideix amb la versió instal·lada de Workray/, 'Torna a carregar'],
   ] as const) {
     const sesion = new Map<string, string>();
     const opciones: Opciones = {

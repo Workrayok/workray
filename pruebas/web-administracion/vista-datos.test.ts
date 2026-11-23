@@ -23,7 +23,7 @@ const CICLO = '00000000-0000-4000-8000-000000000001';
 const CICLO_ANTERIOR = '00000000-0000-4000-8000-000000000002';
 const LONGITUD_HUELLA = 64;
 const HUELLA = 'a'.repeat(LONGITUD_HUELLA);
-const COLUMNAS = ['Fuente', 'Preparación en Lightkeeper', 'Consulta oficial', 'Cobertura', 'Límites y revisión'];
+const COLUMNAS = ['Fuente', 'Preparación en Workray', 'Consulta oficial', 'Cobertura', 'Límites y revisión'];
 
 function documentoV1(): EstadoDatosPanelV1 {
   return {
@@ -203,7 +203,7 @@ test('estados registrados de operación no prometen actividad viva ni alteran la
     parcial: 'Consulta incompleta',
     completa: 'Consulta completa; la fuente no lo cubre todo',
     fallo: 'Consulta fallida',
-    local: 'Comprobación dentro de Lightkeeper, sin consultar la fuente oficial',
+    local: 'Comprobación dentro de Workray, sin consultar la fuente oficial',
   };
   for (const resultado of Object.keys(resultados) as OperacionFuenteDatos['resultado'][]) {
     const op = operacion({
@@ -283,7 +283,7 @@ test('la tabla conserva semántica, región desplazable por teclado y limpieza a
   instalar(t);
   const destino = nodo('div');
   mostrarEstadoDatos(html(destino), documentoV2());
-  assert.equal(destino.querySelector('caption')?.textContent, 'Fuentes que consulta Lightkeeper');
+  assert.equal(destino.querySelector('caption')?.textContent, 'Fuentes que consulta Workray');
   const cabeceras = destino.querySelectorAll('thead th');
   assert.deepEqual(
     cabeceras.map((entrada) => entrada.textContent),
@@ -329,7 +329,7 @@ test('v3 muestra fallo pendiente, positiva anterior y operación local sin ocult
   mostrarEstadoDatos(html(destino), datos);
   assert.match(destino.textContent, /Último resultado remoto conservado: Consulta fallida/);
   assert.match(destino.textContent, /Comprobación pendiente, iniciada [^(]+\(registro en UTC: 2026-10-16T12:00:10Z\)/);
-  assert.match(destino.textContent, /Comprobación dentro de Lightkeeper, sin consultar la fuente oficial/);
+  assert.match(destino.textContent, /Comprobación dentro de Workray, sin consultar la fuente oficial/);
   assert.match(
     destino.textContent,
     /Última comprobación oficial registrada: [^(]+\(registro en UTC: 2026-10-16T11:59:59.123456Z\)/,

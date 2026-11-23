@@ -114,7 +114,7 @@ export function buscarOcupacion({ datos }: AmbitoConsulta, texto: string, maximo
     procedencia: procedencia(
       [fuenteEsco(lengua), fuenteOit(datos, lengua), fuenteIne(lengua)],
       'Los títulos de las ocupaciones son los de ESCO; los grupos, los de la CIUO-08 (ISCO-08) en español.',
-      'El orden lo da el buscador de Lightkeeper por parecido de palabras: son candidatas, no una clasificación. La persona confirma su grupo; los nombres cortos de las tareas los redactó Lightkeeper.',
+      'El orden lo da el buscador de Workray por parecido de palabras: son candidatas, no una clasificación. La persona confirma su grupo; los nombres cortos de las tareas los redactó Workray.',
     ),
   };
 }
@@ -138,7 +138,7 @@ export function explorarGrupos({ datos }: AmbitoConsulta, padre: string): Consul
     procedencia: procedencia(
       [oficial(datos.oit.fuente.cita, LICENCIAS.oit), fuenteEsco(lengua)],
       'La jerarquía y los títulos son los de la CIUO-08 (ISCO-08) en español.',
-      'Lightkeeper cuenta cuántas ocupaciones ESCO caen dentro de cada grupo.',
+      'Workray cuenta cuántas ocupaciones ESCO caen dentro de cada grupo.',
     ),
   };
 }
@@ -203,7 +203,7 @@ export function fichaDelGrupo({ datos, politica }: AmbitoConsulta, isco: string)
     procedencia: procedencia(
       [fuenteOit(datos, lengua), fuenteNotasPorTarea(lengua), fuenteEsco(lengua)],
       'Las tareas (en inglés, «original»), la media y el gradiente del grupo son de la OIT (WP140, 2025); la nota de cada tarea (0 a 1) y su margen, de las notas por tarea que enlaza la OIT.',
-      'La franja la calcula Lightkeeper con sus umbrales, y el texto en castellano de cada tarea es una traducción de Lightkeeper («traduccion» dice cómo se hizo). La nota mide exposición de la tarea, no si un empleo desaparece.',
+      'La franja la calcula Workray con sus umbrales, y el texto en castellano de cada tarea es una traducción de Workray («traduccion» dice cómo se hizo). La nota mide exposición de la tarea, no si un empleo desaparece.',
     ),
     marcaIa: marcaDeLaFicha(datos, ficha.tareas),
   };
@@ -218,7 +218,7 @@ const MOTOR_NO_DISPONIBLE =
  * /api/cursos (responderSinMotorDeCursos, api/rutas/cursos.ts).
  */
 function sinElMotor({ motivo }: Pick<SinMotor, 'motivo' | 'detalle'>): { disponible: false; motivo: string } {
-  console.warn(`Lightkeeper: el motor de cursos no está disponible (${motivo}).`);
+  console.warn(`Workray: el motor de cursos no está disponible (${motivo}).`);
   return { disponible: false, motivo };
 }
 
@@ -292,7 +292,7 @@ export function formacionOficial(ambito: AmbitoConsulta, isco: string, esco?: st
     procedencia: procedencia(
       fuentes,
       'Las especialidades y su relación con la ocupación son del SEPE; los cursos, del SOC; las ediciones, del Consorci per a la Formació Contínua. Las fechas son las de la copia.',
-      'Las especialidades marcadas como «sugerencia» y el orden por parecido son de Lightkeeper. Antes de inscribirse, hay que confirmar plazas y fechas con la entidad.',
+      'Las especialidades marcadas como «sugerencia» y el orden por parecido son de Workray. Antes de inscribirse, hay que confirmar plazas y fechas con la entidad.',
     ),
   };
 }
@@ -320,7 +320,7 @@ export function acreditacionDeCompetencias(ambito: AmbitoConsulta, isco: string,
     procedencia: procedencia(
       [oficial(bloque.fuente, LICENCIAS.acreditacion)],
       `Los certificados y las ocupaciones que les relaciona cada real decreto son del BOE; la convocatoria, de la Agència FP.CAT (comprobado el ${bloque.comprobado}).`,
-      'Lightkeeper relaciona la ocupación con los certificados; los del SEPE que Lightkeeper no ha comprobado van aparte, con su aviso. Los requisitos se confirman en el servicio de acreditación.',
+      'Workray relaciona la ocupación con los certificados; los del SEPE que Workray no ha comprobado van aparte, con su aviso. Los requisitos se confirman en el servicio de acreditación.',
     ),
   };
 }
@@ -360,7 +360,7 @@ export function contextoDelGrupo(ambito: AmbitoConsulta, isco: string, esco?: st
     procedencia: procedencia(
       fuentes,
       'Las cifras son oficiales (INE, Idescat y Observatori del Treball), con su año; describen el grupo de la estadística, que puede ser más amplio que la ocupación.',
-      'Lightkeeper elige qué grupos de la estadística corresponden a la ocupación y no estima ninguna cifra; si una ocupación cae en varios grupos, salen todos.',
+      'Workray elige qué grupos de la estadística corresponden a la ocupación y no estima ninguna cifra; si una ocupación cae en varios grupos, salen todos.',
     ),
   };
 }

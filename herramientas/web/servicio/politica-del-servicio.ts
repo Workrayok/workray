@@ -112,7 +112,7 @@ function paginaDelEstado(clave: string): string {
     '<!doctype html><html lang="es"><head><meta charset="utf-8">',
     '<meta name="viewport" content="width=device-width, initial-scale=1">',
     '<link rel="icon" href="data:,">',
-    `<title>${texto('es', 'sin-conexion.titulo-principal')} · Lightkeeper</title>`,
+    `<title>${texto('es', 'sin-conexion.titulo-principal')} · Workray</title>`,
     `<style>${ESTILO_DE_LAS_PAGINAS}</style></head>`,
     `<body><main>${parte('es')}${parte('ca')}${parte('en')}</main></body></html>`,
   ].join('');

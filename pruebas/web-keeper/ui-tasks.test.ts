@@ -5,6 +5,7 @@ import './ui-isolate.ts';
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
 import { cargarDiccionario } from '../../web/idiomas/cargar.js';
+import { TEXTOS_KEEPER } from '../../web/idiomas/en/keeper.js';
 import type { Story } from '../../web/scripts/keeper/ui/core.js';
 import { estado, reiniciarEstado } from '../../web/scripts/recorrido/estado.js';
 import { hechoSinAporteInferido } from '../../web/scripts/recorrido/traduccion-api.js';
@@ -21,6 +22,9 @@ const { cancelarPeticiones } = await import('../../web/scripts/recorrido/api/tra
 const { soltarEspera } = await import('../../web/scripts/recorrido/pagina.js');
 const { empezarConversacion } = await import('../../web/scripts/recorrido/paso-ocupacion.js');
 const { mostrarPasoTareas } = await import('../../web/scripts/recorrido/paso-tareas.js');
+
+/** El nombre visible de la IA, de su única clave: las frases lo siguen si cambia. */
+const IA = TEXTOS_KEEPER['marca.ia'];
 await cargarDiccionario('en');
 
 const SIN_RETIRADAS = { retiradas: { cuantas: 0, de: '' } };
@@ -74,7 +78,7 @@ beforeEach(() => {
   prepararPasos({ lectura: { sinComprension: true }, paso: { tipo: 'no_encontrada' } });
 });
 
-test('la tarea oficial que la persona mencionó queda marcada, con «Suggested by the Keeper» y su origen', async () => {
+test('la tarea oficial que la persona mencionó queda marcada, con «Suggested by {ia}» y su origen', async () => {
   const { llamadas } = await llegarALasTareas();
   const pedida = llamadas.find(({ tarea }) => tarea === 'tareas');
   assert.deepEqual(pedida?.mencionadas, ENTENDIDO.tasks);
@@ -83,9 +87,9 @@ test('la tarea oficial que la persona mencionó queda marcada, con «Suggested b
   assert.equal(estado.tareas[0]?.oficial, OFICIAL);
   assert.equal(estado.tareas[0]?.marcada, true);
   assert.equal(casilla().checked, true);
-  assert.equal(etiqueta()?.textContent, 'Suggested by the KeeperOn this device');
+  assert.equal(etiqueta()?.textContent, `Suggested by ${IA}On this device`);
   assert.equal(etiqueta()?.dataset.source, 'device');
-  assert.ok(notas().includes('The Keeper marked one task you mentioned. Keep it if it is yours, or untick it.'));
+  assert.ok(notas().includes(`${IA} marked one task you mentioned. Keep it if it is yours, or untick it.`));
 });
 
 test('lo propuesto por el Keeper lleva procedencia de IA aunque el motor lo vea como una tarea marcada', async () => {
@@ -134,12 +138,12 @@ for (const [caso, inicial] of [
   ['el Keeper falla', { tareas: new Error('fallo del modelo') }],
   ['el Keeper no reconoce ninguna', { tareas: { source: 'device', ids: [] } }],
 ] as [string, Partial<Preparado>][]) {
-  test(`si ${caso}, nada queda marcado y Faro no dice nada del Keeper`, async (t) => {
+  test(`si ${caso}, nada queda marcado y Workray no dice nada de su IA`, async (t) => {
     t.mock.method(console, 'warn', () => {});
     await llegarALasTareas(inicial);
     assert.equal(estado.tareas.length, 0);
     assert.equal(etiqueta(), null);
-    assert.ok(!notas().some((nota) => nota.includes('Keeper')));
+    assert.ok(!notas().some((nota) => nota.includes(IA)));
   });
 }
 

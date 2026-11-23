@@ -83,7 +83,7 @@ test('cada razón de la revisión está en castellano, catalán e inglés, con u
   assert.equal(ingles.size, ESPERADOS.textosDistintos);
 });
 
-test('declara procedencia y razones: 236 fuentes primarias, seis extractos históricos y orientación Faro separada', () => {
+test('declara procedencia y razones: 236 fuentes primarias, seis extractos históricos y orientación de Workray separada', () => {
   const niveles = programas.map((o) => metadatosClasificados(o).nivel);
   for (const [origen, n] of Object.entries({
     fuente: ESPERADOS.fuente,
@@ -102,8 +102,8 @@ test('declara procedencia y razones: 236 fuentes primarias, seis extractos hist�
     assert.equal(nivel.valor === null, nivel.origen === 'por-confirmar');
     if (nivel.origen === 'faro') {
       assert.equal(nivel.literal, null);
-      assert.ok(nivel.motivo.es.startsWith('Faro'));
-      assert.ok(nivel.motivo.en.startsWith('Lightkeeper'));
+      assert.ok(nivel.motivo.es.startsWith('Workray'));
+      assert.ok(nivel.motivo.en.startsWith('Workray'));
     }
   }
 });

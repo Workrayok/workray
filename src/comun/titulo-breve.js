@@ -41,7 +41,7 @@
 
 /**
  * @typedef {'es' | 'ca' | 'en'} IdiomaDelTitulo El idioma en que está escrito el título: castellano (ESCO), catalán (la
- * traducción de Lightkeeper) o inglés (ESCO o la OIT). Repite el tipo `Idioma` de comun/idioma.ts porque este archivo
+ * traducción de Workray) o inglés (ESCO o la OIT). Repite el tipo `Idioma` de comun/idioma.ts porque este archivo
  * tiene una copia exacta en la web, que no puede importar un .ts.
  */
 

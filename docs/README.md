@@ -1,12 +1,12 @@
-# Lightkeeper documentation
+# Workray documentation
 
 [`hybrid-ai.md`](hybrid-ai.md) describes the Keeper, the hybrid AI layer added for #BuildHybridAI, and is written in
-English. The other manuals were written for Faro 1.0.0, the app Lightkeeper derives from, and are in Spanish, like the
-code they document; they still apply to Lightkeeper. Each entry below says what the manual covers.
+English. The other manuals were written for Faro 1.0.0, the app Workray derives from, and are in Spanish, like the
+code they document; they still apply to Workray. Each entry below says what the manual covers.
 
 ## First time here
 
-Read in this order: the [README](../README.md) (what Lightkeeper is, the folder map and how to install, test and
+Read in this order: the [README](../README.md) (what Workray is, the folder map and how to install, test and
 serve it); [Arquitectura](arquitectura.md) (principles, parts, the path of a query and of a data point, quality and a
 glossary); the [engines](../motores/README.md) and the [application code](../src/README.md); the
 [web journey](../web/scripts/recorrido/README.md); the [data platform](../plataforma_datos/README.md) and the

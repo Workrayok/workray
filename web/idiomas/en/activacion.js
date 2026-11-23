@@ -1,8 +1,8 @@
 // Activation of an institutional invitation, without recovering secrets.
 /** @type {Readonly<Record<string,string>>} */
 export const TEXTOS_ACTIVACION = {
-  'activacion.titulo': 'Activate access · Lightkeeper',
-  'activacion.descripcion': 'Activate your institution’s access to Lightkeeper data.',
+  'activacion.titulo': 'Activate access · Workray',
+  'activacion.descripcion': 'Activate your institution’s access to Workray data.',
   'activacion.encabezado': 'Activate access',
   'activacion.encabezado-nombre': 'Activate access for {nombre}',
   'activacion.intro': 'This invitation lets you generate an access key for your institution.',
@@ -25,7 +25,7 @@ export const TEXTOS_ACTIVACION = {
   'activacion.repetir': 'Check again',
   'activacion.caduca': 'The invitation expires {fecha}.',
   'activacion.clave.titulo': 'Save your credentials',
-  'activacion.clave.una-vez': 'Save both values now. Lightkeeper cannot show them again.',
+  'activacion.clave.una-vez': 'Save both values now. Workray cannot show them again.',
   'activacion.cliente': 'Institution identifier (client_id)',
   'activacion.secreto': 'Secret key (client_secret)',
   'activacion.servidor':
@@ -34,6 +34,6 @@ export const TEXTOS_ACTIVACION = {
   'activacion.copiado': 'Credentials copied. Store them on your institution’s server.',
   'activacion.copia-manual': 'Copy and save the identifier and the secret key. You can select each field.',
   'activacion.enlace':
-    'The link expires after seven days and is used up when the key is generated. If you lose the key or the response does not arrive, ask whoever manages Lightkeeper for a new invitation.',
+    'The link expires after seven days and is used up when the key is generated. If you lose the key or the response does not arrive, ask whoever manages Workray for a new invitation.',
   'activacion.sin-script': 'Turn on JavaScript to use the invitation. Opening this page does not use up the link.',
 };

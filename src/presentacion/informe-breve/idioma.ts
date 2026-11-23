@@ -111,27 +111,26 @@ export const TEXTOS_BREVES_CA = {
   'personas ocupadas': 'persones ocupades',
   'parte de tu tiempo va a tareas sin nota.': 'una part del teu temps es dedica a tasques sense nota.',
   'los dos modelos de la OIT se separan mucho.': 'els dos models de l’OIT s’allunyen molt.',
-  'el margen de las estimaciones de la OIT y de Lightkeeper es muy ancho.':
-    'el marge de les estimacions de l’OIT i de Lightkeeper és molt ample.',
-  'el margen de las estimaciones de Lightkeeper es muy ancho.':
-    'el marge de les estimacions de Lightkeeper és molt ample.',
+  'el margen de las estimaciones de la OIT y de Workray es muy ancho.':
+    'el marge de les estimacions de l’OIT i de Workray és molt ample.',
+  'el margen de las estimaciones de Workray es muy ancho.': 'el marge de les estimacions de Workray és molt ample.',
   '{0} de {1} métodos coinciden.': '{0} de {1} mètodes coincideixen.',
   'estimación de la OIT; sus dos modelos dan entre {0} y {1}.':
     'estimació de l’OIT; els seus dos models donen entre {0} i {1}.',
-  'estimación de la OIT y de Lightkeeper; su margen va de {0} a {1}.':
-    'estimació de l’OIT i de Lightkeeper; el seu marge va de {0} a {1}.',
-  'estimación de Lightkeeper; su margen va de {0} a {1}.': 'estimació de Lightkeeper; el seu marge va de {0} a {1}.',
+  'estimación de la OIT y de Workray; su margen va de {0} a {1}.':
+    'estimació de l’OIT i de Workray; el seu marge va de {0} a {1}.',
+  'estimación de Workray; su margen va de {0} a {1}.': 'estimació de Workray; el seu marge va de {0} a {1}.',
   'entre las más expuestas': 'entre les més exposades',
   'en la zona media': 'a la zona mitjana',
   'entre las menos expuestas': 'entre les menys exposades',
-  'Los {0} métodos de medida que Lightkeeper ha comprobado sitúan tu ocupación {1}.':
-    'Els {0} mètodes de mesura que Lightkeeper ha comprovat situen la teva ocupació {1}.',
-  'Los {0} métodos de medida que Lightkeeper ha comprobado, entre ellos el índice de la OIT, sitúan tu ocupación {1}.':
-    'Els {0} mètodes de mesura que Lightkeeper ha comprovat, entre els quals l’índex de l’OIT, situen la teva ocupació {1}.',
-  'Lightkeeper estima cada tarea con los criterios de puntuación de la OIT, de 0 (la IA no puede hacerla) a 100 (podría hacerla entera). La media de tus tareas, según el tiempo que dedicas a cada una, es <b>{0}</b>.':
-    'Lightkeeper estima cada tasca amb els criteris de puntuació de l’OIT, de 0 (la IA no la pot fer) a 100 (la podria fer sencera). La mitjana de les teves tasques, segons el temps que dediques a cadascuna, és <b>{0}</b>.',
-  '{0} de los {1} métodos de medida que Lightkeeper ha comprobado sitúan tu ocupación {2}, como la OIT.':
-    '{0} dels {1} mètodes de mesura que Lightkeeper ha comprovat situen la teva ocupació {2}, com l’OIT.',
+  'Los {0} métodos de medida que Workray ha comprobado sitúan tu ocupación {1}.':
+    'Els {0} mètodes de mesura que Workray ha comprovat situen la teva ocupació {1}.',
+  'Los {0} métodos de medida que Workray ha comprobado, entre ellos el índice de la OIT, sitúan tu ocupación {1}.':
+    'Els {0} mètodes de mesura que Workray ha comprovat, entre els quals l’índex de l’OIT, situen la teva ocupació {1}.',
+  'Workray estima cada tarea con los criterios de puntuación de la OIT, de 0 (la IA no puede hacerla) a 100 (podría hacerla entera). La media de tus tareas, según el tiempo que dedicas a cada una, es <b>{0}</b>.':
+    'Workray estima cada tasca amb els criteris de puntuació de l’OIT, de 0 (la IA no la pot fer) a 100 (la podria fer sencera). La mitjana de les teves tasques, segons el temps que dediques a cadascuna, és <b>{0}</b>.',
+  '{0} de los {1} métodos de medida que Workray ha comprobado sitúan tu ocupación {2}, como la OIT.':
+    '{0} dels {1} mètodes de mesura que Workray ha comprovat situen la teva ocupació {2}, com l’OIT.',
   'es un grupo amplio': 'és un grup ampli',
   'es todo el grupo de {0}': 'és tot el grup de {0}',
   'tu ocupación': 'la teva ocupació',
@@ -171,10 +170,10 @@ export const TEXTOS_BREVES_CA = {
     'Les teves tasques no tenen nota a l’índex de l’OIT, de manera que aquest informe no pot dir quina part en podria fer la IA.',
   'Las tareas de tu ocupación tienen una exposición {0} a la IA generativa: {1} sobre 100 según el índice de la OIT, ponderado por el tiempo que dedicas a cada una.':
     'Les tasques de la teva ocupació tenen una exposició {0} a la IA generativa: {1} sobre 100 segons l’índex de l’OIT, ponderat pel temps que dediques a cadascuna.',
-  'Las tareas de tu ocupación tienen una exposición {0} a la IA generativa: {1} sobre 100 según la OIT y la estimación de Lightkeeper, ponderado por el tiempo que dedicas a cada una.':
-    'Les tasques de la teva ocupació tenen una exposició {0} a la IA generativa: {1} sobre 100 segons l’OIT i l’estimació de Lightkeeper, ponderat pel temps que dediques a cadascuna.',
-  'Las tareas de tu ocupación tienen una exposición {0} a la IA generativa: {1} sobre 100 según la estimación de Lightkeeper, ponderado por el tiempo que dedicas a cada una.':
-    'Les tasques de la teva ocupació tenen una exposició {0} a la IA generativa: {1} sobre 100 segons l’estimació de Lightkeeper, ponderat pel temps que dediques a cadascuna.',
+  'Las tareas de tu ocupación tienen una exposición {0} a la IA generativa: {1} sobre 100 según la OIT y la estimación de Workray, ponderado por el tiempo que dedicas a cada una.':
+    'Les tasques de la teva ocupació tenen una exposició {0} a la IA generativa: {1} sobre 100 segons l’OIT i l’estimació de Workray, ponderat pel temps que dediques a cadascuna.',
+  'Las tareas de tu ocupación tienen una exposición {0} a la IA generativa: {1} sobre 100 según la estimación de Workray, ponderado por el tiempo que dedicas a cada una.':
+    'Les tasques de la teva ocupació tenen una exposició {0} a la IA generativa: {1} sobre 100 segons l’estimació de Workray, ponderat pel temps que dediques a cadascuna.',
   'En Cataluña': 'A Catalunya',
   'En España': 'A Espanya',
   '{0}, {1} de cada 100 {2} la usaron para trabajar en {3}.':
@@ -192,7 +191,7 @@ export const TEXTOS_BREVES_CA = {
   'Dato oficial': 'Dada oficial',
   Estudio: 'Estudi',
   Norma: 'Norma',
-  'Cálculo de Lightkeeper': 'Càlcul de Lightkeeper',
+  'Cálculo de Workray': 'Càlcul de Workray',
   IA: 'IA',
   'Confianza {0}': 'Confiança {0}',
   'Uso personal': 'Ús personal',
@@ -204,7 +203,7 @@ export const TEXTOS_BREVES_CA = {
   'La IA y tu trabajo · {0}': 'La IA i la teva feina · {0}',
   'Grupo {0}': 'Grup {0}',
   'datos hasta {0}': 'dades fins {0}',
-  'Informe Lightkeeper': 'Informe Lightkeeper',
+  'Informe Workray': 'Informe Workray',
   'Tu trabajo y la IA': 'La teva feina i la IA',
   Ocupación: 'Ocupació',
   Ámbito: 'Àmbit',
@@ -247,16 +246,16 @@ export const TEXTOS_BREVES_CA = {
   'Tus tareas menos expuestas': 'Les teves tasques menys exposades',
   'Según la OIT, son las que la IA podría hacer en menor parte.':
     'Segons l’OIT, són les que la IA podria fer en menor part.',
-  'Según la OIT y la estimación de Lightkeeper, son las que la IA podría hacer en menor parte.':
-    'Segons l’OIT i l’estimació de Lightkeeper, són les que la IA podria fer en menor part.',
-  'Según la estimación de Lightkeeper, son las que la IA podría hacer en menor parte.':
-    'Segons l’estimació de Lightkeeper, són les que la IA podria fer en menor part.',
+  'Según la OIT y la estimación de Workray, son las que la IA podría hacer en menor parte.':
+    'Segons l’OIT i l’estimació de Workray, són les que la IA podria fer en menor part.',
+  'Según la estimación de Workray, son las que la IA podría hacer en menor parte.':
+    'Segons l’estimació de Workray, són les que la IA podria fer en menor part.',
   'Lo que la IA no hace por ti': 'El que la IA no fa per tu',
   'redactado con IA': 'redactat amb IA',
   Conclusiones: 'Conclusions',
   'Hoja 1, tu trabajo y la IA': 'Full 1, la teva feina i la IA',
-  'Lightkeeper · Informe de {0} · Las fuentes, en la hoja 2': 'Lightkeeper · Informe de {0} · Les fonts, al full 2',
-  'Lightkeeper · Informe de {0}': 'Lightkeeper · Informe de {0}',
+  'Workray · Informe de {0} · Las fuentes, en la hoja 2': 'Workray · Informe de {0} · Les fonts, al full 2',
+  'Workray · Informe de {0}': 'Workray · Informe de {0}',
   ': las mismas que {0}': ': les mateixes que {0}',
   ': {0} que {1}': ': {0} que {1}',
   ', hasta {0}': ', fins {0}',
@@ -327,10 +326,10 @@ export const TEXTOS_BREVES_CA = {
   'Fecha prevista: {0}': 'Data prevista: {0}',
   'Fecha por confirmar': 'Data per confirmar',
   'Publicada la de {0}': 'Publicada la del {0}',
-  'El INE publicó la edición de {0}; Lightkeeper lo comprobó {1}. La incorporará cuando el INE publique los datos detallados de la encuesta.':
-    'L’INE va publicar l’edició del {0}; Lightkeeper ho va comprovar {1}. La incorporarà quan l’INE en publiqui les dades detallades.',
-  'El INE publicó la edición de {0}; Lightkeeper lo comprobó {1}. La incorporará cuando haya comprobado que se puede comparar con la anterior.':
-    'L’INE va publicar l’edició del {0}; Lightkeeper ho va comprovar {1}. La incorporarà quan hagi comprovat que es pot comparar amb l’anterior.',
+  'El INE publicó la edición de {0}; Workray lo comprobó {1}. La incorporará cuando el INE publique los datos detallados de la encuesta.':
+    'L’INE va publicar l’edició del {0}; Workray ho va comprovar {1}. La incorporarà quan l’INE en publiqui les dades detallades.',
+  'El INE publicó la edición de {0}; Workray lo comprobó {1}. La incorporará cuando haya comprobado que se puede comparar con la anterior.':
+    'L’INE va publicar l’edició del {0}; Workray ho va comprovar {1}. La incorporarà quan hagi comprovat que es pot comparar amb l’anterior.',
   'Empresas catalanas que usan IA': 'Empreses catalanes que fan servir IA',
   'Sube ({0} en 2023, {1} en 2024)': 'Puja ({0} el 2023, {1} el 2024)',
   ', en España': ', a Espanya',
@@ -369,8 +368,8 @@ export const TEXTOS_BREVES_CA = {
   '{0} en Cataluña': '{0} a Catalunya',
   'Observatori del Treball e INE': 'Observatori del Treball i INE',
   'Hoja 2, el mercado laboral': 'Full 2, el mercat laboral',
-  'Lightkeeper · Informe de {0} · {1}': 'Lightkeeper · Informe de {0} · {1}',
-  'Informe Lightkeeper · {0}': 'Informe Lightkeeper · {0}',
+  'Workray · Informe de {0} · {1}': 'Workray · Informe de {0} · {1}',
+  'Informe Workray · {0}': 'Informe Workray · {0}',
   'OIT, 2025': 'OIT, 2025',
   'OIT/NASK 2025': 'OIT/NASK 2025',
   '{0} de 100': '{0} de 100',

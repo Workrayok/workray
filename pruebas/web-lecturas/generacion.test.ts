@@ -127,16 +127,14 @@ test('el segmento sale del tipo; sin segmento ni sección una lectura entra; un 
     assert.match(abre('https://ejemplo.org/guia.pdf'), /<span>PDF<\/span>/);
     assert.match(abre('https://ejemplo.org/guia'), /data-texto="lecturas\.formato\.web">Página web</);
   });
-  await contexto.test('una página de Lightkeeper o una guía en preparación, solo del equipo de Lightkeeper', () => {
+  await contexto.test('una página de Workray o una guía en preparación, solo del equipo de Workray', () => {
     assert.throws(() => generar(conCambio({ ...externa, enlace: 'inicio.html' })), /enlace no admitido/);
     assert.throws(
       () => generar(conCambio({ ...externa, fuente: 'Equipo Faro', enlace: 'inicio.html' })),
       /enlace no admitido/,
     );
-    assert.doesNotThrow(() =>
-      generar(conCambio({ ...externa, fuente: 'Equipo de Lightkeeper', enlace: 'inicio.html' })),
-    );
-    assert.doesNotThrow(() => generar(conCambio({ ...externa, fuente: 'Equipo de Lightkeeper', enlace: null })));
+    assert.doesNotThrow(() => generar(conCambio({ ...externa, fuente: 'Equipo de Workray', enlace: 'inicio.html' })));
+    assert.doesNotThrow(() => generar(conCambio({ ...externa, fuente: 'Equipo de Workray', enlace: null })));
   });
 });
 

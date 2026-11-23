@@ -11,7 +11,7 @@ export const TEXTOS_FORMACION = {
   'formacion.dos.sin-matricula': 'El proveedor no publica fechas de matrícula.',
   'formacion.dos.incidencia': 'La última comprobación del enlace registró una incidencia.',
   'formacion.dos.sin-ficha':
-    'Lightkeeper no ha podido revisar el programa de este curso. Consulta los requisitos y los contenidos en la página del proveedor.',
+    'Workray no ha podido revisar el programa de este curso. Consulta los requisitos y los contenidos en la página del proveedor.',
   'formacion.dos.requisitos': 'Requisitos publicados en la ficha',
   'formacion.dos.sin-requisitos': 'La ficha no publica requisitos concretos; consulta las condiciones del proveedor.',
   'formacion.dos.informacion':
@@ -47,12 +47,12 @@ export const TEXTOS_FORMACION = {
   'formacion.dos.detalles': 'Ver detalles',
   'formacion.dos.objetivos': 'Objetivos publicados en la ficha',
   'formacion.dos.guardara.0':
-    'Si guardas ahora, tu hoja no tendrá cursos: incluirá recursos de Lightkeeper para seguir aprendiendo mientras tanto.',
+    'Si guardas ahora, tu hoja no tendrá cursos: incluirá recursos de Workray para seguir aprendiendo mientras tanto.',
   'formacion.dos.guardara.1': 'Si guardas ahora, tu hoja tendrá un curso.',
   'formacion.dos.guardara.2': 'Si guardas ahora, tu hoja tendrá dos cursos.',
   'formacion.mientras.titulo': 'Mientras tanto',
   'formacion.mientras.intro':
-    'Esta hoja no incluye cursos. Mientras tanto, puedes seguir aprendiendo con estos recursos abiertos de Lightkeeper.',
+    'Esta hoja no incluye cursos. Mientras tanto, puedes seguir aprendiendo con estos recursos abiertos de Workray.',
   'formacion.mientras.guia':
     'Guía «Entender la IA»: qué es la IA generativa, para qué sirve y cómo usarla con cuidado.',
   'formacion.mientras.desafio': 'Desafío de 12 preguntas para comprobar por tu cuenta lo que ya sabes de IA.',
@@ -69,7 +69,7 @@ export const TEXTOS_FORMACION = {
   'formacion.calendario.sesion': 'Sesión publicada',
   'formacion.calendario.ficha': 'Ficha oficial del curso',
   'formacion.calendario.nota':
-    'Día de estudio propuesto por Lightkeeper según tu disponibilidad. Confirma fechas y horarios con el proveedor.',
+    'Día de estudio propuesto por Workray según tu disponibilidad. Confirma fechas y horarios con el proveedor.',
   'formacion.calendario.nota-sesion':
     'Sesión publicada por el proveedor. Confirma la fecha y el horario con el proveedor.',
   'formacion.dijiste.titulo': 'Lo que nos dijiste',

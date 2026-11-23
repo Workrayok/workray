@@ -13,7 +13,7 @@ from plataforma_datos.comun import entrada_salida
 from plataforma_datos.comun.nucleo import FormatoInesperado, ValidacionFallida
 from plataforma_datos.contratos.fuentes import generar_readme
 
-TOTAL_ACTUAL = 75
+TOTAL_ACTUAL = 73
 REVISION = "2026-10-07"
 CONSULTA = "2026-10-18"
 
@@ -58,7 +58,7 @@ class PruebaLecturas(unittest.TestCase):
         lector.validar()
 
     def test_entrega_actual_identica_byte_a_byte(self) -> None:
-        """La nueva casa editorial coincide con la entrega actual de 75 fichas."""
+        """La nueva casa editorial coincide con la entrega actual de 73 fichas."""
         self.assertEqual(self.datos, (lector.RAIZ / "datos/lecturas.json").read_bytes())
         self.ciclo()
         self.assertEqual(lector.exportar(self.destino), self.destino)

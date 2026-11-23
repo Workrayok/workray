@@ -65,7 +65,7 @@ function hoja(plan, numero, total, cuerpo) {
     crear(
       'div',
       { className: 'hd-banda' },
-      con('span', 'LIGHTKEEPER'),
+      con('span', 'WORKRAY'),
       con('span', `${t('hoja')} ${numero} ${t('de')} ${total}`),
     ),
     cuerpo,
@@ -107,7 +107,7 @@ function cabecera(plan, numero) {
   return crear(
     'header',
     { className: 'pe-cabecera' },
-    con('p', `LIGHTKEEPER / ${l('PLAN PERSONAL', 'PLA PERSONAL', 'PERSONAL PLAN')}`, 'pe-antetitulo'),
+    con('p', `WORKRAY / ${l('PLAN PERSONAL', 'PLA PERSONAL', 'PERSONAL PLAN')}`, 'pe-antetitulo'),
     titulo,
     con(
       'p',

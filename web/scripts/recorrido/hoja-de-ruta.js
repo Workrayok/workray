@@ -278,7 +278,7 @@ function mostrar(respuesta) {
 }
 /** @param {unknown} error @param {HTMLElement | null} aviso */
 function informarFalloDePreparacion(error, aviso) {
-  console.warn('Lightkeeper: no se ha podido preparar la formación local.', error);
+  console.warn('Workray: no se ha podido preparar la formación local.', error);
   contarFalloDeFormacion(error, aviso);
   ofrecerSugerencias([
     { texto: t('revisar'), accion: revisar },
@@ -389,7 +389,7 @@ async function confirmar(idIA, idDigital) {
     }
   } catch (error) {
     if (!signal.aborted) {
-      console.warn('Lightkeeper: no se ha podido confirmar la formación local.', error);
+      console.warn('Workray: no se ha podido confirmar la formación local.', error);
       contarFalloDeFormacion(error, null);
     }
   } finally {

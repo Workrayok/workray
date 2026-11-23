@@ -165,8 +165,8 @@ test('cada formulario tiene su entrada y su cierre, con las cinco preguntas que 
     es['encuesta.entradilla-profesional'],
   );
   assert.equal(textoDe(elementoCon(PAGINA, 'encuesta.gracias.texto', 'p')), es['encuesta.gracias.texto']);
-  assert.match(es['encuesta.gracias.texto'] ?? '', /Lightkeeper no guarda qué ha respondido cada persona/);
-  assert.match(ca['encuesta.gracias.texto'] ?? '', /Lightkeeper no guarda què ha respost cada persona/);
+  assert.match(es['encuesta.gracias.texto'] ?? '', /Workray no guarda qué ha respondido cada persona/);
+  assert.match(ca['encuesta.gracias.texto'] ?? '', /Workray no guarda què ha respost cada persona/);
 });
 
 test('un 503 tiene su propio aviso, distinto del de sin conexión', () => {

@@ -23,7 +23,7 @@ import { columnasPorAnio } from './graficos.ts';
 import { type AmbitoDeLaHoja, fichaDeLaOcupacion } from './hoja-ia.ts';
 import { type ClaveBreve, texto as t, textoRegistrado } from './idioma.ts';
 import { periodo } from './periodos.ts';
-import { banda, cierre, confianza, estado, MARCA, sello } from './piezas.ts';
+import { banda, cierre, confianza, estado, MARCA, sello, tituloDelPie } from './piezas.ts';
 import { queVigilar } from './que-vigilar.ts';
 import { OBSERVATORI, POR_CIEN } from './tarjetas-contexto.ts';
 import { graficosDelMercado, senalesDelMercado } from './tarjetas-mercado.ts';
@@ -68,7 +68,7 @@ function tablaDeContratos(
   const cifrasImpresas = anual.valores
     .map((valor, i) => `<td>${numero(valor, 0, idioma)}${anual.publicado[i] ? '' : '*'}</td>`)
     .join('');
-  return `<div class="ib-serie-papel"><table class="ib-tabla"><thead><tr>${cabecerasImpresas}</tr></thead><tbody><tr>${cifrasImpresas}</tr></tbody></table>${rotuloCaida ? `<p>${escapar(rotuloCaida)}</p>` : ''}${reconstruidos ? `<p>* ${t(idioma, 'Cálculo de Lightkeeper')} · ${t(idioma, 'años anteriores')}</p>` : ''}</div>`;
+  return `<div class="ib-serie-papel"><table class="ib-tabla"><thead><tr>${cabecerasImpresas}</tr></thead><tbody><tr>${cifrasImpresas}</tr></tbody></table>${rotuloCaida ? `<p>${escapar(rotuloCaida)}</p>` : ''}${reconstruidos ? `<p>* ${t(idioma, 'Cálculo de Workray')} · ${t(idioma, 'años anteriores')}</p>` : ''}</div>`;
 }
 
 function contratosPorAnio(anual: AnualBreve, idioma: Idioma): string {
@@ -282,5 +282,5 @@ export function detalleDelMercado({ breve, lengua }: AmbitoDeLaHoja): string {
 export function hojaDelMercado(ambito: AmbitoDeLaHoja): string {
   const { hojas, tituloVisto, lengua, ejemplo } = ambito;
   const idioma = lengua.idioma;
-  return `<section class="hoja ib" aria-label="${t(idioma, 'Hoja 2, el mercado laboral')}">${banda(2, hojas, idioma, ejemplo)}<div class="ib-cuerpo">${cuerpo(ambito)}</div>${cierre(fuentes(ambito.breve, lengua), 2, hojas, t(idioma, 'Lightkeeper · Informe de {0} · {1}', tituloVisto, escapar(fechaEn(idioma, ambito.breve.fecha))))}</section>`;
+  return `<section class="hoja ib" aria-label="${t(idioma, 'Hoja 2, el mercado laboral')}">${banda(2, hojas, idioma, ejemplo)}<div class="ib-cuerpo">${cuerpo(ambito)}</div>${cierre(fuentes(ambito.breve, lengua), 2, hojas, t(idioma, 'Workray · Informe de {0} · {1}', tituloDelPie(tituloVisto), escapar(fechaEn(idioma, ambito.breve.fecha))))}</section>`;
 }

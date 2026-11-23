@@ -72,13 +72,13 @@ function edicionPublicada(publicada: NonNullable<SenalBreve['publicada']>, idiom
   return publicada.conMicrodatos
     ? t(
         idioma,
-        'El INE publicó la edición de {0}; Lightkeeper lo comprobó {1}. La incorporará cuando haya comprobado que se puede comparar con la anterior.',
+        'El INE publicó la edición de {0}; Workray lo comprobó {1}. La incorporará cuando haya comprobado que se puede comparar con la anterior.',
         publicada.anio,
         observada,
       )
     : t(
         idioma,
-        'El INE publicó la edición de {0}; Lightkeeper lo comprobó {1}. La incorporará cuando el INE publique los datos detallados de la encuesta.',
+        'El INE publicó la edición de {0}; Workray lo comprobó {1}. La incorporará cuando el INE publique los datos detallados de la encuesta.',
         publicada.anio,
         observada,
       );

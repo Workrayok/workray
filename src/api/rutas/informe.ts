@@ -42,7 +42,7 @@ import { leerCuerpoJson, problema, SolicitudInvalida } from '../http.ts';
 import { type LoQueSeCita, loQueSeCita } from '../textos-de-la-persona.ts';
 
 /** Lo que se responde cuando una estimación no lleva una firma válida de Faro para su tarea y su ocupación. */
-const FIRMA_NO_VALIDA = 'una estimación no la ha emitido Lightkeeper para esta tarea, o ha caducado: vuelve a pedirla';
+const FIRMA_NO_VALIDA = 'una estimación no la ha emitido Workray para esta tarea, o ha caducado: vuelve a pedirla';
 
 /**
  * Rechaza una fecha anterior al primer día que puede marcar un reloj bien puesto (primerDiaPosibleDelDispositivo): el
@@ -109,7 +109,7 @@ function enSuFormato(
 
 /** Lo que se apunta en el registro cuando el informe sale sin formación porque el motor de cursos no está. */
 function avisarSinMotor(motivo: string): void {
-  console.warn(`Lightkeeper: el informe sale sin formación; el motor de cursos no está disponible (${motivo}).`);
+  console.warn(`Workray: el informe sale sin formación; el motor de cursos no está disponible (${motivo}).`);
 }
 
 /**

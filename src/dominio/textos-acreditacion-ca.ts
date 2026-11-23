@@ -32,11 +32,11 @@ export const TEXTOS_ACREDITACION_CA: TextosAcreditacion = {
     'les acredita per aquesta via, perquè l’organisme que regula la professió no ho preveu (Reial decret 659/2023, ' +
     'art. 175.2). En un punt d’informació i orientació t’expliquen quines opcions hi ha.',
   soloSepe:
-    'El SEPE relaciona alguns certificats professionals amb la teva ocupació, però Lightkeeper no ha comprovat aquesta relació ' +
+    'El SEPE relaciona alguns certificats professionals amb la teva ocupació, però Workray no ha comprovat aquesta relació ' +
     'en el reial decret de cada certificat. En un punt d’informació i orientació t’expliquen el procediment ' +
     'd’acreditació de competències.',
   sinRelacion:
-    'Lightkeeper no té una relació oficial entre la teva ocupació i un certificat professional. En un punt ' +
+    'Workray no té una relació oficial entre la teva ocupació i un certificat professional. En un punt ' +
     'd’informació i orientació t’expliquen el procediment d’acreditació de competències.',
   certificado: ({ nombre, codigo, nivel, unidades, relacion }) =>
     `El certificat professional ${nombre} (${codigo}, nivell ${nivel}) ` +
@@ -49,12 +49,12 @@ export const TEXTOS_ACREDITACION_CA: TextosAcreditacion = {
     titulo: 'Altres certificats que el SEPE relaciona amb la teva ocupació',
     nota: (perfil, anio) =>
       `Ho diu el Servei Públic d’Ocupació Estatal (SEPE) en el seu perfil professional de «${perfil}» (${anio}). ` +
-      'Lightkeeper no ha comprovat aquestes relacions una per una.',
+      'Workray no ha comprovat aquestes relacions una per una.',
     certificado: ({ nombre, codigo, nivel, unidades }) =>
       `El certificat professional ${nombre} (${codigo}, nivell ${nivel}). ${unidadesCa(unidades)}`,
     notaInforme:
       'El Servei Públic d’Ocupació Estatal (SEPE) relaciona aquests certificats amb la formació que necessita la ' +
-      'teva ocupació. Lightkeeper no ha comprovat aquestes relacions una per una.',
+      'teva ocupació. Workray no ha comprovat aquestes relacions una per una.',
     certificadoDelInforme: ({ nombre, codigo, nivel, unidades }, nombradas) =>
       `El certificat professional ${nombre} (${codigo}, nivell ${nivel}). ` +
       (nombradas.length === 0
@@ -67,7 +67,7 @@ export const TEXTOS_ACREDITACION_CA: TextosAcreditacion = {
   },
   equivalencia: (actuales) => `Avui equival a ${actuales} (Reial decret 151/2022).`,
   comprueba: (fecha) =>
-    'Comprova si compleixes els requisits. Lightkeeper no els comprova ni et demana aquestes dades: ho revisa l’Agència ' +
+    'Comprova si compleixes els requisits. Workray no els comprova ni et demana aquestes dades: ho revisa l’Agència ' +
     `FP.CAT quan t’hi inscrius. Aquests requisits es van comprovar a les pàgines oficials el ${fecha}; confirma’ls ` +
     'a la pàgina del tràmit abans d’inscriure-t’hi.',
   requisitosTitulo: (niveles) =>

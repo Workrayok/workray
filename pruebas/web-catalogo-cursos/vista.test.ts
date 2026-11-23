@@ -157,10 +157,10 @@ test('página accesible y sin controles IA; diccionarios mantienen claves/marcad
   assert.deepEqual(comprobarPagina('cursos.html', html), []);
   assert.deepEqual(comprobarCspHtml('cursos.html', html), []);
   assert.ok(!html.includes('data-interruptor-modo') && !html.includes('turnstile'));
-  assert.match(html, /<title data-texto="catalogo.pagina-titulo">Cursos · Lightkeeper<\/title>/);
-  assert.equal(ES['catalogo.pagina-titulo'], 'Cursos · Lightkeeper');
-  assert.equal(CA['catalogo.pagina-titulo'], 'Cursos · Lightkeeper');
-  assert.match(html, /data-texto="comun.pie.doctor">Comprobar Lightkeeper<\/a/);
+  assert.match(html, /<title data-texto="catalogo.pagina-titulo">Cursos · Workray<\/title>/);
+  assert.equal(ES['catalogo.pagina-titulo'], 'Cursos · Workray');
+  assert.equal(CA['catalogo.pagina-titulo'], 'Cursos · Workray');
+  assert.match(html, /data-texto="comun.pie.doctor">Comprobar Workray<\/a/);
   assert.match(html, /role="status" aria-live="polite" data-cuenta data-texto="catalogo.cargando"/);
   assert.deepEqual(Object.keys(ES).sort(), Object.keys(CA).sort());
   for (const clave of Object.keys(ES)) {

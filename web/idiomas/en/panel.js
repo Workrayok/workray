@@ -11,12 +11,12 @@ export const TEXTOS_PANEL = {
   ...TEXTOS_RECORRIDO,
   ...TEXTOS_RETENIDOS,
   ...TEXTOS_SERVICIO,
-  'panel.titulo': 'Administration · Lightkeeper',
+  'panel.titulo': 'Administration · Workray',
   'panel.ver-web': 'View the website',
   'panel.antetitulo': 'Service control',
-  'panel.encabezado': 'Lightkeeper administration',
+  'panel.encabezado': 'Workray administration',
   'panel.introduccion':
-    'From here you can see whether Lightkeeper is working well, which pages are open and whether the data is up to date.',
+    'From here you can see whether Workray is working well, which pages are open and whether the data is up to date.',
   'panel.sesion.titulo': 'Administrative session',
   'panel.sesion.inicial': 'Open the panel to view its controls.',
   'panel.sesion.apertura': 'Opening it here will close any other panel session.',
@@ -37,11 +37,11 @@ export const TEXTOS_PANEL = {
   'panel.secciones.intro':
     'Open or close these pages and their links. The connections for applications and AI assistants are managed in Connectivity.',
   'panel.secciones.copias':
-    'Anyone using Lightkeeper offline will see the last status they knew until they reconnect. The home page and the legal, accessibility and verification pages are always available.',
+    'Anyone using Workray offline will see the last status they knew until they reconnect. The home page and the legal, accessibility and verification pages are always available.',
   'panel.secciones.consultar': 'Check sections',
   'panel.secciones.leyenda': 'Available pages',
   'panel.seccion.ia': 'What is AI',
-  'panel.seccion.faro': 'What is Lightkeeper',
+  'panel.seccion.faro': 'What is Workray',
   'panel.seccion.recorrido': 'Start: journey and sample report',
   'panel.seccion.cursos': 'Courses',
   'panel.seccion.biblioteca': 'Library',
@@ -54,7 +54,7 @@ export const TEXTOS_PANEL = {
   'panel.datos.consultar': 'Check data status',
   'panel.trabajos.titulo': 'Check for updates',
   'panel.trabajos.intro':
-    'Lightkeeper looks for new data in the sources and reviews it before preparing it. Prepared data is not shown on the website until it is published.',
+    'Workray looks for new data in the sources and reviews it before preparing it. Prepared data is not shown on the website until it is published.',
   'panel.trabajos.consultar': 'See how the update is going',
   'panel.trabajos.buscar': 'Update data',
   'panel.trabajos.reintentar': 'Try again what was left pending',
@@ -93,7 +93,7 @@ export const TEXTOS_PANEL = {
   'panel.trabajo.confirmar-retirada':
     'Do you want to withdraw this request? {detalle} If the update has already started, it will not stop. The server only withdraws it if that is still possible.',
   'panel.trabajo.confirmar-reconciliacion':
-    'Do you want to check how this update ended? {detalle} Lightkeeper will ask for its result and record it. No data is published.',
+    'Do you want to check how this update ended? {detalle} Workray will ask for its result and record it. No data is published.',
   'panel.trabajo.cambiado':
     'The update you were viewing has changed. Review its status before confirming another operation.',
   'panel.aviso.secciones_no_disponibles': 'The sections could not be retrieved. Check again before saving.',
@@ -141,7 +141,7 @@ export const TEXTOS_PANEL = {
   'panel.datos.operacion.completa': 'Query complete; the source does not cover everything',
   'panel.datos.operacion.parcial': 'Query incomplete',
   'panel.datos.operacion.fallo': 'Query failed',
-  'panel.datos.operacion.local': 'Check within Lightkeeper, without querying the official source',
+  'panel.datos.operacion.local': 'Check within Workray, without querying the official source',
   'panel.datos.alcance.copia-local': 'Local copy kept',
   'panel.datos.alcance.edicion-conocida': 'Known edition',
   'panel.datos.alcance.catalogo-actual': 'Current catalog that can be queried',
@@ -173,9 +173,9 @@ export const TEXTOS_PANEL = {
   'panel.datos.sin-comprobacion': 'No record in this observation',
   'panel.datos.sin-resultado-remoto': 'No remote result kept; it is not inferred from the date of an attempt.',
   'panel.datos.revision-manual': 'Needs manual review, even if an official check is on record.',
-  'panel.datos.tabla.titulo': 'Sources Lightkeeper queries',
+  'panel.datos.tabla.titulo': 'Sources Workray queries',
   'panel.datos.tabla.fuente': 'Source',
-  'panel.datos.tabla.local': 'Preparation in Lightkeeper',
+  'panel.datos.tabla.local': 'Preparation in Workray',
   'panel.datos.tabla.consulta': 'Official query',
   'panel.datos.tabla.cobertura': 'Coverage',
   'panel.datos.tabla.limites': 'Limits and review',
@@ -231,11 +231,11 @@ export const TEXTOS_PANEL = {
   'panel.salud.estado.pendiente': 'Query due',
   'panel.salud.estado.revision': 'Manual review',
   'panel.salud.estado.sin-observacion': 'No check recorded',
-  'panel.salud.estado.local': 'Checked within Lightkeeper',
+  'panel.salud.estado.local': 'Checked within Workray',
   'panel.salud.estado.comprobada': 'Checked',
   'panel.salud.estado.candidata': 'In preparation',
   'panel.salud.estado.externa': 'Reviewed by another organization',
-  'panel.salud.estado.productor-local': 'Calculated by Lightkeeper',
+  'panel.salud.estado.productor-local': 'Calculated by Workray',
   'panel.tema.cursos': 'Courses',
   'panel.tema.ocupaciones': 'Occupations',
   'panel.tema.ia_y_trabajo': 'AI and work',
@@ -248,7 +248,7 @@ export const TEXTOS_PANEL = {
   'panel.salud.mensaje.atencion': 'The latest data preparation needs a review. Nothing new has been published.',
   'panel.salud.accion.atencion': 'Tell the technical team before requesting another update.',
   'panel.salud.mensaje.incidencia':
-    'The latest query to this source did not finish well. Lightkeeper does not change the published data because of this failure.',
+    'The latest query to this source did not finish well. Workray does not change the published data because of this failure.',
   'panel.salud.accion.incidencia':
     'Select Update data or “Try again what was left pending”. If it fails again, tell the technical team.',
   'panel.salud.mensaje.pendiente':
@@ -260,13 +260,13 @@ export const TEXTOS_PANEL = {
   'panel.salud.mensaje.sin-observacion': 'No check of this source is recorded.',
   'panel.salud.accion.sin-observacion':
     'Tell the technical team. A missing check does not mean that the source has failed.',
-  'panel.salud.mensaje.local': 'This data is checked within Lightkeeper, without querying the official source.',
+  'panel.salud.mensaje.local': 'This data is checked within Workray, without querying the official source.',
   'panel.salud.accion.local': 'Nothing needs to be done.',
   'panel.salud.mensaje.comprobada': 'The source was queried successfully in its last check.',
-  'panel.salud.accion.comprobada': 'Nothing needs to be done. Lightkeeper will query it again when it is due.',
+  'panel.salud.accion.comprobada': 'Nothing needs to be done. Workray will query it again when it is due.',
   'panel.salud.mensaje.candidata': 'This source is ready, but it is not used in updates yet.',
   'panel.salud.accion.candidata': 'Nothing needs to be done. The technical team decides when to add it.',
-  'panel.salud.mensaje.productor-local': 'This data is calculated by Lightkeeper from other sources already stored.',
+  'panel.salud.mensaje.productor-local': 'This data is calculated by Workray from other sources already stored.',
   'panel.salud.accion.productor-local':
     'Nothing needs to be done. If its sources change, the technical team calculates it again.',
   'panel.salud.mensaje.externa': 'This data is reviewed by another organization, outside the automatic update.',
@@ -302,7 +302,7 @@ export const TEXTOS_PANEL = {
   'panel.trabajo.finalizada': 'Finished {v0}.',
   'panel.instituciones.titulo': 'Institutions',
   'panel.instituciones.intro':
-    'Invite an institution, deliver the link and manage its keys. Lightkeeper does not send emails. The institution status describes its credentials; the API is turned on or off in Connectivity.',
+    'Invite an institution, deliver the link and manage its keys. Workray does not send emails. The institution status describes its credentials; the API is turned on or off in Connectivity.',
   'panel.instituciones.consultar': 'Check institutions',
   'panel.instituciones.consultar-primero': 'Check the institutions before inviting or withdrawing an access.',
   'panel.instituciones.nueva': 'New institution',
@@ -345,10 +345,10 @@ export const TEXTOS_PANEL = {
   'panel.instituciones.copiado': 'Link copied. Deliver it only to the invited institution.',
   'panel.instituciones.copia-manual': 'Select the link and copy it.',
   'panel.instituciones.correo-manual':
-    'Review the message in your email app before sending it. Lightkeeper does not send it.',
-  'panel.instituciones.correo-asunto': 'Invitation to access Lightkeeper',
+    'Review the message in your email app before sending it. Workray does not send it.',
+  'panel.instituciones.correo-asunto': 'Invitation to access Workray',
   'panel.instituciones.correo-cuerpo':
-    'Your institution can activate its access to Lightkeeper with this link: {direccion}\n\nIt expires after seven days and can only be used once. Press “Generate key” when you are ready to store it. The key is stored on your institution’s server, never on a website or in a browser.',
+    'Your institution can activate its access to Workray with this link: {direccion}\n\nIt expires after seven days and can only be used once. Press “Generate key” when you are ready to store it. The key is stored on your institution’s server, never on a website or in a browser.',
   'panel.aviso.instituciones_no_disponibles':
     'The institutions could not be retrieved. Check again before changing an access.',
   'panel.aviso.instituciones_inciertas':
@@ -411,7 +411,7 @@ export const TEXTOS_PANEL = {
   'panel.ocultas.decision': 'Kept decision',
   'panel.ocultas.comprobado': 'Last valid check of the unit',
   'panel.ocultas.cierra': 'Deadline published by the source',
-  'panel.ocultas.revisar': 'Next internal Lightkeeper review',
+  'panel.ocultas.revisar': 'Next internal Workray review',
   'panel.ocultas.intento-fallido': 'Last query without a valid response',
   'panel.ocultas.aviso.revision':
     'Review pending: it was due {v0}. This is an internal notice: it does not change the offer or what the person sees.',

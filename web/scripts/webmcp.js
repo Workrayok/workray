@@ -34,7 +34,7 @@ const LISTA_INCOMPRENSIBLE = 'La lista de herramientas del servidor MCP no se en
 /** Un nombre de herramienta que WebMCP admite: de 1 a 128 caracteres entre letras y cifras ASCII, «_», «-» y «.». */
 const NOMBRE_WEBMCP = /^[A-Za-z0-9_.-]{1,128}$/;
 /** Lo que lee el asistente si el motor del dispositivo no responde (el transporte rechaza con un TypeError). */
-const MOTOR_SIN_RESPUESTA = 'El motor de Lightkeeper en este dispositivo no ha podido responder; vuelve a intentarlo.';
+const MOTOR_SIN_RESPUESTA = 'El motor de Workray en este dispositivo no ha podido responder; vuelve a intentarlo.';
 /** Lo que lee el asistente si el servidor responde algo que no tiene la forma de un resultado de MCP. */
 const RESULTADO_INCOMPRENSIBLE = 'El servidor MCP de este dispositivo ha respondido algo que no se entiende.';
 
@@ -277,6 +277,6 @@ const contexto = contextoDeLaPagina();
 // nadie espera esta promesa, que no rechaza.
 if (contexto) {
   void ofrecerHerramientas(contexto).catch((error) => {
-    console.warn('Lightkeeper: no se ofrecen herramientas al asistente del navegador.', error);
+    console.warn('Workray: no se ofrecen herramientas al asistente del navegador.', error);
   });
 }

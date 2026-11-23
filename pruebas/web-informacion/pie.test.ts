@@ -41,7 +41,7 @@ test('cada página lleva el mismo pie: los seis enlaces en orden y el aviso de d
     assert.match(nav, /<a class="pie-instalar" href="instalar\.html"/, `${pagina}: Instalar Faro va en el pie`);
     assert.match(
       pie,
-      /<\/nav\s*><p class="pie-derechos" data-texto="comun\.pie\.derechos">© 2026 equipo de Lightkeeper<\/p>/,
+      /<\/nav\s*><p class="pie-derechos" data-texto="comun\.pie\.derechos">© 2026 equipo de Workray<\/p>/,
       pagina,
     );
     assert.doesNotMatch(pie, /comun\.pie\.lema|¿Algo no funciona\?/, pagina);
@@ -55,12 +55,9 @@ test('los textos del pie existen en los dos idiomas y no hay clave de lema', () 
   for (const diccionario of [es, ca]) {
     assert.equal(
       diccionario['comun.pie.derechos'],
-      diccionario === es ? '© 2026 equipo de Lightkeeper' : '© 2026 equip de Lightkeeper',
+      diccionario === es ? '© 2026 equipo de Workray' : '© 2026 equip de Workray',
     );
-    assert.equal(
-      diccionario['comun.pie.doctor'],
-      diccionario === es ? 'Comprobar Lightkeeper' : 'Comprovar Lightkeeper',
-    );
+    assert.equal(diccionario['comun.pie.doctor'], diccionario === es ? 'Comprobar Workray' : 'Comprovar Workray');
     assert.ok(diccionario['comun.pie.instalar']);
     assert.ok(diccionario['comun.pie.nombre']);
     assert.ok(!Object.hasOwn(diccionario, 'comun.pie.lema'));

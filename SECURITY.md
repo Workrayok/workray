@@ -1,6 +1,6 @@
 # Security
 
-Lightkeeper handles descriptions of people's work, which can contain personal data. Security issues include reading
+Workray handles descriptions of people's work, which can contain personal data. Security issues include reading
 or keeping those texts improperly, sending them anywhere the person has not allowed, tampering with a report, and
 unauthorized access to data or administrative functions.
 
@@ -25,7 +25,7 @@ preassigned contact; whoever deploys it must configure a channel that is attende
 
 ## Data protection
 
-The engines and the data run on the device; the journey does not send what the person writes to any Lightkeeper
+The engines and the data run on the device; the journey does not send what the person writes to any Workray
 server. Before the person allows the cloud, the Keeper makes no request to Google. With that permission, the text goes
 to Gemini through Firebase AI Logic after the shared filter (`src/seguridad/privacidad.ts`) removes the personal data
 it recognizes; the filter does not guarantee universal anonymity. If the filter cannot be loaded, nothing is sent.

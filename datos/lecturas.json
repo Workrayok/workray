@@ -1,22 +1,22 @@
 {
-  "descripcion": "Lecturas de la página Biblioteca de Lightkeeper, repartidas por su tipo en tres segmentos: Guías, Informes y Notas. Cada lectura lleva su tipo, su nivel, su fuente, su fecha, la fecha de consulta, la licencia y qué abre su enlace; los resúmenes y el «por qué te puede interesar» están escritos por el equipo de Lightkeeper, sin copiar texto de los documentos. La web se genera con herramientas/web/lecturas.ts.",
+  "descripcion": "Lecturas de la página Biblioteca de Workray, repartidas por su tipo en tres segmentos: Guías, Informes y Notas. Cada lectura lleva su tipo, su nivel, su fuente, su fecha, la fecha de consulta, la licencia y qué abre su enlace; los resúmenes y el «por qué te puede interesar» están escritos por el equipo de Workray, sin copiar texto de los documentos. La web se genera con herramientas/web/lecturas.ts.",
   "revisado": "2026-10-07",
   "textos": {
     "guias.titulo": {
-      "es": "Guías · Lightkeeper",
-      "ca": "Guies · Lightkeeper"
+      "es": "Guías · Workray",
+      "ca": "Guies · Workray"
     },
     "guias.aviso": {
-      "es": "Selección del equipo de Lightkeeper, revisada el 7/10/2026. Ninguna de las entidades citadas ha revisado Lightkeeper ni lo respalda. Las guías dan información general: no son asesoramiento jurídico.",
-      "ca": "Selecció de l’equip de Lightkeeper, revisada el 7/10/2026. Cap de les entitats citades no ha revisat Lightkeeper ni l’avala. Les guies donen informació general: no són assessorament jurídic."
+      "es": "Selección del equipo de Workray, revisada el 7/10/2026. Ninguna de las entidades citadas ha revisado Workray ni lo respalda. Las guías dan información general: no son asesoramiento jurídico.",
+      "ca": "Selecció de l’equip de Workray, revisada el 7/10/2026. Cap de les entitats citades no ha revisat Workray ni l’avala. Les guies donen informació general: no són assessorament jurídic."
     },
     "guias.preparacion": {
       "es": "En preparación",
       "ca": "En preparació"
     },
     "biblioteca.titulo": {
-      "es": "Biblioteca · Lightkeeper",
-      "ca": "Biblioteca · Lightkeeper"
+      "es": "Biblioteca · Workray",
+      "ca": "Biblioteca · Workray"
     },
     "biblioteca.antetitulo": {
       "es": "Lecturas e informes",
@@ -63,8 +63,8 @@
       "ca": "Guia"
     },
     "biblioteca.aviso": {
-      "es": "Selección del equipo de Lightkeeper, revisada el 7/10/2026. Ninguna de estas entidades ha revisado Lightkeeper ni lo respalda. Los resúmenes son nuestros: ante cualquier duda, vale el documento original.",
-      "ca": "Selecció de l’equip de Lightkeeper, revisada el 7/10/2026. Cap d’aquestes entitats no ha revisat Lightkeeper ni l’avala. Els resums són nostres: davant de qualsevol dubte, val el document original."
+      "es": "Selección del equipo de Workray, revisada el 7/10/2026. Ninguna de estas entidades ha revisado Workray ni lo respalda. Los resúmenes son nuestros: ante cualquier duda, vale el documento original.",
+      "ca": "Selecció de l’equip de Workray, revisada el 7/10/2026. Cap d’aquestes entitats no ha revisat Workray ni l’avala. Els resums són nostres: davant de qualsevol dubte, val el document original."
     },
     "lecturas.nivel": {
       "es": "Nivel",
@@ -95,12 +95,12 @@
       "ca": "Biblioteca"
     },
     "guias.descripcion": {
-      "es": "Guías de Lightkeeper: notas prácticas y guías oficiales para entender la IA en el trabajo, conocer tus derechos y formarte.",
-      "ca": "Guies de Lightkeeper: notes pràctiques i guies oficials per entendre la IA a la feina, conèixer els teus drets i formar-te."
+      "es": "Guías de Workray: notas prácticas y guías oficiales para entender la IA en el trabajo, conocer tus derechos y formarte.",
+      "ca": "Guies de Workray: notes pràctiques i guies oficials per entendre la IA a la feina, conèixer els teus drets i formar-te."
     },
     "biblioteca.descripcion": {
-      "es": "Biblioteca de Lightkeeper: lecturas cortas e informes sobre la IA y el trabajo, cada uno con su fuente, su fecha y un resumen propio.",
-      "ca": "Biblioteca de Lightkeeper: lectures breus i informes sobre la IA i la feina, cadascun amb la seva font, la seva data i un resum propi."
+      "es": "Biblioteca de Workray: lecturas cortas e informes sobre la IA y el trabajo, cada uno con su fuente, su fecha y un resumen propio.",
+      "ca": "Biblioteca de Workray: lectures breus i informes sobre la IA i la feina, cadascun amb la seva font, la seva data i un resum propi."
     },
     "lecturas.min": {
       "es": "minutos",
@@ -123,8 +123,8 @@
       "ca": "en aquesta pestanya"
     },
     "lecturas.abre.pagina-faro": {
-      "es": "Página de Lightkeeper",
-      "ca": "Pàgina de Lightkeeper"
+      "es": "Página de Workray",
+      "ca": "Pàgina de Workray"
     },
     "lecturas.vistazo.idioma": {
       "es": "Idioma",
@@ -187,7 +187,7 @@
       "tipo": "guia",
       "nivel": "empezar",
       "tema": "aprender",
-      "fuente": "Equipo de Lightkeeper",
+      "fuente": "Equipo de Workray",
       "idiomas": [
         "es",
         "ca"
@@ -200,18 +200,18 @@
         "ca": "Revisada el 18/10/2026"
       },
       "consultado": "2026-10-18",
-      "licencia": "Equipo de Lightkeeper · Todos los derechos reservados",
+      "licencia": "Equipo de Workray · Todos los derechos reservados",
       "formato": {
-        "es": "Página de Lightkeeper",
-        "ca": "Pàgina de Lightkeeper"
+        "es": "Página de Workray",
+        "ca": "Pàgina de Workray"
       },
       "es": {
-        "titulo": "Qué es la IA: la guía de Lightkeeper",
+        "titulo": "Qué es la IA: la guía de Workray",
         "resumen": "Qué es la inteligencia artificial, cómo aprende, cómo escribe un asistente, qué precauciones tomar y qué puede cambiar en tu trabajo. Con un glosario de 30 palabras y un desafío de 12 preguntas.",
         "interes": "Es el punto de partida si nunca te han explicado cómo funciona la IA, y el desafío te dice qué conviene repasar."
       },
       "ca": {
-        "titulo": "Què és la IA: la guia de Lightkeeper",
+        "titulo": "Què és la IA: la guia de Workray",
         "resumen": "Què és la intel·ligència artificial, com aprèn, com escriu un assistent, quines precaucions cal prendre i què pot canviar en la teva feina. Amb un glossari de 30 paraules i un desafiament de 12 preguntes.",
         "interes": "És el punt de partida si mai no t’han explicat com funciona la IA, i el desafiament et diu què convé repassar."
       }
@@ -1846,39 +1846,6 @@
       }
     },
     {
-      "id": "impacte-ia-generativa-mercat-laboral-cambra",
-      "tipo": "informe",
-      "nivel": "profundizar",
-      "tema": "cataluna",
-      "fuente": "Cambra de Comerç de Barcelona",
-      "idiomas": [
-        "ca"
-      ],
-      "minutos": 60,
-      "enlace": "https://cambrabcn.org/wp-content/uploads/2026/05/Impacte-IA-mercat-laboral_Maig_2026-v2.pdf",
-      "fecha": {
-        "iso": "2026-05",
-        "es": "Mayo de 2026",
-        "ca": "Maig de 2026"
-      },
-      "consultado": "2026-10-18",
-      "licencia": "Sin confirmar: solo se enlaza y se resume con palabras propias",
-      "formato": {
-        "es": "PDF · 2,4 MB",
-        "ca": "PDF · 2,4 MB"
-      },
-      "es": {
-        "titulo": "El impacto de la IA generativa en el mercado laboral catalán, con perspectiva de género y edad",
-        "resumen": "Estudio del Observatorio Mujer, Empresa y Economía de la Cámara de Comercio de Barcelona. Mide, con datos del Censo y el método de la OIT, la exposición de 163 ocupaciones de Cataluña a la IA generativa. Las más expuestas se concentran en tareas administrativas y de gestión de la información, con mucha presencia de mujeres. Analiza también la contratación y los despidos colectivos entre 2023 y 2025.",
-        "interes": "Es el estudio que mejor describe las ocupaciones administrativas en Cataluña. Su indicador mide el potencial de transformación, no el riesgo de perder el empleo."
-      },
-      "ca": {
-        "titulo": "L’impacte de la IA generativa en el mercat laboral català, amb perspectiva de gènere i edat",
-        "resumen": "Estudi de l’Observatori Dona, Empresa i Economia de la Cambra de Comerç de Barcelona. Mesura, amb dades del Cens i el mètode de l’OIT, l’exposició de 163 ocupacions de Catalunya a la IA generativa. Les més exposades es concentren en tasques administratives i de gestió de la informació, amb molta presència de dones. Analitza també la contractació i els acomiadaments col·lectius entre el 2023 i el 2025.",
-        "interes": "És l’estudi que millor descriu les ocupacions administratives a Catalunya. El seu indicador mesura el potencial de transformació, no el risc de perdre la feina."
-      }
-    },
-    {
       "id": "la-exposicion-a-la-ia-2",
       "tipo": "informe",
       "nivel": "profundizar",
@@ -2511,39 +2478,6 @@
         "titulo": "Tecnologia digital, algorismes i salut a la feina a Europa (OSH Pulse 2025)",
         "resumen": "Infografia de l’Agència Europea per a la Seguretat i la Salut en el Treball (EU-OSHA) amb la seva enquesta del 2025 a 25.688 persones treballadores de la Unió Europea. Mostra quanta gent fa servir tecnologies digitals i programes o màquines amb IA, quins efectes diu notar (més ritme, més càrrega, més aïllament) i a quantes persones un algorisme els assigna tasques o torns, les avalua o les vigila. En castellà.",
         "interes": "Posa xifres europees a la gestió de la feina amb algorismes i als seus efectes en la salut. Són dades de tota la UE, no només d’Espanya; la fitxa d’Espanya de la mateixa enquesta també és a la Biblioteca. Cal llegir gràfics."
-      }
-    },
-    {
-      "id": "impacte-ia-mercat-laboral-presentacio-cambra",
-      "tipo": "informe",
-      "nivel": "empezar",
-      "tema": "cataluna",
-      "fuente": "Cambra de Comerç de Barcelona",
-      "idiomas": [
-        "ca"
-      ],
-      "minutos": 15,
-      "enlace": "https://cambrabcn.org/wp-content/uploads/2026/05/Impacte-IA-mercat-laboral_Maig_2026-Presentacio.pdf",
-      "fecha": {
-        "iso": "2026-05-19",
-        "es": "19/5/2026",
-        "ca": "19/5/2026"
-      },
-      "consultado": "2026-10-18",
-      "licencia": "Sin confirmar: solo se enlaza y se resume con palabras propias",
-      "formato": {
-        "es": "PDF · 1,7 MB · presentación de 29 diapositivas",
-        "ca": "PDF · 1,7 MB · presentació de 29 diapositives"
-      },
-      "es": {
-        "titulo": "La IA generativa y el empleo en Cataluña, por género y edad: los resultados",
-        "resumen": "Presentación de los resultados del estudio de la Cámara de Comercio de Barcelona (mayo de 2026). Con datos del Censo de 2021-2022 y el método de la OIT, el 26 % de las personas ocupadas en Cataluña tiene una exposición media o alta a la IA generativa: el 30 % de las mujeres y el 23 % de los hombres. Las ocupaciones más expuestas son administrativas y de atención al público, con mucha presencia de mujeres.",
-        "interes": "Es la entrada corta al estudio, con frases breves y gráficos. La exposición mide cuánto pueden cambiar las tareas, no el riesgo de perder el empleo; los datos del Censo son anteriores a la llegada de la IA generativa."
-      },
-      "ca": {
-        "titulo": "La IA generativa i l’ocupació a Catalunya, per gènere i edat: els resultats",
-        "resumen": "Presentació dels resultats de l’estudi de la Cambra de Comerç de Barcelona (maig del 2026). Amb dades del Cens del 2021-2022 i el mètode de l’OIT, el 26 % de les persones ocupades a Catalunya té una exposició mitjana o alta a la IA generativa: el 30 % de les dones i el 23 % dels homes. Les ocupacions més exposades són administratives i d’atenció al públic, amb molta presència de dones.",
-        "interes": "És l’entrada curta a l’estudi, amb frases breus i gràfics. L’exposició mesura quant poden canviar les tasques, no el risc de perdre la feina; les dades del Cens són anteriors a l’arribada de la IA generativa."
       }
     },
     {

@@ -11,7 +11,7 @@ export const TEXTOS_FORMACION = {
   'formacion.dos.sin-matricula': 'The provider does not publish enrollment dates.',
   'formacion.dos.incidencia': 'The last check of the link recorded a problem.',
   'formacion.dos.sin-ficha':
-    'Lightkeeper could not review the program of this course. Check the requirements and the content on the provider’s page.',
+    'Workray could not review the program of this course. Check the requirements and the content on the provider’s page.',
   'formacion.dos.requisitos': 'Requirements published in the course description',
   'formacion.dos.sin-requisitos':
     'The course page does not publish specific requirements; check the provider’s conditions.',
@@ -90,12 +90,12 @@ export const TEXTOS_FORMACION = {
   'formacion.dos.detalles': 'See details',
   'formacion.dos.objetivos': 'Objectives published on the course page',
   'formacion.dos.guardara.0':
-    'If you save now, your plan will have no courses: it will include Lightkeeper resources so you can keep learning in the meantime.',
+    'If you save now, your plan will have no courses: it will include Workray resources so you can keep learning in the meantime.',
   'formacion.dos.guardara.1': 'If you save now, your plan will have one course.',
   'formacion.dos.guardara.2': 'If you save now, your plan will have two courses.',
   'formacion.mientras.titulo': 'In the meantime',
   'formacion.mientras.intro':
-    'This plan does not include courses. In the meantime, you can keep learning with these open Lightkeeper resources.',
+    'This plan does not include courses. In the meantime, you can keep learning with these open Workray resources.',
   'formacion.mientras.guia':
     'The “Understanding AI” guide: what generative AI is, what it is for and how to use it with care.',
   'formacion.mientras.desafio': 'A 12-question challenge to check on your own what you already know about AI.',
@@ -110,7 +110,7 @@ export const TEXTOS_FORMACION = {
   'formacion.calendario.sesion': 'Published session',
   'formacion.calendario.ficha': 'Official course page',
   'formacion.calendario.nota':
-    'Study day suggested by Lightkeeper based on your availability. Confirm dates and times with the provider.',
+    'Study day suggested by Workray based on your availability. Confirm dates and times with the provider.',
   'formacion.calendario.nota-sesion': 'Session published by the provider. Confirm the date and time with the provider.',
   'formacion.dijiste.titulo': 'What you told us',
   'formacion.carpeta.sin-cursos': 'Resources to keep learning',

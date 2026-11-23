@@ -87,7 +87,7 @@ export const TEXTOS_VIGILANTE = {
   'panel.vigilante.eventos.resultado.omitida-ocupado': 'No se lanzó porque ya había una actualización en marcha.',
   'panel.vigilante.eventos.resultado.fallida': 'No se pudo hacer la comprobación diaria: falló {fase}. {fallo}',
   'panel.vigilante.eventos.fila-despacho':
-    '{fecha}: {motivo} Se reservó la comprobación, pero no se pudo confirmar su lanzamiento. {fallo} Faro lo comprobará en la próxima comprobación diaria.',
+    '{fecha}: {motivo} Se reservó la comprobación, pero no se pudo confirmar su lanzamiento. {fallo} Workray lo comprobará en la próxima comprobación diaria.',
   'panel.vigilante.eventos.fase.configuracion': 'la lectura de la configuración',
   'panel.vigilante.eventos.fase.validacion': 'la comprobación del horario',
   'panel.vigilante.eventos.fase.preparacion': 'la preparación del panel',

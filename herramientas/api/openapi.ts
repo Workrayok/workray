@@ -367,10 +367,10 @@ export function documentoOpenApi(): Objeto {
     openapi: '3.1.0',
     jsonSchemaDialect: 'https://json-schema.org/draft/2020-12/schema',
     info: {
-      title: 'API de Lightkeeper',
+      title: 'API de Workray',
       version: VERSION_FARO,
       description:
-        'Consultas factuales de Lightkeeper. Las respuestas conservan su procedencia y sus límites. ' +
+        'Consultas factuales de Workray. Las respuestas conservan su procedencia y sus límites. ' +
         'Los errores siguen Problem Details (RFC 9457), salvo los cuerpos específicos de OAuth y activación. ' +
         `La cabecera ${CABECERA_CONTRATO} declara la versión del contrato; una versión distinta responde 409.`,
       license: { name: 'Apache 2.0', identifier: 'Apache-2.0' },

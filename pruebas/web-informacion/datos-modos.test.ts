@@ -3,7 +3,9 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { TEXTOS_PAGINAS as ca } from '../../web/idiomas/ca/paginas.js';
 import { TEXTOS_PAGINAS as en } from '../../web/idiomas/en/paginas.js';
+import { TEXTOS_KEEPER as keeperEs } from '../../web/idiomas/es/keeper.js';
 import { TEXTOS_PAGINAS as es } from '../../web/idiomas/es/paginas.js';
+import { conMarcadoresDelDiccionario } from '../../web/scripts/textos.js';
 
 const html = readFileSync(new URL('../../web/informacion-y-creditos.html', import.meta.url), 'utf8');
 
@@ -12,7 +14,7 @@ test('la privacidad inicial es visible sin JavaScript y no ofrece un proveedor n
   const parrafo = html.match(/<li\b[^>]*data-texto="informacion-y-creditos\.datos\.local"[^>]*>([\s\S]*?)<\/li\s*>/);
   assert.ok(parrafo);
   assert.doesNotMatch(parrafo[0], /\bhidden\b/);
-  assert.equal(parrafo[1]?.replace(/\s+/g, ' ').trim(), es['informacion-y-creditos.datos.local']);
+  assert.equal(parrafo[1]?.replace(/\s+/g, ' ').trim(), escrito('informacion-y-creditos.datos.local'));
 });
 
 test('ambos idiomas distinguen filtro reconocido de garantía absoluta y no anuncian un modo externo', () => {
@@ -35,12 +37,15 @@ test('la explicación de almacenamiento no presenta preferencias de modo como co
   }
 });
 
+/** El castellano de una clave como lo lleva escrito el HTML: con el nombre de la IA ya puesto. */
+const escrito = (clave: string) => conMarcadoresDelDiccionario(es[clave] ?? '', (otra) => keeperEs[otra]);
+
 /** Lo que la sección del Keeper tiene que decir en cada idioma: el texto canónico de la privacidad, entero. */
 const VERDAD_DEL_KEEPER = {
   es: [
     /Gemini Nano/,
     /nada sale de él/,
-    /queda apagado hasta que le permites usar la nube/,
+    /queda en pausa hasta que le permites usar la nube/,
     /Gemini, de Google, a través de Firebase AI Logic/,
     /No se envía nada a Google antes de que lo permitas/,
     /correos, teléfonos, documentos de identidad/,
@@ -53,7 +58,7 @@ const VERDAD_DEL_KEEPER = {
   ca: [
     /Gemini Nano/,
     /no en surt res/,
-    /queda apagat fins que li permets fer servir el núvol/,
+    /queda en pausa fins que li permets fer servir el núvol/,
     /Gemini, de Google, a través de Firebase AI Logic/,
     /No s’envia res a Google abans que ho permetis/,
     /correus, telèfons, documents d’identitat/,
@@ -118,6 +123,6 @@ test('el castellano escrito en la sección del Keeper es el de su diccionario', 
       .replace(/<[^>]*>/g, '')
       .replace(/\s+/g, ' ')
       .trim();
-    assert.equal(plano.replace(/\{0\} \./, '{0}.'), es[clave], clave);
+    assert.equal(plano.replace(/\{0\} \./, '{0}.'), escrito(clave), clave);
   }
 });

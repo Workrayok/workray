@@ -1,6 +1,6 @@
 # The Keeper module
 
-Lightkeeper's hybrid generative-AI layer: Gemini Nano on the device through Firebase AI Logic, Gemini in the cloud
+Workray's hybrid generative-AI layer: Gemini Nano on the device through Firebase AI Logic, Gemini in the cloud
 only with the person's permission. The design, the routing table, the privacy guarantee and the setup are in
 [`docs/hybrid-ai.md`](../../../docs/hybrid-ai.md).
 

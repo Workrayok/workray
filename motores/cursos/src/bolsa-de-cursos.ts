@@ -23,7 +23,7 @@ import { momentoDelCurso } from './vigencia-cursos.ts';
 // Las fuentes viven en compartido/contratos/filtros-de-cursos.ts: la app las usa sin cargar este motor.
 export { FUENTES_DE_CURSOS };
 
-/** Nivel de cualificación del catálogo; no expresa una etapa de aprendizaje de Lightkeeper. */
+/** Nivel de cualificación del catálogo; no expresa una etapa de aprendizaje de Workray. */
 type Nivel = 1 | 2 | 3;
 
 /**

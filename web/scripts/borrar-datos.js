@@ -42,12 +42,12 @@ function borrarAlmacenamiento() {
   try {
     borrarClaves(localStorage);
   } catch (error) {
-    console.warn('Lightkeeper no ha podido borrar sus claves de localStorage.', error);
+    console.warn('Workray no ha podido borrar sus claves de localStorage.', error);
   }
   try {
     borrarClaves(sessionStorage);
   } catch (error) {
-    console.warn('Lightkeeper no ha podido borrar sus claves de sessionStorage.', error);
+    console.warn('Workray no ha podido borrar sus claves de sessionStorage.', error);
   }
 }
 
@@ -110,8 +110,8 @@ async function borrarTodo() {
   }
   borrarAlmacenamiento();
   const [copia, secreto] = await Promise.allSettled([borrarCopiaSinConexion(), borrarSecretoDeFirma()]);
-  avisarSiFallo(copia, 'Lightkeeper no ha podido borrar su copia sin conexión.');
-  avisarSiFallo(secreto, 'Lightkeeper no ha podido borrar el secreto de firma del motor del dispositivo.');
+  avisarSiFallo(copia, 'Workray no ha podido borrar su copia sin conexión.');
+  avisarSiFallo(secreto, 'Workray no ha podido borrar el secreto de firma del motor del dispositivo.');
   avisarBorrado();
   if (secreto.status === 'rejected') {
     alert(texto('informacion-y-creditos.borrar.error'));

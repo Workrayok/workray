@@ -5,7 +5,7 @@ import { TEXTOS_FORMACION } from './ca/formacion.js';
 import { TEXTOS_PANEL } from './ca/panel.js';
 import { TEXTOS_PANEL_ACTIVACION } from './ca/panel-activacion.js';
 import { TEXTOS_VIGILANTE } from './ca/panel-vigilante.js';
-// Los textos de Faro en catalán, traducidos con IA. Términos que conviene mirar, en web/idiomas/README.md.
+// Los textos de Workray en catalán, traducidos con IA. Términos que conviene mirar, en web/idiomas/README.md.
 // Tiene exactamente las mismas claves que es.js y los mismos marcadores: {nombre} es un valor que pone el script y
 // {0}, {1}… son los elementos que el HTML tiene dentro (un enlace, un icono), que pueden cambiar de orden pero no
 // desaparecer. Catalán estándar (IEC), con tuteo como el castellano y la terminología oficial de ocupación y
@@ -26,7 +26,7 @@ import { TEXTOS_RECORRIDO } from './ca/recorrido.js';
 import { TEXTOS_SECCIONES } from './ca/secciones.js';
 
 /**
- * Los textos de Faro en catalán, con las mismas claves y marcadores que el castellano (es.js).
+ * Los textos de Workray en catalán, con las mismas claves y marcadores que el castellano (es.js).
  *
  * @type {Readonly<Record<string, string>>}
  */

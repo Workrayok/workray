@@ -1,8 +1,8 @@
 // Activación de una invitación institucional, sin recuperar secretos.
 /** @type {Readonly<Record<string,string>>} */
 export const TEXTOS_ACTIVACION = {
-  'activacion.titulo': 'Activar l’accés · Lightkeeper',
-  'activacion.descripcion': 'Activa l’accés de la teva institució a les dades de Lightkeeper.',
+  'activacion.titulo': 'Activar l’accés · Workray',
+  'activacion.descripcion': 'Activa l’accés de la teva institució a les dades de Workray.',
   'activacion.encabezado': 'Activar l’accés',
   'activacion.encabezado-nombre': 'Activar l’accés de {nombre}',
   'activacion.intro': 'Aquesta invitació permet generar una clau d’accés per a la teva institució.',
@@ -23,7 +23,7 @@ export const TEXTOS_ACTIVACION = {
   'activacion.repetir': 'Tornar a comprovar',
   'activacion.caduca': 'La invitació caduca {fecha}.',
   'activacion.clave.titulo': 'Desa les teves credencials',
-  'activacion.clave.una-vez': 'Desa els dos valors ara. Lightkeeper no pot tornar a mostrar-los.',
+  'activacion.clave.una-vez': 'Desa els dos valors ara. Workray no pot tornar a mostrar-los.',
   'activacion.cliente': 'Identificador de la institució (client_id)',
   'activacion.secreto': 'Clau secreta (client_secret)',
   'activacion.servidor':
@@ -32,7 +32,7 @@ export const TEXTOS_ACTIVACION = {
   'activacion.copiado': 'Credencials copiades. Desa-les al servidor de la teva institució.',
   'activacion.copia-manual': 'Copia i desa l’identificador i la clau secreta. Pots seleccionar cada camp.',
   'activacion.enlace':
-    'L’enllaç caduca al cap de set dies i es consumeix en generar la clau. Si perds la clau o la resposta no arriba, demana una nova invitació a qui administra Lightkeeper.',
+    'L’enllaç caduca al cap de set dies i es consumeix en generar la clau. Si perds la clau o la resposta no arriba, demana una nova invitació a qui administra Workray.',
   'activacion.sin-script':
     'Activa JavaScript per fer servir la invitació. L’enllaç no es consumeix en obrir aquesta pàgina.',
 };

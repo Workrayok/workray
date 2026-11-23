@@ -25,21 +25,21 @@ export const TEXTOS_PANEL_ACTIVACION = {
   'panel.activacion.fase.abandonada':
     'The publication was closed without finishing and the previous version of the website is still being served.',
   'panel.activacion.abandono.a-mano':
-    'It was closed by hand and the previous version is still being served. Lightkeeper will not try again on its own: to publish this data, do it by hand following the remote update guide.',
+    'It was closed by hand and the previous version is still being served. Workray will not try again on its own: to publish this data, do it by hand following the remote update guide.',
   'panel.activacion.abandono.rechazo-previo':
-    'It closed on its own because something changed in the website hosting before publishing, and the website was not modified. Lightkeeper will try again on its own in the next update.',
+    'It closed on its own because something changed in the website hosting before publishing, and the website was not modified. Workray will try again on its own in the next update.',
   'panel.activacion.abandono.rechazo-previo-sin-reintento':
-    'It closed on its own because something changed in the website hosting before publishing, and the website was not modified. Lightkeeper will not try again on its own: to publish this data, do it by hand following the remote update guide.',
+    'It closed on its own because something changed in the website hosting before publishing, and the website was not modified. Workray will not try again on its own: to publish this data, do it by hand following the remote update guide.',
   'panel.activacion.abandono.rechazo-previo-reintento':
-    'The second attempt also closed because something changed in the website hosting before publishing, and the website was not modified. Lightkeeper will not try again on its own: to publish this data, do it by hand following the remote update guide.',
+    'The second attempt also closed because something changed in the website hosting before publishing, and the website was not modified. Workray will not try again on its own: to publish this data, do it by hand following the remote update guide.',
   'panel.activacion.abandono.rechazo-proveedor':
-    'It closed on its own because the website hosting rejected the publication, and the website was not modified. Lightkeeper will not try again on its own: to publish this data, do it by hand following the remote update guide.',
+    'It closed on its own because the website hosting rejected the publication, and the website was not modified. Workray will not try again on its own: to publish this data, do it by hand following the remote update guide.',
   'panel.activacion.reintento':
     'This is the second attempt to publish data that could not be published the first time.',
   'panel.activacion.sin-publicar-reintento':
-    'There is validated data unpublished since {v0}; Lightkeeper is trying to publish it again.',
+    'There is validated data unpublished since {v0}; Workray is trying to publish it again.',
   'panel.activacion.abandono.rechazo-previo-sin-artefacto':
-    'Lightkeeper could not try again because the package is no longer kept. To publish this data, do it by hand following the remote update guide.',
+    'Workray could not try again because the package is no longer kept. To publish this data, do it by hand following the remote update guide.',
   'panel.activacion.sin-publicar':
     'There is validated data unpublished since {v0}. In the meantime, the website still shows the previous data.',
   'panel.activacion.detenida.rechazo-previo':
@@ -58,9 +58,9 @@ export const TEXTOS_PANEL_ACTIVACION = {
     'It was not tried again because the website has changed since the publication was closed, so that nothing published in between is undone. To publish this data, do it by hand following the remote update guide.',
   'panel.activacion.cierre.boton': 'Close this publication',
   'panel.activacion.cierre.confirmar':
-    'Lightkeeper will close this publication without finishing it, and only if the website is still serving the previous version. To do so, Lightkeeper will start an update; if it finds new data, it will publish it afterwards. Do you want to close it?',
+    'Workray will close this publication without finishing it, and only if the website is still serving the previous version. To do so, Workray will start an update; if it finds new data, it will publish it afterwards. Do you want to close it?',
   'panel.activacion.cierre.en-curso':
-    'You asked to close this publication. Lightkeeper will do it when the update it has just started finishes; you will see the result here.',
+    'You asked to close this publication. Workray will do it when the update it has just started finishes; you will see the result here.',
   'panel.activacion.cierre.no-cumplido': 'The closing you asked for was not carried out. You can ask for it again.',
   'panel.activacion.cierre.sin-constancia':
     'The update that was to close this publication has finished, but the closing is not recorded yet. If it is still the same in a few minutes, ask for it again.',

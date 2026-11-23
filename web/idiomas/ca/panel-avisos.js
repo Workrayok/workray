@@ -2,7 +2,7 @@
 export const TEXTOS_AVISOS = {
   'panel.avisos.titulo': 'Avisos',
   'panel.avisos.intro':
-    'Si l’actualització de les dades s’atura o necessita atenció, Faro t’avisa per correu. Aquí tries a quina adreça arriben els avisos.',
+    'Si l’actualització de les dades s’atura o necessita atenció, Workray t’avisa per correu. Aquí tries a quina adreça arriben els avisos.',
   'panel.avisos.campo': 'Adreça de correu',
   'panel.avisos.guardar': 'Desa',
   'panel.avisos.probar': 'Envia un avís de prova',
@@ -20,7 +20,7 @@ export const TEXTOS_AVISOS = {
   'panel.avisos.resumen.no-leido':
     'No s’ha pogut consultar on arriben els avisos. Comprova la connexió i prem «Torna a consultar».',
   'panel.avisos.resumen.no-disponible':
-    'Aquesta instal·lació de Faro no envia avisos per correu, així que aquí no es pot desar cap adreça.',
+    'Aquesta instal·lació de Workray no envia avisos per correu, així que aquí no es pot desar cap adreça.',
   'panel.avisos.resultado.guardado': 'Has desat l’adreça. Per confirmar-la, envia un avís de prova.',
   'panel.avisos.resultado.quitado': 'Has tret l’adreça. Ja no arribarà cap avís per correu.',
   'panel.avisos.resultado.conflicto': 'Algú ha canviat l’adreça mentrestant: revisa la nova abans de tornar a desar.',
@@ -40,15 +40,15 @@ export const TEXTOS_AVISOS = {
   'panel.avisos.confirmar.quitar':
     'Trauràs l’adreça {correo}. Ningú no rebrà cap avís per correu si l’actualització s’atura. Vols treure-la?',
   'panel.avisos.canal.no-configurado':
-    'Aquesta instal·lació de Faro encara no pot enviar avisos per correu. Pots desar l’adreça: els avisos sortiran quan qui manté el servei activi l’enviament.',
+    'Aquesta instal·lació de Workray encara no pot enviar avisos per correu. Pots desar l’adreça: els avisos sortiran quan qui manté el servei activi l’enviament.',
   'panel.avisos.canal.remitente-no-admitido':
-    'Els avisos per correu no poden sortir perquè l’adreça des de la qual els envia Faro no és del domini del servei. Demana a qui manté el servei que la corregeixi.',
+    'Els avisos per correu no poden sortir perquè l’adreça des de la qual els envia Workray no és del domini del servei. Demana a qui manté el servei que la corregeixi.',
   'panel.avisos.ultimo.enviado': 'L’últim avís es va enviar {fecha}.',
   'panel.avisos.ultimo.fallido': 'L’últim avís no s’ha pogut lliurar {fecha}. {motivo}',
   'panel.avisos.comprobaciones-desactivadas':
     'Ara mateix no sortirà cap avís, perquè les comprovacions automàtiques de l’actualització estan desactivades. Pots desar l’adreça igualment: els avisos arribaran quan es tornin a activar.',
   'panel.avisos.motivo.remitente-no-configurado':
-    'El servei de correu de Faro encara no està preparat per enviar avisos. Demana a qui manté el servei que l’acabi de configurar.',
+    'El servei de correu de Workray encara no està preparat per enviar avisos. Demana a qui manté el servei que l’acabi de configurar.',
   'panel.avisos.motivo.destinatario-no-permitido':
     'El servei de correu encara no admet aquesta adreça. Demana a qui manté el servei que la doni d’alta i torna a provar.',
   'panel.avisos.motivo.limite-alcanzado':
@@ -67,14 +67,14 @@ export const TEXTOS_AVISOS = {
   'panel.avisos.motivo.destino-sin-verificar':
     'L’adreça encara no està confirmada. Envia un avís de prova per confirmar-la.',
   'panel.avisos.motivo.canal-no-configurado':
-    'Aquesta instal·lació de Faro encara no pot enviar correus. Demana a qui manté el servei que activi l’enviament d’avisos.',
+    'Aquesta instal·lació de Workray encara no pot enviar correus. Demana a qui manté el servei que activi l’enviament d’avisos.',
   'panel.avisos.motivo.limite-de-pruebas':
     'S’ha enviat un avís de prova fa molt poc. Espera deu minuts i torna a provar.',
   'panel.vigilante.avisos.ninguno':
     'Els avisos no estan configurats: ningú no rebrà cap avís si l’actualització s’atura. Per activar-los, desa una adreça de correu a «Avisos».',
-  'panel.vigilante.avisos.correo.no-configurado': 'Aquesta instal·lació de Faro ja no pot enviar avisos per correu.',
+  'panel.vigilante.avisos.correo.no-configurado': 'Aquesta instal·lació de Workray ja no pot enviar avisos per correu.',
   'panel.vigilante.avisos.correo.remitente-no-admitido':
-    'Els avisos per correu no poden sortir: l’adreça des de la qual els envia Faro no és del domini del servei. Demana a qui manté el servei que la corregeixi.',
+    'Els avisos per correu no poden sortir: l’adreça des de la qual els envia Workray no és del domini del servei. Demana a qui manté el servei que la corregeixi.',
   'panel.vigilante.avisos.correo.sin-destino':
     'Encara no hi ha cap adreça per als avisos per correu. Desa-la a «Avisos».',
   'panel.vigilante.avisos.correo.pendiente':

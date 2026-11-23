@@ -91,7 +91,7 @@ export const HERRAMIENTAS_DATOS_GLOBALES: readonly Omit<DefinicionDeHerramienta,
     name: 'consultar_datos_globales',
     title: 'Consultar una ficha de datos globales',
     description:
-      'Devuelve los metadatos íntegros de una ficha del paquete global y sus cifras de un territorio, con año y notas, sin inventar datos. Para indicadores, recuentos, encuestas y calculados exige territorio y admite año, desplazamiento (por defecto 0) y máximo (por defecto 20, hasta 20). Para metas recibe solo sección e id: devuelve la norma completa, territorio null y valores vacíos; la meta no es una cifra observada. Mantén la distinción entre medidas, opiniones y cálculos de Lightkeeper, incluidas licencias, intervalos y cotas. Una combinación válida sin cifra devuelve valores vacíos, nunca cero inventado.',
+      'Devuelve los metadatos íntegros de una ficha del paquete global y sus cifras de un territorio, con año y notas, sin inventar datos. Para indicadores, recuentos, encuestas y calculados exige territorio y admite año, desplazamiento (por defecto 0) y máximo (por defecto 20, hasta 20). Para metas recibe solo sección e id: devuelve la norma completa, territorio null y valores vacíos; la meta no es una cifra observada. Mantén la distinción entre medidas, opiniones y cálculos de Workray, incluidas licencias, intervalos y cotas. Una combinación válida sin cifra devuelve valores vacíos, nunca cero inventado.',
     inputSchema: ESQUEMA_CONSULTAR_DATOS_GLOBALES,
     outputSchema: ESQUEMA_SALIDA_CONSULTAR_DATOS_GLOBALES,
   },
@@ -103,7 +103,7 @@ export const HERRAMIENTAS: readonly Omit<DefinicionDeHerramienta, 'annotations'>
     name: HERRAMIENTA_DE_BUSQUEDA,
     title: 'Buscar una ocupación',
     description:
-      'Busca ocupaciones oficiales (ESCO) parecidas a un texto, por palabras y sin llamadas a modelos durante la consulta, con su grupo de la CIUO-08 y tres tareas oficiales para distinguirlas. Antes de buscar, Lightkeeper retira los datos personales que reconoce su filtro. No envíes datos personales en las consultas. Úsala para encontrar el código del grupo; luego confirma el grupo con la persona.',
+      'Busca ocupaciones oficiales (ESCO) parecidas a un texto, por palabras y sin llamadas a modelos durante la consulta, con su grupo de la CIUO-08 y tres tareas oficiales para distinguirlas. Antes de buscar, Workray retira los datos personales que reconoce su filtro. No envíes datos personales en las consultas. Úsala para encontrar el código del grupo; luego confirma el grupo con la persona.',
     inputSchema: {
       type: 'object',
       properties: { texto: TEXTO_DE_BUSQUEDA, maximo: MAXIMO_DE_CANDIDATAS },

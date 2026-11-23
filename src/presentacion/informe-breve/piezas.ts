@@ -17,7 +17,7 @@ const NOMBRE_DEL_SELLO: Readonly<Record<TipoDeSello, ClaveBreve>> = Object.freez
   oficial: 'Dato oficial',
   estudio: 'Estudio',
   norma: 'Norma',
-  faro: 'Cálculo de Lightkeeper',
+  faro: 'Cálculo de Workray',
   ia: 'IA',
 });
 
@@ -84,7 +84,7 @@ export function tonoDe(direccion: Direccion, neutro = false): string {
  * @returns El HTML.
  */
 export function banda(hoja: number, total: number, idioma: Idioma = 'es', ejemplo = false): string {
-  return `<div class="ib-banda"><span><b>${traducir(idioma, ejemplo ? 'Ejemplo ficticio' : 'Uso personal')}</b> · ${traducir(idioma, 'Orientativo')}</span><span>${traducir(idioma, 'Informe Lightkeeper')}<span class="ib-folio-hoja"> · ${traducir(idioma, 'Hoja {0} de {1}', hoja, total)}</span></span></div>`;
+  return `<div class="ib-banda"><span><b>${traducir(idioma, ejemplo ? 'Ejemplo ficticio' : 'Uso personal')}</b> · ${traducir(idioma, 'Orientativo')}</span><span>${traducir(idioma, 'Informe Workray')}<span class="ib-folio-hoja"> · ${traducir(idioma, 'Hoja {0} de {1}', hoja, total)}</span></span></div>`;
 }
 
 /**
@@ -95,11 +95,23 @@ export function banda(hoja: number, total: number, idioma: Idioma = 'es', ejempl
  * @param ultimo - El HTML del último bloque del cuerpo.
  * @param hoja - El número de la hoja.
  * @param total - Cuántas hojas tiene el informe.
- * @param texto - El texto del pie, ya escapado.
+ * @param texto - El texto del pie, ya escapado, con el título de la ocupación en su pieza (tituloDelPie).
  * @returns El HTML.
  */
 export function cierre(ultimo: string, hoja: number, total: number, texto: string): string {
-  return `<div class="ib-final"><div class="ib-cuerpo">${ultimo}</div><footer class="hoja-pie"><span>${texto}</span><span class="hoja-pie-folio">${hoja} / ${total}</span></footer></div>`;
+  return `<div class="ib-final"><div class="ib-cuerpo">${ultimo}</div><footer class="hoja-pie"><span class="hoja-pie-texto">${texto}</span><span class="hoja-pie-folio">${hoja} / ${total}</span></footer></div>`;
+}
+
+/**
+ * El título de la ocupación dentro del pie, en su propia pieza: el pie va en una sola línea y, si no cabe, solo se
+ * recorta el título (informe-breve.css); la marca y la fecha se ven siempre enteras. Va como
+ * valor de la frase traducida, así cada idioma lo pone donde lo pide su orden.
+ *
+ * @param titulo - El título de la ocupación tal como se ve, ya escapado.
+ * @returns El HTML.
+ */
+export function tituloDelPie(titulo: string): string {
+  return `<span class="hoja-pie-titulo">${titulo}</span>`;
 }
 
 /**
@@ -114,6 +126,9 @@ export function desplegableDeConsulta(titulo: string, contenido: string): string
   return `<summary>${titulo}</summary><div class="contenido">${contenido}</div>`;
 }
 
-/** La marca del producto: «LIGHTKEEPER», con la luz del faro sobre la L. */
+/**
+ * La marca del producto: la palabra «WORKRAY» en versales. Los lectores de pantalla oyen «Workray», porque las
+ * mayúsculas visibles se deletrearían letra a letra.
+ */
 export const MARCA =
-  '<span class="ib-marca"><span class="solo-lectores">Lightkeeper</span><span aria-hidden="true"><span class="ib-marca-f"><svg class="ib-marca-luz" viewBox="0 0 18 8" aria-hidden="true" focusable="false"><path d="M1 4h16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="square"/></svg>L</span>IGHTKEEPER</span></span>';
+  '<span class="ib-marca"><span class="solo-lectores">Workray</span><span aria-hidden="true">WORKRAY</span></span>';

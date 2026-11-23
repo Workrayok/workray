@@ -1,6 +1,6 @@
-# Lightkeeper
+# Workray
 
-Lightkeeper shows a worker how generative AI affects their occupation, task by task, using official data and
+Workray shows a worker how generative AI affects their occupation, task by task, using official data and
 engines that run in the browser. The Keeper, its generative AI layer, lets people describe their work in their own
 words and explains the report in plain language, on the device with Gemini Nano when Chrome offers it and with Gemini
 in the cloud through Firebase AI Logic only when the person allows it.
@@ -14,7 +14,7 @@ publish occupations, skills, job market figures and training. They are written i
 classifications, while people describe their work with their own words and in their own language: "I do the payroll
 for a small firm", "faig de cambrera en un hotel", "I fix lifts".
 
-Lightkeeper closes that gap. The person tells it what they do; the occupation engine recognizes the official
+Workray closes that gap. The person tells it what they do; the occupation engine recognizes the official
 occupation; the report lists its official tasks with their exposure, the job market context for their province, and
 training and accreditation they can take next. Everything is available in English, Spanish and Catalan. The estimates
 describe exposure; they do not predict whether one person will lose their job.
@@ -22,6 +22,8 @@ describe exposure; they do not predict whether one person will lose their job.
 ## The Keeper: hybrid inference with Firebase AI Logic
 
 The Keeper does four things. It never replaces the engines: it translates between the person and the official data.
+"Keeper" is the name of the module in the code (`web/scripts/keeper/`). The interface shows the AI under its visible
+name, which lives in one dictionary key per language (`marca.ia`, cited as `{ia}` in every text that names it).
 
 | Task | What it does | Where it runs |
 | --- | --- | --- |
@@ -52,12 +54,12 @@ tune the on-device text limit without a new release. The full design, with the r
 
 ## Privacy
 
-1. The engines and the data run on the device. What the person writes is not sent to any Lightkeeper server. There
+1. The engines and the data run on the device. What the person writes is not sent to any Workray server. There
    are no accounts.
 2. The Keeper uses a generative AI model. If the browser offers one (Chrome with Gemini Nano), it works on the
    device and nothing leaves it.
 3. If the device cannot do the task, the Keeper stays off until the person allows the cloud. With that permission,
-   the text is sent to Gemini (Google) through Firebase AI Logic, after removing the personal data Lightkeeper
+   the text is sent to Gemini (Google) through Firebase AI Logic, after removing the personal data Workray
    recognizes (emails, phone numbers, identity documents and similar).
 4. Long documents (the full summary of the report) are written in the cloud, with that same permission.
 5. Every answer of the Keeper says where it was made: "On this device" or "Gemini in the cloud".
@@ -75,7 +77,7 @@ checks how the service worker treats requests to them.
 The device route works end to end in Chrome 157 with Gemini Nano. A story written in English becomes, on the device,
 a "What I understood" card with the "On this device" badge (8 to 11 seconds on the test machine, which runs the model
 on its CPU). The occupation engine proposes the official occupation, the Keeper marks the tasks the person mentioned,
-the report comes out in English, and the "Ask the Keeper" panel explains it and answers questions. That whole journey
+the report comes out in English, and the question panel of the report explains it and answers questions. That whole journey
 makes no request to any other origin.
 
 The cloud route is implemented and covered by tests with a stand-in SDK; this README does not report results from it.
@@ -113,7 +115,7 @@ The submission period of #BuildHybridAI runs from 11 to 30 November 2026. In tha
 - **English occupation search** for when the Keeper is off
   ([`motores/ocupaciones/src/busqueda/ingles.ts`](motores/ocupaciones/src/busqueda/ingles.ts)): it finds the right
   occupation in 94.4% of a bank of 72 English cases.
-- **The visible name Lightkeeper** in the three languages.
+- **The visible name Workray** in the three languages.
 - **The opening of the code** under the Apache License 2.0, with this documentation in English.
 
 These changes did not alter the occupation engine's results: its measurement bank (2,112 sentences and 2,473 simulated
@@ -121,7 +123,7 @@ people) gives the same three reference fingerprints as before, and the engine's 
 
 ## Where it comes from
 
-Lightkeeper is built on Faro 1.0.0, a career guidance web app by the same author. The first commit of this repository
+Workray is built on Faro 1.0.0, a career guidance web app by the same author. The first commit of this repository
 is exactly the Faro 1.0.0 source. Faro brought:
 
 - Its own engines, which run in the browser: the occupation engine, which recognizes the official occupation from free

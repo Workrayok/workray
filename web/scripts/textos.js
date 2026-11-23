@@ -11,6 +11,8 @@
 // - `traducible(clave, valores)`: la clave con sus valores, sin resolver. Lo que se pinta con ella (idioma.js,
 //   `escribir`) recuerda su clave y se vuelve a escribir en cuanto la persona cambia de idioma.
 // Los valores rellenan los marcadores con nombre ({titulo}, {n}); un valor puede ser, a su vez, un traducible.
+// El marcador {ia} es el nombre visible de la IA: no lo pone quien pide el texto, sale de la clave «marca.ia» del
+// diccionario en curso. Así el nombre vive en un solo valor por idioma y todo texto que lo cita lo sigue.
 // El texto que llega de fuera (lo que escribe la persona, lo que devuelve la API) no tiene clave: es un literal, y
 // `enIdioma` le pone el idioma en que está escrito para que los lectores de pantalla lo lean bien. Un dato que llega
 // con su versión en otros idiomas (un título oficial y su traducción de Faro) va `conVersiones`: se escribe en el
@@ -68,6 +70,12 @@ const diccionarios = {};
 export const ATRIBUTOS_TRADUCIBLES = Object.freeze(['aria-label', 'alt', 'title', 'placeholder', 'content']);
 /** Un marcador con nombre: {titulo}, {numero}. Los de cifras ({0}, {1}) son los hijos de un elemento del HTML. */
 const MARCADOR = /\{([a-z]\w*)\}/gi;
+/**
+ * Los marcadores que rellena el propio diccionario, cada uno con la clave de su valor: el nombre visible de la IA es
+ * uno solo por idioma, y los textos lo citan con {ia} en vez de repetirlo.
+ * @type {Readonly<Record<string, string>>}
+ */
+const MARCADORES_DEL_DICCIONARIO = Object.freeze({ ia: 'marca.ia' });
 
 /**
  * El idioma en que se escriben los textos. Solo lo cambia `fijarIdioma`; empieza en el idioma de partida.
@@ -216,8 +224,25 @@ export function resolver(parte) {
 }
 
 /**
- * El texto de `clave` en el idioma en curso, con cada marcador con nombre sustituido por su valor. Una clave que no
- * existe se devuelve tal cual, para que se vea (las pruebas de los idiomas impiden que llegue a publicarse).
+ * Una plantilla con los marcadores que rellena el propio diccionario ({ia}) ya sustituidos; los demás quedan para los
+ * valores. Es también el texto que el HTML lleva escrito de partida, así que las pruebas comparan con él.
+ * @param {string} base - La plantilla del diccionario.
+ * @param {(clave: string) => string | undefined} buscar - La plantilla de una clave del mismo diccionario.
+ * @returns {string}
+ */
+export function conMarcadoresDelDiccionario(base, buscar) {
+  return base.replace(MARCADOR, (marcador, nombre) => {
+    const claveDelDiccionario = Object.hasOwn(MARCADORES_DEL_DICCIONARIO, nombre)
+      ? MARCADORES_DEL_DICCIONARIO[nombre]
+      : undefined;
+    return claveDelDiccionario === undefined ? marcador : (buscar(claveDelDiccionario) ?? marcador);
+  });
+}
+
+/**
+ * El texto de `clave` en el idioma en curso, con cada marcador con nombre sustituido por su valor: primero los que
+ * rellena el diccionario ({ia}), que nunca traen texto de fuera, y después los de `valores`. Una clave que no existe se
+ * devuelve tal cual, para que se vea (las pruebas de los idiomas impiden que llegue a publicarse).
  * @param {string} clave @param {Valores} [valores] @returns {string}
  */
 export function texto(clave, valores = {}) {
@@ -225,5 +250,7 @@ export function texto(clave, valores = {}) {
   if (base === undefined) {
     return clave;
   }
-  return base.replace(MARCADOR, (marcador, nombre) => (nombre in valores ? resolver(valores[nombre]) : marcador));
+  return conMarcadoresDelDiccionario(base, plantilla).replace(MARCADOR, (marcador, nombre) =>
+    nombre in valores ? resolver(valores[nombre]) : marcador,
+  );
 }

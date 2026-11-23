@@ -9,17 +9,17 @@
  */
 export const TEXTOS_GUIA_IA = {
   // ---------- Header and parts ----------
-  'entender-ia.titulo': 'What is AI · Lightkeeper',
+  'entender-ia.titulo': 'What is AI · Workray',
   'entender-ia.descripcion':
-    'Lightkeeper’s guide to artificial intelligence: what it is, how it learns, what precautions to take and what it may change in your work. With a glossary and a challenge to test yourself.',
-  'entender-ia.antetitulo': 'What is AI · Lightkeeper guide',
+    'Workray’s guide to artificial intelligence: what it is, how it learns, what precautions to take and what it may change in your work. With a glossary and a challenge to test yourself.',
+  'entender-ia.antetitulo': 'What is AI · Workray guide',
   'entender-ia.titulo-principal': 'Artificial intelligence',
   'entender-ia.intro':
     'The essentials to understand what it is, how it works, what precautions to take and what it may change in your work. It takes a few minutes to read and, at the end, you can test yourself with the challenge. If a word stops you, look it up in the {0}.',
   'entender-ia.intro.glosario': 'glossary',
   'entender-ia.etapas.nombre': 'Parts of the guide',
   'entender-ia.etapas.controles': 'Change part',
-  'entender-ia.etapas.rotulo': 'Lightkeeper guide · {numero} of {total}',
+  'entender-ia.etapas.rotulo': 'Workray guide · {numero} of {total}',
   'entender-ia.etapas.paso': '{numero} of {total} · {nombre}',
   'entender-ia.etapas.final': 'End of the guide',
   'entender-ia.etapas.empezar': 'Start your journey',
@@ -126,12 +126,12 @@ export const TEXTOS_GUIA_IA = {
   'entender-ia.p5.pregunta':
     'When people talk about AI and jobs, the usual question is: “Is my job going to disappear?” The useful question is a different one: which tasks in my job could AI do or change? A job is a set of tasks, and AI does not affect them all equally. The International Labour Organization (ILO) concludes that most occupations are only partly exposed, and that generative AI is more likely to complement work than to replace it{0}.',
   'entender-ia.p5.recepcion':
-    'Think of the reception staff at an office or a clinic. In the ILO index that Lightkeeper uses, booking appointments has twice the exposure score of greeting the people who arrive{0}. A task being exposed does not mean it will disappear: AI could do part of it or change the way it is done. What happens also depends on employers, on the law and on the people who do the work.',
+    'Think of the reception staff at an office or a clinic. In the ILO index that Workray uses, booking appointments has twice the exposure score of greeting the people who arrive{0}. A task being exposed does not mean it will disappear: AI could do part of it or change the way it is done. What happens also depends on employers, on the law and on the people who do the work.',
   'entender-ia.p5.accion.titulo': 'What you can do',
   'entender-ia.p5.accion':
     'Looking at your work task by task helps you make informed decisions. In some tasks, AI can save you time, such as preparing drafts or summarizing documents. Others depend on what a person brings: dealing with people, experience and judgment. Knowing which is which helps you choose which skills to strengthen or what training to look for.',
   'entender-ia.p5.cierre':
-    'In the end, AI suggests and you decide. Lightkeeper shows you the data task by task, without telling you what to do. When you want to see it applied to your own work, {0}.',
+    'In the end, AI suggests and you decide. Workray shows you the data task by task, without telling you what to do. When you want to see it applied to your own work, {0}.',
   'entender-ia.p5.cierre.enlace': 'start your journey',
 
   // ---------- 6 · Glossary (scripts/glosario.js sorts it by language) ----------
@@ -385,7 +385,7 @@ export const TEXTOS_GUIA_IA = {
   'entender-ia.desafio.10.c.porque':
     'Personal data should not leave where they are. Lucía adds them herself at the end, in her email.',
   'entender-ia.desafio.11.pregunta':
-    'You work at a reception desk. In Lightkeeper you see that “booking appointments” is one of your tasks most exposed to AI. What does that mean?',
+    'You work at a reception desk. In Workray you see that “booking appointments” is one of your tasks most exposed to AI. What does that mean?',
   'entender-ia.desafio.11.a': 'That AI could do part of that task or change how it is done.',
   'entender-ia.desafio.11.a.porque': 'It is information to help you decide, not a verdict.',
   'entender-ia.desafio.11.b': 'That your job is going to disappear.',

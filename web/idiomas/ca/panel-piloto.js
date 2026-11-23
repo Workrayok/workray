@@ -29,7 +29,7 @@ export const TEXTOS_PILOTO = {
     'No hi ha connexió, així que no s’ha creat res. Comprova la connexió i torna-ho a provar.',
   'panel.piloto.enlaces.titulo': 'Enllaços per a {nombre} ({cantidad})',
   'panel.piloto.enlaces.aviso':
-    'Aquests enllaços només es poden veure ara: Faro no els desa i desapareixen en sortir d’aquest apartat. Copia’ls o baixa’ls abans de continuar. Si es perden, crea un altre lot.',
+    'Aquests enllaços només es poden veure ara: Workray no els desa i desapareixen en sortir d’aquest apartat. Copia’ls o baixa’ls abans de continuar. Si es perden, crea un altre lot.',
   'panel.piloto.enlaces.encabezado': 'Enllaços per enviar',
   'panel.piloto.enlaces.lista': 'Enllaços, un per línia',
   'panel.piloto.copiar': 'Copiar tots els enllaços',
@@ -43,13 +43,13 @@ export const TEXTOS_PILOTO = {
   'panel.piloto.copia-manual': 'No s’ha pogut copiar automàticament. El text està seleccionat: copia’l amb el teclat.',
   'panel.piloto.correo.saludo': 'Hola, equip de {nombre}:',
   'panel.piloto.correo.participante':
-    'Us enviem {cantidad} enllaços d’invitació per a la prova pilot de Faro. Cada enllaç és per a una sola persona: doneu-ne un a cada participant, sense anotar qui rep quin. Amb el seu enllaç, la persona fa el recorregut de Faro i, en acabar, respon unes poques preguntes.',
+    'Us enviem {cantidad} enllaços d’invitació per a la prova pilot de Workray. Cada enllaç és per a una sola persona: doneu-ne un a cada participant, sense anotar qui rep quin. Amb el seu enllaç, la persona fa el recorregut de Workray i, en acabar, respon unes poques preguntes.',
   'panel.piloto.correo.profesional':
-    'Us enviem {cantidad} enllaços d’invitació per a professionals d’orientació de la prova pilot de Faro. Cada enllaç és per a una sola persona: doneu-ne un a cada professional, sense anotar qui rep quin. Amb el seu enllaç, respon unes poques preguntes sobre la sessió.',
+    'Us enviem {cantidad} enllaços d’invitació per a professionals d’orientació de la prova pilot de Workray. Cada enllaç és per a una sola persona: doneu-ne un a cada professional, sense anotar qui rep quin. Amb el seu enllaç, respon unes poques preguntes sobre la sessió.',
   'panel.piloto.correo.anonimo':
-    'L’enquesta és anònima: Faro no sap quin enllaç té cada persona ni desa qui respon. Cada enllaç serveix per respondre una sola vegada.',
+    'L’enquesta és anònima: Workray no sap quin enllaç té cada persona ni desa qui respon. Cada enllaç serveix per respondre una sola vegada.',
   'panel.piloto.correo.contrasena':
-    'Per entrar a Faro cal, a més, la contrasenya general del lloc, que us enviem per separat.',
+    'Per entrar a Workray cal, a més, la contrasenya general del lloc, que us enviem per separat.',
   'panel.piloto.correo.enlaces': 'Els enllaços van a continuació, un per línia (o al fitxer adjunt):',
   'panel.piloto.correo.despedida': 'Gràcies per col·laborar.',
   'panel.piloto.lotes': 'Lots d’invitacions',
@@ -97,7 +97,7 @@ export const TEXTOS_PILOTO = {
   'panel.piloto.csv.meta-proporcion': 'Meta del pilot: almenys el {objetivo} % de respostes favorables',
   'panel.piloto.csv.fuera': 'Fora de la base: no van arribar a veure la proposta de formació',
   'panel.piloto.error.cuestionario_anterior':
-    'Aquesta instal·lació guarda respostes d’un qüestionari anterior, així que Faro no obre l’enquesta per no barrejar-les amb les del qüestionari actual. Torna a posar en marxa la versió de Faro que va recollir aquestes respostes, tanca-hi l’enquesta i baixa’n els resultats; després, obre el qüestionari actual en una instal·lació nova. La guia de l’enquesta del pilot explica cada pas.',
+    'Aquesta instal·lació guarda respostes d’un qüestionari anterior, així que Workray no obre l’enquesta per no barrejar-les amb les del qüestionari actual. Torna a posar en marxa la versió de Workray que va recollir aquestes respostes, tanca-hi l’enquesta i baixa’n els resultats; després, obre el qüestionari actual en una instal·lació nova. La guia de l’enquesta del pilot explica cada pas.',
   'panel.piloto.csv': 'Baixar els resultats (CSV)',
   'panel.piloto.archivo.enlaces': 'faro-invitacions',
   'panel.piloto.archivo.resultados': 'faro-resultats-enquesta.csv',

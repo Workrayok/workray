@@ -19,8 +19,10 @@
  * tarea impresas no se parten entre páginas, la hoja 2 empieza página, la línea de papel sale solo si hay tareas fuera
  * y sus cifras son las filas impresas y el total (lo mismo con las menos expuestas), y con las 12 tareas se imprimen al
  * menos MIN_IMPRESAS_DE_DOCE. En Chromium, con el PDF real: exactamente 2 páginas en todos los casos, una por hoja, y
- * cada tarea impresa entera en una sola página. Cada medida queda en el informe de la prueba. Las hojas de estilo
- * son las de informe-ejemplo.html.
+ * cada tarea impresa entera en una sola página. Con las dos ocupaciones de título más largo y en los tres idiomas del
+ * informe (también en inglés), el pie de cada hoja va en una sola línea, lo fijo se ve entero, el título es lo único que
+ * cede el sitio y ninguna hoja pasa del área útil de su página (CASOS_DEL_PIE). Cada medida queda en el informe de la
+ * prueba. Las hojas de estilo son las de informe-ejemplo.html.
  *
  * El plan de formación (la hoja de ruta), pintado por la web (crearDocumentoDelPlan) con las hojas de estilo de
  * recorrido.html y solo la hoja de ruta en papel (CASOS_DEL_PLAN): sin cursos, con uno, con dos y los más largos que
@@ -455,13 +457,23 @@ const CASOS = {
 };
 
 /**
+ * Los casos del pie: las dos ocupaciones de título más largo, con las 12 tareas de un relato, en los tres idiomas del
+ * informe. El título es la única parte variable del pie; los demás casos se miden en castellano y catalán.
+ */
+const CASOS_DEL_PIE = ['tituloVistoDoce', 'tituloEscritoDoce'];
+const IDIOMAS_DEL_PIE = ['es', 'ca', 'en'];
+/** Lo que mide el texto del pie, de arriba abajo, como mucho, en una línea: con media línea más ya serían dos. */
+const UNA_LINEA_Y_MEDIA = 1.5;
+
+/**
  * El informe de una oficinista, en `idioma`, con las tareas del `caso` y la fecha posterior a la aplicación de las
  * normas, en su página propia (`<main>`) o, `incrustado`, como lo pinta el recorrido.
  */
 function informeDelCaso(idioma, caso, incrustado = false) {
   const datos = cargarDatos(fileURLToPath(new URL('../../datos/', import.meta.url)));
   const tareas = CASOS[caso](idioma);
-  const { medida: _medida, ...peor } = PEORES[idioma][caso] ?? {};
+  // El inglés no tiene casos peores de la hoja 2 (PEORES): solo se mide en los casos del pie.
+  const { medida: _medida, ...peor } = PEORES[idioma]?.[caso] ?? {};
   const ocupacion = OCUPACIONES_DE_LOS_CASOS[caso] ?? (CASOS_DE_LA_HOJA_2.includes(caso) ? peor : { isco08: '4110' });
   const informe = construirInforme({ ...ocupacion, fecha: '2026-10-23', tareas }, datos, { idioma, formacion: null });
   const construido = construirInformeBreve(informe, datos);
@@ -690,6 +702,7 @@ async function servir() {
     ...Object.keys(CASOS).flatMap((caso) =>
       ['es', 'ca'].map((idioma) => [`/${caso}-${idioma}.html`, paginaDelInforme(idioma, estilos, caso)]),
     ),
+    ...CASOS_DEL_PIE.map((caso) => [`/${caso}-en.html`, paginaDelInforme('en', estilos, caso)]),
     ...Object.keys(CASOS_DEL_PLAN).flatMap((caso) =>
       ['es', 'ca'].map((idioma) => [`/plan-${caso}-${idioma}.html`, paginaDelPlan(idioma, delRecorrido, caso)]),
     ),
@@ -983,6 +996,73 @@ for (const [nombre, motor] of [
             `${donde}: ninguna fila de tarea se parte entre páginas`,
           );
           assert.deepEqual(despuesDeCadaHoja, ['page'], `${donde}: la hoja 2 empieza página`);
+          await contexto.close();
+        }
+      }
+    } finally {
+      await cerrarSinSustituir(() => recursos.cerrar(navegador), 'el navegador no se cerró');
+    }
+  });
+}
+
+/**
+ * El pie de cada hoja con la impresión emulada: lo que ocupa su texto de arriba abajo, por las cajas de todos sus
+ * trozos (una línea si no pasa de la más alta), lo que lo fijo desborda de su sitio o del pie y el ancho que se ve del
+ * título. Sin el título en su pieza, `null`.
+ */
+function medirPies(pagina) {
+  return pagina.evaluate(() =>
+    [...document.querySelectorAll('.documento > .hoja .hoja-pie')].map((pie) => {
+      const texto = pie.querySelector('.hoja-pie-texto');
+      const titulo = texto?.querySelector('.hoja-pie-titulo');
+      if (!(texto && titulo)) {
+        return null;
+      }
+      const rango = document.createRange();
+      rango.selectNodeContents(texto);
+      const cajas = [...rango.getClientRects()].filter((caja) => caja.width > 0 && caja.height > 0);
+      return {
+        texto: texto.textContent ?? '',
+        alto: Math.max(...cajas.map((caja) => caja.bottom)) - Math.min(...cajas.map((caja) => caja.top)),
+        linea: Math.max(...cajas.map((caja) => caja.height)),
+        desborda: texto.scrollWidth - texto.clientWidth,
+        fuera: texto.getBoundingClientRect().right - pie.getBoundingClientRect().right,
+        titulo: titulo.getBoundingClientRect().width,
+      };
+    }),
+  );
+}
+
+for (const [nombre, motor] of [
+  ['chromium', chromium],
+  ['firefox', firefox],
+  ['webkit', webkit],
+]) {
+  test(`${nombre}: impreso, con los títulos más largos y en los tres idiomas, el pie va en una línea, lo fijo se ve entero y cada hoja cabe en su página`, async (t) => {
+    const recursos = recursosDelCaso(t);
+    const navegador = await lanzarConPlazo(motor, { headless: true }, t.name, { recursos });
+    try {
+      for (const caso of CASOS_DEL_PIE) {
+        for (const idioma of IDIOMAS_DEL_PIE) {
+          const donde = `${caso}, ${idioma}`;
+          const { contexto, pagina } = await abrir(navegador, caso, idioma);
+          const pies = await medirPies(pagina);
+          const { altos, bloques } = await medirHojas(pagina);
+          t.diagnostic(resumen(`${nombre}, ${donde}`, altos, bloques));
+          assert.equal(pies.length, HOJAS, `${donde}: cada hoja tiene su pie`);
+          for (const [i, pie] of pies.entries()) {
+            const delPie = `${donde}, pie de la hoja ${i + 1}`;
+            assert.ok(pie, `${delPie}: el título de la ocupación va en su pieza del pie`);
+            t.diagnostic(`${nombre}, ${delPie}: «${pie.texto}», ${pie.alto} px de alto (línea de ${pie.linea} px)`);
+            assert.ok(pie.alto <= pie.linea * UNA_LINEA_Y_MEDIA, `${delPie}: el pie va en una sola línea`);
+            assert.ok(pie.desborda <= 1 && pie.fuera <= 1, `${delPie}: lo fijo del pie se ve entero`);
+            assert.ok(pie.titulo > 0, `${delPie}: se ve el título de la ocupación`);
+          }
+          assert.deepEqual(
+            altos.filter((alto) => alto > altoUtil),
+            [],
+            `${donde}: cada hoja cabe en el área útil de su página (${altoUtil} px)`,
+          );
           await contexto.close();
         }
       }

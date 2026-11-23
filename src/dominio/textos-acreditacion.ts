@@ -118,9 +118,9 @@ export const TEXTOS_ACREDITACION_ES: TextosAcreditacion = {
   sanidad:
     'Las competencias de tu ocupación están ligadas a una profesión sanitaria regulada: la Agència FP.CAT no las acredita por esta vía, porque el organismo que regula la profesión no lo prevé (Real Decreto 659/2023, art. 175.2). En un punto de información y orientación te explican qué opciones hay.',
   soloSepe:
-    'El SEPE relaciona algunos certificados profesionales con tu ocupación, pero Lightkeeper no ha comprobado esa relación en el real decreto de cada certificado. En un punto de información y orientación te explican el procedimiento de acreditación de competencias.',
+    'El SEPE relaciona algunos certificados profesionales con tu ocupación, pero Workray no ha comprobado esa relación en el real decreto de cada certificado. En un punto de información y orientación te explican el procedimiento de acreditación de competencias.',
   sinRelacion:
-    'Lightkeeper no tiene una relación oficial entre tu ocupación y un certificado profesional. En un punto de información y orientación te explican el procedimiento de acreditación de competencias.',
+    'Workray no tiene una relación oficial entre tu ocupación y un certificado profesional. En un punto de información y orientación te explican el procedimiento de acreditación de competencias.',
   certificado: ({ nombre, codigo, nivel, unidades, relacion }) =>
     `El certificado profesional ${nombre} (${codigo}, nivel ${nivel}) ` +
     (relacion === 'ocupacion'
@@ -132,11 +132,11 @@ export const TEXTOS_ACREDITACION_ES: TextosAcreditacion = {
     titulo: 'Otros certificados que el SEPE relaciona con tu ocupación',
     nota: (perfil, anio) =>
       `Lo dice el Servicio Público de Empleo Estatal (SEPE) en su perfil profesional de «${perfil}» (${anio}). ` +
-      'Lightkeeper no ha comprobado estas relaciones una a una.',
+      'Workray no ha comprobado estas relaciones una a una.',
     certificado: ({ nombre, codigo, nivel, unidades }) =>
       `El certificado profesional ${nombre} (${codigo}, nivel ${nivel}). ${unidadesEs(unidades)}`,
     notaInforme:
-      'El Servicio Público de Empleo Estatal (SEPE) relaciona estos certificados con la formación que necesita tu ocupación. Lightkeeper no ha comprobado estas relaciones una a una.',
+      'El Servicio Público de Empleo Estatal (SEPE) relaciona estos certificados con la formación que necesita tu ocupación. Workray no ha comprobado estas relaciones una a una.',
     certificadoDelInforme: ({ nombre, codigo, nivel, unidades }, nombradas) =>
       `El certificado profesional ${nombre} (${codigo}, nivel ${nivel}). ` +
       (nombradas.length === 0
@@ -146,7 +146,7 @@ export const TEXTOS_ACREDITACION_ES: TextosAcreditacion = {
   },
   equivalencia: (actuales) => `Hoy equivale a ${actuales} (Real Decreto 151/2022).`,
   comprueba: (fecha) =>
-    'Comprueba si cumples los requisitos. Lightkeeper no los comprueba ni te pide estos datos: lo revisa la Agència FP.CAT al inscribirte. ' +
+    'Comprueba si cumples los requisitos. Workray no los comprueba ni te pide estos datos: lo revisa la Agència FP.CAT al inscribirte. ' +
     `Estos requisitos se comprobaron en las páginas oficiales el ${fecha}; confírmalos en la página del trámite antes de inscribirte.`,
   requisitosTitulo: (niveles) =>
     `Requisitos para inscribirse ${enNiveles(niveles)} (normativa estatal; confirma las cifras en la página del ` +

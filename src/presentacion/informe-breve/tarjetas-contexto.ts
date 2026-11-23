@@ -116,7 +116,7 @@ function tarjetaTareas(altas: number, tareas: number, idioma: Idioma): Carta {
       ca: `De les tasques amb puntuació, el gràfic destaca les que arriben als ${umbral} punts.`,
       en: `Of the tasks with a score, the chart highlights those that reach ${umbral} points.`,
     }[idioma],
-    fuente: 'Lightkeeper',
+    fuente: 'Workray',
   };
 }
 
@@ -127,14 +127,12 @@ function tarjetaJornada(exposicion: NonNullable<InformeBreve['exposicion']>, idi
     titulo: { es: 'Exposición total', ca: 'Exposició total', en: 'Total exposure' }[idioma],
     grafico: medidorJornada(exposicion, idioma),
     lectura: {
-      es: `Lightkeeper pondera las tareas por el tiempo que les dedicas. El tramo medio va de ${baja} a menos de ${alta} puntos.`,
-      ca: `Lightkeeper pondera les tasques pel temps que hi dediques. El tram mitjà va de ${baja} a menys de ${alta} punts.`,
-      en: `Lightkeeper weights the tasks by the time you spend on them. The medium band runs from ${baja} to under ${alta} points.`,
+      es: `Workray pondera las tareas por el tiempo que les dedicas. El tramo medio va de ${baja} a menos de ${alta} puntos.`,
+      ca: `Workray pondera les tasques pel temps que hi dediques. El tram mitjà va de ${baja} a menys de ${alta} punts.`,
+      en: `Workray weights the tasks by the time you spend on them. The medium band runs from ${baja} to under ${alta} points.`,
     }[idioma],
     fuente:
-      exposicion.estimadasPorFaro === exposicion.conNota
-        ? 'Lightkeeper'
-        : `${idioma === 'en' ? 'ILO' : 'OIT'} + Lightkeeper`,
+      exposicion.estimadasPorFaro === exposicion.conNota ? 'Workray' : `${idioma === 'en' ? 'ILO' : 'OIT'} + Workray`,
   };
 }
 

@@ -41,9 +41,9 @@ export function nivelDeOpcion(opcion, idioma) {
     );
   }
   const origenes = {
-    es: { fuente: 'publicado por la fuente', faro: 'orientación de Lightkeeper', 'por-confirmar': 'por confirmar' },
-    ca: { fuente: 'publicat per la font', faro: 'orientació de Lightkeeper', 'por-confirmar': 'per confirmar' },
-    en: { fuente: 'published by the source', faro: 'guidance from Lightkeeper', 'por-confirmar': 'to be confirmed' },
+    es: { fuente: 'publicado por la fuente', faro: 'orientación de Workray', 'por-confirmar': 'por confirmar' },
+    ca: { fuente: 'publicat per la font', faro: 'orientació de Workray', 'por-confirmar': 'per confirmar' },
+    en: { fuente: 'published by the source', faro: 'guidance from Workray', 'por-confirmar': 'to be confirmed' },
   };
   let origen = origenes[idioma][nivel.origen];
   if (nivel.evidencia?.naturaleza === 'extracto_derivado_historico') {

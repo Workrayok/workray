@@ -110,7 +110,7 @@ async function repararCopia(id, avisar) {
       await dejarConstancia(error.archivo);
     }
     console.warn(
-      'Lightkeeper: no se ha podido reparar la copia sin conexión; lo que no se ha repuesto sigue como estaba.',
+      'Workray: no se ha podido reparar la copia sin conexión; lo que no se ha repuesto sigue como estaba.',
       error,
     );
   } finally {

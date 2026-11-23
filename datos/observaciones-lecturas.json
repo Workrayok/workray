@@ -1,5 +1,5 @@
 {
-  "catalogo_sha256": "64d023c3dd2de6895cee23c877a478f9e4974ef5f762dad57f8f9b143bfe6511",
+  "catalogo_sha256": "bf6fdc0960139be040506b11916189e1868629ee78b0bdc84d0c8e6f3467c880",
   "objetivos": [
     {
       "campo": "enlace",
@@ -1444,32 +1444,6 @@
     },
     {
       "campo": "enlace",
-      "estado": "pdf_limite_paginas",
-      "id": "impacte-ia-generativa-mercat-laboral-cambra",
-      "objetivo": "impacte-ia-generativa-mercat-laboral-cambra:enlace",
-      "ultima_confirmacion": null,
-      "ultima_evidencia": null,
-      "ultimo_intento": {
-        "capturado_utc": "2026-11-15T12:59:57.718048+00:00",
-        "codigo_http": null,
-        "content_type": "application/pdf",
-        "cuerpo_sha256": "f3df367a3abcca70876836ba043b1ee3256bb750b4738d004efdc12624f5e523",
-        "error_tipo": null,
-        "estado": "pdf_limite_paginas",
-        "identidad_acreditada": false,
-        "lectura_tecnica": {
-          "estado": "pdf_limite_paginas",
-          "proteccion_memoria": "RSS_supervisado_pausa_50ms_ps_max1s_no_techo_estricto"
-        },
-        "resultado": "respuesta",
-        "url": "https://cambrabcn.org/wp-content/uploads/2026/05/Impacte-IA-mercat-laboral_Maig_2026-v2.pdf",
-        "url_final": "https://cambrabcn.org/wp-content/uploads/2026/05/Impacte-IA-mercat-laboral_Maig_2026-v2.pdf",
-        "vence_utc": "2026-11-22T12:59:57.718048+00:00"
-      },
-      "url": "https://cambrabcn.org/wp-content/uploads/2026/05/Impacte-IA-mercat-laboral_Maig_2026-v2.pdf"
-    },
-    {
-      "campo": "enlace",
       "estado": "identidad_no_acreditada",
       "id": "la-exposicion-a-la-ia-2",
       "objetivo": "la-exposicion-a-la-ia-2:enlace",
@@ -1999,32 +1973,6 @@
         "vence_utc": "2026-11-22T13:00:35.293674+00:00"
       },
       "url": "https://healthy-workplaces.osha.europa.eu/sites/hwc/files/hwc/infographic/OSH-pulse-2025-digitalisation_infographic_ES.pdf"
-    },
-    {
-      "campo": "enlace",
-      "estado": "pdf_limite_paginas",
-      "id": "impacte-ia-mercat-laboral-presentacio-cambra",
-      "objetivo": "impacte-ia-mercat-laboral-presentacio-cambra:enlace",
-      "ultima_confirmacion": null,
-      "ultima_evidencia": null,
-      "ultimo_intento": {
-        "capturado_utc": "2026-11-15T13:00:35.435462+00:00",
-        "codigo_http": null,
-        "content_type": "application/pdf",
-        "cuerpo_sha256": "7c136e786b0987fbb904bd4bb8c3cba81b335ecd0b9939877e01fe1db923e255",
-        "error_tipo": null,
-        "estado": "pdf_limite_paginas",
-        "identidad_acreditada": false,
-        "lectura_tecnica": {
-          "estado": "pdf_limite_paginas",
-          "proteccion_memoria": "RSS_supervisado_pausa_50ms_ps_max1s_no_techo_estricto"
-        },
-        "resultado": "respuesta",
-        "url": "https://cambrabcn.org/wp-content/uploads/2026/05/Impacte-IA-mercat-laboral_Maig_2026-Presentacio.pdf",
-        "url_final": "https://cambrabcn.org/wp-content/uploads/2026/05/Impacte-IA-mercat-laboral_Maig_2026-Presentacio.pdf",
-        "vence_utc": "2026-11-22T13:00:35.435462+00:00"
-      },
-      "url": "https://cambrabcn.org/wp-content/uploads/2026/05/Impacte-IA-mercat-laboral_Maig_2026-Presentacio.pdf"
     },
     {
       "campo": "enlace",

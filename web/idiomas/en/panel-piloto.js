@@ -29,7 +29,7 @@ export const TEXTOS_PILOTO = {
     'There is no connection, so nothing has been created. Check the connection and try again.',
   'panel.piloto.enlaces.titulo': 'Links for {nombre} ({cantidad})',
   'panel.piloto.enlaces.aviso':
-    'These links can only be seen now: Lightkeeper does not store them, and they disappear when you leave this section. Copy or download them before you continue. If they are lost, create another batch.',
+    'These links can only be seen now: Workray does not store them, and they disappear when you leave this section. Copy or download them before you continue. If they are lost, create another batch.',
   'panel.piloto.enlaces.encabezado': 'Links to send',
   'panel.piloto.enlaces.lista': 'Links, one per line',
   'panel.piloto.copiar': 'Copy all the links',
@@ -43,13 +43,13 @@ export const TEXTOS_PILOTO = {
   'panel.piloto.copia-manual': 'It could not be copied automatically. The text is selected: copy it with the keyboard.',
   'panel.piloto.correo.saludo': 'Hello, {nombre} team,',
   'panel.piloto.correo.participante':
-    'We are sending you {cantidad} invitation links for the Lightkeeper pilot. Each link is for one person only: give one to each participant, without writing down who gets which. With their link, the person does the Lightkeeper journey and, at the end, answers a few questions.',
+    'We are sending you {cantidad} invitation links for the Workray pilot. Each link is for one person only: give one to each participant, without writing down who gets which. With their link, the person does the Workray journey and, at the end, answers a few questions.',
   'panel.piloto.correo.profesional':
-    'We are sending you {cantidad} invitation links for career guidance professionals in the Lightkeeper pilot. Each link is for one person only: give one to each professional, without writing down who gets which. With their link, they answer a few questions about the session.',
+    'We are sending you {cantidad} invitation links for career guidance professionals in the Workray pilot. Each link is for one person only: give one to each professional, without writing down who gets which. With their link, they answer a few questions about the session.',
   'panel.piloto.correo.anonimo':
-    'The survey is anonymous: Lightkeeper does not know which link each person has and does not store who answers. Each link can be used to answer only once.',
+    'The survey is anonymous: Workray does not know which link each person has and does not store who answers. Each link can be used to answer only once.',
   'panel.piloto.correo.contrasena':
-    'To enter Lightkeeper you also need the general password for the site, which we are sending you separately.',
+    'To enter Workray you also need the general password for the site, which we are sending you separately.',
   'panel.piloto.correo.enlaces': 'The links follow, one per line (or in the attached file):',
   'panel.piloto.correo.despedida': 'Thank you for your collaboration.',
   'panel.piloto.lotes': 'Batches of invitations',
@@ -96,7 +96,7 @@ export const TEXTOS_PILOTO = {
   'panel.piloto.csv.meta-proporcion': 'Pilot target: at least {objetivo} % favorable answers',
   'panel.piloto.csv.fuera': 'Out of the base: they did not get to see the training proposal',
   'panel.piloto.error.cuestionario_anterior':
-    'This installation stores answers from an earlier questionnaire, so Lightkeeper does not open the survey, to avoid mixing them with those of the current questionnaire. Start again the version of Lightkeeper that collected those answers, close the survey there and download its results; then open the current questionnaire in a new installation. The pilot survey guide explains each step.',
+    'This installation stores answers from an earlier questionnaire, so Workray does not open the survey, to avoid mixing them with those of the current questionnaire. Start again the version of Workray that collected those answers, close the survey there and download its results; then open the current questionnaire in a new installation. The pilot survey guide explains each step.',
   'panel.piloto.csv': 'Download the results (CSV)',
   'panel.piloto.archivo.enlaces': 'faro-invitaciones',
   'panel.piloto.archivo.resultados': 'faro-resultados-encuesta.csv',

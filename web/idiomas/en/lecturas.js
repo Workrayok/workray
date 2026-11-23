@@ -11,13 +11,13 @@ export const TEXTOS_LECTURAS = {
   // ---------- Guías y Biblioteca: lo escribe herramientas/web/lecturas.ts ----------
   'biblioteca.antetitulo': 'Readings and reports',
   'biblioteca.aviso':
-    'Selected by the Lightkeeper team, reviewed on October 7, 2026. None of these organizations has reviewed Lightkeeper or endorses it. The summaries are our own: if in doubt, the original document prevails.',
+    'Selected by the Workray team, reviewed on October 7, 2026. None of these organizations has reviewed Workray or endorses it. The summaries are our own: if in doubt, the original document prevails.',
   'biblioteca.comprobado': 'Checked: {fecha}',
   'biblioteca.comprobado-con-incidencia':
     'Checked: {fecha}. At the last review, this link did not respond as expected. If it does not open, search for the document by its title on the source’s website.',
   'biblioteca.cuenta': 'Showing {vistas} of {total} readings.',
   'biblioteca.descripcion':
-    'Lightkeeper library: short readings and reports on AI and work, each with its source, its date and our own summary.',
+    'Workray library: short readings and reports on AI and work, each with its source, its date and our own summary.',
   'biblioteca.enlace-incidencia':
     "At the last review, this link did not respond as expected. If it does not open, search for the document by its title on the source's website.",
   'biblioteca.enlace-no-disponible': 'Link not available',
@@ -32,11 +32,11 @@ export const TEXTOS_LECTURAS = {
   'biblioteca.segmentos': 'Library sections',
   'biblioteca.tipos.guia': 'Guides',
   'biblioteca.tipos.nota': 'Notes',
-  'biblioteca.titulo': 'Library · Lightkeeper',
+  'biblioteca.titulo': 'Library · Workray',
   'biblioteca.todos': 'All',
   'guias.aviso':
-    'Selected by the Lightkeeper team, reviewed on October 7, 2026. None of the organizations cited has reviewed Lightkeeper or endorses it. The guides give general information: they are not legal advice.',
-  'lecturas.abre.pagina-faro': 'Lightkeeper page',
+    'Selected by the Workray team, reviewed on October 7, 2026. None of the organizations cited has reviewed Workray or endorses it. The guides give general information: they are not legal advice.',
+  'lecturas.abre.pagina-faro': 'Workray page',
   'lecturas.adopcion-ia-empresas-espanolas-banco-espana.interes':
     "It gives the employers' view, useful to compare with that of workers. It uses economic vocabulary.",
   'lecturas.adopcion-ia-empresas-espanolas-banco-espana.resumen':
@@ -220,18 +220,6 @@ export const TEXTOS_LECTURAS = {
   'lecturas.idiomas.ca': 'Catalan',
   'lecturas.idiomas.es': 'Spanish',
   'lecturas.idiomas.es-ca': 'Spanish and Catalan',
-  'lecturas.impacte-ia-generativa-mercat-laboral-cambra.interes':
-    'It is the study that best describes administrative occupations in Catalonia. Its indicator measures the potential for transformation, not the risk of losing your job.',
-  'lecturas.impacte-ia-generativa-mercat-laboral-cambra.resumen':
-    'Study by the Women, Business and Economy Observatory of the Barcelona Chamber of Commerce. Using Census data and the ILO method, it measures the exposure of 163 occupations in Catalonia to generative AI. The most exposed are concentrated in administrative and information management tasks, with a strong presence of women. It also analyzes hiring and collective layoffs between 2023 and 2025.',
-  'lecturas.impacte-ia-generativa-mercat-laboral-cambra.titulo':
-    'The impact of generative AI on the Catalan job market, from a gender and age perspective',
-  'lecturas.impacte-ia-mercat-laboral-presentacio-cambra.interes':
-    'It is the short entry point to the study, with brief sentences and charts. Exposure measures how much tasks can change, not the risk of losing your job; the Census data predate the arrival of generative AI.',
-  'lecturas.impacte-ia-mercat-laboral-presentacio-cambra.resumen':
-    'Presentation of the results of the Barcelona Chamber of Commerce study (May 2026). Using 2021-2022 Census data and the ILO method, 26% of employed people in Catalonia have medium or high exposure to generative AI: 30% of women and 23% of men. The most exposed occupations are administrative and customer-facing, with a strong presence of women.',
-  'lecturas.impacte-ia-mercat-laboral-presentacio-cambra.titulo':
-    'Generative AI and employment in Catalonia, by gender and age: the results',
   'lecturas.impacto-socioeconomico-laboral-cambio-tecnologico-ces.interes':
     'It is a long analysis in Spanish that brings together several points of view. It is best to read only the sections that interest you.',
   'lecturas.impacto-socioeconomico-laboral-cambio-tecnologico-ces.resumen':
@@ -346,7 +334,7 @@ export const TEXTOS_LECTURAS = {
     'It is the starting point if no one has ever explained to you how AI works, and the challenge tells you what is worth going over.',
   'lecturas.que-es-la-ia-generativa.resumen':
     'What artificial intelligence is, how it learns, how an assistant writes, what precautions to take and what may change in your job. With a glossary of 30 words and a 12-question challenge.',
-  'lecturas.que-es-la-ia-generativa.titulo': "What AI is: Lightkeeper's guide",
+  'lecturas.que-es-la-ia-generativa.titulo': "What AI is: Workray's guide",
   'lecturas.que-es-un-deepfake.interes':
     'It is a clear one-minute definition that leads you to real cases to learn to doubt.',
   'lecturas.que-es-un-deepfake.resumen':

@@ -39,7 +39,7 @@ export type AmbitoDespacho = AmbitoConsulta;
 type Epoca = 'vigente' | 'anterior';
 
 /** Quién responde, como lo pide la especificación en `serverInfo`. */
-const SERVIDOR = { name: 'faro', title: 'Lightkeeper', version: VERSION_FARO };
+const SERVIDOR = { name: 'faro', title: 'Workray', version: VERSION_FARO };
 /** Capacidades de la instantánea de configuración creada para esta API; no anuncia cambios dinámicos de sus listas. */
 const CAPACIDADES = { tools: { listChanged: false }, resources: { listChanged: false } };
 /** Los minutos que un cliente puede guardar las listas: una hora. */
@@ -48,7 +48,7 @@ const MINUTOS_DE_CACHE = 60;
 const CACHE = { ttlMs: MINUTOS_DE_CACHE * MS_POR_MINUTO, cacheScope: 'public' } as const;
 /** Lo que un asistente debe saber para usar bien el servidor. */
 const INSTRUCCIONES =
-  'Datos comprobados de Lightkeeper sobre el trabajo y la IA generativa en Cataluña. De solo lectura y sin llamadas a modelos durante la consulta. Antes de buscar, Lightkeeper retira los datos personales que reconoce su filtro. No envíes datos personales en las consultas. Busca la ocupación con buscar_ocupacion y confirma el grupo con la persona antes de usar ficha_grupo, formacion_oficial, acreditacion_competencias o contexto_del_grupo. Cita la procedencia de cada respuesta y distingue lo oficial de lo elaborado por Lightkeeper. Es orientación, no una decisión sobre nadie.';
+  'Datos comprobados de Workray sobre el trabajo y la IA generativa en Cataluña. De solo lectura y sin llamadas a modelos durante la consulta. Antes de buscar, Workray retira los datos personales que reconoce su filtro. No envíes datos personales en las consultas. Busca la ocupación con buscar_ocupacion y confirma el grupo con la persona antes de usar ficha_grupo, formacion_oficial, acreditacion_competencias o contexto_del_grupo. Cita la procedencia de cada respuesta y distingue lo oficial de lo elaborado por Workray. Es orientación, no una decisión sobre nadie.';
 
 /** Los métodos que repiten en `Mcp-Name` un valor de sus parámetros, y cuál. */
 const NOMBRE_EN_CABECERA = new Map<string, (parametros: Record<string, unknown>) => unknown>([
