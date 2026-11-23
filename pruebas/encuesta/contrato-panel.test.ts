@@ -57,9 +57,9 @@ test('el panel lee sin dobles lo que el servidor responde al crear lotes, consul
   const panel = operacionesDelPanel(await montarEncuesta(new DatabaseSync(':memory:')));
 
   const participantes = leido(
-    await panel.crearLoteEncuesta({ tipo: 'participante', cantidad: INVITACIONES, nombre: 'Cambra de Comerç' }),
+    await panel.crearLoteEncuesta({ tipo: 'participante', cantidad: INVITACIONES, nombre: 'Ateneu del barri' }),
   );
-  assert.equal(participantes.lote.nombre, 'Cambra de Comerç');
+  assert.equal(participantes.lote.nombre, 'Ateneu del barri');
   assert.deepEqual(
     [participantes.lote.tipo, participantes.lote.emitidos, participantes.lote.consumidos, participantes.lote.sinUsar],
     ['participante', INVITACIONES, 0, INVITACIONES],
@@ -86,7 +86,7 @@ test('el panel lee sin dobles lo que el servidor responde al crear lotes, consul
   assert.equal(abierta.recuentos, null);
   assert.deepEqual(
     abierta.lotes.map((lote) => lote.nombre),
-    ['Cambra de Comerç', 'Observatori comarcal'],
+    ['Ateneu del barri', 'Observatori comarcal'],
   );
 
   const cerrada = leido(await panel.cerrarEncuesta()).encuesta;

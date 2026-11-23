@@ -99,7 +99,7 @@ class CatalogoDeDatos(unittest.TestCase):
             ("empresas", "mercado"),
             ("derechos", "derechos"),
             ("textos", "ocupaciones"),
-            ("cambra", "ia_y_trabajo"),
+            ("hechos_informe", "ia_y_trabajo"),
             ("territorios", "comun"),
             ("nombres", "comun"),
             ("datos_globales", "derivados"),

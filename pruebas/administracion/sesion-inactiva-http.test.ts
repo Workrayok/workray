@@ -22,18 +22,16 @@ async function esSesionInactiva(respuesta: Response, ruta: string): Promise<void
   assert.deepEqual(await respuesta.json(), { error: 'sesion_inactiva' }, ruta);
 }
 
-for (const modo of ['Node', 'binding'] as const) {
-  test(`${modo}: sin sesión o con la sesión cerrada, el panel responde 403 sesion_inactiva`, async () => {
-    const p = await panelInstitucional(modo);
-    try {
-      const token = await abrirYCerrar(p);
-      for (const ruta of ['controles/leer', 'accesos/leer', 'instituciones/leer']) {
-        const cuerpo = ruta === 'accesos/leer' ? { pagina: 1 } : {};
-        await esSesionInactiva(await p.panel.responder(p.peticion(ruta, cuerpo)), `${ruta} sin token`);
-        await esSesionInactiva(await p.panel.responder(p.peticion(ruta, cuerpo, token)), `${ruta} cerrada`);
-      }
-    } finally {
-      p.cerrar();
+test('sin sesión o con la sesión cerrada, el panel responde 403 sesion_inactiva', async () => {
+  const p = await panelInstitucional();
+  try {
+    const token = await abrirYCerrar(p);
+    for (const ruta of ['controles/leer', 'accesos/leer', 'instituciones/leer']) {
+      const cuerpo = ruta === 'accesos/leer' ? { pagina: 1 } : {};
+      await esSesionInactiva(await p.panel.responder(p.peticion(ruta, cuerpo)), `${ruta} sin token`);
+      await esSesionInactiva(await p.panel.responder(p.peticion(ruta, cuerpo, token)), `${ruta} cerrada`);
     }
-  });
-}
+  } finally {
+    p.cerrar();
+  }
+});

@@ -50,7 +50,6 @@ const IGNORADOS_POR_GIT: readonly { ruta: string; motivo: string }[] = [
     ruta: 'web/keeper.config.json',
     motivo: 'se crea desde web/keeper.config.example.json y lleva el token de depuración de App Check',
   },
-  { ruta: 'datos/cambra.json', motivo: 'la tabla privada del estudio, que una instalación autorizada recibe aparte' },
 ];
 
 /** Una ruta citada en una guía, con su línea. */

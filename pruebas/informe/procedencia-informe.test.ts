@@ -51,10 +51,6 @@ const DATOS: Datos = {
     isco08_a_cno11: {},
     isco08_es: { '1111': 'Principal', '2222': 'Secundario', '3333': 'Otro' },
   },
-  cambra: {
-    fuente: 'Fuente de prueba',
-    genero: { mujeres_exposicion_media_o_alta: 0, hombres_exposicion_media_o_alta: 0, pagina_impresa: 1 },
-  },
   catalan: {
     idioma: 'ca',
     marca: 'Marca de prueba',
@@ -89,7 +85,6 @@ const BASE_INFORME: Omit<Informe, 'marcaIa'> = {
     contratacion: [],
     periodo: null,
     variacionConjunto: null,
-    genero: { mujeres: 0, hombres: 0, fuente: 'Fuente' },
     pendiente: null,
     zona: [],
     perfil: [],

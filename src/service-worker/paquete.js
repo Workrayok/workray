@@ -576,8 +576,7 @@ async function responderPaquete(cliente, revisar = false) {
   }
   // La copia sin conexión tampoco está completa sin la página del recorrido; si falta, se vuelve a pedir, y la página
   // lo sabe por faltaElRecorrido: el paquete puede estar completo para el motor sin que la copia lo esté. En cada
-  // visita, a la vez que el paquete, se vuelve a consultar su entrada: si el recorrido real ha pasado a protegido, sale
-  // de la copia y sin red ya no se abre (reponerLaEntradaDelRecorrido).
+  // visita, a la vez que el paquete, se repone si falta (reponerLaEntradaDelRecorrido).
   const recorrido = reponerLaEntradaDelRecorrido();
   const completo = await intento;
   if (completo && !self.registration.waiting) {

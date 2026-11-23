@@ -111,7 +111,6 @@ export const TEXTOS_INSTALACION = {
   'no-existe.volver': 'Ves a l’inici',
 
   // ---------- Páginas de estado del service worker (herramientas/web/servicio/politica-del-servicio.ts) ----------
-  'servicio.acceso-sin-conexion': 'Per comprovar el teu accés cal connexió. Torna-ho a provar quan tinguis connexió.',
   'servicio.no-comprobada':
     'No s’ha pogut comprovar si aquesta secció està disponible. Torna-ho a provar d’aquí a una estona.',
   'servicio.otra-version':

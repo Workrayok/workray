@@ -29,13 +29,13 @@ class PruebaDescriptoresIATrabajo(unittest.TestCase):
             registros = cargar(tema=tema)
             if tema == "ia_y_trabajo":
                 return tuple(
-                    replace(d, actualizacion=d.actualizacion._replace(red=True)) if d.id == "cambra" else d
+                    replace(d, actualizacion=d.actualizacion._replace(red=True)) if d.id == "hechos_informe" else d
                     for d in registros
                 )
             return registros
 
         with mock.patch.object(modulos, "cargar_descriptores", side_effect=alterados):
-            self.assertIn("cambra: política distinta del descriptor", modulos.comprobar_registro())
+            self.assertIn("hechos_informe: política distinta del descriptor", modulos.comprobar_registro())
 
     def test_descriptor_ia_trabajo_corrupto_no_se_ignora(self) -> None:
         """La ausencia de una ficha de IA y trabajo produce un fallo explícito del registro."""

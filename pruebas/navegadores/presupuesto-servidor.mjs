@@ -1,5 +1,5 @@
-// El servidor del ensayo del presupuesto de rendimiento: se pone delante del fixture (o del Worker oficial, en la
-// portada y el acceso) y hace lo que haría el alojamiento y la red del teléfono, igual para los tres motores:
+// El servidor del ensayo del presupuesto de rendimiento: se pone delante del fixture y hace lo que haría el
+// alojamiento y la red del teléfono, igual para los tres motores:
 // - HTTPS con HTTP/2 (y HTTP/1.1 si el motor no lo negocia), con el certificado sintético de loopback de esta carpeta;
 // - compresión de los tipos de texto con Brotli o gzip según `accept-encoding`, como la red del alojamiento;
 // - latencia añadida a cada respuesta y ancho de banda de bajada compartido por todas (un cubo de fichas: el enlace).
@@ -8,14 +8,12 @@
 // cuándo salió su último byte. Las cifras del ensayo salen de este registro.
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import { Agent, createServer, request as pedirHttp } from 'node:http';
+import { Agent, request as pedirHttp } from 'node:http';
 import { createSecureServer } from 'node:http2';
-import { join } from 'node:path';
 import { promisify } from 'node:util';
 import { brotliCompress, constants, gzip } from 'node:zlib';
 import { ESTADO_HTTP } from '../../src/comun/estados-http.ts';
 import { IDENTIDAD_WEB } from '../../src/comun/identidad-web.ts';
-import { adaptarSolicitud } from './fixture.ts';
 
 const comprimirBrotli = promisify(brotliCompress);
 const comprimirGzip = promisify(gzip);
@@ -342,195 +340,6 @@ export async function crearServidorDelEnsayo({ origenDeArriba, condicion, identi
         sesion.destroy();
       }
       await cerrado;
-    },
-  };
-}
-
-/**
- * Las variables del Worker oficial en el ensayo, todas sintéticas: las tres claves del portal (válidas en forma, sin
- * ningún valor real) para que responda la pantalla de acceso. Sin sesión no se consulta la autoridad durable.
- */
-export const ENTORNO_SINTETICO_DEL_OFICIAL = Object.freeze({
-  FARO_CLAVE_GENERAL: 'clave-general-sintetica-del-ensayo',
-  FARO_SESION_PORTAL: 'firma-portal-sintetica-del-ensayo-de-mas-de-32-bytes',
-  FARO_LIMITE_PORTAL: 'limite-portal-sintetico-del-ensayo-de-mas-de-32-bytes',
-});
-
-/** Las rutas que el Worker oficial responde antes de la sesión y cuya respuesta se coteja (portada y acceso). */
-export const RUTAS_DEL_OFICIAL = Object.freeze(['/', '/acceso-web']);
-
-/** El enlace ASSETS del Worker oficial sobre la web de su construcción (`oficial` de servible()): sus mismos bytes. */
-export function assetsDelArtefacto({ fichas, leer }) {
-  return {
-    fetch: async (peticion) => {
-      const ruta = `web${new URL(peticion.url).pathname}`;
-      return fichas.has(ruta) ? new Response(leer(ruta)) : new Response(null, { status: ESTADO_HTTP.noEncontrado });
-    },
-  };
-}
-
-const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex');
-
-/** Lo que responde `worker` a una navegación a cada ruta de RUTAS_DEL_OFICIAL: su estado y la huella de su cuerpo. */
-async function respuestasDe(worker, assets) {
-  const respuestas = {};
-  for (const ruta of RUTAS_DEL_OFICIAL) {
-    const peticion = new Request(`https://127.0.0.1${ruta}`, {
-      headers: { accept: 'text/html', 'sec-fetch-dest': 'document', 'sec-fetch-mode': 'navigate' },
-    });
-    const respuesta = await worker.default.fetch(peticion, { ...ENTORNO_SINTETICO_DEL_OFICIAL, ASSETS: assets });
-    respuestas[ruta] = { estado: respuesta.status, sha256: sha256(Buffer.from(await respuesta.arrayBuffer())) };
-  }
-  return respuestas;
-}
-
-/** Cómo se nombran, en los fallos, el Worker comprobado y la construcción de la que tiene que salir. */
-const QUIEN = Object.freeze({
-  oficial: { worker: 'Worker oficial', de: 'del artefacto medido', desde: 'desde el artefacto medido' },
-  privado: { worker: 'Worker privado', de: 'de su construcción', desde: 'desde su construcción' },
-});
-
-/**
- * Comprueba que el Worker servido (`servido`: su módulo y la ruta de la que sale) es el worker/worker.mjs de la
- * construcción `medido` (el `oficial` o el `privado` de servible()), y no el de la fuente del arnés ni el de otra
- * construcción: la ruta, los bytes frente a la huella que consta en el artefacto.json de esa construcción, ese
- * artefacto.json frente al que se cargó y el mismo módulo cargado. Devuelve la huella de sus bytes; si algo no
- * cuadra, falla diciendo qué.
- */
-function comprobarWorkerDe(destino, servido, medido) {
-  const { worker, de, desde } = QUIEN[destino];
-  const rutaEsperada = join(medido.carpeta, 'worker/worker.mjs');
-  if (servido.ruta !== rutaEsperada) {
-    throw new Error(`El ${worker} servido (${servido.ruta}) no es el ${de} (${rutaEsperada})`);
-  }
-  const descriptor = readFileSync(join(medido.carpeta, 'artefacto.json'));
-  if (sha256(descriptor) !== medido.sha256Artefacto) {
-    throw new Error(`El artefacto.json de ${medido.carpeta} ha cambiado desde que se cargó`);
-  }
-  const ficha = JSON.parse(descriptor.toString('utf8')).archivos.find((a) => a.ruta === 'worker/worker.mjs');
-  const huella = sha256(readFileSync(servido.ruta));
-  if (!ficha || huella !== ficha.sha256 || huella !== medido.sha256) {
-    throw new Error(`El ${worker} servido (${huella}) no coincide con el de su artefacto.json (${ficha?.sha256})`);
-  }
-  if (servido.worker !== medido.worker) {
-    throw new Error(`El módulo del ${worker} servido no es el cargado ${desde}`);
-  }
-  return huella;
-}
-
-/**
- * Comprueba que el Worker que va a servir la portada y el acceso (`servido`) es el worker/worker.mjs del artefacto
- * oficial medido (`medido`: el `oficial` de servible(); comprobarWorkerDe). Después, la portada y el acceso tienen que
- * responder 200, y la huella de cada cuerpo queda en el registro: lo que reciba el navegador se coteja con ella al
- * terminar la medida (comprobarMedida de presupuesto-ejecucion.mjs). Devuelve el registro de lo que sirve cada
- * escenario oficial, comprobado; si algo no cuadra, falla diciendo qué.
- */
-export async function comprobarWorkerOficial(servido, medido) {
-  const huella = comprobarWorkerDe('oficial', servido, medido);
-  const respuestas = await respuestasDe(servido.worker, assetsDelArtefacto(medido));
-  for (const ruta of RUTAS_DEL_OFICIAL) {
-    if (respuestas[ruta].estado !== ESTADO_HTTP.correcto) {
-      throw new Error(`${ruta}: el Worker oficial del artefacto medido responde ${respuestas[ruta].estado}, no 200`);
-    }
-  }
-  return {
-    destino: 'oficial',
-    worker: { ruta: servido.ruta, sha256: huella },
-    artefacto: { carpeta: medido.carpeta, sha256: medido.sha256Artefacto },
-    respuestas,
-    comprobado: true,
-  };
-}
-
-/**
- * Comprueba que el Worker con que el fixture sirve la web de una construcción (servible(): el de `artefacto`) es el
- * worker/worker.mjs de su Worker privado (`privado`; comprobarWorkerDe). Devuelve el registro de lo que sirve cada
- * escenario privado, comprobado; si algo no cuadra, falla diciendo qué.
- */
-export function comprobarWorkerPrivado(construccion) {
-  const { artefacto, privado } = construccion;
-  if (!privado) {
-    throw new Error('La construcción no dice qué Worker privado sirve su web');
-  }
-  const huella = comprobarWorkerDe('privado', { ruta: privado.ruta, worker: artefacto.worker }, privado);
-  return {
-    destino: 'privado',
-    worker: { ruta: privado.ruta, sha256: huella },
-    artefacto: { carpeta: privado.carpeta, sha256: privado.sha256Artefacto },
-    web: { carpeta: artefacto.directorio },
-    comprobado: true,
-  };
-}
-
-/**
- * El servidor oficial de una construcción (servible()): su propio Worker oficial, comprobado, con la web de su
- * artefacto. `servido` solo cambia en las pruebas del cotejo. Sin construcción oficial no hay portada ni acceso que
- * medir: falla, nunca sirve otro Worker en su lugar.
- */
-export async function servidorOficialDe(construccion, servido = construccion?.oficial) {
-  if (!construccion?.oficial) {
-    throw new Error(
-      'La portada y el acceso salen del Worker oficial del artefacto medido: indica una construcción de destino oficial ' +
-        '(--destino-cloudflare oficial) con su --worker-privado',
-    );
-  }
-  const procedencia = await comprobarWorkerOficial(servido, construccion.oficial);
-  const servidor = await crearServidorOficial({
-    worker: servido.worker,
-    assets: assetsDelArtefacto(construccion.oficial),
-  });
-  return { ...servidor, procedencia };
-}
-
-/** Responde una petición con el Worker oficial `worker` (todas las rutas, como en el despliegue) y su enlace ASSETS. */
-async function responderOficial(req, res, { worker, assets }) {
-  const origen = `http://${req.headers.host}`;
-  const respuesta = await worker.default.fetch(adaptarSolicitud(req, origen), {
-    ...ENTORNO_SINTETICO_DEL_OFICIAL,
-    ASSETS: assets,
-  });
-  const cuerpo = Buffer.from(await respuesta.arrayBuffer());
-  res.writeHead(respuesta.status, Object.fromEntries(respuesta.headers));
-  res.end(req.method === 'HEAD' ? undefined : cuerpo);
-}
-
-/**
- * Lo que sirve un Worker oficial (`worker`, el módulo con su `default.fetch`, y `assets`, su enlace ASSETS) por HTTP en
- * loopback, con las variables sintéticas: la portada, sus activos públicos y la pantalla de acceso, con sus bytes y sus
- * cabeceras (CSP incluida), y lo que responda a cualquier otra ruta sin sesión. Anota cada petición (ruta, método,
- * destino y estado, como fixture.ts) y sus errores. El presupuesto lo crea con servidorOficialDe(); descargas-js.mjs,
- * también, o con el Worker de las fuentes si mide una construcción privada.
- */
-export async function crearServidorOficial({ worker, assets }) {
-  const peticiones = [];
-  const errores = [];
-  const servidor = createServer((req, res) => {
-    const peticion = {
-      ruta: new URL(`http://${req.headers.host}${req.url}`).pathname,
-      metodo: req.method ?? 'GET',
-      destino: req.headers['sec-fetch-dest'] ?? null,
-    };
-    peticiones.push(peticion);
-    // El estado, al terminar la respuesta, como fixture.ts: sin él, no terminó o se abortó.
-    res.once('finish', () => {
-      Object.assign(peticion, { estado: res.statusCode });
-    });
-    void responderOficial(req, res, { worker, assets }).catch((error) => {
-      errores.push(String(error));
-      if (!res.headersSent) {
-        res.writeHead(ESTADO_HTTP.errorInterno);
-      }
-      res.end();
-    });
-  });
-  await new Promise((ok) => servidor.listen(0, '127.0.0.1', ok));
-  return {
-    origen: `http://127.0.0.1:${servidor.address().port}`,
-    peticiones,
-    errores,
-    cerrar: () => {
-      servidor.closeAllConnections();
-      return new Promise((ok) => servidor.close(() => ok()));
     },
   };
 }

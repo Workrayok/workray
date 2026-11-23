@@ -28,10 +28,9 @@ class CondicionesMetodos(unittest.TestCase):
                     "anio": 2026,
                 },
                 "oit": {"licencia": "CC BY 4.0"},
-                "cambra_odee": {"licencia": "autorización propia"},
             },
             "ocupaciones": {
-                "1111": {"tercio_oit": "medio", "coinciden_sin_cambra": 2, "con_dato_sin_cambra": 4},
+                "1111": {"tercio_oit": "medio", "coinciden": 2, "con_dato": 4},
             },
         }
 
@@ -59,12 +58,18 @@ class CondicionesMetodos(unittest.TestCase):
             paquete.datos["metodos"]["anthropic"]["licencia"], "CC-BY (versión no especificada por la fuente)"
         )
         self.assertEqual(paquete.datos["metodos"]["oit"], self.calculo["metodos"]["oit"])
-        self.assertNotIn("cambra_odee", paquete.datos["metodos"])
+        self.assertEqual(set(paquete.datos["metodos"]), {"anthropic", "oit"})
         self.assertEqual(paquete.datos["fecha"], "2026-10-21")
         self.assertEqual(paquete.datos["ocupaciones"], {"1111": {"tercio_oit": "medio", "coinciden": 2, "con_dato": 4}})
         self.assertEqual(paquete.origenes, [self.original, metodos.CONDICIONES])
         self.assertEqual(self.calculo, anterior)
         self.assertEqual(self.paquete(), paquete)
+
+    def test_un_metodo_sin_datos_publicados_no_se_publica(self) -> None:
+        """Un método fuera de la lista detiene la composición con su nombre, en vez de colarse en el paquete."""
+        self.calculo["metodos"]["cedido"] = {"licencia": "autorización propia"}
+        with self.assertRaisesRegex(FormatoInesperado, "no admitidos: cedido"):
+            self.paquete()
 
     def test_la_declaracion_no_se_aplica_a_otro_recurso(self) -> None:
         """Un cambio de recurso exige una declaración aplicable a ese recurso."""

@@ -1,9 +1,8 @@
 // Ensayo de la condición «segunda visita» del presupuesto de rendimiento: en los tres motores, la recarga sale de la
 // caché HTTP del navegador como contra el dominio real (cache-fiel.mjs; en WebKit, con un perfil persistente nuevo,
 // porque el contexto efímero que le da Playwright no tiene caché HTTP, solo la de memoria de la página). Recorre
-// medir() de presupuesto-medida.mjs (arranque, contexto, Basic y servidor del ensayo con HTTPS y HTTP/2) con un
-// servidor de arriba propio que, como la construcción privada,
-// exige Basic, y sirve una página sin caché, tres recursos inmutables y uno que se revalida con su ETag. En la recarga,
+// medir() de presupuesto-medida.mjs (arranque, contexto y servidor del ensayo con HTTPS y HTTP/2) con un servidor de
+// arriba propio que sirve una página sin caché, tres recursos inmutables y uno que se revalida con su ETag. En la recarga,
 // los inmutables no llegan al servidor y el revalidable llega una vez como petición condicional, que responde 304. Uno
 // de los inmutables lo pide `fetch()`: Chromium no lo entrega desde la caché de memoria de la página, solo desde su
 // caché HTTP, así que distingue las dos (con un error de certificado la de memoria sigue sirviendo el guion y la imagen
@@ -18,12 +17,10 @@ import { test } from 'node:test';
 import { ESTADO_HTTP } from '../../src/comun/estados-http.ts';
 import { arrancarCon, CONDICIONES } from './presupuesto-condiciones.mjs';
 import { medir } from './presupuesto-medida.mjs';
-import { CREDENCIALES_SINTETICAS } from './privado.ts';
 import { recursosDelCaso } from './recursos-del-caso.mjs';
 
 const NOMBRE_DE_LA_CONDICION = 'segunda-visita';
 const CONDICION = { ...CONDICIONES[NOMBRE_DE_LA_CONDICION], nombre: NOMBRE_DE_LA_CONDICION, bytesPorSegundo: null };
-const BASIC = `Basic ${Buffer.from(`${CREDENCIALES_SINTETICAS.username}:${CREDENCIALES_SINTETICAS.password}`).toString('base64')}`;
 const INMUTABLE = 'public, max-age=31536000, immutable';
 const ETIQUETA = '"revalidable-1"';
 /** La respuesta a una petición condicional cuyo recurso no ha cambiado (RFC 9110, 15.4.5). */
@@ -49,16 +46,10 @@ const RECURSOS = {
   [REVALIDABLE]: { tipo: 'text/css', cache: 'no-cache', etiqueta: ETIQUETA, cuerpo: 'body { margin: 0; }' },
 };
 
-/** Una página de la construcción privada: sin el Basic sintético, 401 con su desafío; con él, el recurso. */
+/** Un recurso del caso, con sus cabeceras de caché; lo que no es del caso, 404. */
 function responder(req, res) {
   const recurso = RECURSOS[new URL(req.url, 'http://127.0.0.1').pathname];
-  if (req.headers.authorization !== BASIC) {
-    res.writeHead(ESTADO_HTTP.noAutenticado, {
-      'www-authenticate': 'Basic realm="Acceso privado"',
-      'cache-control': 'no-store',
-    });
-    res.end();
-  } else if (!recurso) {
+  if (!recurso) {
     res.writeHead(ESTADO_HTTP.noEncontrado);
     res.end();
   } else if (recurso.etiqueta && req.headers['if-none-match'] === recurso.etiqueta) {
@@ -129,7 +120,7 @@ function comprobarRecarga(medida, arriba) {
   assert.deepEqual(
     de('/pagina.html').map((p) => p.estado),
     [ESTADO_HTTP.correcto],
-    'La página sin caché se pide una vez, ya con el Basic',
+    'La página sin caché se pide una vez',
   );
   const inmutablesArriba = arriba.peticiones.filter((p) => INMUTABLES.includes(p.ruta)).length;
   assert.equal(inmutablesArriba, INMUTABLES.length, 'Cada inmutable llega al servidor una sola vez en las dos visitas');

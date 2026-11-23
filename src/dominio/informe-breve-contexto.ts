@@ -1,43 +1,8 @@
-import type { Idioma } from '../comun/idioma.ts';
-import type {
-  ContratosMensualesBreve,
-  GrupoOdeeBreve,
-  InformeBreve,
-  TiposDeContratoBreve,
-} from './tipos-informe-breve.ts';
-import type { Datos } from './tipos-paquete.ts';
+import type { ContratosMensualesBreve, InformeBreve, TiposDeContratoBreve } from './tipos-informe-breve.ts';
 import type { DatosObservatori } from './tipos-provincias.ts';
 
-const CIFRAS_CNO_DEL_ESTUDIO = 3;
 const POR_CIEN = 100;
 const MESES_DEL_ANIO = 12;
-
-export function exposicionDelGrupo(cnos: readonly string[], datos: Datos, idioma: Idioma): GrupoOdeeBreve | undefined {
-  const gruposCno = [...new Set(cnos.map((codigo) => codigo.slice(0, CIFRAS_CNO_DEL_ESTUDIO)))];
-  const [cno] = gruposCno;
-  const grupos = datos.cambra.ocupaciones_cno3;
-  const cortes = datos.cambra.escala?.cortes;
-  if (!cno || gruposCno.length !== 1 || !grupos || !cortes) {
-    return undefined;
-  }
-  const grupo = grupos[cno];
-  const niveles = cortes.length + 1;
-  if (!grupo || !Number.isInteger(grupo.nivel) || grupo.nivel < 1 || grupo.nivel > niveles) {
-    return undefined;
-  }
-  const nivelesPublicados = Object.values(grupos).map((dato) => dato.nivel);
-  const nombre = idioma === 'ca' ? datos.catalan?.grupos_cno11[cno] : undefined;
-  const corte = cortes[grupo.nivel - 2];
-  return {
-    cno,
-    nombre: nombre ?? datos.clasificaciones.cno11[cno]?.titulo ?? null,
-    nivel: grupo.nivel,
-    niveles,
-    gruposEnElNivel: nivelesPublicados.filter((nivel) => nivel === grupo.nivel).length,
-    gruposEstudiados: nivelesPublicados.length,
-    desde: typeof corte === 'number' && Number.isFinite(corte) ? Math.round(POR_CIEN * corte) : null,
-  };
-}
 
 function esRecuento(valor: number | null): valor is number {
   return typeof valor === 'number' && Number.isSafeInteger(valor) && valor >= 0;

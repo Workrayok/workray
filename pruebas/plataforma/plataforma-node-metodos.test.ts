@@ -105,9 +105,7 @@ test('GET y HEAD siguen sirviendo los archivos de la web y del paquete', async (
     assert.equal(cabecera.texto, '', ruta);
     assert.equal(cabecera.cabeceras['content-type'], completa.cabeceras['content-type'], ruta);
     assert.equal(cabecera.cabeceras['cache-control'], completa.cabeceras['cache-control'], ruta);
-    // La portada se marca como pública y todos los archivos llevan las cabeceras de seguridad, también con HEAD.
-    assert.equal(completa.cabeceras['x-faro-portal'], ruta === '/inicio.html' ? 'publico' : undefined, ruta);
-    assert.equal(cabecera.cabeceras['x-faro-portal'], completa.cabeceras['x-faro-portal'], ruta);
+    // Todos los archivos llevan las cabeceras de seguridad, también con HEAD.
     for (const nombre of CABECERAS_DE_SEGURIDAD) {
       assert.ok(completa.cabeceras[nombre], `${ruta}: ${nombre}`);
       assert.equal(cabecera.cabeceras[nombre], completa.cabeceras[nombre], `${ruta}: ${nombre}`);
@@ -126,7 +124,6 @@ test('otro método a un archivo de la web o del paquete da 405 con Allow: GET, H
       assert.equal(respuesta.estado, ESTADO_HTTP.metodoNoAdmitido, celda);
       assert.equal(respuesta.cabeceras.allow, 'GET, HEAD', celda);
       assert.ok(!respuesta.texto.includes(contenido), celda);
-      assert.equal(respuesta.cabeceras['x-faro-portal'], undefined, celda);
       assert.notEqual(respuesta.cabeceras['cache-control'], servida.cabeceras['cache-control'], celda);
       for (const nombre of CABECERAS_DE_SEGURIDAD) {
         assert.equal(respuesta.cabeceras[nombre], ausente.cabeceras[nombre], `${celda}: ${nombre}`);

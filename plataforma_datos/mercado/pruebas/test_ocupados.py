@@ -1,4 +1,4 @@
-"""Pruebas del censo anual de ocupados (ocupados.py): códigos, umbral de cifras publicables y contraste con la Cambra.
+"""Pruebas del censo anual de ocupados (ocupados.py): códigos, umbral de cifras publicables y contraste con el censo.
 
 Las reglas y los controles se prueban con datos mínimos y dobles, sin originales ni preparados operativos.
 """
@@ -56,9 +56,8 @@ class ControlesQueFallan(unittest.TestCase):
         controles = Controles()
         cno3 = [_fila(CATALUNA_IDESCAT, "111", "2021", 30), _fila(CATALUNA_IDESCAT, "111", "2022", 30)]
         cataluna = {"ocupados_cno3": {"111": {"ocupados": 30}, "112": {"ocupados": 9}}}
-        cambra = {"ocupaciones_cno3": {"111": {"hombres": 15, "mujeres": 15}, "112": {"hombres": 1, "mujeres": 1}}}
-        ocupados._controles_contraste(controles, cno3, cataluna, cambra)
-        self.assertEqual([control["resultado"] for control in controles.lista], [ERROR, ERROR])
+        ocupados._controles_contraste(controles, cno3, cataluna)
+        self.assertEqual([control["resultado"] for control in controles.lista], [ERROR])
 
     def test_ine_sin_cifras_comunes(self) -> None:
         """Sin ninguna cifra común con el INE, el control falla en lugar de lanzar ValueError."""
@@ -78,9 +77,8 @@ class ControlesQueFallan(unittest.TestCase):
         controles = Controles()
         cno3 = [_fila(CATALUNA_IDESCAT, "111", "2021", 30), _fila(CATALUNA_IDESCAT, "111", "2022", 30)]
         cataluna = {"ocupados_cno3": {"111": {"ocupados": 30}}}
-        cambra = {"ocupaciones_cno3": {"111": {"hombres": 15, "mujeres": 15}}}
-        ocupados._controles_contraste(controles, cno3, cataluna, cambra)
-        self.assertEqual([control["resultado"] for control in controles.lista], [CORRECTO, CORRECTO])
+        ocupados._controles_contraste(controles, cno3, cataluna)
+        self.assertEqual([control["resultado"] for control in controles.lista], [CORRECTO])
 
 
 class RespuestasConOtraForma(unittest.TestCase):

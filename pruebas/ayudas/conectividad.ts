@@ -1,8 +1,7 @@
-/** Identidad Access y almacenes sintéticos para comprobar los adaptadores reales sin red ni cuentas remotas. */
+/** Identidad Access y almacén SQLite de Node temporal para comprobar el panel real sin red ni cuentas remotas. */
 import { mkdtempSync, realpathSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { DatabaseSync } from 'node:sqlite';
 import type { AlmacenAccesos } from '../../src/administracion/accesos.ts';
 import type { AlmacenControles } from '../../src/administracion/controles.ts';
 import type { AlmacenInstituciones } from '../../src/administracion/instituciones.ts';
@@ -10,15 +9,9 @@ import type { AlmacenSeccionesPanel } from '../../src/administracion/secciones-a
 import type { AlmacenPreparacionPanel } from '../../src/administracion/sesion.ts';
 import type { AlmacenTrabajosActualizacion } from '../../src/administracion/trabajos.ts';
 import { guardiaAdministrativaDelEntorno } from '../../src/plataforma/acceso-administrativo.ts';
-import {
-  AccesoPublicoDurable,
-  AlmacenPublicoDurable,
-  type EstadoAccesoPublicoDurable,
-} from '../../src/plataforma/acceso-publico/durable.ts';
 import { abrirSqlAdministrativoNode, crearAlmacenPublicoNode } from '../../src/plataforma/acceso-publico/node.ts';
 import type { FilaSql, ValorSql } from '../../src/plataforma/acceso-publico/sqlite.ts';
 import { montarAdministracion } from '../../src/plataforma/administracion.ts';
-import { alarmaDurableDePrueba } from './alarma-durable.ts';
 
 export const AHORA_CONECTIVIDAD = Date.now();
 export const ORIGEN_CONECTIVIDAD = 'https://servicio.invalid';
@@ -99,41 +92,8 @@ function node(): BackendInstituciones {
     },
   };
 }
-function durable(): BackendInstituciones {
-  const db = new DatabaseSync(':memory:');
-  const estado: EstadoAccesoPublicoDurable = {
-    storage: {
-      ...alarmaDurableDePrueba(),
-      sql: { exec: (s: string, ...v: ValorSql[]) => ({ toArray: () => db.prepare(s).all(...v) }) },
-      transactionSync: <T>(accion: () => T): T => {
-        db.exec('BEGIN IMMEDIATE');
-        try {
-          const r = accion();
-          db.exec('COMMIT');
-          return r;
-        } catch (error) {
-          db.exec('ROLLBACK');
-          throw error;
-        }
-      },
-    },
-  };
-  const servidor = new AccesoPublicoDurable(estado, {});
-  const almacen = new AlmacenPublicoDurable({ idFromName: (n) => n, get: () => servidor });
-  return {
-    controles: almacen,
-    sesion: almacen,
-    secciones: almacen,
-    instituciones: almacen,
-    accesos: almacen,
-    trabajos: almacen,
-    filas: (s, ...v) => db.prepare(s).all(...v),
-    ejecutar: (s) => db.exec(s),
-    cerrar: () => db.close(),
-  };
-}
-export async function panelInstitucional(modo: 'Node' | 'binding') {
-  const backend = modo === 'Node' ? node() : durable(),
+export async function panelInstitucional() {
+  const backend = node(),
     id = await access;
   try {
     const panel = await montarAdministracion({

@@ -1,25 +1,4 @@
 {
-  "cambra": {
-    "actualizacion": {
-      "politica": "manual",
-      "red": false,
-      "frecuencia": "anual (tabla de la Cambra)",
-      "renovar_dias": 365,
-      "originales": "cambra"
-    },
-    "conjuntos": [
-      {
-        "id": "cambra",
-        "fuente": "cambra",
-        "clase": "manual",
-        "alcance": "copia-local",
-        "operacion": "revision",
-        "intervalo_dias": null
-      }
-    ],
-    "dependencias": ["clasificaciones"],
-    "casa_datos": "cambra"
-  },
   "ceo_panel": {
     "actualizacion": {
       "politica": "fija",

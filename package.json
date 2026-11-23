@@ -12,13 +12,6 @@
   "scripts": {
     "construir": "node herramientas/web/construir.ts",
     "servir": "node herramientas/servidor/servidor-local.ts",
-    "cloudflare:comprobar": "node herramientas/cloudflare/comprobar-construccion.ts",
-    "cloudflare:artefacto": "node herramientas/cloudflare/artefacto.ts",
-    "cloudflare:desplegar": "node herramientas/cloudflare/desplegar.ts",
-    "cloudflare:actualizar-acceso-web": "node herramientas/cloudflare/actualizar-acceso-web.ts",
-    "cloudflare:actualizar-portada": "node herramientas/cloudflare/actualizar-portada.ts",
-    "cloudflare:comprobar-acceso-web": "node herramientas/cloudflare/actualizar-acceso-web.ts --comprobar",
-    "cloudflare:comprobar-portada": "node herramientas/cloudflare/actualizar-portada.ts --comprobar",
     "verificar": "node scripts/verificar.ts",
     "verificar:datos": "node scripts/verificar-datos.ts",
     "verificar:datos-variantes": "node scripts/verificar-datos-variantes.ts",

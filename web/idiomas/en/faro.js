@@ -18,7 +18,7 @@ export const TEXTOS_FARO = {
   'que-es-faro.referencia.2': 'European Commission. {0}.',
   'que-es-faro.referencia.3': 'ILO, task-based index of exposure to generative AI (2025). Full references in {0}.',
   'que-es-faro.referencia.4':
-    'INE, 2021 Population Census; Idescat; Observatori del Treball (Generalitat de Catalunya); Observatori Dona, Empresa i Economia and Cambra de Comerç de Barcelona (2026).',
+    'INE, 2021 Population Census; Idescat; Observatori del Treball (Generalitat de Catalunya).',
   'que-es-faro.referencia.5':
     "SEPE; Servei Públic d'Ocupació de Catalunya; Consorci per a la Formació Contínua; Agència FP.CAT.",
   'que-es-faro.siguiente': 'Tell Lightkeeper what you do',
@@ -59,8 +59,6 @@ export const TEXTOS_FARO = {
     'In a conversation, select the connector and ask for the information you need. If the service is off or cannot be checked, try again later.',
   'que-es-faro.nuevo.proveedor':
     'See the official instructions from {0} and {1}; the options may vary depending on your account.',
-  'comun.menu.salir': 'Sign out',
-  'comun.menu.salir-error': 'We could not sign you out. Please try again.',
   'comun.menu.recorrido.real': 'Active journey: real',
   'comun.menu.recorrido.consultando': 'Checking the journey…',
   'comun.menu.recorrido.no-disponible': 'We cannot check the journey. Please try again when you are online.',

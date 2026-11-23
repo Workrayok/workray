@@ -4,8 +4,7 @@ import unittest
 from unittest import mock
 
 import plataforma_datos.mercado.fuentes.cataluna.lector as cataluna
-import plataforma_datos.mercado.fuentes.cataluna.piezas.controles_cataluna as controles_cataluna
-from plataforma_datos.comun.nucleo import ArchivoFaltante, Controles, FormatoInesperado
+from plataforma_datos.comun.nucleo import ArchivoFaltante, FormatoInesperado
 from plataforma_datos.comun.textos_y_cifras import personas_anteriores
 
 
@@ -79,43 +78,6 @@ class PruebaControlesQueFallan(unittest.TestCase):
         with self.assertRaisesRegex(FormatoInesperado, "De 30 a 34 años"):
             cataluna.edad_de("De 30 a 34 años")
 
-    def test_contraste_del_censo_sin_grupos_grandes(self) -> None:
-        """Sin ningún grupo grande ni grupos de la Cambra con ocupados, el control falla y dice «ninguna»."""
-        controles = Controles()
-        censo3 = {"111": {"ocupados": 50, "pct_mujeres": 40.0}}
-        cambra = {"ocupados_cno3": {"111": {"ocupados": 60, "pct_mujeres": 41.0}, "112": {"ocupados": 0}}}
-        controles_cataluna.controles_contraste_censo(controles, censo3, cambra)
-        self.assertEqual(len(controles.fallidos), 1)
-        self.assertIn("diferencia máxima ninguna %", controles.lista[0]["control"])
-
-    def test_contraste_del_censo_que_cuadra(self) -> None:
-        """Con los grupos de la Cambra presentes y cerca del censo, el control pasa con sus cifras."""
-        controles = Controles()
-        censo3 = {"111": {"ocupados": 20000, "pct_mujeres": 40.0}}
-        cambra = {"ocupados_cno3": {"111": {"ocupados": 19000, "pct_mujeres": 41.0}}}
-        controles_cataluna.controles_contraste_censo(controles, censo3, cambra)
-        self.assertEqual(controles.fallidos, [])
-        self.assertIn("diferencia máxima 5.3 %", controles.lista[0]["control"])
-
-    def test_taula13_con_un_codigo_que_el_observatori_no_trae(self) -> None:
-        """Un código de la Taula 13 ausente del Observatori queda fuera del rango, con su código en el motivo."""
-        controles = Controles()
-        cambra = {"contratacion_cno4": {"1111": {"contratos_2025": 1000}, "2222": {"contratos_2025": 50}}}
-        contratacion = {"1111": _contratada(1000, 900)}
-        controles_cataluna.controles_contraste_contratacion(controles, contratacion, cambra, {"mes": 202606})
-        self.assertEqual(len(controles.fallidos), 1)
-        self.assertIn("fuera: 2222", controles.lista[0]["control"])
-
-    def test_taula13_nombra_los_dos_anios_de_la_copia(self) -> None:
-        """El texto del control sale del mes de la copia vigente, no de unas fechas escritas a mano."""
-        controles = Controles()
-        cambra = {"contratacion_cno4": {"1111": {"contratos_2025": 1000}}}
-        controles_cataluna.controles_contraste_contratacion(
-            controles, {"1111": _contratada(1000, 900)}, cambra, {"mes": 202609}
-        )
-        self.assertIn("entre septiembre de 2025 y septiembre de 2026", controles.lista[0]["control"])
-        self.assertEqual(controles.fallidos, [])
-
     def test_variacion_del_conjunto(self) -> None:
         """Solo cuentan las ocupaciones con dato en los dos años; la variación es la de las sumas."""
         filas = [_contratada(110, 100), _contratada(300, 200), {**_contratada(50, 0), "personas_contratadas": None}]
@@ -159,6 +121,38 @@ class PruebaControlesQueFallan(unittest.TestCase):
             self.assertRaisesRegex(ArchivoFaltante, "observatori-C_P2_MES_IND-2026-06.json"),
         ):
             cataluna.fuentes()
+
+
+class PruebaValidacion(unittest.TestCase):
+    """La fuente oficial se valida con sus propias comprobaciones, sin ninguna tabla de terceros."""
+
+    def test_valida_con_las_clasificaciones_y_sus_controles(self) -> None:
+        """Solo lee la CNO-11 validada, pasa los cuatro controles del censo y del Observatori y no anota contrastes."""
+        cno = {"cno11": {}}
+        controles_oficiales = (
+            "controles_censo",
+            "controles_conjunto_censo",
+            "controles_observatori",
+            "controles_totales_observatori",
+        )
+        with (
+            mock.patch.object(cataluna, "leer_validado", return_value=cno) as leer_validado,
+            mock.patch.object(cataluna, "_por_codigo", return_value={}),
+            mock.patch.object(cataluna, "leer_json", return_value={}),
+            mock.patch.object(cataluna, "procedencia", return_value={}),
+            mock.patch.object(cataluna, "entradas_procedencia", return_value=[]),
+            mock.patch.object(cataluna, "_cobertura", return_value={}),
+            mock.patch.object(cataluna, "cerrar_validacion") as cerrar,
+            mock.patch.multiple(cataluna, **dict.fromkeys(controles_oficiales, mock.DEFAULT)) as llamados,
+        ):
+            cataluna.validar()
+        self.assertEqual(leer_validado.call_args_list, [mock.call("clasificaciones")])
+        for nombre in controles_oficiales:
+            with self.subTest(control=nombre):
+                llamados[nombre].assert_called_once()
+        informe = cerrar.call_args.args[1]
+        self.assertEqual(set(informe), {"estado", "comprobado_utc", "cobertura", "limites", "controles"})
+        self.assertEqual([control["control"] for control in informe["controles"]], ["huella de los 0 originales"])
 
 
 if __name__ == "__main__":

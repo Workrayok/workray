@@ -110,16 +110,15 @@ verificable.», antes de copiar nada. La admisión no se relaja para aceptarla; 
 
 ## Adaptadores y requisitos
 
-El dominio comparte contratos con los adaptadores de Node, navegador y Cloudflare. El arranque
-[Node local](operacion-local.md) escucha en el propio equipo; no equivale a un servidor público configurado.
-El adaptador Cloudflare utiliza Workers, recursos estáticos y los servicios de almacenamiento y control que
-requiera cada función. La [administración](administracion.md#instituciones-y-accesos) detalla los almacenes
-SQLite de instituciones, sesiones y accesos para Node y Cloudflare. La identidad administrativa requiere Access;
-una clave de consulta nunca sustituye esa identidad.
+El dominio comparte contratos con los adaptadores de Node y del navegador. La web estática (`dist/web/`) se publica
+en Firebase Hosting y no necesita servidor ([despliegue](despliegue.md)). El arranque [Node local](operacion-local.md)
+escucha en el propio equipo; no equivale a un servidor público configurado. La
+[administración](administracion.md#instituciones-y-accesos) detalla los almacenes SQLite de instituciones, sesiones y
+accesos del servidor de Node. La identidad administrativa requiere Cloudflare Access; una clave de consulta nunca
+sustituye esa identidad.
 
-Otro alojamiento necesita un adaptador compatible o la adaptación correspondiente, además de HTTPS,
-almacenamiento persistente y controles de acceso. No basta con copiar la configuración de Cloudflare a otra
-plataforma. Las operaciones de dominio y los datos no deben modificarse para cambiar las cuentas de despliegue.
+Alojar el servidor de Node para una institución necesita además HTTPS, almacenamiento persistente y controles de
+acceso. Las operaciones de dominio y los datos no deben modificarse para cambiar las cuentas de despliegue.
 
 ## Comprobación de la entrega
 

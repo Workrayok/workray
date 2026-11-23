@@ -92,69 +92,67 @@ async function sembrar(p: Awaited<ReturnType<typeof panelInstitucional>>, token:
     'aplicado',
   );
 }
-for (const modo of ['Node', 'binding'] as const) {
-  test(`${modo}: catálogo privado real paginado, fallo conserva observación y pérdida de Access la retira`, async () => {
-    const p = await panelInstitucional(modo);
-    let token = '',
-      denegado = false,
-      roto = false;
-    const pedir: typeof fetch = async (ruta, opciones) => {
-      const op = String(ruta).replace('/administracion/api/', '');
-      const t = new Headers(opciones?.headers).get('x-faro-sesion');
-      if (t) {
-        token = t;
-      }
-      const peticion = p.peticion(op, JSON.parse(String(opciones?.body)), t ?? undefined);
-      if (denegado) {
-        peticion.headers.delete('cf-access-jwt-assertion');
-      }
-      if (roto && op === 'datos/ofertas-ocultas') {
-        return Response.json({ error: 'no_disponible' }, { status: HTTP_FALLO });
-      }
-      return p.panel.responder(peticion);
-    };
-    const cliente = crearClientePanel({ pedir, alCambiar: () => {} });
-    try {
-      await cliente.abrir();
-      assert.ok(token);
-      await sembrar(p, token);
-      const primera = activa(await cliente.consultarOcultas()).ocultas;
-      assert.ok(primera?.ofertasOcultas.catalogo);
-      assert.equal(primera.ofertasOcultas.catalogo.total, TOTAL);
-      assert.equal(primera.ofertasOcultas.catalogo.publicacionConfirmada, null);
-      assert.equal(primera.intentosFuentes[0]?.id, 'prueba');
-      assert.equal(
-        activa(await cliente.consultarOcultas('todos', 1)).ocultas?.ofertasOcultas.catalogo?.unidades.length,
-        RESTANTES,
-      );
-      const guardada = activa(await cliente.consultarOcultas()).ocultas;
-      roto = true;
-      const fallo = activa(await cliente.consultarOcultas());
-      assert.deepEqual(fallo.ocultas, guardada);
-      assert.equal(fallo.avisoOcultas, 'ocultas_no_disponibles');
-      roto = false;
-      denegado = true;
-      assert.notEqual((await cliente.consultarOcultas()).estado, 'activa');
-      assert.equal(p.filas('SELECT * FROM administracion_datos_trabajo').length, 1);
-    } finally {
-      cliente.destruir();
-      p.cerrar();
+test('catálogo privado real paginado, fallo conserva observación y pérdida de Access la retira', async () => {
+  const p = await panelInstitucional();
+  let token = '',
+    denegado = false,
+    roto = false;
+  const pedir: typeof fetch = async (ruta, opciones) => {
+    const op = String(ruta).replace('/administracion/api/', '');
+    const t = new Headers(opciones?.headers).get('x-faro-sesion');
+    if (t) {
+      token = t;
     }
-  });
-  test(`${modo}: ausencia de catálogo es sin registro, sin inventar total cero`, async () => {
-    const p = await panelInstitucional(modo);
-    try {
-      await p.trabajos.prepararTrabajos();
-      const abrir = await p.panel.responder(p.peticion('sesion/abrir'));
-      const body = (await abrir.json()) as { token: string };
-      const respuesta = await p.panel.responder(
-        p.peticion('datos/ofertas-ocultas', { tipo: 'todos', pagina: 0, revision: null }, body.token),
-      );
-      assert.equal(respuesta.status, HTTP_OK);
-      const valor = (await respuesta.json()) as { ofertasOcultas: unknown };
-      assert.deepEqual(valor.ofertasOcultas, { estado: 'sin-registro', catalogo: null });
-    } finally {
-      p.cerrar();
+    const peticion = p.peticion(op, JSON.parse(String(opciones?.body)), t ?? undefined);
+    if (denegado) {
+      peticion.headers.delete('cf-access-jwt-assertion');
     }
-  });
-}
+    if (roto && op === 'datos/ofertas-ocultas') {
+      return Response.json({ error: 'no_disponible' }, { status: HTTP_FALLO });
+    }
+    return p.panel.responder(peticion);
+  };
+  const cliente = crearClientePanel({ pedir, alCambiar: () => {} });
+  try {
+    await cliente.abrir();
+    assert.ok(token);
+    await sembrar(p, token);
+    const primera = activa(await cliente.consultarOcultas()).ocultas;
+    assert.ok(primera?.ofertasOcultas.catalogo);
+    assert.equal(primera.ofertasOcultas.catalogo.total, TOTAL);
+    assert.equal(primera.ofertasOcultas.catalogo.publicacionConfirmada, null);
+    assert.equal(primera.intentosFuentes[0]?.id, 'prueba');
+    assert.equal(
+      activa(await cliente.consultarOcultas('todos', 1)).ocultas?.ofertasOcultas.catalogo?.unidades.length,
+      RESTANTES,
+    );
+    const guardada = activa(await cliente.consultarOcultas()).ocultas;
+    roto = true;
+    const fallo = activa(await cliente.consultarOcultas());
+    assert.deepEqual(fallo.ocultas, guardada);
+    assert.equal(fallo.avisoOcultas, 'ocultas_no_disponibles');
+    roto = false;
+    denegado = true;
+    assert.notEqual((await cliente.consultarOcultas()).estado, 'activa');
+    assert.equal(p.filas('SELECT * FROM administracion_datos_trabajo').length, 1);
+  } finally {
+    cliente.destruir();
+    p.cerrar();
+  }
+});
+test('ausencia de catálogo es sin registro, sin inventar total cero', async () => {
+  const p = await panelInstitucional();
+  try {
+    await p.trabajos.prepararTrabajos();
+    const abrir = await p.panel.responder(p.peticion('sesion/abrir'));
+    const body = (await abrir.json()) as { token: string };
+    const respuesta = await p.panel.responder(
+      p.peticion('datos/ofertas-ocultas', { tipo: 'todos', pagina: 0, revision: null }, body.token),
+    );
+    assert.equal(respuesta.status, HTTP_OK);
+    const valor = (await respuesta.json()) as { ofertasOcultas: unknown };
+    assert.deepEqual(valor.ofertasOcultas, { estado: 'sin-registro', catalogo: null });
+  } finally {
+    p.cerrar();
+  }
+});

@@ -1,5 +1,4 @@
-// GET /api/ocupaciones?q=… y GET /api/ocupaciones/:esco. Sin IA; en el Worker cuentan en el límite de lecturas por red
-// (exigirLecturaDeLaRed, api/contexto-api.ts). La ficha admite `?idioma=ca`: sus títulos y tareas
+// GET /api/ocupaciones?q=… y GET /api/ocupaciones/:esco. Sin IA. La ficha admite `?idioma=ca`: sus títulos y tareas
 // llevan al lado su traducción de Faro.
 
 import { buscarOcupaciones, type Candidata } from '../../../motores/ocupaciones/src/index.ts';

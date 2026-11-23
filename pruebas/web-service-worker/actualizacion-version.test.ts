@@ -76,7 +76,7 @@ for (const base of BASES) {
     }
     assert.equal(anterior.evaluar('usosDelAlmacen.join()'), '');
     assert.equal(nueva.evaluar('usosDelAlmacen.join()'), '');
-    for (const ruta of ['api/sesion', 'acceso-web/salir', 'administracion/']) {
+    for (const ruta of ['api/sesion', 'mcp', 'administracion/']) {
       assert.equal((await pedir(nueva, ruta, { mode: 'cors', method: 'GET' })).interceptada, false, ruta);
     }
     // El motor de la nueva versión se baja comprobado al pedirlo; nunca se sirve el de la anterior.

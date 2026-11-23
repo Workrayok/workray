@@ -35,7 +35,7 @@ class PruebaEstadoDeLosDatos(unittest.TestCase):
 
     def test_el_plazo_sale_de_la_politica_de_cada_fuente(self) -> None:
         """Manual: su plazo de renovación; mensual o edición por red: mes y medio; fija: ninguno."""
-        self.assertEqual(estado.plazo("cambra"), FUENTES["cambra"].renovar_dias)
+        self.assertEqual(estado.plazo("necesidades"), FUENTES["necesidades"].renovar_dias)
         self.assertEqual(estado.plazo("ocupados"), estado.PLAZO_DE_LA_ACTUALIZACION_MENSUAL)
         self.assertIsNone(estado.plazo("esco"))
 
@@ -57,11 +57,11 @@ class PruebaEstadoDeLosDatos(unittest.TestCase):
     def test_la_edad_se_cuenta_desde_la_fecha_de_la_procedencia(self) -> None:
         """Días entre la fecha más reciente de la procedencia y hoy; sin procedencia, sin fecha."""
         with tempfile.TemporaryDirectory() as temporal:
-            carpeta = Path(temporal) / "var" / "actualizacion" / "originales" / "cambra"
+            carpeta = Path(temporal) / "var" / "actualizacion" / "originales" / "sepe-necesidades"
             carpeta.mkdir(parents=True)
             (carpeta / "procedencia.json").write_text('{"fecha": "2026-10-01"}', encoding="utf-8")
             filas = {fila["fuente"]: fila for fila in estado.estado_de_las_fuentes(Path(temporal), date(2026, 10, 7))}
-        self.assertEqual(filas["cambra"]["dias"], 6)
+        self.assertEqual(filas["necesidades"]["dias"], 6)
         self.assertIsNone(filas["consorci"]["dias"])
 
     def test_la_ultima_actualizacion_es_el_informe_mas_reciente(self) -> None:

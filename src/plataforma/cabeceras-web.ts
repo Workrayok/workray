@@ -1,5 +1,5 @@
-// Cabeceras de seguridad de la web, iguales en Cloudflare y en el servidor local, y las direcciones propias que
-// nombran: la portada a la que los dos redirigen la raíz del sitio, el catálogo de las API, las reglas de preprocesado
+// Cabeceras de seguridad de la web que sirve el servidor de Node, y las direcciones propias que
+// nombran: la portada a la que redirige la raíz del sitio, el catálogo de las API, las reglas de preprocesado
 // de la navegación y el punto que recibe los avisos técnicos del navegador. Viven con las cabeceras que las citan;
 // los módulos que las sirven las importan de aquí. Este archivo no depende de la API.
 // La política admite recursos del propio sitio, imágenes data: y el mapa de módulos en línea por su huella, y

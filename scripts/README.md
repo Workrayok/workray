@@ -77,12 +77,8 @@
   Hay dos listas cerradas. Con alguna extensión instalada se aplica `OMISIONES_DE_LA_GLOBAL`: las 12 de
   `pruebas/web-recorrido-integral/motor-empaquetado.test.ts`, que necesitan una construcción. Sin extensiones
   instaladas, que es el estado de la entrega (`src/plataforma/extensiones-instaladas.ts` no registra ninguna), se
-  aplica `OMISIONES_SIN_EXTENSIONES`: esas 12 y 25 más, 37 en total, de casos que sin extensiones no tienen otra
-  variante que probar. Son 13 en `pruebas/acceso-publico/acceso-recorrido.test.ts`, 3 en
-  `pruebas/acceso-publico/acceso-recorrido-sin-sesion.test.ts`, 2 en
-  `pruebas/acceso-publico/acceso-cancelacion-flujos.test.ts`, 2 en `pruebas/acceso-publico/recorrido-worker.test.ts`,
-  2 en `pruebas/cloudflare/worker-oficial-selector-durable.test.ts`, 2 en
-  `pruebas/herramientas/web-publicaciones.test.ts` y 1 en `pruebas/cloudflare/worker-oficial-marca-del-recorrido.test.ts`.
+  aplica `OMISIONES_SIN_EXTENSIONES`: esas 12 y 2 más, 14 en total, de casos que sin extensiones no tienen otra
+  variante que probar, los 2 de `pruebas/herramientas/web-publicaciones.test.ts`.
   Cada archivo omite exactamente los casos que le asigna la lista aplicada, y ninguno si no figura en ella: otro número
   hace fallar la verificación. La comprobación que necesita la base ESCO local no se omite: sin la base, la
   verificación falla en su etapa propia ([README](../README.md#base-esco-para-la-verificación)).

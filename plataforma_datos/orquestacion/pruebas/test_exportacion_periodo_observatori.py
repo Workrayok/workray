@@ -30,7 +30,6 @@ class PruebaPeriodoObservatori(unittest.TestCase):
         with ExitStack() as parches:
             parches.enter_context(mock.patch.object(exportar_paquete, "paquete_validado", side_effect=validado))
             for nombre in (
-                "paquete_cambra",
                 "paquete_esco",
                 "paquete_textos",
                 "paquete_formacion",

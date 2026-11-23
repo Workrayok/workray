@@ -131,7 +131,6 @@ MODULOS: tuple[Modulo, ...] = (
     _declarado(ESCO, tema="ocupaciones"),
     _declarado("oit", tema="ocupaciones"),
     _declarado(CLASIFICACIONES, tema="ocupaciones"),
-    _declarado("cambra", tema="ia_y_trabajo"),
     _declarado("hechos_informe", tema="ia_y_trabajo"),
     _declarado("cataluna", tema="mercado"),
     _declarado("ocupados", tema="mercado"),

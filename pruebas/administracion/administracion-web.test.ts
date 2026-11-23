@@ -1,4 +1,4 @@
-/** HTML y assets privados: JWT RS256 sintético, socket Node y Worker real; sin SQL ni servicios externos. */
+/** HTML y assets privados: JWT RS256 sintético y socket Node; sin servicios externos. */
 import assert from 'node:assert/strict';
 import { existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import type { AddressInfo } from 'node:net';
@@ -15,7 +15,6 @@ import {
   POLITICA_WEB_ADMINISTRATIVA,
 } from '../../src/plataforma/administracion-web.ts';
 import { POLITICA_DE_LA_API } from '../../src/plataforma/cabeceras-web.ts';
-import worker from '../../src/plataforma/cloudflare/worker.ts';
 import { montarAdministracionNode } from '../../src/plataforma/node/administracion.ts';
 import { cargarDatos } from '../../src/plataforma/node/datos.ts';
 import { crearServidor } from '../../src/plataforma/node/servidor.ts';
@@ -264,69 +263,21 @@ test('Node sirve lista desde raízweb después de Access, sin crear SQL; OFF nun
     }
   }, false);
 });
-function entornoWorker(lector = async (peticion: Request) => recurso(new URL(peticion.url).pathname)) {
-  const llamadas: string[] = [];
-  return {
-    llamadas,
-    env: {
-      ...VARIABLES,
-      ASSETS: {
-        fetch: async (peticion: Request) => {
-          llamadas.push(new URL(peticion.url).pathname);
-          assert.equal(peticion.headers.get('cf-access-jwt-assertion'), null);
-          assert.equal(peticion.headers.get('cookie'), null);
-          return lector(peticion);
-        },
-      },
-      REGISTRO_SOCIOS: {
-        idFromName: () => assert.fail('HTML no consulta SQL'),
-        get: () => assert.fail('HTML no consulta SQL'),
-      },
-    },
-  };
-}
-test('Worker sirve solo ASSETS exactos autenticados sin RPC SQL; OFF/configrota/alias no fallback', async (t) => {
-  t.mock.method(globalThis, 'fetch', pedirCertificados);
-  const f = entornoWorker();
-  for (const ruta of RUTAS) {
-    assert.equal((await worker.fetch(solicitud(ruta, ''), f.env)).status, PROHIBIDO);
-    const salida = await worker.fetch(solicitud(ruta), f.env);
-    assert.equal(salida.status, EXITO);
-    comprobarCabeceras(salida);
-    const head = await worker.fetch(solicitud(ruta, jwt, 'HEAD'), f.env);
-    assert.equal(head.status, EXITO);
-    assert.equal(head.body, null);
-  }
-  for (const ruta of ALIAS) {
-    assert.equal((await worker.fetch(solicitud(ruta), f.env)).status, AUSENTE, ruta);
-  }
-  const anterior = f.llamadas.length;
-  for (const cambios of [
-    { FARO_ADMINISTRACION: 'no' },
-    { FARO_ADMINISTRACION: 'rota' },
-    { FARO_ADMIN_ACCESS_AUD: '' },
-    { FARO_ADMIN_ORIGEN: 'https://otro.example' },
-  ]) {
-    const salida = await worker.fetch(solicitud('/administracion'), { ...f.env, ...cambios });
-    assert.notEqual(salida.status, EXITO);
-  }
-  assert.equal(f.llamadas.length, anterior);
-});
-
-test('API administrativa conserva CSP JSON y el contrato público sigue separado', async (t) => {
-  t.mock.method(globalThis, 'fetch', pedirCertificados);
-  t.mock.method(console, 'error', () => {});
-  const f = entornoWorker();
-  const respuesta = await worker.fetch(
-    new Request(`${ORIGEN}/administracion/api/sesion/abrir`, {
+test('API administrativa conserva CSP JSON y el contrato público sigue separado', async () => {
+  await conNode(async (origen) => {
+    const respuesta = await fetch(`${origen}/administracion/api/sesion/abrir`, {
       method: 'POST',
       body: '{}',
-      headers: { 'cf-access-jwt-assertion': jwt, [CABECERA_CONTRATO]: String(CONTRATO_API) },
-    }),
-    f.env,
-  );
-  assert.equal(respuesta.headers.get('content-security-policy'), POLITICA_DE_LA_API);
-  assert.equal(respuesta.status, NO_DISPONIBLE);
+      headers: {
+        'user-agent': IDENTIDAD_WEB['User-Agent'],
+        'cf-access-jwt-assertion': jwt,
+        'content-type': 'application/json',
+        [CABECERA_CONTRATO]: String(CONTRATO_API),
+      },
+    });
+    assert.equal(respuesta.headers.get('content-security-policy'), POLITICA_DE_LA_API);
+    assert.notEqual(respuesta.status, EXITO);
+  });
 });
 
 test('cuerpo privado tiene límite y cancelación efectiva durante lectura bloqueada', async () => {

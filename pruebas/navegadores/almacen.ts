@@ -1,11 +1,9 @@
-/** Un SQLite en memoria compartido por panel Node y binding compilado; no sustituye sus reglas de dominio. */
+/** Un SQLite en memoria para el panel de Node; no sustituye sus reglas de dominio. */
 
 import { DatabaseSync } from 'node:sqlite';
 import { LIMITES_CONECTIVIDAD } from '../../src/administracion/instituciones.ts';
-import type { EstadoAccesoPublicoDurable } from '../../src/plataforma/acceso-publico/durable.ts';
 import { AlmacenSesionPanelSqlite } from '../../src/plataforma/acceso-publico/sesion-sqlite.ts';
 import { AlmacenPublicoSqlite, type SqlAccesoPublico } from '../../src/plataforma/acceso-publico/sqlite.ts';
-import { alarmaDurableDePrueba } from '../ayudas/alarma-durable.ts';
 
 export function crearAlmacen() {
   const db = new DatabaseSync(':memory:');
@@ -26,17 +24,9 @@ export function crearAlmacen() {
       }
     },
   };
-  const estado: EstadoAccesoPublicoDurable = {
-    storage: {
-      ...alarmaDurableDePrueba(),
-      sql: { exec: (sentencia, ...valores) => ({ toArray: () => sql.filas(sentencia, ...valores) }) },
-      transactionSync: sql.transaccion,
-    },
-  };
   return {
     publico: new AlmacenPublicoSqlite(sql, { maxClientes: LIMITES_CONECTIVIDAD.instituciones }),
     sesion: new AlmacenSesionPanelSqlite(sql),
-    estado,
     cerrar: () => db.close(),
   };
 }

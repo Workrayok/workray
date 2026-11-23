@@ -1,10 +1,9 @@
 import { RUTA_ACTIVACION } from '../../administracion/activacion-http.ts';
 import { servirCapacidadesPanel } from './capacidades-panel.ts';
-// Servidor local de Faro en Node: sirve la web y la API desde el mismo origen, igual que el Worker de Cloudflare: la
-// portada redirige a inicio.html, lo que web/.assetsignore deja fuera no se sirve, el catálogo de las API y el punto de
-// avisos técnicos responden como allí, los archivos de la web y del paquete solo admiten GET y HEAD (otro método, 405
-// con Allow, como el servicio de archivos de Cloudflare) y todo lleva las cabeceras de seguridad. Lo que no imita:
-// aquí todos los clientes cuentan como una sola red («local», api/contexto-api.ts), y no hay tope de CPU por petición.
+// Servidor de Faro en Node: sirve la web y la API desde el mismo origen. La portada redirige a inicio.html, lo que
+// web/.assetsignore deja fuera no se sirve, el catálogo de las API y el punto de avisos técnicos responden, los archivos
+// de la web y del paquete solo admiten GET y HEAD (otro método, 405 con Allow) y todo lleva las cabeceras de seguridad.
+// Todos los clientes cuentan como una sola red («local», api/contexto-api.ts) y no hay tope de CPU por petición.
 // El montaje administrativo optativo añade Access y política durable antes de despachar archivos o capacidades.
 // Solo atiende las peticiones dirigidas a sí mismo (Host).
 // Nunca registra el contenido de las peticiones.
@@ -55,7 +54,6 @@ import { crearPuntoDeAvisos } from '../punto-de-avisos.ts';
 import { type DatosDeSeguridad, datosDeSeguridad, RUTA_SECURITY_TXT, textoDeSecurityTxt } from '../seguridad-txt.ts';
 import { type CarpetaExacta, esArchivoExacto } from './archivo-exacto.ts';
 import { type DeLaWeb, enviarArchivo, responderTexto } from './envio-de-archivos.ts';
-import { servirSinPortal } from './estado-del-portal.ts';
 import { enviarPaginaNoExiste, recibeLaPaginaNoExiste } from './pagina-no-existe.ts';
 import { paqueteParaPublicar } from './paquete-publicado.ts';
 import { materializarRespuesta } from './respuesta-http.ts';
@@ -206,7 +204,6 @@ function servirArchivo(web: Web, ruta: string, res: ServerResponse): void {
     archivo,
     {
       'cache-control': CACHE_DE_LA_WEB,
-      ...(publicada === '/inicio.html' ? { 'x-faro-portal': 'publico' } : {}),
       ...web.cabeceras.paraRuta(publicada),
       'content-type': tipoPropioDe(publicada) ?? TIPOS[extname(archivo)] ?? 'application/octet-stream',
     },
@@ -403,11 +400,10 @@ function cerrarConexionPendiente(req: IncomingMessage, res: ServerResponse, cuer
 }
 
 /**
- * Pasa la petición de Node a la API como un Request estándar, igual que la recibe el Worker. La dirección se arma con
+ * Pasa la petición de Node a la API como un Request estándar. La dirección se arma con
  * el anfitrión configurado y el puerto en que escucha de verdad (con el puerto 0, el que asignó el sistema), nunca con
  * la cabecera Host: así la API compara el Origin con su propio origen, y una página de otro dominio que apunte a
- * 127.0.0.1 (DNS rebinding) no pasa por «mismo origen». La API ignora cf-connecting-ip fuera de Cloudflare
- * (api/api.ts, OpcionesApi.ipDeCloudflare).
+ * 127.0.0.1 (DNS rebinding) no pasa por «mismo origen».
  */
 async function servirApi(opciones: Servido, destino: URL, req: IncomingMessage, res: ServerResponse): Promise<void> {
   const cancelacion = new AbortController();
@@ -657,7 +653,7 @@ function servidaPorElServidor(opciones: Servido, propias: Propias, destino: URL,
       servirCatalogo(opciones, req, res).catch((error: unknown) => responderFalloInterno(destino, req, res, error));
       return true;
     default:
-      return servirSinPortal(destino, peticion, opciones.cabeceras.web);
+      return false;
   }
 }
 

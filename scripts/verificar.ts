@@ -183,12 +183,6 @@ export function pasosDeCodigo(raiz: string): readonly Paso[] {
       'herramientas/web/construir.ts',
       '--local',
     ]),
-    pasoNode('Construcción y aislamiento Cloudflare', ['herramientas/cloudflare/comprobar-construccion.ts']),
-    pasoNode('Huellas CSP de la portada', ['herramientas/cloudflare/actualizar-portada.ts', '--comprobar']),
-    pasoNode('Huellas CSP de la pantalla de acceso', [
-      'herramientas/cloudflare/actualizar-acceso-web.ts',
-      '--comprobar',
-    ]),
     {
       nombre: 'Python y SQLite con FTS5',
       comando: python,

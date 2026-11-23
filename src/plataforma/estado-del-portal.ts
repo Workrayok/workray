@@ -1,8 +1,7 @@
 /**
- * El estado del portal de acceso general que pide cada página (web/scripts/salir-portal.js) para ofrecer «Salir». Con el
- * portal, lo contesta el propio portal a una sesión activa (cloudflare/acceso-portal.ts). Sin portal (la instalación
- * pública, la privada con Basic y el servidor local) no hay ninguna sesión que consultar: la respuesta es siempre la
- * misma, sin leer cookies ni ninguna autoridad, así que no distingue a nadie ni dice nada de ninguna sesión.
+ * El estado del portal de acceso general que pide cada página (web/scripts/salir-portal.js) para ofrecer «Salir». El
+ * servidor local no tiene portal ni ninguna sesión que consultar: la respuesta es siempre la misma, sin leer cookies
+ * ni ninguna autoridad, así que no distingue a nadie ni dice nada de ninguna sesión.
  */
 import { ESTADO_HTTP } from '../comun/estados-http.ts';
 

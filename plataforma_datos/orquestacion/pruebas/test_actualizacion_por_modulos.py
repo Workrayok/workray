@@ -33,7 +33,7 @@ VALIDADOS = {
     for registrado in modulos.MODULOS
     for fuente in registrado.fuentes
 }
-PAQUETE_NUEVO = {**PAQUETE_VIGENTE, "cambra.json": {"filas": [1, 2, 3, 4, 5, 6]}}
+PAQUETE_NUEVO = {**PAQUETE_VIGENTE, "sepe-necesidades.json": {"filas": [1, 2, 3, 4, 5, 6]}}
 # Rondas de tich que fallan antes de que vuelva a ir bien (reintentos a 1, 2 y 4 días).
 RONDAS_CON_FALLO = 3
 # Una orden de una fuente trae python, -m, módulo y etapa: cuatro elementos como mínimo.
@@ -180,11 +180,11 @@ class Aislamiento(Base):
         ejecutor = EjecutorDeModulos({"clasificaciones": "codigo"})
         with mock.patch.object(actualizar, "revalidar", return_value=True):
             self.actualizar(ejecutor)
-        self.assertEqual(ejecutor.leido["cambra"]["clasificaciones"], "publicado clasificaciones")
+        self.assertEqual(ejecutor.leido["necesidades"]["clasificaciones"], "publicado clasificaciones")
         self.assertEqual(ejecutor.leido["clasificaciones"]["oit"], "nuevo oit")
         verde = EjecutorDeModulos()
         self.actualizar(verde)
-        self.assertEqual(verde.leido["cambra"]["clasificaciones"], "nuevo clasificaciones")
+        self.assertEqual(verde.leido["necesidades"]["clasificaciones"], "nuevo clasificaciones")
 
     def test_todo_o_nada_dentro_de_un_modulo(self) -> None:
         """Un módulo de dos fuentes: si falla la segunda, no se publica tampoco la primera."""
@@ -243,17 +243,17 @@ class Rojo(Base):
         self.assertEqual(publicado(self.raiz)[modulos.PAQUETE], self.antes[modulos.PAQUETE])
 
     def test_version_conservada_que_ya_no_valida(self) -> None:
-        """Cambra falla y clasificaciones publica otra versión con la que la de cambra no valida: rojo en cambra."""
-        ejecutor = EjecutorDeModulos({"cambra": "codigo"})
+        """Cataluña falla y clasificaciones publica otra versión con la que la suya no valida: rojo en Cataluña."""
+        ejecutor = EjecutorDeModulos({"cataluna": "codigo"})
         self.assertEqual(self.actualizar(ejecutor), 1)
         registro = self.estado()["modulos"]
-        self.assertEqual(registro["cambra"]["veredicto"], estado.ROJO)
         self.assertEqual(registro["cataluna"]["veredicto"], estado.ROJO)
-        self.assertNotIn("cataluna", ejecutor.leido)
+        self.assertEqual(registro["ocupados"]["veredicto"], estado.ROJO)
+        self.assertNotIn("ocupados", ejecutor.leido)
         fuentes_ejecutadas = [etapa_de_fuente(orden) for orden in ejecutor.ordenes]
-        self.assertTrue(all(fuente is None or fuente[0] != "cataluna" for fuente in fuentes_ejecutadas))
+        self.assertTrue(all(fuente is None or fuente[0] != "ocupados" for fuente in fuentes_ejecutadas))
         self.assertEqual(registro["citilab"]["veredicto"], estado.VERDE)
-        self.assertEqual(publicado(self.raiz)["cambra"], self.antes["cambra"])
+        self.assertEqual(publicado(self.raiz)["cataluna"], self.antes["cataluna"])
         self.assertEqual(publicado(self.raiz)[modulos.PAQUETE], self.antes[modulos.PAQUETE])
 
     def test_el_rojo_de_la_comprobacion_de_enlaces_no_impide_publicar_el_paquete(self) -> None:
@@ -262,14 +262,14 @@ class Rojo(Base):
         self.assertEqual(self.actualizar(EjecutorDeModulos({"enlaces": "excepcion"})), actualizar.CODIGO_AMBAR)
         registro = self.estado()
         self.assertEqual(registro["modulos"]["enlaces"]["veredicto"], estado.ROJO)
-        self.assertEqual(registro["modulos"]["cambra"]["veredicto"], estado.VERDE)
+        self.assertEqual(registro["modulos"]["necesidades"]["veredicto"], estado.VERDE)
         self.assertEqual(registro["modulos"][modulos.PAQUETE]["veredicto"], estado.VERDE)
         self.assertNotEqual(publicado(self.raiz)[modulos.PAQUETE], self.antes[modulos.PAQUETE])
         self.assertEqual(publicado(self.raiz)["enlaces"], self.antes["enlaces"])
 
     def test_el_rojo_de_otro_modulo_sigue_bloqueando_el_paquete(self) -> None:
         """Un módulo que no es de apoyo en rojo sigue sin dejar exportar, aunque enlaces también falle."""
-        ejecutor = EjecutorDeModulos({"enlaces": "excepcion", "cambra": "codigo"})
+        ejecutor = EjecutorDeModulos({"enlaces": "excepcion", "necesidades": "codigo"})
         self.assertEqual(self.actualizar(ejecutor), 1)
         self.assertEqual(publicado(self.raiz)[modulos.PAQUETE], self.antes[modulos.PAQUETE])
 

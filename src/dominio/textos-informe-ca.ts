@@ -92,7 +92,6 @@ export const TEXTOS_INFORME_CA: TextosInforme = {
       'Notes per tasca que l’OIT publica amb el seu document de treball núm. 140 (Working Paper 140), al repositori de l’autor principal. Reutilitzables citant l’OIT segons la seva política d’accés obert.',
     esco: '© Unió Europea. ESCO v1.2.1, classificació europea de capacitats, competències, qualificacions i ocupacions. Lightkeeper selecciona i adapta aquestes dades.',
     ine: 'INE, CNO-11 i correspondència amb la CIUO-08.',
-    cifrasVerificadas: 'Xifres verificades amb el PDF publicat.',
     elaboracionFaro: 'Traduccions, resums, franges i repartiment del temps: elaboració de Lightkeeper.',
     citilab: (fecha) =>
       `Citilab (citilab.eu): fitxes de formació consultades el ${fecha}. Lightkeeper només mostra fets de cada fitxa, amb el seu enllaç.`,
@@ -205,7 +204,6 @@ export const TEXTOS_INFORME_CA: TextosInforme = {
     sinDatosOcupacion: 'No hi ha dades oficials de Catalunya per a aquesta ocupació.',
     demasiadosGrupos: (cantidad, codigos) =>
       `La teva ocupació es reparteix en ${cantidad} grups de l’estadística catalana (CNO-11 ${codigos}): són massa perquè una xifra la descrigui bé.`,
-    fuenteGenero: (pagina) => `ODEE i Cambra de Comerç de Barcelona, 2026, pàg. ${pagina}`,
     avisoCenso: `Les xifres de persones ocupades surten de registres administratius, no d’una enquesta. Segons l’INE, l’ocupació és el més difícil de saber així. La pren sobretot dels contractes del SEPE (${porcentaje(FUENTE_DE_LA_OCUPACION.contratos)} dels casos); en el ${porcentaje(FUENTE_DE_LA_OCUPACION.imputada)} la calcula a partir d’altres dades. Per això alguns grups surten amb més persones que a l’Enquesta de població activa (EPA) i d’altres, amb menys (INE, metodologia dels Censos de població i habitatges 2021, pàg. 57 i 58).`,
   },
 };

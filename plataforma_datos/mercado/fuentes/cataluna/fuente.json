@@ -8,7 +8,7 @@
   "institucion": "INE; Observatori del Treball i Model Productiu",
   "significado": "Personas ocupadas, sexo y edad del Censo 2021 y personas contratadas en doce meses; son cifras del grupo ocupacional, no atributos de quien consulta.",
   "alcance": [
-    "CNO-11 a dos/tres cifras para censo y cuatro para contratación; contraste con clasificaciones y Cambra.",
+    "CNO-11 a dos/tres cifras para censo y cuatro para contratación; contraste con clasificaciones.",
     "Periodo contractual obtenido de los ficheros vigentes, no escrito a mano; no confundir personas contratadas con contratos.",
     "Tres ficheros del visor se consultan en un mismo corte; los cuatro originales censales de 2021 se conservan."
   ],
@@ -66,7 +66,7 @@
       "intervalo_dias": 30
     }
   ],
-  "dependencias": ["clasificaciones", "cambra"],
+  "dependencias": ["clasificaciones"],
   "contratos": ["lector.py:validar"],
   "retirada": "Se mantienen los controles de admisión y reconstrucción del lector; un fallo de consulta o una lectura parcial no autoriza una retirada ni una cifra cero.",
   "conservacion": "Las rutas, originales, procedencias y revisiones actuales en var/actualizacion se conservan; este descriptor no activa limpieza automática ni fija nuevos plazos de retención."

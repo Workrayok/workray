@@ -38,7 +38,6 @@ async function preparar(base: string) {
     return new Response('PÁGINA FIJA', {
       headers: {
         'content-type': 'text/html',
-        ...(url === sw.urlDe('inicio.html') ? { 'x-faro-portal': 'publico' } : {}),
       },
     });
   };

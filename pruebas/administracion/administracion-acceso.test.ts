@@ -5,7 +5,7 @@ import type { VariablesDelEntorno } from '../../src/comun/entorno.ts';
 import { IDENTIDAD_WEB } from '../../src/comun/identidad-web.ts';
 import { MS_POR_MINUTO, MS_POR_SEGUNDO } from '../../src/comun/tiempo.ts';
 import { guardiaAdministrativaDelEntorno } from '../../src/plataforma/acceso-administrativo.ts';
-import { cerrojoDelEntorno } from '../../src/plataforma/cloudflare/cerrojo-access.ts';
+import { cerrojoDelEntorno } from '../../src/plataforma/cerrojo-access.ts';
 
 const AHORA = Date.parse('2026-10-14T10:00:00Z');
 const RSA_BITS = 2048;

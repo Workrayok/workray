@@ -11,7 +11,7 @@ import { contextoSectorial } from './contexto-sectorial.ts';
 import { direccionDe } from './direcciones.ts';
 import { franja } from './franjas.ts';
 import { CAPACIDAD_DE_LA_IA, CORTE_ANTERIOR, NORMAS_DE_ALTO_RIESGO } from './hechos-del-informe-breve.ts';
-import { detalleDeContratos, exposicionDelGrupo } from './informe-breve-contexto.ts';
+import { detalleDeContratos } from './informe-breve-contexto.ts';
 import { aniosMedidos, senalDeLasPersonas } from './tich-en-el-informe-breve.ts';
 import type { DatosEmpresas } from './tipos-contexto-empresarial.ts';
 import type { Informe, TareaInforme } from './tipos-informe.ts';
@@ -640,7 +640,6 @@ export function construirInformeBreve(informe: Informe, datos: Datos): InformeBr
   const tareas = tareasDe(informe.tareas);
   const uso = usoDe(informe, datos);
   const empresas = empresasDe(datos.empresas);
-  const grupoOdee = exposicionDelGrupo(cnos, datos, idioma);
   const mercado = datos.mercado;
   const delMercado: InformeBreve['mercado'] = {
     contratacion: contratacionDe(informe),
@@ -659,7 +658,6 @@ export function construirInformeBreve(informe: Informe, datos: Datos): InformeBr
     fecha: informe.fecha,
     ocupacion: { titulo: ocupacion.titulo, esco: ocupacion.esco, isco08: ocupacion.isco08, cno4: cnos, granGrupo },
     exposicion: exposicionDe(informe.tareas, datos.metodos?.ocupaciones[ocupacion.isco08]),
-    ...(grupoOdee ? { grupoOdee } : {}),
     uso,
     capacidad: {
       deCada100: redondear(CAPACIDAD_DE_LA_IA.pct),

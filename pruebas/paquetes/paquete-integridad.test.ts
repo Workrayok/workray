@@ -12,7 +12,6 @@ import {
 
 const CARPETA = new URL('../../datos/', import.meta.url);
 const UTF8 = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
-const TABLA_PRIVADA_DE_LA_CAMBRA = 'cambra.json';
 
 test('el paquete oficial solo contiene sus datos declarados y cada archivo conserva su huella', () => {
   // Los archivos extra (vectores y clasificador del móvil) también están en el manifiesto: ARCHIVOS_EXTRA_DEL_PAQUETE.
@@ -28,11 +27,7 @@ test('el paquete oficial solo contiene sus datos declarados y cada archivo conse
   // El registro editorial y sus observaciones son entradas de Biblioteca; no viajan en el paquete.
   // Se cotejan con el HTML público y su proyección mínima en las pruebas de construcción y de Biblioteca.
   assert.deepEqual(
-    // cambra.json, si está, es la tabla privada del ODEE y la Cambra: solo la leen las pruebas de los cálculos del
-    // estudio; no está en el manifiesto y no se publica (pruebas/paquetes/exposicion-cambra.test.ts).
-    readdirSync(CARPETA)
-      .filter((nombre) => nombre !== TABLA_PRIVADA_DE_LA_CAMBRA)
-      .sort(),
+    readdirSync(CARPETA).sort(),
     // vectores-movil/: los binarios de la tabla de vectores, de los que sale vectores-movil.json (herramientas/vectores-movil);
     // fuentes/: las entradas verificables de los generadores; no son archivos del paquete descargable.
     [

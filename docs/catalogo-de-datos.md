@@ -87,7 +87,7 @@ ciclos, entradas externas y consultas sin escrituras desde una ruta con espacios
 
 La casa de cada fuente corresponde a su contenido principal, no a su formato ni al
 consumidor que la consulta. `textos` contiene las tareas de la OIT en castellano y
-pertenece a Ocupaciones; `cambra` contiene un estudio de exposición a la IA por sexo
+pertenece a Ocupaciones; `tich` contiene el uso de la IA generativa por ocupación
 y pertenece a IA y trabajo. Que otra área consuma esas fuentes no crea un segundo
 adaptador ni cambia su propiedad. La Biblioteca conserva sus lecturas editoriales:
 no se confunde con todos los archivos que contienen texto. El productor `lecturas`

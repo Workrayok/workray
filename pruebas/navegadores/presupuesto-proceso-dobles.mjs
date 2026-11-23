@@ -4,7 +4,7 @@
 // la construcción servida son simulados y medir() anota un hito y después termina o se queda colgada según el modo.
 // El navegador simulado es un proceso real en su propio grupo (como los de Playwright) que ignora SIGTERM, deja un
 // servidor escuchando y lanza un nieto que hace lo mismo; con `colgado-preparacion`, servible() lanza otro igual (como
-// un workerd) y no vuelve; con `colgado-arranque`, arrancarCon() lo lanza y no vuelve; con `colgado-cierre`, el cierre
+// un servidor auxiliar) y no vuelve; con `colgado-arranque`, arrancarCon() lo lanza y no vuelve; con `colgado-cierre`, el cierre
 // del navegador no vuelve. Cada proceso escribe `PROCESO <pid>` y `PUERTO <puerto>` en la salida estándar, cada uno en
 // su línea (con un salto delante: con `node --test` la salida del hijo lleva también los mensajes del ensayo). Todo lo
 // demás (los vigilantes, las señales, la limpieza del árbol, la escritura del JSON y del resumen, el plazo y el ensayo
@@ -22,10 +22,10 @@ import { registerHooks, syncBuiltinESMExports } from 'node:module';
 import { join } from 'node:path';
 import { ESTADO_HTTP } from '../../src/comun/estados-http.ts';
 import { CONDICIONES as CONDICIONES_REALES } from './presupuesto-condiciones.mjs';
+import { construccionSintetica } from './presupuesto-construccion-sintetica.mjs';
 import { ESTADO } from './presupuesto-plazo.mjs';
-import { construccionPrivadaSintetica } from './presupuesto-privado-sintetico.mjs';
 
-export { argumentos, workerPrivadoDe } from './paquete-comun.mjs';
+export { argumentos } from './paquete-comun.mjs';
 export { bytesPorSegundo, DISPOSITIVO } from './presupuesto-condiciones.mjs';
 export * from './presupuesto-plazo.mjs';
 
@@ -141,7 +141,7 @@ const fasesEscritas = (carpeta) =>
   );
 
 /**
- * Una construcción privada sintética sin archivos de web (precomprimir() no tiene nada que comprimir), preparada en un
+ * Una construcción sintética sin archivos de web (precomprimir() no tiene nada que comprimir), preparada en un
  * momento y retirada al salir. Con `colgado-preparacion`, deja un servidor en el proceso y un proceso terco escuchando
  * y no vuelve.
  */
@@ -155,7 +155,7 @@ export async function servible(carpeta) {
     return colgada();
   }
   await new Promise((ok) => setTimeout(ok, PREPARACION_SIMULADA_MS));
-  const construccion = await construccionPrivadaSintetica();
+  const construccion = construccionSintetica();
   process.once('exit', construccion.retirar);
   process.stdout.write('\nPREPARADA\n');
   return construccion;

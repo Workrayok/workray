@@ -30,7 +30,6 @@ export const TEXTOS_CREDITOS = {
   'creditos.marco':
     'Lightkeeper is built on Faro, a project by the same author. Faro was developed within the 2026 Innovative Public Procurement (Compra Pública Innovadora) program of {0} (Fundació pel Foment de la Societat del Coneixement), in response to the challenge of designing an AI tool that helps workers understand the impact of AI on their occupation and the skills they need, and it was selected for the feasibility study phase (phase 2). Lightkeeper is a separate project, not developed within that program: it adds the Keeper and the English version, and its code is under the Apache License 2.0. Lightkeeper and its content are the sole responsibility of its author.',
   'creditos.categoria.colaboradores.marco': 'Project framework',
-  'creditos.colaboradores.odee.cita': 'Data source: ODEE and Cambra de Comerç de Barcelona.',
   'creditos.globo.natural-earth.licencia': 'Public domain. {0}',
   'creditos.globo.natural-earth.uso':
     'The borders on the globe: countries at 1:110m scale; Catalonia, with its provinces, at 1:10m. They are de facto borders: the map takes no position on disputed borders.',
@@ -99,8 +98,6 @@ export const TEXTOS_CREDITOS = {
   'creditos.citar-texto': 'Lightkeeper team (2026). Lightkeeper · AI, work and training. Version 1.0.0.',
   'creditos.colaboradores.gracias':
     'Thanks also to the organizations that publish their data under open licenses and keep it up to date.',
-  'creditos.colaboradores.odee':
-    'The Observatori Dona, Empresa i Economia provided Faro, the project Lightkeeper is built on, with the by-occupation table from its study {0} (2026).',
   'creditos.descripcion':
     'Who makes Lightkeeper possible and where its data, images and software come from, with their license.',
   'creditos.entradilla':
@@ -123,9 +120,6 @@ export const TEXTOS_CREDITOS = {
     'Barcelona Activa legal notice: Lightkeeper only links to it, without copying its texts',
   'creditos.fuente.barcelona-activa.uso':
     'The page for your occupation in its catalog and its AI training, with the link only.',
-  'creditos.fuente.cambra.licencia': 'Written permission: credit ODEE and the Cambra next to the figure',
-  'creditos.fuente.cambra.uso':
-    'The gender figure for Catalonia as a whole, with the page of the study. Lightkeeper does not publish its table.',
   'creditos.fuente.citilab-cursos.conjunto': 'Courses on citilab.eu',
   'creditos.fuente.citilab-cursos.licencia': 'Informational use, citing the source',
   'creditos.fuente.citilab-cursos.uso':
@@ -229,8 +223,7 @@ export const TEXTOS_CREDITOS = {
     'Third-party data: keeps its license. If you reuse it, cite the original source as it appears on this page.',
   'creditos.reutilizar.4':
     'The ILO tasks that Lightkeeper shows are translations made with AI, not official translations: they carry the ILO notice.',
-  'creditos.reutilizar.5': 'The ODEE and Cambra table cannot be reused from Lightkeeper: request it from ODEE.',
-  'creditos.reutilizar.6':
+  'creditos.reutilizar.5':
     'The guides and readings in the Library belong to their authors and keep their license: Lightkeeper links to them as published. Lightkeeper writes their summaries in its own words (CC BY 4.0).',
   'creditos.rotulo': 'Transparency',
   'creditos.seccion.formacion': 'Training',

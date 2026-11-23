@@ -1,7 +1,8 @@
 # Encuesta del piloto
 
-El piloto se hace a distancia con las entidades colaboradoras. Se entra al sitio con la contraseña general del
-portal; cada entidad recibe por correo un paquete de enlaces de invitación y los reparte entre su gente. Cada enlace
+El piloto se hace a distancia con las entidades colaboradoras. La encuesta la sirve el servidor de Node de la
+instalación, con su panel; la web estática que se publica en Firebase Hosting no la lleva. Cada entidad recibe por
+correo un paquete de enlaces de invitación y los reparte entre su gente. Cada enlace
 lleva un código de un solo uso: quien participa abre el suyo, hace el recorrido y, al terminar, responde una encuesta
 anónima de preguntas cerradas sin teclear nada. Las profesionales de orientación tienen su propio formulario y su
 enlace lleva directamente a él. Este documento explica cómo funciona, qué garantiza y qué hay que comprobar en la
@@ -21,10 +22,7 @@ cuenta real antes de enviar los enlaces.
    entidad se le pide que dé un enlace a cada persona, sin anotar cuál recibe quién, que no reenvíe un mismo enlace a
    dos personas y que borre la lista cuando los haya repartido. Esa es la mitad humana de la garantía: la entidad sabe a
    quién dio un enlace, pero nadie debe poder saber qué enlace concreto.
-3. **Llegar con la invitación.** La persona abre su enlace. Si aún no ha entrado en el sitio, el portal le pide la
-   contraseña general y la devuelve a la misma página con el fragmento intacto: el navegador lo conserva al seguir la
-   redirección y la pantalla de acceso lo añade al volver, sin enviarlo nunca. Al cargar cualquier página del sitio, el
-   código sale del fragmento y de la dirección de la pestaña y se guarda solo en el almacenamiento de esa pestaña
+3. **Llegar con la invitación.** La persona abre su enlace. Al cargar cualquier página del sitio, el código sale del fragmento y de la dirección de la pestaña y se guarda solo en el almacenamiento de esa pestaña
    (`sessionStorage`, clave `faro-invitacion`), hasta que se responde la encuesta, se pulsa «Borrar todo» o se cierra la
    pestaña. Si la persona pega su enlace en una pestaña que ya muestra esa página, el navegador solo cambia el
    fragmento sin recargar, y la invitación se recoge igual. Un código que empieza por `PART-` pero no tiene la forma
@@ -145,8 +143,8 @@ una. Las copias anteriores del almacén y la lista de códigos en claro tienen s
   inserción. El almacén recibe las huellas de un lote ordenadas por su valor, no por el orden en que se generaron, y
   la lista en claro se baraja aparte.
 - **No se lee quién envía.** El punto `POST /encuesta/responder` solo lee el método, las cabeceras `content-type` y
-  `content-length` y el cuerpo. No lee la dirección IP, ni otras cabeceras, ni la URL, ni los datos que Cloudflare
-  añade a la petición, y no escribe nada en la consola, tampoco ante un fallo: cualquier fallo responde 503 sin
+  `content-length` y el cuerpo. No lee la dirección IP, ni otras cabeceras, ni la URL, ni los datos que un proxy
+  añada a la petición, y no escribe nada en la consola, tampoco ante un fallo: cualquier fallo responde 503 sin
   registro, porque el error podría llevar el código y un registro con su hora uniría el código con el momento en que
   se respondió.
 - **Lo borrado se sobrescribe en el servidor local.** En Node, la conexión de la encuesta usa `PRAGMA secure_delete=ON`:
@@ -158,7 +156,7 @@ una. Las copias anteriores del almacén y la lista de códigos en claro tienen s
 - **El código no deja rastro en la red.** Viaja en el fragmento de la dirección, que el navegador no envía al servidor;
   la página declara `no-referrer` y el envío también.
 
-El tope de envíos es de 60 por minuto en cada instancia del Worker (o en cada servidor local), venga de quien venga,
+El tope de envíos es de 60 por minuto en cada servidor, venga de quien venga,
 como el del punto de avisos.
 Un tope por persona exigiría leer la dirección IP, aunque fuera para convertirla en una huella rotatoria como hace el
 limitador del recorrido, y este punto no la lee. Adivinar un código de 140 bits no es posible con ningún número de
@@ -211,15 +209,13 @@ Las pruebas de `pruebas/encuesta/anonimato.test.ts` acreditan cada punto con el 
 - el código de la encuesta no contiene lecturas de IP ni de cabeceras identificativas, y el almacén no usa el reloj.
 
 `pruebas/encuesta/encuesta.test.ts` comprueba el resto: la entropía y el formato de los códigos, la validación estricta
-de cada respuesta, el mínimo de tres códigos por lote, los recuentos y denominadores exactos, el cierre, los topes y el
-enrutado del Worker.
+de cada respuesta, el mínimo de tres códigos por lote, los recuentos y denominadores exactos, el cierre y los topes.
 
 `pruebas/web-recorrido-pasos/invitacion-encuesta.test.ts` comprueba la invitación en la página: sale del fragmento y de
 la dirección, se guarda solo en la pestaña, se ignora sin la forma correcta, abre la encuesta desde la vista final y
 desde el pie con el código en el fragmento, y se olvida al responder. `pruebas/encuesta/invitacion.test.ts` vigila que
 ningún guion salvo la invitación y la vista final lea el código guardado, que no se haga ninguna petición con él y que
-«Borrar todo» lo retire; `pruebas/encuesta/portal.test.ts`, que el fragmento sobrevive a la contraseña del portal sin
-viajar en la entrada.
+«Borrar todo» lo retire.
 
 `pruebas/encuesta/servidor-node.test.ts` recorre la encuesta entera por HTTP en el servidor local de Node, con el
 mismo almacén y las mismas transacciones: el panel crea el lote, el punto suma la respuesta, los rechazos son
@@ -229,18 +225,15 @@ seguro. Sin panel, el punto responde 503.
 
 ## Antes de repartir los códigos: comprobaciones en la cuenta real
 
-La garantía del código se mantiene solo si el alojamiento tampoco guarda quién envía. En Cloudflare:
+La garantía del código se mantiene solo si el servidor que la aloja tampoco guarda quién envía:
 
-1. **Registros apagados.** En el Worker, Workers Logs y la observabilidad deben estar desactivados (`observability`
-   ausente o `enabled: false` en la configuración desplegada) y no debe haber trabajos de Logpush para el Worker ni para
-   la zona. Durante el piloto, nadie abre `wrangler tail` ni la vista de registros en vivo: mostrarían cada petición con
-   su IP y su hora.
-2. **Sin acceso que identifique.** `encuesta.html` y `/encuesta/responder` no pueden quedar detrás de una aplicación de
-   Cloudflare Access que identifique por correo, porque Access sabría quién entra y a qué hora. Si el sitio sigue tras
-   el portal, que sea con la contraseña compartida del portal, que no identifica a nadie.
-3. **Sin analítica.** Web Analytics, Zaraz y cualquier script de terceros deben estar apagados para el sitio.
-4. **Quién puede leer el historial.** El almacén SQLite de los objetos durables conserva 30 días de historial. Quien
-   pueda desplegar código o recuperar la base en la cuenta puede comparar dos instantes y unir cada respuesta con su
+1. **Registros apagados.** Ni el servidor de Node ni lo que tenga delante (un proxy inverso, un balanceador) guardan
+   registros de acceso de `/encuesta/responder`: mostrarían cada petición con su IP y su hora.
+2. **Sin acceso que identifique.** `encuesta.html` y `/encuesta/responder` no pueden quedar detrás de un acceso que
+   identifique por correo, como una aplicación de Cloudflare Access, porque sabría quién entra y a qué hora.
+3. **Sin analítica.** Ningún script de analítica ni de terceros en el sitio.
+4. **Quién puede leer el historial.** El almacén SQLite conserva 30 días de historial. Quien
+   pueda desplegar código o recuperar la base en el servidor puede comparar dos instantes y unir cada respuesta con su
    código, su lote y su hora (ver «Lo que la garantía no cubre»). Limita los permisos de la cuenta y de despliegue a
    quien administra Faro durante el piloto y hasta 30 días después del cierre, y no recuperes la base a un instante
    anterior en ese plazo.
@@ -295,8 +288,7 @@ operación que borre respuestas.
 `publico_estado.encuesta_version` sigue en 1 y solo indica que la encuesta está preparada: nació con
 `CHECK(encuesta_version IN (0,1))` y esa restricción no se puede cambiar sin rehacer la tabla común. Cualquier estado
 inesperado (también un resto de una migración a medias) bloquea la encuesta con su error propio, nunca con uno crudo de
-SQLite. `pruebas/encuesta/migracion.test.ts` prueba los dos caminos, y `pruebas/cloudflare/encuesta-workerd.test.ts`
-comprueba lo mismo en el SQLite de un objeto durable real (workerd, con Miniflare y sin red).
+SQLite. `pruebas/encuesta/migracion.test.ts` prueba los dos caminos.
 
 ### Pasar de un cuestionario a otro
 
@@ -329,8 +321,8 @@ contrato o de más de 1 KiB, 405, 415, 429 con `Retry-After` y 503 si el almacé
 
 El código está en `src/encuesta/`: el cuestionario y sus metas (`cuestionario.ts`), el contrato (`contrato.ts`), los
 códigos (`codigos.ts`), el esquema y su preparación (`esquema-sqlite.ts`), el almacén SQLite (`almacen-sqlite.ts`), el protocolo y el cliente del objeto durable (`protocolo-durable.ts`, `cliente-durable.ts`), las
-operaciones del panel (`panel-http.ts`), el punto público (`punto-publico.ts`) y sus entradas en el Worker
-(`entrada-cloudflare.ts`) y en el servidor local de Node (`entrada-node.ts`, con el almacén que monta
+operaciones del panel (`panel-http.ts`), el punto público (`punto-publico.ts`) y su entrada en el servidor de Node
+(`entrada-node.ts`, con el almacén que monta
 `src/plataforma/node/administracion-almacen.ts` sobre el mismo archivo SQLite del panel). La página es `web/encuesta.html`, con `web/scripts/encuesta.js`,
 `web/scripts/encuesta-fragmento.js`, `web/estilos/encuesta.css` y sus textos en `web/idiomas/es/encuesta.js` y
 `web/idiomas/ca/encuesta.js`. A la persona, la privacidad de la encuesta se le explica en un solo lugar, el apartado

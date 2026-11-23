@@ -3,8 +3,7 @@
 Personas ocupadas, % de mujeres y edad (INE, Censo 2021) y contratación (Observatori del Treball i Model Productiu,
 los 12 meses de su copia vigente). Python estándar.
 
-Son las fuentes primarias del estudio del ODEE y la Cambra de Comerç de Barcelona (censo y Observatori), extendidas a
-todas las ocupaciones. La contratación se mide como la Cambra: personas contratadas en 12 meses, no contratos.
+La contratación se mide en personas contratadas en 12 meses, no en contratos.
 
 El periodo de la contratación no se escribe a mano: sale del propio fichero del Observatori (su `c_mes` y su
 `d_periode`), y cada copia lleva en el nombre el mes en que terminan sus 12 meses. El Observatori actualiza el visor
@@ -12,7 +11,7 @@ cada trimestre y no publica calendario: `descargar` captura las tres tablas vige
 conserva el censo de 2021. Las revisiones de copias existentes requieren `--aceptar-cambio`.
 
 Estado: admitido si todos los controles pasan. Las cifras describen al grupo de ocupación, nunca a la persona.
-Depende de las validaciones de las clasificaciones (CNO-11) y de la Cambra (contraste).
+Depende de la validación de las clasificaciones (CNO-11).
 
 Uso: python3 -m plataforma_datos.mercado.fuentes.cataluna.lector {descargar,preparar,validar,todo}
 """
@@ -75,8 +74,6 @@ from plataforma_datos.mercado.fuentes.cataluna.piezas.constantes_cataluna import
 from plataforma_datos.mercado.fuentes.cataluna.piezas.controles_cataluna import (
     controles_censo,
     controles_conjunto_censo,
-    controles_contraste_censo,
-    controles_contraste_contratacion,
     controles_observatori,
     controles_totales_observatori,
 )
@@ -529,9 +526,8 @@ def preparar() -> None:
 
 
 def validar() -> None:
-    """Comprueba códigos, totales y porcentajes, contrasta con la Cambra y guarda la validación y el conjunto."""
+    """Comprueba códigos, totales y porcentajes y guarda la validación y el conjunto."""
     cno = leer_validado("clasificaciones")["cno11"]
-    cambra = leer_validado("cambra")
     censo3 = _por_codigo(CENSO["3"])
     censo2 = _por_codigo(CENSO["2"])
     contratacion = _por_codigo(CONTRATACION)
@@ -543,10 +539,8 @@ def validar() -> None:
     )
     controles_censo(controles, censo3, censo2, cno)
     controles_conjunto_censo(controles, censo2, contexto)
-    controles_contraste_censo(controles, censo3, cambra)
     controles_observatori(controles, contratacion, cno, contexto)
     controles_totales_observatori(controles, contratacion, contexto)
-    contraste_aplicable = controles_contraste_contratacion(controles, contratacion, cambra, contexto)
     informe = {
         "estado": controles.estado,
         "comprobado_utc": ahora_utc(),
@@ -556,11 +550,6 @@ def validar() -> None:
         "Las rutas del Observatori no son una API documentada.",
         "controles": controles.lista,
     }
-    if not contraste_aplicable:
-        informe["contraste_taula13"] = (
-            "No aplicable: septiembre de 2025 queda fuera del intervalo entre los dos años de contratación de esta "
-            "copia; se comprueban códigos, cobertura, totales, porcentajes y bases de la captura vigente."
-        )
     cerrar_validacion(FUENTE, informe, controles, lambda: _conjunto_validado(censo3, censo2, contratacion, contexto))
 
 

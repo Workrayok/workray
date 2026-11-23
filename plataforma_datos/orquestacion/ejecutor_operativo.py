@@ -42,9 +42,8 @@ from plataforma_datos.orquestacion.generacion_operativa import REVISION, exporta
 from plataforma_datos.orquestacion.generacion_operativa import SHA256 as HUELLA
 from plataforma_datos.orquestacion.procesos import ejecutar_con_plazo
 
-# actualizar.yml concede al supervisor al menos 135 minutos (tope de 180, preparación en frío y navegadores). El motor
-# termina antes para que quepan la lectura de la generación, la exportación y la conservación del artefacto y el
-# recibo; la prueba pruebas/herramientas/workflow-presupuesto.test.ts mantiene las dos cifras de acuerdo.
+# El motor termina a los 115 minutos para que después quepan la lectura de la generación, la exportación y la
+# conservación del artefacto y el recibo dentro del plazo del supervisor.
 PLAZO_CANDIDATO_S = 115 * 60
 PLAZO_VALIDACION_S = 30
 PLAZO_ARTEFACTO_S = 300

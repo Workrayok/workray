@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { ContextoApi } from '../../src/api/contexto-api.ts';
 import { RUTA_TOKEN } from '../../src/api/socios/metadatos.ts';
 import { atenderToken } from '../../src/api/socios/oauth.ts';
 import { REINO, type ServidorDeSocios } from '../../src/api/socios/servidor-socios.ts';
@@ -26,10 +25,8 @@ test('ningún otro estado lleva desafío', () => {
 test('la emisión de tokens de socios pide Basic en su 401 y no en sus otros errores', async () => {
   // Sin credenciales Basic el socio no se busca: el servidor solo necesita el límite por red.
   const servidor = { limites: { credencialesPorRed: () => true } } as unknown as ServidorDeSocios;
-  const contexto = { ipDeCloudflare: false } as ContextoApi;
   const pedir = (tipo: string) =>
     atenderToken(
-      contexto,
       servidor,
       new Request(`https://faro.invalid${RUTA_TOKEN}`, {
         method: 'POST',

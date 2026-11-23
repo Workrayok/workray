@@ -6,12 +6,10 @@ import type { CapacidadesAdministradas } from '../../src/api/controles-administr
 import { capturarControles, problemaDeServiciosSinMontar } from '../../src/api/controles-administrativos.ts';
 import { registrarErrorOperativo } from '../../src/api/errores.ts';
 import { crearServidorDeAgentes } from '../../src/api/mcp/servidor-mcp.ts';
-import { CABECERA_CONTRATO, CONTRATO_API } from '../../src/api/metadatos-http.ts';
 import { exigirOpcionesApi } from '../../src/api/opciones-api.ts';
 import { registradorAdministrado } from '../../src/api/registro-operativo.ts';
 import { ESTADO_HTTP } from '../../src/comun/estados-http.ts';
-import { cerrojoDelEntorno } from '../../src/plataforma/cloudflare/cerrojo-access.ts';
-import worker from '../../src/plataforma/cloudflare/worker.ts';
+import { cerrojoDelEntorno } from '../../src/plataforma/cerrojo-access.ts';
 import { comprobarVariablesDelServicio, variablesDelServicio } from '../../src/plataforma/variables-del-servicio.ts';
 
 const politica = { version: 2, revision: 0, api: 'deshabilitada', mcp: false, a2a: false } as const;
@@ -112,41 +110,4 @@ test('una capacidad ON inyectada sin autoridad sigue bloqueada 503; OFF conocido
   assert.equal(problemaDeServiciosSinMontar(apagadas, '/mcp')?.estado, ESTADO_HTTP.noEncontrado);
   assert.equal(problemaDeServiciosSinMontar(encendidas, '/mcp')?.estado, ESTADO_HTTP.noDisponible);
   assert.equal(problemaDeServiciosSinMontar(apagadas, '/api/grupos'), null);
-});
-
-test('Worker sin administración, sin firma y con tres no comprueba OFF sin crear registro; semilla inválida es desconocida', async () => {
-  const env = {
-    FARO_ADMINISTRACION: 'no',
-    FARO_API_SOCIOS: 'no',
-    FARO_MCP: 'no',
-    FARO_A2A: 'no',
-    ASSETS: { fetch: async () => new Response(null, { status: ESTADO_HTTP.noEncontrado }) },
-  };
-  const estado = await worker.fetch(
-    new Request('https://servicio.invalid/api/conectividad/estado', {
-      headers: { [CABECERA_CONTRATO]: String(CONTRATO_API) },
-    }),
-    env,
-  );
-  assert.equal(estado.status, ESTADO_HTTP.correcto);
-  const cuerpo = (await estado.json()) as { servicios: unknown; revision?: unknown };
-  assert.deepEqual(cuerpo.servicios, { api: false, mcp: false, a2a: false });
-  assert.equal(Object.hasOwn(cuerpo, 'revision'), false);
-  for (const ruta of ['/mcp', '/a2a', '/.well-known/agent-card.json', '/api/socios/v1/token']) {
-    assert.equal(
-      (await worker.fetch(new Request(`https://servicio.invalid${ruta}`), env)).status,
-      ESTADO_HTTP.noEncontrado,
-    );
-  }
-  const desconocido = await worker.fetch(
-    new Request('https://servicio.invalid/api/conectividad/estado', {
-      headers: { [CABECERA_CONTRATO]: String(CONTRATO_API) },
-    }),
-    {
-      ...env,
-      FARO_MCP: 'SI',
-    },
-  );
-  assert.equal(desconocido.status, ESTADO_HTTP.noDisponible);
-  assert.deepEqual(await desconocido.json(), { error: 'controles_no_disponibles' });
 });

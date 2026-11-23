@@ -17,12 +17,6 @@
     },
     "sha256": "d8634f843601de509d12a9166473b4ddd8b3682ba0125255312a4d5096a58e31"
   },
-  "exposicion-cambra.json": {
-    "origenes": {
-      "var/actualizacion/validados/cambra/cambra.json": "fdea87b973f3d1f651191ee2eba01a524d082ad40910b61f2bbd428505f2d50e"
-    },
-    "sha256": "17bff0adc27853ebc36b16343c3ae5d4b2b2bb7ad869ed0fdeabb65f7d85a73e"
-  },
   "textos.json": {
     "origenes": {
       "var/actualizacion/preparados/textos/tareas-piloto.json": "871d3d77f8f8aba2c7b8147ad70c2b8ec12451126000cbff2fb5acb4008bf43a",
@@ -195,7 +189,7 @@
       "var/actualizacion/originales/metodos/consenso-isco4.json": "97c80f93dd433d4e1f1ba2c05e785e2b3457f0b8f400b968354b6622493d7b31",
       "plataforma_datos/ia_y_trabajo/condiciones-metodos.json": "28503d56dd1e2271ef4746f5a18b6dc1f901163182901fe92f5280505d4b555e"
     },
-    "sha256": "71677d5a715de0d766034a4314f1f277ff18bfbcca2ffd29c58d01ad17752685"
+    "sha256": "4e72baa8ca1f98699d66d672583c926273d0e5bdcccf4c0ec6caec6bf3df9575"
   },
   "catalan.json": {
     "origenes": {

@@ -31,14 +31,6 @@
       "techo": 451,
       "motivo": "herramienta"
     },
-    "herramientas/cloudflare/comprobar-construccion.ts": {
-      "techo": 484,
-      "motivo": "herramienta"
-    },
-    "herramientas/cloudflare/versiones.ts": {
-      "techo": 516,
-      "motivo": "herramienta"
-    },
     "herramientas/web/copia-sin-conexion.ts": {
       "techo": 446,
       "motivo": "herramienta"
@@ -89,10 +81,6 @@
     },
     "src/plataforma/acceso-publico/vigilante-sqlite.ts": {
       "techo": 583,
-      "motivo": "plataforma"
-    },
-    "src/plataforma/cloudflare/worker.ts": {
-      "techo": 495,
       "motivo": "plataforma"
     },
     "src/plataforma/node/servidor.ts": {
@@ -302,10 +290,6 @@
     "plataforma_datos/derivados/fuentes/datos_globales/piezas/constantes_datos_globales.py": {
       "techo": 526,
       "motivo": "tablas-de-referencia"
-    },
-    "plataforma_datos/ia_y_trabajo/fuentes/cambra/lector.py": {
-      "techo": 410,
-      "motivo": "lector-de-fuente"
     },
     "plataforma_datos/ia_y_trabajo/fuentes/encuestas_isco4/lector.py": {
       "techo": 502,

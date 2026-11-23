@@ -28,12 +28,6 @@ const SIN_OTRA_VARIANTE = 'Sin extensiones instaladas no hay otra variante que p
 /** Sin extensiones instaladas (el ensayo de su retirada), además, los casos que no tienen otra variante que probar. */
 export const OMISIONES_SIN_EXTENSIONES: OmisionesAdmitidas = Object.freeze({
   ...OMISIONES_DE_LA_GLOBAL,
-  'pruebas/acceso-publico/acceso-cancelacion-flujos.test.ts': { omitidas: 2, motivo: SIN_OTRA_VARIANTE },
-  'pruebas/acceso-publico/acceso-recorrido-sin-sesion.test.ts': { omitidas: 3, motivo: SIN_OTRA_VARIANTE },
-  'pruebas/acceso-publico/acceso-recorrido.test.ts': { omitidas: 13, motivo: SIN_OTRA_VARIANTE },
-  'pruebas/acceso-publico/recorrido-worker.test.ts': { omitidas: 2, motivo: SIN_OTRA_VARIANTE },
-  'pruebas/cloudflare/worker-oficial-marca-del-recorrido.test.ts': { omitidas: 1, motivo: SIN_OTRA_VARIANTE },
-  'pruebas/cloudflare/worker-oficial-selector-durable.test.ts': { omitidas: 2, motivo: SIN_OTRA_VARIANTE },
   'pruebas/herramientas/web-publicaciones.test.ts': { omitidas: 2, motivo: SIN_OTRA_VARIANTE },
 });
 

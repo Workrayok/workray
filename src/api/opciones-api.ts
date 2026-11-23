@@ -34,10 +34,7 @@ export function exigirOpcionesApi(entrada: OpcionesApi): void {
     'motorDeCursos',
   ]);
   if (o.seguridad !== undefined) {
-    const s = cerrado(o.seguridad, ['limitadores', 'secretoFirma', 'secretoFirmaAnterior', 'ipDeCloudflare']);
-    if (s.limitadores !== undefined) {
-      cerrado(s.limitadores, ['lecturas']);
-    }
+    cerrado(o.seguridad, ['secretoFirma', 'secretoFirmaAnterior']);
   }
   if (o.agentes !== undefined) {
     exigirAgentes(o.agentes);

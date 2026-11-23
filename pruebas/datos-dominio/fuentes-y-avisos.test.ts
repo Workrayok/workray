@@ -20,7 +20,6 @@ function datosDePrueba() {
   const datos = datosMinimos();
   datos.oit.fuente = { cita: 'Cita OIT', aviso_adaptacion: 'Aviso de adaptación' };
   datos.textos.aviso_traduccion = 'Aviso de traducción';
-  datos.cambra.fuente = 'Cita Cambra';
   return datos;
 }
 
@@ -38,7 +37,6 @@ function contextoVacio(): Contexto {
     contratacion: [],
     periodo: null,
     variacionConjunto: null,
-    genero: { mujeres: 0, hombres: 0, fuente: '' },
     pendiente: null,
     zona: [],
     perfil: [],
@@ -72,11 +70,11 @@ test('las fuentes conservan su nivel, orden y lengua sin mutar las citas aportad
     { texto: textos.esco, nivel: 'oficial' },
     { texto: textos.ine, nivel: 'oficial' },
     { texto: 'Cita del grupo', nivel: 'oficial' },
-    { texto: `Cita Cambra ${textos.cifrasVerificadas}`, nivel: 'oficial' },
     { texto: textos.elaboracionFaro, nivel: 'faro' },
   ]);
   assert.deepEqual(citas, ['Cita del grupo']);
-  assert.ok(lengua.sinTraducir().some(({ texto, idioma }) => texto === 'Cita Cambra' && idioma === 'ca'));
+  // Solo la cita de la OIT va en su lengua original: ninguna otra fuente se cuela sin traducir.
+  assert.deepEqual(lengua.sinTraducir(), [{ texto: 'Cita OIT Aviso de adaptación Aviso de traducción', idioma: 'en' }]);
 });
 
 test('un contexto sin bloques no cita fuentes opcionales ni inventa la del Idescat', () => {

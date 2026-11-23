@@ -16,7 +16,6 @@ const ARCHIVOS = [
   'esco.json',
   'oit.json',
   'clasificaciones.json',
-  'exposicion-cambra.json',
   'textos.json',
   'vectores-oit.json',
   'correspondencia-eures.json',
@@ -56,7 +55,7 @@ function vectores(id: string, datos: string): VectoresGuardados {
   return { modelo: 'modelo-autónomo', dimensiones: DIMENSIONES, ids: [id], escalas: [ESCALA], datos };
 }
 
-test('la tabla conserva nombres, orden de carga y las cinco partes obligatorias', () => {
+test('la tabla conserva nombres, orden de carga y las cuatro partes obligatorias', () => {
   assert.equal(MANIFIESTO, 'manifiesto.json');
   assert.deepEqual(PARTES, Object.keys(ARCHIVO_DE_CADA_PARTE));
   assert.deepEqual(
@@ -64,7 +63,7 @@ test('la tabla conserva nombres, orden de carga y las cinco partes obligatorias'
     ARCHIVOS,
   );
   assert.equal(new Set(ARCHIVOS).size, ARCHIVOS.length);
-  assert.deepEqual(PARTES.filter(esObligatoria), ['esco', 'oit', 'clasificaciones', 'cambra', 'textos']);
+  assert.deepEqual(PARTES.filter(esObligatoria), ['esco', 'oit', 'clasificaciones', 'textos']);
 });
 
 test('las partes que no se compactan conservan exactamente su identidad', () => {

@@ -178,38 +178,6 @@
       }
     },
     {
-      "includes": ["herramientas/cloudflare/comprobar-construccion.ts"],
-      "linter": {
-        "rules": {
-          "style": {
-            "noExcessiveLinesPerFile": {
-              "level": "error",
-              "options": {
-                "maxLines": 484,
-                "skipBlankLines": true
-              }
-            }
-          }
-        }
-      }
-    },
-    {
-      "includes": ["herramientas/cloudflare/versiones.ts"],
-      "linter": {
-        "rules": {
-          "style": {
-            "noExcessiveLinesPerFile": {
-              "level": "error",
-              "options": {
-                "maxLines": 516,
-                "skipBlankLines": true
-              }
-            }
-          }
-        }
-      }
-    },
-    {
       "includes": ["herramientas/web/copia-sin-conexion.ts"],
       "linter": {
         "rules": {
@@ -426,22 +394,6 @@
               "level": "error",
               "options": {
                 "maxLines": 583,
-                "skipBlankLines": true
-              }
-            }
-          }
-        }
-      }
-    },
-    {
-      "includes": ["src/plataforma/cloudflare/worker.ts"],
-      "linter": {
-        "rules": {
-          "style": {
-            "noExcessiveLinesPerFile": {
-              "level": "error",
-              "options": {
-                "maxLines": 495,
                 "skipBlankLines": true
               }
             }

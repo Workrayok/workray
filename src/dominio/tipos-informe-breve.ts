@@ -182,16 +182,6 @@ export interface PerfilBreve {
   relevo: { grupo: number; conjunto: number } | null;
 }
 
-export interface GrupoOdeeBreve {
-  cno: string;
-  nombre: string | null;
-  nivel: number;
-  niveles: number;
-  gruposEnElNivel: number;
-  gruposEstudiados: number;
-  desde: number | null;
-}
-
 export interface ContratosMensualesBreve {
   meses: string[];
   valores: number[];
@@ -236,7 +226,6 @@ export interface InformeBreve {
     granGrupo: string | null;
   };
   exposicion: ExposicionBreve | null;
-  grupoOdee?: GrupoOdeeBreve;
   uso: UsoBreve | null;
   capacidad: CapacidadBreve;
   tareas: TareaBreve[];

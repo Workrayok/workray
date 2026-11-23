@@ -13,9 +13,8 @@
 // operación lanza, «averiado»; la siguiente operación crea un trabajador nuevo. Así un cálculo en bucle no retrasa al
 // motor de ocupaciones, que sigue en su hilo. La puerta con trabajador no carga nunca el motor en el hilo de la app: las
 // listas de los filtros de /api/cursos son contrato (compartido/contratos/filtros-de-cursos.ts) y
-// pruebas/motores/fusible-cursos-hilo.test.ts lo comprueba. En Cloudflare, el Worker principal no carga el motor: lo pide a un
-// Worker aparte por un enlace de servicio (service binding; plataforma/cloudflare/puerta-cursos.ts). Sin trabajador
-// (el Worker de Cursos por dentro, las herramientas y las pruebas que no lo piden), se ejecutan en el mismo hilo
+// pruebas/motores/fusible-cursos-hilo.test.ts lo comprueba. Sin trabajador (las herramientas y las pruebas que no lo
+// piden), se ejecutan en el mismo hilo
 // (crearPuertaDelMotor) y el tiempo máximo solo corta lo asíncrono: ver motores/cursos/README.md.
 // En el navegador, el motor se compila archivo a archivo: el import() pide sus archivos la primera vez que hacen
 // falta (la copia sin conexión los lleva en COMPROBADOS, dentro de web/service-worker.js).
@@ -84,7 +83,7 @@ export interface PuertaConTrabajador extends PuertaDelMotor {
   cerrar(): void;
 }
 
-/** La puerta sin trabajador: carga el motor en este hilo (el Worker de Cloudflare, las herramientas y las pruebas). */
+/** La puerta sin trabajador: carga el motor en este hilo (las herramientas y las pruebas). */
 export interface PuertaEnEsteHilo<M = MotorDeCursos> extends PuertaDelMotor {
   /** El motor, cargado una sola vez en este hilo; nunca lanza ni se queda colgado más de su tiempo máximo. */
   cargar(): Promise<EstadoDelMotor<M>>;

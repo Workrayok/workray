@@ -15,7 +15,6 @@ const ENTRADAS_DE_LA_WEB = [
   'datos',
   'herramientas/web',
   'herramientas/comun',
-  'herramientas/cloudflare',
   'herramientas/publicar-paquete.ts',
   'plataforma_datos/ia_y_trabajo/fuentes/hechos_informe/registro.json',
   'tsconfig.navegador.json',

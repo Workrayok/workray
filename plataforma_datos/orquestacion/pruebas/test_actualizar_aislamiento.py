@@ -102,7 +102,7 @@ class PruebaAislamientoDeLaActualizacion(unittest.TestCase):
                 ruta = paquete / nombre
                 ruta.parent.mkdir(exist_ok=True)
                 ruta.write_bytes(contenido)
-            nuevo = {**PAQUETE_VIGENTE, "cambra.json": {"filas": [1, 2, 3, 4, 5, 6]}}
+            nuevo = {**PAQUETE_VIGENTE, "sepe-necesidades.json": {"filas": [1, 2, 3, 4, 5, 6]}}
             opciones = actualizar.Opciones(area=area, pausa=0, reintento=0, solo=())
             with contextlib.redirect_stdout(io.StringIO()):
                 self.assertEqual(actualizar.actualizar(raiz, opciones, EjecutorSimulado(nuevo)), 0)

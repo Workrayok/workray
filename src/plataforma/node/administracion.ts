@@ -14,7 +14,7 @@ import type { Datos } from '../../dominio/tipos-paquete.ts';
 import { guardiaAdministrativaDelEntorno } from '../acceso-administrativo.ts';
 import { prepararSociosNode } from '../acceso-publico/composicion-node.ts';
 import { type AdministracionMontada, politicaInicialAdministrativa } from '../administracion.ts';
-import { cerrojoDelEntorno } from '../cloudflare/cerrojo-access.ts';
+import { cerrojoDelEntorno } from '../cerrojo-access.ts';
 import { opcionesDelEntorno } from '../configuracion.ts';
 import type { PuertaConTrabajador, PuertaDelMotor } from '../motor-de-cursos.ts';
 import { variablesDelServicio } from '../variables-del-servicio.ts';

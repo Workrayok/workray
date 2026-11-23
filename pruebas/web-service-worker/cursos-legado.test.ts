@@ -61,7 +61,7 @@ test('la proyección de la página real de Cursos queda fuera de la copia tras r
       });
     }
     return new Response(url === sw.urlDe('cursos.html') ? cursos : 'PORTADA', {
-      headers: { 'content-type': 'text/html', 'x-faro-portal': 'publico' },
+      headers: { 'content-type': 'text/html' },
     });
   };
   await sw.instalar();
@@ -72,21 +72,4 @@ test('la proyección de la página real de Cursos queda fuera de la copia tras r
   assert.equal((await pedir(sw, 'cursos.html')).estado, ESTADO_HTTP.noEncontrado);
   sw.red.offline = true;
   assert.ok(!(await pedir(sw, 'cursos.html')).cuerpo?.includes(contenido));
-});
-
-test('el portal privado protege también una copia residual de la página de Cursos sin conexión', async () => {
-  const base = BASES[0];
-  assert.ok(base);
-  const cursos = readFileSync(join(webConstruida(), 'cursos.html'), 'utf8');
-  const privada = servicio(base);
-  privada.guardadas.set(
-    privada.nombreCopia,
-    new Map([
-      [privada.urlDe('inicio.html'), new Response('PORTADA', { headers: { 'x-faro-portal': 'privado' } })],
-      [privada.urlDe('cursos.html'), new Response(cursos)],
-    ]),
-  );
-  const cerrada = await pedir(privada, 'cursos.html');
-  assert.equal(cerrada.estado, NO_DISPONIBLE);
-  assert.ok(!cerrada.cuerpo?.includes('data-listado-cursos'));
 });

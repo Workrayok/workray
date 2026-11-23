@@ -1,6 +1,5 @@
 /**
- * La página de una dirección que no existe en el servidor local, como en el Worker (cloudflare/pagina-no-existe.ts):
- * la carga de una página con GET de una dirección sin archivo, o de la propia página por su nombre, recibe un 404 con
+ * La página de una dirección que no existe en el servidor local: la carga de una página con GET de una dirección sin archivo, o de la propia página por su nombre, recibe un 404 con
  * web/no-existe.html, sin guardar y con las cabeceras de esa página. Lo demás lo responde el servidor como siempre.
  */
 import { createReadStream } from 'node:fs';

@@ -38,7 +38,6 @@ from plataforma_datos.comun.nucleo import (
 from plataforma_datos.cursos.fuentes.acreditacion.exportacion import paquete_acreditacion
 from plataforma_datos.cursos.fuentes.formacion.exportacion import paquete_correspondencia_eures, paquete_formacion
 from plataforma_datos.derechos.fuentes.derechos.exportacion import paquete_derechos
-from plataforma_datos.ia_y_trabajo.fuentes.cambra.exportacion import paquete_cambra
 from plataforma_datos.ia_y_trabajo.fuentes.tich.exportacion import paquete_tich
 from plataforma_datos.ocupaciones.fuentes.esco.exportacion import paquete_esco
 from plataforma_datos.ocupaciones.fuentes.textos.exportacion import paquete_textos
@@ -149,7 +148,6 @@ def paquetes() -> dict[str, Paquete]:
         "esco.json": paquete_esco(),
         "oit.json": paquete_validado("oit"),
         "clasificaciones.json": paquete_validado("clasificaciones"),
-        "exposicion-cambra.json": paquete_cambra(),
         "textos.json": paquete_textos(),
         # Formación: cadena oficial ocupación → especialidades → cursos
         # (plataforma_datos/cursos/fuentes/formacion/lector.py).

@@ -56,8 +56,6 @@ export interface TextosInforme {
     notasPorTarea: string;
     esco: string;
     ine: string;
-    /** Va detrás de la cita del estudio de la Cambra. */
-    cifrasVerificadas: string;
     elaboracionFaro: string;
     /** `fecha`: el día en que se consultó la web de Citilab, ya escrito en la forma corta del idioma. */
     citilab: (fecha: string) => string;
@@ -161,7 +159,6 @@ export interface TextosInforme {
     sinDatosCataluna: string;
     sinDatosOcupacion: string;
     demasiadosGrupos: (cantidad: number, codigos: string) => string;
-    fuenteGenero: (pagina: number) => string;
     /** Cómo se cuenta la ocupación en el censo, con las cifras de la metodología del INE: se dice una sola vez. */
     avisoCenso: string;
   };
@@ -237,7 +234,6 @@ export const TEXTOS_INFORME_ES: TextosInforme = {
       'Notas por tarea que la OIT publica junto a su documento de trabajo n.º 140 (Working Paper 140), en el repositorio del autor principal. Reutilizables citando a la OIT según su política de acceso abierto.',
     esco: '© Unión Europea. ESCO v1.2.1, clasificación europea de capacidades, competencias, cualificaciones y ocupaciones. Lightkeeper selecciona y adapta estos datos.',
     ine: 'INE, CNO-11 y correspondencia con la CIUO-08.',
-    cifrasVerificadas: 'Cifras verificadas contra el PDF publicado.',
     elaboracionFaro: 'Traducciones, resúmenes, franjas y reparto del tiempo: elaboración de Lightkeeper.',
     citilab: (fecha) =>
       `Citilab (citilab.eu): fichas de formación consultadas el ${fecha}. Lightkeeper solo muestra hechos de cada ficha, con su enlace.`,
@@ -347,7 +343,6 @@ export const TEXTOS_INFORME_ES: TextosInforme = {
     sinDatosOcupacion: 'No hay datos oficiales de Cataluña para esta ocupación.',
     demasiadosGrupos: (cantidad, codigos) =>
       `Tu ocupación se reparte en ${cantidad} grupos de la estadística catalana (CNO-11 ${codigos}): son demasiados para que una cifra la describa bien.`,
-    fuenteGenero: (pagina) => `ODEE y Cambra de Comerç de Barcelona, 2026, pág. ${pagina}`,
     avisoCenso: `Las cifras de personas ocupadas salen de registros administrativos, no de una encuesta. Según el INE, la ocupación es lo más difícil de saber así. La toma sobre todo de los contratos del SEPE (${porcentaje(FUENTE_DE_LA_OCUPACION.contratos)} de los casos); en el ${porcentaje(FUENTE_DE_LA_OCUPACION.imputada)} la calcula a partir de otros datos. Por eso algunos grupos salen con más personas que en la Encuesta de Población Activa (EPA) y otros, con menos (INE, metodología de los Censos de Población y Viviendas 2021, págs. 57 y 58).`,
   },
 };

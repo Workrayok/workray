@@ -28,7 +28,6 @@ import type { DatosGlobales } from '../../datos-globales/datos.ts';
 import { CAMINO_A_MANO_POR_DEFECTO } from '../../dominio/camino-a-mano.ts';
 import type { Datos } from '../../dominio/tipos-paquete.ts';
 import { crearFirmador, type SecretoDeFirma } from '../../seguridad/firma.ts';
-import { crearLimitadores } from '../../seguridad/limitador.ts';
 import { type PuertaDelMotor, puertaConSusDatos } from '../motor-de-cursos.ts';
 
 export interface OpcionesApiLocal {
@@ -56,8 +55,6 @@ export async function crearApiLocal(opciones: OpcionesApiLocal) {
     motorDeCursos: puertaConSusDatos(opciones.motorDeCursos, opciones.datos),
     caminoAMano: CAMINO_A_MANO_POR_DEFECTO,
     origenesPermitidos: [],
-    limitadores: crearLimitadores(),
-    ipDeCloudflare: false,
     mcp: crearServidorDeAgentes({}),
     a2a: null,
     socios: null,

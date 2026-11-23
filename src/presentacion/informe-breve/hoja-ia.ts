@@ -19,7 +19,7 @@ import { cuadricula, medidor, semicirculo } from './graficos.ts';
 import { type ClaveBreve, texto } from './idioma.ts';
 import { banda, cierre, confianza, MARCA, sello } from './piezas.ts';
 import { type RepartoEnPapel, repartoEnPapel, type TextosDeLaHoja } from './tareas-en-papel.ts';
-import { contextoIaConGraficos, exposicionEnTresTarjetas, fuenteBreve } from './tarjetas-contexto.ts';
+import { contextoIaConGraficos, fuenteBreve, tarjetasDeExposicion } from './tarjetas-contexto.ts';
 import {
   FRASE_DE_ATRIBUCION,
   FRASE_DE_LAS_MENOS_EXPUESTAS,
@@ -389,6 +389,6 @@ export function hojaDeLaIa(ambito: AmbitoDeLaHoja): string {
   const { breve, lengua, tituloVisto, tituloTexto, hojas, tareas, ejemplo } = ambito;
   const idioma = lengua.idioma;
   const reparto: RepartoEnPapel = repartoEnPapel(breve, textosDeLaHoja(breve, tituloTexto, idioma));
-  const cuerpo = `${cabecera(ambito)}${enPocasPalabras(breve, lengua)}${exposicionEnTresTarjetas(breve, lengua)}${tareasUnaAUna(tareas, reparto.tareas, lengua)}${contextoIaConGraficos(breve, lengua)}`;
+  const cuerpo = `${cabecera(ambito)}${enPocasPalabras(breve, lengua)}${tarjetasDeExposicion(breve, lengua)}${tareasUnaAUna(tareas, reparto.tareas, lengua)}${contextoIaConGraficos(breve, lengua)}`;
   return `<section class="hoja ib" aria-label="${texto(idioma, 'Hoja 1, tu trabajo y la IA')}">${banda(1, hojas, idioma, ejemplo)}<div class="ib-cuerpo">${cuerpo}</div>${cierre(loTuyo(breve, reparto.menos, lengua), 1, hojas, texto(idioma, 'Lightkeeper · Informe de {0}', tituloVisto))}</section>`;
 }

@@ -28,7 +28,6 @@ function archivosMinimos(): Map<string, Uint8Array<ArrayBuffer>> {
       'esco.json': esco,
       'oit.json': { ocupaciones: {}, tareas: {} },
       'clasificaciones.json': {},
-      'exposicion-cambra.json': {},
       'textos.json': { tareas: {}, competencias_por_ocupacion: {} },
     }).map(([archivo, datos]) => [archivo, new TextEncoder().encode(JSON.stringify(datos))]),
   );
@@ -72,15 +71,8 @@ test('carga una vez cada parte obligatoria, conserva orden y versión SHA-256 de
     return new AbortController().signal;
   };
   const { datos, version } = await cargarPaquete(BASE);
-  assert.deepEqual(Object.keys(datos), ['esco', 'oit', 'clasificaciones', 'cambra', 'textos']);
-  assert.deepEqual(pedidos, [
-    MANIFIESTO,
-    'esco.json',
-    'oit.json',
-    'clasificaciones.json',
-    'exposicion-cambra.json',
-    'textos.json',
-  ]);
+  assert.deepEqual(Object.keys(datos), ['esco', 'oit', 'clasificaciones', 'textos']);
+  assert.deepEqual(pedidos, [MANIFIESTO, 'esco.json', 'oit.json', 'clasificaciones.json', 'textos.json']);
   assert.equal(version, huella(bytesManifiesto));
   assert.equal(version.length, CIFRAS_VERSION);
   assert.deepEqual(

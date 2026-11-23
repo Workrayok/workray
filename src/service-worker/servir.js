@@ -14,12 +14,9 @@ import {
   anotarEscrituraEnLaCopia,
   deEstaVersion,
   HuellaQueNoCoincide,
-  marcadaPorElAcceso,
   modoDeLaCopia,
   noSirveComoCopia,
-  siEstaProtegido,
 } from './copia.js';
-import { anotarElRecorrido, estadoDelRecorrido, modoDeLaInstalacion } from './modo.js';
 import { cuadraLaEntradaGuardada } from './paquete.js';
 import { paginaDeLaRuta, rutaFueraDeLaCopia } from './politica.js';
 import { disponibilidadSecciones, HTTP_SECCIONES, PRIMER_FALLO_DEL_SERVIDOR, paginaDeEstado } from './secciones.js';
@@ -184,13 +181,10 @@ async function responderDesdeLaCopia(evento, clave, navegacion) {
 /**
  * La entrada de un recorrido (esNavegacionRecorrido, politica.js): el servidor decide qué variante entra, así que se
  * pide siempre a la red y su respuesta se entrega tal cual, también una redirección o un rechazo. Si es la entrada del
- * recorrido real, lo que contesta se anota en segundo plano (guardarLaEntradaDelRecorrido): con el acceso temporal,
- * sale de la copia; con la página de esta versión, entra en la copia, si no llegó al instalar. Sin red:
- * - en una instalación pública (modoDeLaInstalacion, modo.js), la del recorrido real sale de la copia como
- *   la página de su sección, con su política y su huella (responderSeccion); si no está, la página de sin conexión;
- * - la del recorrido real protegido (estadoDelRecorrido) y cualquier entrada detrás de un portal, la página de estado
- *   con 503 que dice que hace falta conexión; la de una extensión, que no entra en la copia, la de sin conexión;
- * nunca el error del navegador. Un fallo del programa se relanza.
+ * recorrido real y llega su página de esta versión, entra en la copia en segundo plano si no llegó al instalar
+ * (guardarLaEntradaDelRecorrido). Sin red, la del recorrido real sale de la copia como la página de su sección, con su
+ * política y su huella (responderSeccion; si no está, la página de sin conexión), y la de una extensión, que no entra
+ * en la copia, es la página de sin conexión: nunca el error del navegador. Un fallo del programa se relanza.
  *
  * @param {FetchEvent} evento - La navegación a la entrada.
  * @param {URL} url - Su dirección.
@@ -210,42 +204,27 @@ async function responderEntradaDelRecorrido(evento, url) {
       throw error;
     }
   }
-  if ((await modoDeLaInstalacion(await caches.open(COPIA))) !== 'publica') {
-    return paginaDeEstado(HTTP_SECCIONES.noDisponible, 'acceso-sin-conexion');
-  }
   if (!real) {
     return paginaSinConexion(await caches.open(COPIA));
-  }
-  if ((await estadoDelRecorrido()) === 'protegido') {
-    return paginaDeEstado(HTTP_SECCIONES.noDisponible, 'acceso-sin-conexion');
   }
   return responderSeccion(urlDe(ENTRADA_DEL_RECORRIDO), 'recorrido', true);
 }
 
 /**
- * Anota lo que ha traído la red a la entrada del recorrido real. Con el acceso temporal, el recorrido real está
- * protegido y su página sale de la copia (siEstaProtegido). Con su página de esta versión (guardarSiEsDeEstaVersion:
- * la variante protegida, una extensión o el acceso de un portal no cuadran con su huella y no entran), entra en la
- * copia si no la tiene o si lo último anotado es «protegido», y se anota «activo». Es la misma para una instalación
- * pública y para una privada.
+ * Guarda lo que ha traído la red a la entrada del recorrido real si la copia no lo tiene y es su página de esta versión
+ * (guardarSiEsDeEstaVersion: la variante de una extensión no cuadra con su huella y no entra).
  *
  * @param {Response} respuesta - Lo que ha contestado el servidor a la entrada, sin leer.
  * @returns {Promise<void>}
  */
 async function guardarLaEntradaDelRecorrido(respuesta) {
   const clave = urlDe(ENTRADA_DEL_RECORRIDO);
-  if (!GUARDABLES.has(clave) || (await siEstaProtegido(respuesta))) {
-    return;
-  }
-  if (respuesta.status !== HTTP_SECCIONES.correcto || noSirveComoCopia(clave, respuesta)) {
+  if (!GUARDABLES.has(clave) || respuesta.status !== HTTP_SECCIONES.correcto || noSirveComoCopia(clave, respuesta)) {
     return;
   }
   const copia = await caches.open(COPIA);
-  if ((await estadoDelRecorrido()) !== 'protegido' && (await guardadaQueCuadra(copia, clave))) {
-    return;
-  }
-  if (await guardarSiEsDeEstaVersion(copia, clave, respuesta)) {
-    await anotarElRecorrido('activo');
+  if (!(await guardadaQueCuadra(copia, clave))) {
+    await guardarSiEsDeEstaVersion(copia, clave, respuesta);
   }
 }
 
@@ -267,13 +246,12 @@ async function paginaSinConexion(copia) {
  */
 async function descargarPaginaSeccion(clave) {
   // La página con su nombre se pide como al instalar (modoDeLaCopia: las páginas, sin la caché HTTP); el alias, sin la
-  // caché HTTP. Las dos, sin seguir redirecciones: lo que no es un 200 (un error, un cierre o una redirección) y lo que
-  // entrega el acceso temporal al recorrido (marcadaPorElAcceso) se devuelven tal cual, y el navegador sigue la
-  // redirección por su cuenta.
+  // caché HTTP. Las dos, sin seguir redirecciones: lo que no es un 200 (un error, un cierre o una redirección) se
+  // devuelve tal cual, y el navegador sigue la redirección por su cuenta.
   const pagina = HUELLAS_DE_PAGINAS.has(clave) ? new URL(clave).pathname.slice(BASE.pathname.length) : undefined;
   const modo = pagina === undefined ? 'reload' : modoDeLaCopia(pagina);
   const respuesta = await pedirALaRed(new Request(clave, { cache: modo, redirect: 'manual' }));
-  if (respuesta.status !== HTTP_SECCIONES.correcto || marcadaPorElAcceso(respuesta)) {
+  if (respuesta.status !== HTTP_SECCIONES.correcto) {
     return respuesta;
   }
   // Lo que entrega tiene que ser su página, con los bytes de esta versión: las mismas reglas que cualquier otro archivo
@@ -345,8 +323,7 @@ async function responderSeccion(clave, seccion, navegacion = false) {
   } catch (error) {
     return paginaDelFallo(copia, clave, error, navegacion);
   }
-  if (respuesta.status !== HTTP_SECCIONES.correcto || marcadaPorElAcceso(respuesta)) {
-    await anotarSiEsLaEntrada(clave, respuesta);
+  if (respuesta.status !== HTTP_SECCIONES.correcto) {
     return respuesta;
   }
   // La retirada aprendida mientras llegaba el HTML prevalece sobre la descarga.
@@ -359,23 +336,7 @@ async function responderSeccion(clave, seccion, navegacion = false) {
   }
   await copia.put(clave, respuesta.clone()).catch(() => undefined);
   anotarEscrituraEnLaCopia();
-  await anotarSiEsLaEntrada(clave, respuesta);
   return respuesta;
-}
-
-/**
- * Si `clave` es la entrada del recorrido real, lo que demuestra de su estado lo que ha traído la red: el acceso
- * temporal (siEstaProtegido) o, con un 200 sin marca y ya comprobado contra su huella (descargarPaginaSeccion), «activo».
- *
- * @param {string} clave @param {Response} respuesta
- */
-async function anotarSiEsLaEntrada(clave, respuesta) {
-  if (clave !== urlDe(ENTRADA_DEL_RECORRIDO)) {
-    return;
-  }
-  if (!(await siEstaProtegido(respuesta)) && respuesta.status === HTTP_SECCIONES.correcto) {
-    await anotarElRecorrido('activo');
-  }
 }
 
 /**

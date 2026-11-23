@@ -29,12 +29,6 @@ import {
 const DATOS = cargarDatos(fileURLToPath(new URL('../../datos/', import.meta.url)));
 const LLAMADA = { name: 'ficha_grupo', arguments: { isco: '7512' } };
 const NOMBRE_WEBMCP = /^[A-Za-z0-9_.-]{1,128}$/u;
-/**
- * Las direcciones que la página pide y que una instalación privada contesta con 404 por diseño. El estado del portal
- * de acceso (web/scripts/salir-portal.js) solo lo responde la puerta del portal (src/plataforma/cloudflare/
- * acceso-portal.ts) con una sesión del portal; sin portal, el 404 indica que no hay salida que ofrecer.
- */
-const SIN_RESPUESTA_EN_PRIVADO = new Set(['/acceso-web/estado']);
 
 /** Lo que tiene que ofrecer la página: las herramientas de solo lectura de las fuentes, como las traduce WebMCP. */
 function esperadas() {
@@ -49,8 +43,8 @@ function esperadas() {
     }));
 }
 
-async function abrir({ navegador, fixture, conModelo }) {
-  const contexto = await contextoDelRecorrido(navegador, fixture.origen);
+async function abrir({ navegador, conModelo }) {
+  const contexto = await contextoDelRecorrido(navegador);
   await contexto.addInitScript((simulado) => {
     if (simulado) {
       const registradas = new Map();
@@ -95,7 +89,7 @@ async function prepararMotor(pagina, origen) {
 
 /** Con contexto de modelo: lo que registra la página y lo que responde una de sus herramientas. */
 async function conContextoDeModelo(navegador, fixture) {
-  const con = await abrir({ navegador, fixture, conModelo: true });
+  const con = await abrir({ navegador, conModelo: true });
   try {
     await prepararMotor(con.pagina, fixture.origen);
     await con.pagina
@@ -128,7 +122,7 @@ async function conContextoDeModelo(navegador, fixture) {
 
 /** Sin contexto de modelo: la página no ofrece nada y no da errores. */
 async function sinContextoDeModelo(navegador, fixture) {
-  const sin = await abrir({ navegador, fixture, conModelo: false });
+  const sin = await abrir({ navegador, conModelo: false });
   try {
     await prepararMotor(sin.pagina, fixture.origen);
     return {
@@ -166,9 +160,8 @@ async function probar(navegador, artefacto) {
       [],
       'Sin contexto de modelo, ningún error de la página ni de WebMCP',
     );
-    for (const [caso, { noEncontradas: rutas }] of Object.entries(resultado)) {
-      const sinDeclarar = rutas.filter((ruta) => !SIN_RESPUESTA_EN_PRIVADO.has(ruta));
-      assert.deepEqual(sinDeclarar, [], `${caso}: respuestas 404 no declaradas`);
+    for (const [caso, { noEncontradas }] of Object.entries(resultado)) {
+      assert.deepEqual(noEncontradas, [], `${caso}: ninguna petición de la página recibe un 404`);
     }
     return resultado;
   } finally {
@@ -176,7 +169,7 @@ async function probar(navegador, artefacto) {
   }
 }
 
-const opciones = argumentos({ 'worker-privado': { type: 'string' } });
+const opciones = argumentos();
 const registro = {};
 after(() => {
   if (opciones.salida) {
@@ -187,7 +180,7 @@ after(() => {
 
 for (const { nombre, carpeta } of opciones.artefactos) {
   registro.construcciones = { ...registro.construcciones, [nombre]: construccionEnsayada(carpeta) };
-  const { artefacto } = await servible(carpeta, opciones['worker-privado']);
+  const { artefacto } = await servible(carpeta);
   for (const motor of opciones.motores) {
     const titulo = `WebMCP con el paquete ${nombre} en ${motor}: mismas herramientas y misma respuesta que las fuentes`;
     test(titulo, async () => {

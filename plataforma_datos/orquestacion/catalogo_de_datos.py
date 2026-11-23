@@ -41,7 +41,6 @@ DOMINIOS = {
     },
     "ocupaciones": {"esco", "oit", "clasificaciones", "textos"},
     "ia_y_trabajo": {
-        "cambra",
         "hechos_informe",
         "tich",
         "mundo_eurostat",

@@ -9,7 +9,7 @@ import { hoyUtc } from '../../comun/tiempo.ts';
 import { crearLimitador, type Limitador, PERSONAS_POR_AULA, VENTANA_LIMITADOR_MS } from '../../seguridad/limitador.ts';
 import { MAX_CUERPO_BYTES } from '../../seguridad/limites.ts';
 import { esConsultaOperativa, sanearClienteDeclarado } from '../campos-operativos.ts';
-import { type ContextoApi, redDe } from '../contexto-api.ts';
+import { type ContextoApi, RED_DEL_SERVIDOR } from '../contexto-api.ts';
 import { leerTextoLimitado } from '../cuerpo.ts';
 import { SolicitudInvalida } from '../errores.ts';
 import {
@@ -182,7 +182,7 @@ export async function comprobarAntesDeLeer(
       estado,
     );
   }
-  if (!(await servidor.limitador(redDe(contexto, peticion)))) {
+  if (!(await servidor.limitador(RED_DEL_SERVIDOR))) {
     throw new ErrorMcp(
       CODIGO.demasiadas,
       'Demasiadas consultas desde esta red; prueba dentro de unos minutos',

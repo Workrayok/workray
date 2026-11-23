@@ -6,8 +6,7 @@
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import type { WebConstruida } from '../../herramientas/cloudflare/comprobar-construccion.ts';
-import { contextoDeLaWebLocal, webLocalVigente } from '../../herramientas/web/construir.ts';
+import { contextoDeLaWebLocal, type WebConstruida, webLocalVigente } from '../../herramientas/web/construir.ts';
 import { textoDelMapa } from '../../herramientas/web/huellas-de-los-mapas.ts';
 
 let web: string | undefined;

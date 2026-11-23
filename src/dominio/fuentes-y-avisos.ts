@@ -149,8 +149,6 @@ export function fuentesInforme(
   lengua: Lengua,
 ): Informe['fuentes'] {
   const textos = lengua.textos.fuentes;
-  // La cita del estudio de la Cambra está en catalán, como se publicó; la frase que la sigue es de Lightkeeper.
-  const cambra = `${lengua.original(datos.cambra.fuente, 'ca')} ${textos.cifrasVerificadas}`;
   return [
     oficial(citaOit(datos, lengua)),
     { texto: textos.notasPorTarea, nivel: 'complementaria' },
@@ -160,7 +158,6 @@ export function fuentesInforme(
     ...citasDelIngles(datos, lengua).map(oficial),
     ...citasCataluna(datos, lengua).map(oficial),
     ...delGrupo.map(oficial),
-    oficial(cambra),
     ...(formacion ? formacion.fuentes.map((fuente) => oficial(lengua.original(fuente, 'es'))) : []),
     // La ACTIC del bloque digital: sus disposiciones del DOGC y su portal, citadas como en el paquete.
     ...(formacionTransversal?.certificacion

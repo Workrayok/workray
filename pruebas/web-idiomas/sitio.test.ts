@@ -5,7 +5,6 @@ import { test } from 'node:test';
 const SITIO = new URL('../../web/scripts/sitio.js', import.meta.url);
 const CATALAN = new URL('../../web/idiomas/ca.js', import.meta.url);
 const ACCIONES: Record<string, readonly string[]> = {
-  './acceso.js': ['comprobarAcceso'],
   './contacto.js': ['prepararContacto'],
   './instalacion.js': ['iniciarInstalacion'],
   './menu.js': ['iniciarMenu'],
@@ -80,7 +79,6 @@ test('sitio real espera al idioma real y arranca sus controles tanto en fallback
     'iniciarTema',
     'iniciarInstalacion',
     'prepararContacto',
-    'comprobarAcceso',
   ];
   assert.deepEqual(await abrir(true), [...acciones, 'avisarDeIdiomaNoCargado']);
   assert.equal(raiz.lang, 'es');

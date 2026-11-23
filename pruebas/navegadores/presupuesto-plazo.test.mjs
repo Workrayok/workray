@@ -17,6 +17,7 @@ import { connect } from 'node:http2';
 import { after, test } from 'node:test';
 import { ESTADO_HTTP } from '../../src/comun/estados-http.ts';
 import { CONDICIONES, identidadDe } from './presupuesto-condiciones.mjs';
+import { construccionSintetica } from './presupuesto-construccion-sintetica.mjs';
 import { escenarioMedido } from './presupuesto-ejecucion.mjs';
 import { medir } from './presupuesto-medida.mjs';
 import {
@@ -30,7 +31,6 @@ import {
   matarArbol,
   PREPARACION_MS,
 } from './presupuesto-plazo.mjs';
-import { construccionPrivadaSintetica } from './presupuesto-privado-sintetico.mjs';
 import { ahora } from './presupuesto-servidor.mjs';
 
 /** Los plazos de la simulación: límite total, lo que las esperas terminan antes y el margen de cierre. */
@@ -58,8 +58,8 @@ const CONDICION = {
   nombre: 'simulada',
   bytesPorSegundo: BAJADA_BPS / BITS_POR_BYTE,
 };
-const PRIVADA = await construccionPrivadaSintetica();
-after(PRIVADA.retirar);
+const CONSTRUCCION = construccionSintetica();
+after(CONSTRUCCION.retirar);
 const ESCENARIO = {
   nombre: 'simulado',
   ruta: RUTA,
@@ -248,7 +248,7 @@ test('si la medida no vale, se anotan la medida y el fallo', async () => {
   };
   await assert.rejects(
     escenarioMedido(
-      { sesion: null, motor: 'simulado', servible: PRIVADA, nombreCondicion: 'movil-4g-lenta' },
+      { sesion: null, motor: 'simulado', servible: CONSTRUCCION, nombreCondicion: 'movil-4g-lenta' },
       ESCENARIO,
       (m) => anotadas.push(m),
       { medirCon: async () => medida, plazoTotal: plazoCorto() },
@@ -272,7 +272,7 @@ test('si el ensayo falla a mitad, se anota lo último medido con el fallo', asyn
   };
   await assert.rejects(
     escenarioMedido(
-      { sesion: null, motor: 'simulado', servible: PRIVADA, nombreCondicion: 'movil-3g' },
+      { sesion: null, motor: 'simulado', servible: CONSTRUCCION, nombreCondicion: 'movil-3g' },
       ESCENARIO,
       (m) => anotadas.push(m),
       {

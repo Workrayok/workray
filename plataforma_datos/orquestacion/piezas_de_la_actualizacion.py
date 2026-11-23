@@ -145,7 +145,6 @@ FUENTES: dict[str, Fuente] = {
     "esco": cargar_fuente("esco", tema="ocupaciones").actualizacion,
     "oit": cargar_fuente("oit", tema="ocupaciones").actualizacion,
     "clasificaciones": cargar_fuente("clasificaciones", tema="ocupaciones").actualizacion,
-    "cambra": cargar_fuente("cambra", tema="ia_y_trabajo").actualizacion,
     "hechos_informe": cargar_fuente("hechos_informe", tema="ia_y_trabajo").actualizacion,
     "cataluna": cargar_fuente("cataluna", tema="mercado").actualizacion,
     "ocupados": cargar_fuente("ocupados", tema="mercado").actualizacion,

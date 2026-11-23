@@ -38,7 +38,6 @@ function preparar(base: string) {
     return new Response('PÁGINA FIJA', {
       headers: {
         'content-type': 'text/html',
-        ...(url === sw.urlDe('inicio.html') ? { 'x-faro-portal': 'publico' } : {}),
       },
     });
   };
@@ -120,10 +119,7 @@ for (const base of BASES) {
     sw.red.offline = true;
     assert.equal((await pedir(sw, 'biblioteca.html')).estado, ESTADO_HTTP.noDisponible);
     await assert.rejects(sw.instalar(), /disponibilidad/);
-    sw.guardadas.set(
-      sw.nombreCopia,
-      new Map([[sw.urlDe('inicio.html'), new Response('PÁGINA FIJA', { headers: { 'x-faro-portal': 'publico' } })]]),
-    );
+    sw.guardadas.set(sw.nombreCopia, new Map([[sw.urlDe('inicio.html'), new Response('PÁGINA FIJA')]]));
     assert.equal((await pedir(sw, 'inicio.html')).cuerpo, 'PÁGINA FIJA');
   });
 
@@ -309,7 +305,7 @@ test('secciones: una copia recargada adopta la mayor revisión aunque una escrit
   sw.guardadas.set(
     sw.nombreCopia,
     new Map([
-      [sw.urlDe('inicio.html'), new Response('PUBLICO', { headers: { 'x-faro-portal': 'publico' } })],
+      [sw.urlDe('inicio.html'), new Response('PUBLICO')],
       [sw.urlDe('biblioteca.html'), new Response(HTML)],
     ]),
   );

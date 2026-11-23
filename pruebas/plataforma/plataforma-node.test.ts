@@ -115,7 +115,6 @@ test('rutas codificadas, exclusiones, enlaces y Host ajeno no exponen archivos',
     assert.equal((await pedir(puerto, '/inicio.html', 'otro.example')).estado, HTTP.host);
     const inicio = await pedir(puerto, '/inicio.html');
     assert.equal(inicio.texto, '<h1>Año 2026</h1>');
-    assert.equal((inicio.headers as Record<string, unknown>)['x-faro-portal'], 'publico');
     assert.equal((await pedir(puerto, '/api/salud')).texto, 'API');
   } finally {
     await cerrar(servidor);

@@ -105,7 +105,7 @@ class PruebaIncompatibilidadConservada(unittest.TestCase):
         self.assertEqual(resultado.resultados["citilab"].veredicto, estado.VERDE)
         self.assertIsNotNone(resultado.resultados["citilab"].publicado)
         self.assertNotIn("clasificaciones", resultado.resultados)
-        self.assertNotIn("cambra", resultado.resultados)
+        self.assertNotIn("necesidades", resultado.resultados)
         self.assertEqual(estado.leer_estado(self.raiz)["clasificaciones"], anterior)
         self.assertEqual(casos.archivo(self.raiz, "citilab", 2).read_text(), ejecutor.valor_independiente)
         self.assertEqual(resultado.codigo, actualizar.CODIGO_ROJO)
@@ -125,9 +125,9 @@ class PruebaIncompatibilidadConservada(unittest.TestCase):
         self.crear_incompatibilidad()
         resultado = self.ejecutar(EjecutorIndependiente(falla=False, cambia=False))
         self.assertEqual(resultado.resultados["clasificaciones"].veredicto, estado.VERDE)
-        self.assertEqual(resultado.resultados["cambra"].veredicto, estado.VERDE)
+        self.assertEqual(resultado.resultados["necesidades"].veredicto, estado.VERDE)
         self.assertEqual(casos.archivo(self.raiz, "clasificaciones", 2).read_text(), "nueva")
-        self.assertEqual(casos.archivo(self.raiz, "cambra", 2).read_text(), "nueva")
+        self.assertEqual(casos.archivo(self.raiz, "necesidades", 2).read_text(), "nueva")
         self.paquete.assert_called_once()
 
     def test_rechazo_del_lector_de_estado_se_propaga_antes_de_fuentes(self) -> None:
@@ -144,13 +144,13 @@ class PruebaIncompatibilidadConservada(unittest.TestCase):
         self.paquete.assert_not_called()
 
     def test_hijo_rojo_no_ejecuta_e_independiente_publica(self) -> None:
-        """Clasificaciones roja bloquea Cambra sin impedir la publicación independiente."""
+        """Clasificaciones roja bloquea necesidades sin impedir la publicación independiente."""
         ejecutor = EjecutorIndependiente(falla=True, cambia=True)
         resultado = self.ejecutar(ejecutor)
-        self.assertEqual(resultado.resultados["cambra"].veredicto, estado.ROJO)
-        self.assertFalse(any(nombre == "cambra" for nombre, _etapa in ejecutor.ordenes))
-        self.assertIn("clasificaciones", resultado.resultados["cambra"].motivo)
-        self.assertEqual(casos.archivo(self.raiz, "cambra", 2).read_text(), "vigente")
+        self.assertEqual(resultado.resultados["necesidades"].veredicto, estado.ROJO)
+        self.assertFalse(any(nombre == "necesidades" for nombre, _etapa in ejecutor.ordenes))
+        self.assertIn("clasificaciones", resultado.resultados["necesidades"].motivo)
+        self.assertEqual(casos.archivo(self.raiz, "necesidades", 2).read_text(), "vigente")
         self.assertEqual(resultado.resultados["citilab"].veredicto, estado.VERDE)
         self.assertIsNotNone(resultado.resultados["citilab"].publicado)
         self.paquete.assert_not_called()
@@ -160,14 +160,14 @@ class PruebaIncompatibilidadConservada(unittest.TestCase):
         self.crear_incompatibilidad()
         anterior = estado.leer_estado(self.raiz)["clasificaciones"]
         ejecutor = EjecutorIndependiente(falla=False, cambia=False)
-        resultado = self.ejecutar(ejecutor, solo=("cambra",))
-        self.assertEqual(resultado.resultados["cambra"].veredicto, estado.ROJO)
+        resultado = self.ejecutar(ejecutor, solo=("necesidades",))
+        self.assertEqual(resultado.resultados["necesidades"].veredicto, estado.ROJO)
         self.assertEqual(ejecutor.ordenes, [])
         self.assertEqual(estado.leer_estado(self.raiz)["clasificaciones"], anterior)
         self.paquete.assert_not_called()
 
     def test_rojo_transitivo_no_fabrica_intento_del_intermedio_omitido(self) -> None:
-        """OIT roja bloquea Cambra a través de clasificaciones omitida sin ejecutar ninguna."""
+        """OIT roja bloquea necesidades a través de clasificaciones omitida sin ejecutar ninguna."""
         intento = estado.Intento(datetime(2025, 10, 2, tzinfo=UTC), estado.ROJO, self.raiz / "fallo.json")
         estado.registrar_estado(
             self.raiz,
@@ -177,8 +177,8 @@ class PruebaIncompatibilidadConservada(unittest.TestCase):
         )
         anterior = estado.leer_estado(self.raiz)["clasificaciones"]
         ejecutor = EjecutorIndependiente(falla=False, cambia=False)
-        resultado = self.ejecutar(ejecutor, solo=("cambra",))
-        self.assertEqual(resultado.resultados["cambra"].veredicto, estado.ROJO)
+        resultado = self.ejecutar(ejecutor, solo=("necesidades",))
+        self.assertEqual(resultado.resultados["necesidades"].veredicto, estado.ROJO)
         self.assertEqual(ejecutor.ordenes, [])
         self.assertNotIn("clasificaciones", resultado.resultados)
         self.assertEqual(estado.leer_estado(self.raiz)["clasificaciones"], anterior)

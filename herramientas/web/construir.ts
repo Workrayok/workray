@@ -15,8 +15,6 @@ import { tmpdir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
 import { paqueteParaPublicar } from '../../src/plataforma/node/paquete-publicado.ts';
 import { RUTAS } from '../../src/plataforma/node/rutas.ts';
-import { exportarArtefactoCloudflare, type ResumenArtefactoCloudflare } from '../cloudflare/artefacto.ts';
-import type { WebConstruida } from '../cloudflare/comprobar-construccion.ts';
 import { ejecutar, orden } from '../comun/opciones.ts';
 import { publicarPaquete } from '../publicar-paquete.ts';
 import { BARRERA } from './barrera-publicacion.ts';
@@ -41,7 +39,7 @@ import { comprobarWeb, prepararWeb } from './preparar.ts';
 import { archivosPublicados, SERVICE_WORKER } from './publicados.ts';
 import { cssPublicado, htmlPublicado, javascriptPublicado } from './recursos-publicados.ts';
 import { comprobarReferencias } from './referencias.ts';
-import { promoverSalidaConstruida } from './salida-construida.ts';
+import { exportarSalidaConstruida, promoverSalidaConstruida, type ResumenSalida } from './salida-construida.ts';
 import { DESCRIPTOR_LOCAL, huellaDeLasFuentes, WEB_LOCAL, type WebLocal, webLocalVigente } from './web-local.ts';
 
 const PLAZO_GIT_MS = 10_000;
@@ -50,10 +48,15 @@ const DECODIFICADOR = new TextDecoder('utf-8', { fatal: true });
 /** La carpeta de la construcción publicable cuando no se indica otra, en la raíz del proyecto. */
 export const DESTINO_POR_DEFECTO = 'dist';
 
+/** Una web construida y comprobada: su contexto y las huellas CSP de los mapas de sus páginas. */
+export interface WebConstruida extends ContextoWeb {
+  readonly huellaMapaModulos: string;
+}
+
 interface OpcionesConstruccion {
   readonly huellaPaquete?: string | undefined;
+  /** Exporta a una carpeta nueva, sin sustituir ninguna salida anterior. */
   readonly soloNuevo?: boolean | undefined;
-  readonly destinoCloudflare?: 'privado' | 'oficial' | undefined;
   /** Dónde se escribe el resumen del grafo emitido; por omisión, junto a la carpeta de destino. */
   readonly grafoEmitido?: string | undefined;
 }
@@ -130,7 +133,7 @@ function copiarRecursos(web: string): void {
   }
   // La fuente de la barrera no se publica con su nombre: la preparación la renombra por su huella (prepararGuion).
   escribir(web, BARRERA.fuente, recursoPublicado(BARRERA.fuente, leerRecurso(BARRERA.fuente)));
-  // Solo lo leen los verificadores; el exportador excluye este archivo de la entrega.
+  // Solo lo leen los verificadores y el servidor local; la salida (salida-construida.ts) no lo publica.
   escribir(web, '.assetsignore', leerRecurso('.assetsignore'));
 }
 
@@ -187,7 +190,7 @@ async function comprobarCandidata(
   }
 }
 
-/** La web construida y comprobada en `temporal/web`, con lo que necesitan la salida oficial y la local. */
+/** La web construida y comprobada en `temporal/web`, con lo que necesitan la salida publicable y la local. */
 interface Candidata {
   readonly contexto: ContextoWeb;
   readonly paquete: PaqueteNavegador;
@@ -195,7 +198,7 @@ interface Candidata {
   readonly huellaMapaModulos: string;
 }
 
-/** El mismo camino para la salida oficial y para la web local: mapas, SRI y marcador se inyectan aquí, no en web/. */
+/** El mismo camino para la salida publicable y para la web local: mapas, SRI y marcador se inyectan aquí, no en web/. */
 async function construirCandidata(temporal: string, huellaPaquete: string | undefined): Promise<Candidata> {
   comprobarHuella(huellaPaquete, paqueteParaPublicar(RUTAS.paquete).version);
   const web = join(temporal, 'web');
@@ -228,32 +231,21 @@ export async function construirWeb(
   revisionCodigo: string,
   destino: string = join(RUTAS.raiz, DESTINO_POR_DEFECTO),
   opciones: OpcionesConstruccion = {},
-): Promise<ResumenArtefactoCloudflare> {
+): Promise<ResumenSalida> {
   if (!REVISION.test(revisionCodigo)) {
     throw new Error('La revisión de código debe tener 40 caracteres hexadecimales en minúscula');
   }
   const temporal = mkdtempSync(join(realpathSync(tmpdir()), 'faro-construccion-'));
   try {
-    const { contexto, paquete, version, huellaMapaModulos } = await construirCandidata(
-      temporal,
-      opciones.huellaPaquete,
-    );
+    const { contexto, paquete, version } = await construirCandidata(temporal, opciones.huellaPaquete);
     const grafo = opciones.grafoEmitido ?? join(dirname(destino), `${basename(destino)}.${RESUMEN_DEL_GRAFO}`);
     writeFileSync(grafo, `${JSON.stringify(paquete.resumen, null, 1)}\n`);
     if (opciones.soloNuevo) {
-      return await exportarArtefactoCloudflare(destino, revisionCodigo, version, {
-        ...contexto,
-        huellaMapaModulos,
-        destinoCloudflare: opciones.destinoCloudflare,
-      });
+      return exportarSalidaConstruida(destino, revisionCodigo, version, contexto);
     }
-    const artefacto = join(temporal, 'artefacto');
-    const resumen = await exportarArtefactoCloudflare(artefacto, revisionCodigo, version, {
-      ...contexto,
-      huellaMapaModulos,
-      destinoCloudflare: opciones.destinoCloudflare,
-    });
-    promoverSalidaConstruida(artefacto, destino, resumen.sha256Artefacto);
+    const salida = join(temporal, 'salida');
+    const resumen = exportarSalidaConstruida(salida, revisionCodigo, version, contexto);
+    promoverSalidaConstruida(salida, destino, resumen.sha256Artefacto);
     return resumen;
   } finally {
     rmSync(temporal, { recursive: true, force: true });
@@ -287,8 +279,8 @@ export function contextoDeLaWebLocal(destino: string = WEB_LOCAL): WebConstruida
 }
 
 /**
- * Construye la web local por el camino de la oficial (sin artefacto de Cloudflare) y la sustituye entera, solo cuando
- * ya está comprobada. Se construye en una carpeta temporal, como la oficial (la salida no depende de cuál: lo que se
+ * Construye la web local por el camino de la publicable y la sustituye entera, solo cuando ya está comprobada. Se
+ * construye en una carpeta temporal, como la publicable (la salida no depende de cuál: lo que se
  * empaqueta desde el repositorio lleva su ruta desde la raíz, empaquetado/fuentes.ts), y se copia a una etapa junto al
  * destino para que el cambio sea un renombrado en el mismo disco.
  */
@@ -328,7 +320,7 @@ export async function construirWebLocal(destino: string = WEB_LOCAL): Promise<We
 if (import.meta.main) {
   await ejecutar(async () => {
     const { values } = orden(
-      'npm run construir -- [--local] [--revision-codigo <sha>] [--destino <carpeta>] [--huella-paquete <huella>] [--solo-nuevo] [--destino-cloudflare privado|oficial] [--grafo-emitido <archivo>]\n--local construye la web que sirve `npm run servir` en .web-local/ (solo admite --destino); --destino indica la carpeta; --destino-cloudflare, la variante de instalación; --grafo-emitido, dónde se escribe el resumen del grafo del navegador.',
+      'npm run construir -- [--local] [--revision-codigo <sha>] [--destino <carpeta>] [--huella-paquete <huella>] [--solo-nuevo] [--grafo-emitido <archivo>]\n--local construye la web que sirve `npm run servir` en .web-local/ (solo admite --destino); --destino indica la carpeta (dist/ por omisión; se publica su web/); --solo-nuevo exporta a una carpeta nueva sin sustituir otra; --grafo-emitido, dónde se escribe el resumen del grafo del navegador.',
     ).leer({
       options: {
         local: { type: 'boolean' },
@@ -336,7 +328,6 @@ if (import.meta.main) {
         destino: { type: 'string' },
         'huella-paquete': { type: 'string' },
         'solo-nuevo': { type: 'boolean' },
-        'destino-cloudflare': { type: 'string' },
         'grafo-emitido': { type: 'string' },
       },
     });
@@ -348,19 +339,11 @@ if (import.meta.main) {
       console.log(JSON.stringify(await construirWebLocal(destino === undefined ? WEB_LOCAL : resolve(destino))));
       return;
     }
-    const destinoCloudflare = values['destino-cloudflare'];
-    if (destinoCloudflare !== undefined && destinoCloudflare !== 'privado' && destinoCloudflare !== 'oficial') {
-      throw new Error('Destino Cloudflare inválido');
-    }
-    if (values['solo-nuevo'] && destinoCloudflare === undefined) {
-      throw new Error('La exportación con --solo-nuevo necesita --destino-cloudflare privado|oficial');
-    }
     console.log(
       JSON.stringify(
         await construirWeb(values['revision-codigo'] ?? revisionDeGit(), values.destino, {
           huellaPaquete: values['huella-paquete'],
           soloNuevo: values['solo-nuevo'],
-          destinoCloudflare,
           grafoEmitido: values['grafo-emitido'],
         }),
       ),

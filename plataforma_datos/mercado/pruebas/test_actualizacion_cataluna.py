@@ -128,17 +128,6 @@ class PruebaActualizacionCataluna(unittest.TestCase):
                 registro = observatori._descargar_uno(archivo, "2026-06", previo, True)
             self.assertEqual(registro["sha256"], hashlib.sha256(descarga.datos).hexdigest())
 
-    def test_referencia_taula13_no_se_proyecta_fuera_de_su_ventana(self) -> None:
-        """Septiembre de 2025 no contrasta una ventana entre diciembre de 2025 y de 2026."""
-        controles = Controles()
-        cambra = {"contratacion_cno4": {"1111": {"contratos_2025": 1000}}}
-        fila = {"personas_contratadas": 2000, "personas_contratadas_anterior": 1800}
-        aplicable = controles_cataluna.controles_contraste_contratacion(
-            controles, {"1111": fila}, cambra, {"mes": 202612}
-        )
-        self.assertIs(aplicable, False)
-        self.assertEqual(controles.lista, [])
-
     def test_fecha_publicacion_desconocida_no_es_fecha_consulta(self) -> None:
         """Sin fecha oficial ni calendario siguiente, el bloque distingue publicación desconocida."""
         bloque = vigencia.bloque("2026-09", None, None, "Sin calendario oficial", "Observatori")
@@ -154,19 +143,6 @@ class PruebaActualizacionCataluna(unittest.TestCase):
         self.assertIsNone(bloque["publicado"])
         self.assertEqual(bloque["periodo"], "2025-10/2026-09")
         self.assertEqual(vigencia.problemas(bloque), [])
-
-    def test_septiembre_2025_solo_contrasta_el_intervalo_comparable(self) -> None:
-        """Los límites del contraste histórico son septiembre de 2025 y de 2026, incluidos."""
-        cambra = {"contratacion_cno4": {"1111": {"contratos_2025": 1000}}}
-        fila = {"personas_contratadas": 1000, "personas_contratadas_anterior": 900}
-        for mes, esperado in ((202508, False), (202509, True), (202609, True), (202610, False)):
-            controles = Controles()
-            with self.subTest(mes=mes):
-                aplicable = controles_cataluna.controles_contraste_contratacion(
-                    controles, {"1111": fila}, cambra, {"mes": mes}
-                )
-                self.assertIs(aplicable, esperado)
-                self.assertEqual(len(controles.lista), int(esperado))
 
 
 def tablas(mes: int = 202606) -> dict[str, bytes]:

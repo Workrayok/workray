@@ -26,13 +26,33 @@ VERSIONES_HISTORICAS = (None, 2, 3, 4)
 CODIGO_CORTE = 23
 
 
+def con_bajas(valor: dict) -> dict:
+    """Añade el registro de cada módulo retirado del registro, con hechos, como lo guardaban los estados de antes.
+
+    Returns:
+        El mismo documento, con las bajas.
+    """
+    for nombre in migracion.IDS_BAJAS:
+        valor["modulos"][nombre] = copy.deepcopy(valor["modulos"]["consorci"])
+    return valor
+
+
+def vigentes(modulos: dict) -> dict:
+    """Los registros que siguen en el inventario tras una conversión: los de las bajas solo quedan en el respaldo.
+
+    Returns:
+        Los registros, sin las bajas.
+    """
+    return {nombre: registro for nombre, registro in modulos.items() if nombre not in migracion.IDS_BAJAS}
+
+
 def historico(version: int | None = None) -> dict:
     """Representa exactamente cada inventario histórico, con fallo y versión buena conservados.
 
     Returns:
         Documento anterior a v5, sin campos que nunca publicó.
     """
-    valor = documento()
+    valor = con_bajas(documento())
     for nombre in migracion.IDS_ALTAS_V5:
         valor["modulos"].pop(nombre, None)
     valor["actualizacion"]["informe"] = "var/actualizacion/ejecuciones/informe.md"
@@ -57,7 +77,7 @@ def anterior_cursos() -> dict:
     Returns:
         Estado con datos temporales y errores conservados, sin las altas futuras.
     """
-    valor = documento()
+    valor = con_bajas(documento())
     for nombre in migracion.IDS_ALTAS_V5:
         del valor["modulos"][nombre]
     return valor
@@ -99,7 +119,9 @@ class MigracionEstado(unittest.TestCase):
                 nuevo = json.loads(self.ruta.read_bytes())
                 self.assertEqual(nuevo["version"], estado.VERSION_REGISTRO)
                 self.assertEqual(nuevo["origen_migracion"], {"version": version, "sha256_estado": huella})
-                self.assertEqual({k: nuevo["modulos"][k] for k in original["modulos"]}, original["modulos"])
+                self.assertEqual(
+                    {k: nuevo["modulos"][k] for k in vigentes(original["modulos"])}, vigentes(original["modulos"])
+                )
                 for nombre in set(nuevo["modulos"]) - set(original["modulos"]):
                     self.assertEqual(nuevo["modulos"][nombre], estado.SIN_INTENTO)
                 self.assertEqual(
@@ -163,7 +185,7 @@ class MigracionEstado(unittest.TestCase):
         self.assertEqual(
             {k: v for k, v in nuevo.items() if k != "modulos"}, {k: v for k, v in original.items() if k != "modulos"}
         )
-        self.assertEqual({k: nuevo["modulos"][k] for k in original["modulos"]}, original["modulos"])
+        self.assertEqual({k: nuevo["modulos"][k] for k in vigentes(original["modulos"])}, vigentes(original["modulos"]))
         for nombre in migracion.IDS_ALTAS_V5:
             self.assertEqual(nuevo["modulos"][nombre], estado.SIN_INTENTO)
         self.assertEqual(migracion._respaldo(self.raiz, huella).read_bytes(), contenido)
@@ -179,14 +201,14 @@ class MigracionEstado(unittest.TestCase):
             aviso,
         )
         tras = estado.leer_estado(self.raiz)
-        self.assertEqual({k: tras[k] for k in original["modulos"]}, original["modulos"])
+        self.assertEqual({k: tras[k] for k in vigentes(original["modulos"])}, vigentes(original["modulos"]))
         self.assertEqual(tras["cibervoluntarios"], estado.SIN_INTENTO)
         self.assertEqual(tras["claude_academy"], estado.SIN_INTENTO)
         self.assertEqual(tras["hp_life"]["fallos_seguidos"], 1)
 
     def test_alta_editorial_desde_v5_con_cursos_preserva_52_registros_y_repite(self) -> None:
         """La revisión editorial empieza sin intento; conserva también hechos previos de Cursos."""
-        original = documento()
+        original = con_bajas(documento())
         for nombre in ("hechos_informe", *migracion.IDS_PRODUCTORES_MERCADO, *migracion.IDS_ENLACES):
             del original["modulos"][nombre]
         original["modulos"]["hp_life"] = copy.deepcopy(original["modulos"]["consorci"])
@@ -194,7 +216,7 @@ class MigracionEstado(unittest.TestCase):
         contenido, huella = self.guardar(original)
         migracion.migrar(self.raiz, sha256_estado=huella)
         nuevo = json.loads(self.ruta.read_bytes())
-        self.assertEqual({k: nuevo["modulos"][k] for k in original["modulos"]}, original["modulos"])
+        self.assertEqual({k: nuevo["modulos"][k] for k in vigentes(original["modulos"])}, vigentes(original["modulos"]))
         self.assertEqual(nuevo["modulos"]["hechos_informe"], estado.SIN_INTENTO)
         self.assertEqual(
             {k: v for k, v in nuevo.items() if k != "modulos"},
@@ -208,28 +230,28 @@ class MigracionEstado(unittest.TestCase):
 
     def test_alta_de_los_productores_de_mercado_desde_v5_con_editoriales(self) -> None:
         """EPA, EAES, ofertas y enlaces empiezan sin intento; los 53 registros anteriores se conservan tal cual."""
-        original = documento()
+        original = con_bajas(documento())
         for nombre in migracion.IDS_PRODUCTORES_MERCADO | migracion.IDS_ENLACES:
             del original["modulos"][nombre]
         self.assertEqual(set(original["modulos"]), migracion.IDS_V5_CON_EDITORIALES)
         _contenido, huella = self.guardar(original)
         migracion.migrar(self.raiz, sha256_estado=huella)
         nuevo = json.loads(self.ruta.read_bytes())
-        self.assertEqual({k: nuevo["modulos"][k] for k in original["modulos"]}, original["modulos"])
+        self.assertEqual({k: nuevo["modulos"][k] for k in vigentes(original["modulos"])}, vigentes(original["modulos"]))
         for nombre in migracion.IDS_PRODUCTORES_MERCADO | migracion.IDS_ENLACES:
             self.assertEqual(nuevo["modulos"][nombre], estado.SIN_INTENTO)
         panel.modulos_de_registro_panel(nuevo, AHORA)
 
     def test_el_ciclo_amplia_solo_un_inventario_al_que_solo_le_faltan_altas(self) -> None:
-        """Al arrancar, un v5 de 53 módulos pasa a 57 con respaldo; repetirlo no cambia nada."""
-        original = documento()
+        """Al arrancar, un v5 de 53 módulos pasa a 56 con respaldo; repetirlo no cambia nada."""
+        original = con_bajas(documento())
         for nombre in migracion.IDS_PRODUCTORES_MERCADO | migracion.IDS_ENLACES:
             del original["modulos"][nombre]
         contenido, huella = self.guardar(original)
         with sustitucion.cerrojo(self.raiz):
             self.assertTrue(migracion.ampliar_al_arrancar(self.raiz))
         nuevo = json.loads(self.ruta.read_bytes())
-        self.assertEqual({k: nuevo["modulos"][k] for k in original["modulos"]}, original["modulos"])
+        self.assertEqual({k: nuevo["modulos"][k] for k in vigentes(original["modulos"])}, vigentes(original["modulos"]))
         for nombre in migracion.IDS_PRODUCTORES_MERCADO | migracion.IDS_ENLACES:
             self.assertEqual(nuevo["modulos"][nombre], estado.SIN_INTENTO)
         self.assertEqual(migracion._respaldo(self.raiz, huella).read_bytes(), contenido)
@@ -239,18 +261,39 @@ class MigracionEstado(unittest.TestCase):
         self.assertEqual(self.ruta.read_bytes(), antes)
 
     def test_el_ciclo_amplia_el_estado_de_56_modulos_con_la_comprobacion_de_enlaces(self) -> None:
-        """Un v5 con los productores de mercado y sin enlaces pasa a 57 módulos, con respaldo, sin inventar intentos."""
-        original = documento()
+        """Un v5 con los productores de mercado y sin enlaces pasa a 56 módulos, con respaldo, sin inventar intentos."""
+        original = con_bajas(documento())
         del original["modulos"]["enlaces"]
         self.assertEqual(set(original["modulos"]), migracion.IDS_V5_CON_MERCADO)
         contenido, huella = self.guardar(original)
         with sustitucion.cerrojo(self.raiz):
             self.assertTrue(migracion.ampliar_al_arrancar(self.raiz))
         nuevo = json.loads(self.ruta.read_bytes())
-        self.assertEqual({k: nuevo["modulos"][k] for k in original["modulos"]}, original["modulos"])
+        self.assertEqual({k: nuevo["modulos"][k] for k in vigentes(original["modulos"])}, vigentes(original["modulos"]))
         self.assertEqual(nuevo["modulos"]["enlaces"], estado.SIN_INTENTO)
         self.assertEqual(migracion._respaldo(self.raiz, huella).read_bytes(), contenido)
         panel.modulos_de_registro_panel(nuevo, AHORA)
+
+    def test_el_ciclo_retira_la_baja_del_estado_de_57_modulos(self) -> None:
+        """Un v5 completo de antes de la baja pasa a 56 módulos: el de la Cambra queda solo en el respaldo."""
+        original = con_bajas(documento())
+        self.assertEqual(set(original["modulos"]), migracion.IDS_V5_CON_ENLACES)
+        contenido, huella = self.guardar(original)
+        with self.assertRaises(FormatoInesperado):
+            estado.leer_estado(self.raiz)
+        with sustitucion.cerrojo(self.raiz):
+            self.assertTrue(migracion.ampliar_al_arrancar(self.raiz))
+        nuevo = json.loads(self.ruta.read_bytes())
+        self.assertEqual(nuevo["modulos"], vigentes(original["modulos"]))
+        self.assertEqual(set(nuevo["modulos"]), set(estado.IDS))
+        self.assertEqual(
+            {k: v for k, v in nuevo.items() if k != "modulos"}, {k: v for k, v in original.items() if k != "modulos"}
+        )
+        self.assertEqual(migracion._respaldo(self.raiz, huella).read_bytes(), contenido)
+        self.assertEqual(estado.leer_estado(self.raiz), nuevo["modulos"])
+        antes = self.ruta.read_bytes()
+        self.assertFalse(migracion.ampliar_al_arrancar(self.raiz))
+        self.assertEqual(self.ruta.read_bytes(), antes)
 
     def estado_de_53_modulos(self) -> tuple[bytes, str]:
         """Un estado v5 al que solo le faltan los productores de mercado y los enlaces.
@@ -258,13 +301,13 @@ class MigracionEstado(unittest.TestCase):
         Returns:
             Sus bytes y su SHA.
         """
-        original = documento()
+        original = con_bajas(documento())
         for nombre in migracion.IDS_PRODUCTORES_MERCADO | migracion.IDS_ENLACES:
             del original["modulos"][nombre]
         return self.guardar(original)
 
     def test_la_actualizacion_real_amplia_el_estado_y_sigue(self) -> None:
-        """Al arrancar, bajo su cerrojo, la actualización lo pasa a 57 módulos, lee el estado y llega a actualizar."""
+        """Al arrancar, bajo su cerrojo, la actualización lo pasa a 56 módulos, lee el estado y llega a actualizar."""
         contenido, huella = self.estado_de_53_modulos()
         # Lo que hace la actualización con los módulos pendientes no es de esta prueba: basta con que llegue a ello.
         llegada = actualizar.ResultadoActualizacion(0, None, None, {"llega": None})
@@ -274,7 +317,7 @@ class MigracionEstado(unittest.TestCase):
         ):
             resultado = actualizar.actualizar_con_resultado(self.raiz, actualizar.Opciones(reintentar_pendientes=True))
         self.assertIs(resultado, llegada)
-        self.assertIn("Estado ampliado", salida.getvalue())
+        self.assertIn("Estado puesto al día", salida.getvalue())
         self.assertEqual(set(json.loads(self.ruta.read_bytes())["modulos"]), set(estado.IDS))
         self.assertEqual(migracion._respaldo(self.raiz, huella).read_bytes(), contenido)
 
@@ -345,6 +388,7 @@ class MigracionEstado(unittest.TestCase):
         anterior["version"] = estado.VERSION_CON_HUELLA
         for nombre in migracion.IDS_ALTAS_V5:
             del anterior["modulos"][nombre]
+        con_bajas(anterior)
         del anterior["origen_migracion"]
         del anterior["actualizacion"]["integridad_resultados"]
         _, huella = self.guardar(anterior)

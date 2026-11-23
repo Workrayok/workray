@@ -3,7 +3,7 @@
 Esta carpeta contiene pruebas de contratos, integración, seguridad, presentación y ejecución web. Las pruebas
 propias de cada motor están en `motores/<motor>/pruebas/`; las de la plataforma de datos acompañan a sus temas.
 
-Las pruebas de esta carpeta se agrupan por administración, API, acceso público, Cloudflare, conectividad,
+Las pruebas de esta carpeta se agrupan por administración, API, acceso público, conectividad,
 formación, informe, motores, paquetes, plataforma, seguridad, datos de dominio, utilidades comunes y herramientas.
 
 ## Dónde vive cada prueba
@@ -38,21 +38,7 @@ Las carpetas de apoyo no contienen pruebas:
   declarar, o un ensayo sin su orden, hace fallar la verificación. Los `*.test.mjs` de la carpeta de pruebas de una extensión
   instalada se clasifican desde el registro como pruebas de navegador.
 - [navegadores](navegadores/README.md) ejecuta recorridos reales en Chromium, Firefox y WebKit.
-- `ensayo-miniflare-privado.mjs` es un ensayo manual de la entrada privada construida en `dist/`: comprueba con
-  Miniflare y una clave sintética que, sin secreto, el Worker cierra con 503, que todo recurso exige credenciales,
-  que con ellas la portada redirige y el inicio y la salud responden, y que MCP, A2A, socios y panel siguen apagados. Se ejecuta
-  tras construir y antes de publicar en el ensayo, con el `sha256Artefacto` del resumen de la construcción:
-  `node pruebas/ensayo-miniflare-privado.mjs "$SHA256_ARTEFACTO"`. Para una construcción privada guardada fuera de
-  `dist/`, su carpeta va de segundo argumento. Arranca workerd con `navegadores/worker-miniflare.ts`, el arranque común
-  de la construcción con la Miniflare fijada (ver [navegadores](navegadores/README.md)).
-- Las pruebas de `cloudflare/` que terminan en `-workerd.test.ts` arrancan workerd con Miniflare en este equipo, sin
-  red, con el código real empaquetado, y entran en la batería de unidad: `encuesta-workerd.test.ts` acredita el
-  esquema de la encuesta en el SQLite de un objeto durable, `programacion-eventos-workerd.test.ts` la migración del
-  historial de eventos de la programación de la versión 1 a la 2, y `salidas-workerd.test.ts`, con un servicio de salida
-  simulado, que el despacho a GitHub, la consulta de la ejecución, las claves OIDC y el aviso del vigilante funcionan
-  con una respuesta normal y rechazan una redirección. `salidas-sin-redirect-error.test.ts` es su guardia: falla si
-  el modo `error` de `redirect`, que workerd rechaza, aparece en código al alcance de un Worker.
-- La raíz de esta carpeta solo guarda este documento y el ensayo manual. Un montaje repetido con el mismo contrato se
+- La raíz de esta carpeta solo guarda este documento. Un montaje repetido con el mismo contrato se
   comparte desde `ayudas/`; una función local se conserva cuando su contrato difiere del de la ayuda.
 - Los nombres describen lo que se comprueba. Un número de versión solo aparece cuando la prueba fija un formato
   versionado que el producto sigue leyendo, como `estado-datos-panel-v2` y `-v3`, o cuando repite el nombre del

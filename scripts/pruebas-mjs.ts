@@ -7,36 +7,22 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const PRUEBAS_NAVEGADOR = new Set([
-  'pruebas/navegadores/acceso-web-vista.test.mjs',
-  'pruebas/navegadores/bandera-catalana.test.mjs',
   'pruebas/navegadores/fechas.test.mjs',
   'pruebas/navegadores/informe-impreso.test.mjs',
   'pruebas/navegadores/instalacion-cuota.test.mjs',
-  'pruebas/navegadores/invitacion-portal.test.mjs',
   'pruebas/navegadores/panel.test.mjs',
-  'pruebas/navegadores/paso-a-privada.test.mjs',
   'pruebas/navegadores/pensamiento-tarjeta.test.mjs',
-  'pruebas/navegadores/portada-cuenta.test.mjs',
-  'pruebas/navegadores/portada-publica.test.mjs',
-  'pruebas/navegadores/portal-preferencias.test.mjs',
   'pruebas/navegadores/presupuesto-cache.test.mjs',
   'pruebas/navegadores/recorrido-en-la-copia.test.mjs',
-  'pruebas/navegadores/recorrido-fragmento.test.mjs',
-  'pruebas/navegadores/textos-entrada.test.mjs',
   'pruebas/navegadores/trabajador-de-cursos.test.mjs',
 ]);
 const PRUEBAS_MJS_UNIDAD = new Set([
-  'pruebas/navegadores/descargas-js-autenticacion.test.mjs',
-  'pruebas/navegadores/portal-remoto-utilidades.test.mjs',
   'pruebas/navegadores/presupuesto-cifras.test.mjs',
   'pruebas/navegadores/presupuesto-descargas.test.mjs',
   'pruebas/navegadores/presupuesto-limpieza.test.mjs',
   'pruebas/navegadores/presupuesto-plazo.test.mjs',
   'pruebas/navegadores/presupuesto-proceso.test.mjs',
   'pruebas/navegadores/presupuesto-servidor-cortes.test.mjs',
-  'pruebas/navegadores/presupuesto-worker-oficial.test.mjs',
-  'pruebas/navegadores/remoto-ayudas.test.mjs',
-  'pruebas/navegadores/remoto-unificado.test.mjs',
 ]);
 
 /**

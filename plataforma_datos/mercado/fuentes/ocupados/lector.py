@@ -7,13 +7,13 @@ sirven de control: la 69959 (Cataluña, 2 cifras) y la 69979 (las ciudades que p
 dos comarcas). La pertenencia de cada municipio a su comarca sale del nomenclátor del Idescat (El municipi en
 xifres, nodos).
 
-Controles con alarma: la tabla de la Cambra que Faro ya guarda es la 17980 de 2022 (163 de 163 grupos iguales, por
-sexo); el año 2021 cuadra con el Censo 2021 del INE que usa `mercado/fuentes/cataluna/lector.py`; el Idescat cuadra con
-el INE en Cataluña y en las nueve ciudades; las sumas cuadran con sus totales dentro del redondeo publicado.
+Controles con alarma: el año 2021 cuadra con el Censo 2021 del INE que usa `mercado/fuentes/cataluna/lector.py`; el
+Idescat cuadra con el INE en Cataluña y en las nueve ciudades; las sumas cuadran con sus totales dentro del redondeo
+publicado.
 
 En el informe: contexto del grupo de ocupación, en un bloque aparte de la nota. 2021 sale del censo decenal y desde 2022
 del anual, con otro método: la variación solo se da desde 2022. El paquete lleva los años comparables y solo las
-cifras de 100 personas o más. Depende de las validaciones de clasificaciones, cambra y cataluna. Python estándar.
+cifras de 100 personas o más. Depende de las validaciones de clasificaciones y cataluna. Python estándar.
 
 Uso: python3 -m plataforma_datos.mercado.fuentes.ocupados.lector {descargar,preparar,validar,todo} [--aceptar-cambio]
 """
@@ -115,10 +115,8 @@ DIMENSION_MUNICIPIO = "MUN"
 VARIABLE_SEXO_INE = "Sexo"
 VARIABLE_COMUNIDADES_INE = "Comunidades y Ciudades Autónomas"
 VARIABLE_MUNICIPIOS_INE = "Municipios"
-# El año del Censo 2021 del INE (`mercado/fuentes/cataluna/lector.py`) y el de la tabla de la Cambra
-# (`ia_y_trabajo/fuentes/cambra/lector.py`), con los que se contrasta.
+# El año del Censo 2021 del INE (`mercado/fuentes/cataluna/lector.py`), con el que se contrasta.
 ANIO_DEL_CENSO_2021 = "2021"
-ANIO_DE_LA_CAMBRA = "2022"
 # Lo que estas cifras son y no son; se publica en la validación.
 PLANTILLA_LIMITES = (
     "Datos del grupo de ocupación, no de personas. La ocupación del censo sale de registros administrativos "
@@ -582,20 +580,15 @@ def _controles_tres_y_dos_cifras(controles: Controles, cno3: list[dict[str, Any]
     )
 
 
-def _controles_contraste(
-    controles: Controles, cno3: list[dict[str, Any]], cataluna: dict[str, Any], cambra: dict[str, Any]
-) -> None:
-    """Contrasta 2021 con el Censo 2021 del INE y 2022 con la tabla de la Cambra.
+def _controles_contraste(controles: Controles, cno3: list[dict[str, Any]], cataluna: dict[str, Any]) -> None:
+    """Contrasta 2021 con el Censo 2021 del INE, el conjunto de `mercado/fuentes/cataluna/lector.py`.
 
-    Los dos conjuntos son los de `mercado/fuentes/cataluna/lector.py` y `ia_y_trabajo/fuentes/cambra/lector.py`.
-
-    Un grupo del censo o de la Cambra que falta en la 17980 (o sin cifra) no cuenta, y el control falla.
+    Un grupo del censo que falta en la 17980 (o sin cifra) no cuenta, y el control falla.
 
     Args:
         controles: Donde se registran los controles.
         cno3: Las filas de la 17980.
         cataluna: El conjunto validado de cataluna.
-        cambra: El conjunto validado de cambra.
     """
     de_2021 = {fila["cno11"]: fila["total"] for fila in cno3 if fila["anio"] == ANIO_DEL_CENSO_2021}
     diferencias = [
@@ -610,18 +603,6 @@ def _controles_contraste(
         and maxima <= CONTRASTE_CON_EL_CENSO_2021,
         f"2021: los {len(diferencias)} grupos del Censo 2021 del INE cuadran con el Idescat (diferencia máxima "
         f"{maxima}; el INE ajusta ±3 y el Idescat redondea)",
-    )
-    de_2022 = {fila["cno11"]: fila for fila in cno3 if fila["anio"] == ANIO_DE_LA_CAMBRA}
-    iguales = [
-        codigo
-        for codigo, grupo in cambra["ocupaciones_cno3"].items()
-        if codigo in de_2022
-        and (de_2022[codigo]["hombres"], de_2022[codigo]["mujeres"]) == (grupo["hombres"], grupo["mujeres"])
-    ]
-    controles.comprobar(
-        len(iguales) == len(cambra["ocupaciones_cno3"]),
-        f"2022: la tabla de la Cambra es la 17980 del Idescat ({len(iguales)} de {len(cambra['ocupaciones_cno3'])} "
-        "grupos iguales en hombres y en mujeres)",
     )
 
 
@@ -965,7 +946,7 @@ def preparar() -> None:
 
 
 def validar() -> None:
-    """Contrasta las tablas entre sí y con el INE, la Cambra y el Censo 2021, y guarda la validación y el conjunto."""
+    """Contrasta las tablas entre sí y con el INE y el Censo 2021, y guarda la validación y el conjunto."""
     cno = leer_validado("clasificaciones")["cno11"]
     cno3, cno2 = leer_jsonl(CATALUNA_CNO3), leer_jsonl(TERRITORIOS_CNO2)
     contexto = leer_json(CONTEXTO)
@@ -974,7 +955,7 @@ def validar() -> None:
     _comprobar_cobertura(cno3, cno2, leer_jsonl(CONTROL_INE), cno)
     _controles_17980(controles, cno3, cno2, cno)
     _controles_tres_y_dos_cifras(controles, cno3, cno2)
-    _controles_contraste(controles, cno3, leer_validado("cataluna"), leer_validado("cambra"))
+    _controles_contraste(controles, cno3, leer_validado("cataluna"))
     _controles_ine(controles, cno2, leer_jsonl(CONTROL_INE))
     _controles_territorios(controles, cno2, contexto)
     conjunto = _conjunto_validado(cno3, cno2, contexto)

@@ -11,10 +11,6 @@ test('política: límites de segmento, codificación y rutas inválidas', () => 
     'secciones-v3.json',
     'llms.txt',
     'activar-acceso.html',
-    'acceso-web',
-    'acceso-web/entrar',
-    'acceso-web/salir',
-    'acceso%2Dweb',
     'scripts/conectividad/invitacion.js',
     '%61pi%2Fsalud',
     'scripts/activar-acceso/inicio.js',
@@ -49,7 +45,6 @@ test('política: conserva páginas públicas y nombres que solo comparten un pre
     'oauth-documentacion.html',
     'configuracion.jsonp',
     '.well-known/security.txt',
-    'scripts/acceso.js',
     'estilos/activar-acceso-extra.css',
     'motor/src/plataforma/navegador/motor.js',
   ]) {

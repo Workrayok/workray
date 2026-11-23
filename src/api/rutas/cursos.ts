@@ -1,6 +1,5 @@
 // GET /api/cursos: la sección «Cursos» (motores/cursos/src/catalogo-de-cursos.ts): la bolsa de cursos del día filtrada,
-// en una sola lista por páginas y con el recuento de cada opción de cada filtro. Solo lee: en el Worker cuenta en el
-// límite de lecturas por red, como las demás consultas (exigirLecturaDeLaRed, api/contexto-api.ts).
+// en una sola lista por páginas y con el recuento de cada opción de cada filtro. Solo lee.
 // La consulta admite `q` (texto del nombre, la entidad o la familia), `cuando`, `modalidad`, `tema` («ia» o una familia
 // profesional), `nivel`, `quien`, `fuente` y `pagina`, y `fecha` (AAAA-MM-DD) para la bolsa de ese día; por defecto,
 // hoy en UTC.

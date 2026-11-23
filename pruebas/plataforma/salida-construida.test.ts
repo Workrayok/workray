@@ -4,8 +4,7 @@ import fs from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import test, { type TestContext } from 'node:test';
-import { comprobarArtefactoCloudflare } from '../../herramientas/cloudflare/artefacto.ts';
-import { promoverSalidaConstruida } from '../../herramientas/web/salida-construida.ts';
+import { comprobarSalidaConstruida, promoverSalidaConstruida } from '../../herramientas/web/salida-construida.ts';
 import { versionDelPaquete } from '../../src/plataforma/paquete-publicado.ts';
 
 const REVISION = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
@@ -21,8 +20,6 @@ function contenidos(texto: string) {
   const version = versionDelPaquete(sha(manifiesto));
   const motor = Buffer.from('export const motor = 1;\n');
   const archivos = new Map<string, Buffer>([
-    ['worker/worker.mjs', Buffer.from('export default {};\n')],
-    ['worker/datos/uno.json', dato],
     ['web/index.html', Buffer.from(texto)],
     ['web/motor/entrada.js', motor],
     [`web/paquete/${version}/manifiesto.json`, manifiesto],
@@ -86,7 +83,7 @@ test('promueve mediante copia regular sin borrar origen y repone una salida ínt
   const f = escenario(t),
     fuente = instantanea(f.origen);
   promoverSalidaConstruida(f.origen, f.destino, f.hash);
-  comprobarArtefactoCloudflare(f.destino, f.hash);
+  comprobarSalidaConstruida(f.destino, f.hash);
   assert.deepEqual(instantanea(f.destino), fuente);
   assert.notEqual(
     fs.statSync(join(f.origen, 'artefacto.json')).ino,
@@ -95,7 +92,7 @@ test('promueve mediante copia regular sin borrar origen y repone una salida ínt
   fs.rmSync(f.origen, { recursive: true });
   const hash = artefacto(f.origen, 'siguiente');
   promoverSalidaConstruida(f.origen, f.destino, hash);
-  comprobarArtefactoCloudflare(f.destino, hash);
+  comprobarSalidaConstruida(f.destino, hash);
   assert.deepEqual(instantanea(f.destino), instantanea(f.origen));
   sinRestos(f.padre);
 });
@@ -113,11 +110,11 @@ test('rechaza origen extra, alterado, enlazado o con huella incorrecta sin tocar
     const f = escenario(t),
       previo = artefacto(f.destino, 'previo'),
       copia = instantanea(f.destino);
-    comprobarArtefactoCloudflare(f.origen, f.hash);
+    comprobarSalidaConstruida(f.origen, f.hash);
     cambiar(f);
     assert.throws(() => promoverSalidaConstruida(f.origen, f.destino, f.hash));
     assert.deepEqual(instantanea(f.destino), copia);
-    comprobarArtefactoCloudflare(f.destino, previo);
+    comprobarSalidaConstruida(f.destino, previo);
     sinRestos(f.padre);
   }
   const f = escenario(t);
@@ -198,7 +195,7 @@ test('un fallo de copia deja intacta la anterior y limpia solo la etapa propia',
   });
   assert.throws(() => promoverSalidaConstruida(f.origen, f.destino, f.hash), /fallo de copia/);
   assert.deepEqual(instantanea(f.destino), copia);
-  comprobarArtefactoCloudflare(f.destino, hash);
+  comprobarSalidaConstruida(f.destino, hash);
   sinRestos(f.padre);
 });
 
@@ -229,7 +226,7 @@ test('restaura la anterior cuando falla el renombrado final', (t) => {
   });
   assert.throws(() => promoverSalidaConstruida(f.origen, f.destino, f.hash), /fallo al publicar/);
   assert.deepEqual(instantanea(f.destino), copia);
-  comprobarArtefactoCloudflare(f.destino, hash);
+  comprobarSalidaConstruida(f.destino, hash);
   sinRestos(f.padre);
 });
 
@@ -246,7 +243,7 @@ test('conserva respaldo verificable y su ruta cuando también falla la restaurac
   assert.throws(() => promoverSalidaConstruida(f.origen, f.destino, f.hash), /se conserva la etapa de recuperación/);
   const etapas = fs.readdirSync(f.padre).filter((n) => n.startsWith('.dist.etapa-'));
   assert.equal(etapas.length, 1);
-  comprobarArtefactoCloudflare(join(f.padre, etapas[0] as string, 'anterior'), hash);
+  comprobarSalidaConstruida(join(f.padre, etapas[0] as string, 'anterior'), hash);
   assert.equal(fs.existsSync(f.destino), false);
   assert.equal(fs.existsSync(join(f.padre, '.dist.promocion')), false);
 });
@@ -266,7 +263,7 @@ test('una carpeta que aparece al reemplazar no se sobrescribe ni se borra', (t) 
   assert.throws(() => promoverSalidaConstruida(f.origen, f.destino, f.hash), /se conserva la etapa de recuperación/);
   assert.equal(fs.readFileSync(join(f.destino, 'ajeno'), 'utf8'), 'conservar');
   const etapa = fs.readdirSync(f.padre).find((n) => n.startsWith('.dist.etapa-')) as string;
-  comprobarArtefactoCloudflare(join(f.padre, etapa, 'anterior'), hash);
+  comprobarSalidaConstruida(join(f.padre, etapa, 'anterior'), hash);
 });
 
 test('copia una fuente de otro volumen sin renombrarla ni enlazar sus archivos', (t) => {
@@ -281,7 +278,7 @@ test('copia una fuente de otro volumen sin renombrarla ni enlazar sus archivos',
     return renombrar(origen, destino);
   });
   promoverSalidaConstruida(externa, f.destino, hash);
-  comprobarArtefactoCloudflare(f.destino, hash);
+  comprobarSalidaConstruida(f.destino, hash);
   assert.deepEqual(instantanea(externa), previo);
   assert.deepEqual(instantanea(f.destino), previo);
   assert.equal(fs.statSync(join(f.destino, 'artefacto.json')).nlink, 1);
@@ -302,7 +299,7 @@ test('restaura la anterior si la verificación posterior al renombrado encuentra
   });
   assert.throws(() => promoverSalidaConstruida(f.origen, f.destino, f.hash));
   assert.deepEqual(instantanea(f.destino), copia);
-  comprobarArtefactoCloudflare(f.destino, hash);
+  comprobarSalidaConstruida(f.destino, hash);
   sinRestos(f.padre);
 });
 

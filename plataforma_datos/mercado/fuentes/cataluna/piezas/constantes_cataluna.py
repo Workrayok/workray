@@ -59,17 +59,8 @@ EDAD_MAYOR = 55  # años; personas desde este límite, incluido.
 MIN_VARIACION = 100
 # El INE ajusta cada cifra del censo en ±3 personas por confidencialidad: los totales a 3 y a 2 cifras difieren poco.
 TOLERANCIA_TOTALES_CENSO = 0.001  # fracción del total (0,1 %).
-# Contraste con la Taula 4 de la Cambra (censo 2022 frente a 2021). Un código o un territorio equivocados desviarían
-# también los grupos grandes; en los pequeños, un año de diferencia entre censos ya mueve mucho la cifra (agentes de
-# encuestas: 689 en 2022 y 1.239 en 2021). Por eso la diferencia relativa solo se exige en los grupos grandes.
-GRUPO_GRANDE = 10_000  # personas ocupadas.
-MAX_DIFERENCIA_OCUPADOS = 0.15  # fracción de personas ocupadas (15 %).
-MAX_DIFERENCIA_PUNTOS_MUJERES = 3
 # El Observatori publica unas 480 ocupaciones de 4 cifras; menos indicaría un archivo incompleto.
 MIN_OCUPACIONES_OBSERVATORI = 470
 # Una persona contratada en dos ocupaciones cuenta en las dos: la suma por ocupaciones supera el total de Cataluña,
 # pero no en más de un 35 %.
 MAX_EXCESO_SUMA_OCUPACIONES = 1.35
-# La cifra de la Taula 13 de la Cambra (septiembre de 2025) ha de caer entre las de los dos años de 12 meses de la copia
-# vigente del Observatori, con este margen: es la misma medida en otra ventana de 12 meses.
-MARGEN_TAULA13 = 0.10

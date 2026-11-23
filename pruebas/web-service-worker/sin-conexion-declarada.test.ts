@@ -10,8 +10,6 @@ const OK = 200;
 const NO_DISPONIBLE = 503;
 const RECURSO = { mode: 'cors', method: 'GET' };
 const NAVEGACION = { mode: 'navigate', method: 'GET' };
-/** La página de inicio de una instalación pública (modoDeLaInstalacion, la sonda de la navegación). */
-const PUBLICA = { 'content-type': 'text/html', 'x-faro-portal': 'publico' };
 /** Lo que entrega la red de esta versión: así cuadran con su huella la foto reducida guardada y la grande que llega. */
 const cuerpoDe = (ruta: string) => {
   const cuerpos: Record<string, string> = {
@@ -36,7 +34,7 @@ function conLaCopiaSinLaFotoGrande(base: string, enLinea: boolean | undefined) {
   sw.guardadas.set(
     sw.nombreCopia,
     new Map([
-      [sw.urlDe('inicio.html'), new Response('INICIO', { headers: PUBLICA })],
+      [sw.urlDe('inicio.html'), new Response('INICIO', { headers: { 'content-type': 'text/html' } })],
       [sw.urlDe(REDUCIDA), new Response('FOTO REDUCIDA')],
       [sw.urlDe('sin-conexion.html'), new Response('SIN CONEXION', { headers: { 'content-type': 'text/html' } })],
     ]),
@@ -47,9 +45,8 @@ function conLaCopiaSinLaFotoGrande(base: string, enLinea: boolean | undefined) {
   sw.conectar();
   sw.red.respuesta = async (url) => {
     const ruta = url.slice(base.length);
-    const portal = ruta === 'inicio.html' ? PUBLICA : {};
     return new Response(cuerpoDe(ruta), {
-      headers: { 'content-type': ruta.endsWith('.html') ? 'text/html' : 'application/octet-stream', ...portal },
+      headers: { 'content-type': ruta.endsWith('.html') ? 'text/html' : 'application/octet-stream' },
     });
   };
   return sw;

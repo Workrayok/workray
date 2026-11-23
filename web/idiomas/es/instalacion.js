@@ -111,8 +111,6 @@ export const TEXTOS_INSTALACION = {
   'no-existe.volver': 'Ir al inicio',
 
   // ---------- Páginas de estado del service worker (herramientas/web/servicio/politica-del-servicio.ts) ----------
-  'servicio.acceso-sin-conexion':
-    'Para comprobar tu acceso hace falta conexión. Vuelve a intentarlo cuando tengas conexión.',
   'servicio.no-comprobada':
     'No se ha podido comprobar si esta sección está disponible. Vuelve a intentarlo dentro de un rato.',
   'servicio.otra-version':

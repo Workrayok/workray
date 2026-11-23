@@ -30,9 +30,6 @@ export const ARCHIVO_DE_CADA_PARTE = {
   oit: 'oit.json',
   // Las clasificaciones de ocupaciones y sus equivalencias.
   clasificaciones: 'clasificaciones.json',
-  // El nivel de exposición agregado del estudio del ODEE y la Cambra de Comerç, por ocupación: solo su parte
-  // pública, sin la tabla (plataforma_datos/ia_y_trabajo/fuentes/cambra/exportacion.py).
-  cambra: 'exposicion-cambra.json',
   // Los textos de las ocupaciones y tareas.
   textos: 'textos.json',
   // Los vectores de las ocupaciones de la OIT.
@@ -114,7 +111,6 @@ const OBLIGATORIAS: Record<PartesObligatorias, true> = {
   esco: true,
   oit: true,
   clasificaciones: true,
-  cambra: true,
   textos: true,
 };
 

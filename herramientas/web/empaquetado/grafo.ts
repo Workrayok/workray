@@ -36,20 +36,21 @@ export const PRESUPUESTOS = Object.freeze({
   // Los techos de forma (módulos al abrir y archivos por carpeta) son lo medido sobre la construcción publicable de
   // esta versión, sin margen. Al cambiar, se mide de nuevo y se anota aquí qué páginas o archivos dan la cifra.
   /**
-   * Módulos que carga una página al abrirse (su entrada y sus trozos estáticos): 13, en que-es-faro, datos-globales y
-   * datos-globales-ue, con trozos compartidos.
+   * Módulos que carga una página al abrirse (su entrada y sus trozos estáticos): 15, en que-es-faro, con trozos
+   * compartidos.
    */
-  modulosAlAbrir: 14,
+  modulosAlAbrir: 15,
   /**
-   * Archivos por carpeta, con lo que haya debajo. js/, la de las páginas públicas: 53, medidos en la construcción, que
+   * Archivos por carpeta, con lo que haya debajo. js/, la de las páginas públicas: 54, medidos en la construcción, que
    * son 18 entradas para 21 páginas (la de cursos lleva la tabla de clasificación del lector del catálogo, que solo usa
-   * ella), 28 trozos (uno, la vigencia del lector, que comparten cursos y paso-informe; otro, las cifras comunes de
-   * cifras.js, que comparten el recorrido, el catálogo y el panel), la entrada estable de paso-informe, la de etapas,
+   * ella), 29 trozos (uno, la vigencia del lector, que comparten cursos y paso-informe; otro, las cifras comunes de
+   * cifras.js, que comparten el recorrido, el catálogo y el panel; otro, protocolo-web.js, que comparten el recorrido,
+   * la conectividad, el doctor y el paso a otro dispositivo), la entrada estable de paso-informe, la de etapas,
    * que se carga con import(), y los 5 módulos de la IA híbrida: el del Keeper (web/scripts/keeper/) y los cuatro del
    * SDK de Firebase (app, app-check, ai y remote-config), que solo se descargan cuando la IA trabaja. motor/: 19, sus
    * 8 entradas y 11 trozos. El de la carpeta del paquete de cada extensión lo declara ella (techosDeLasExtensiones).
    */
-  archivosPorCarpeta: Object.freeze({ 'js/': 53, 'motor/': 19 }),
+  archivosPorCarpeta: Object.freeze({ 'js/': 54, 'motor/': 19 }),
 });
 
 /**

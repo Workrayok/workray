@@ -27,9 +27,7 @@ the [verification harness](../scripts/README.md) and the [tests](../pruebas/READ
 - [Construcción web](construccion-web.md): how the site and the browser engine are built and checked.
 - [Portabilidad](portabilidad.md): what a clone of the code contains, which operational inputs travel apart, and how
   to set up an independent installation.
-- [Despliegue](despliegue.md): building, publishing and activating a deployment on Cloudflare.
-- [Migración de Workers](migracion-workers.md): the prepared procedure to rename the production Cloudflare Workers.
-- [Cloudflare](../config/cloudflare/README.md): the hosting adapter and its deployment requirements.
+- [Despliegue](despliegue.md): building the static web that Firebase Hosting serves, and the headers it needs.
 - [Comprobaciones de navegador](../pruebas/navegadores/README.md): the browser journeys in Chromium, Firefox and
   WebKit, their output and their limits.
 - [Presupuesto de rendimiento](presupuesto-rendimiento.md): JavaScript size, times and traffic measured per scenario.

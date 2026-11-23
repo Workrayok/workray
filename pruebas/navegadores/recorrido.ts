@@ -13,14 +13,10 @@ import { inflateSync } from 'node:zlib';
 import type { Page } from 'playwright-core';
 import { ESTADO_HTTP } from '../../src/comun/estados-http.ts';
 import { IDENTIDAD_WEB } from '../../src/comun/identidad-web.ts';
-import { TEXTOS_INSTALACION as INSTALACION_CA } from '../../web/idiomas/ca/instalacion.js';
-import { TEXTOS_INSTALACION as INSTALACION_ES } from '../../web/idiomas/es/instalacion.js';
 import { apartadoCensalDelEjemplo } from './apartado-censal.ts';
 import { huella } from './artefacto.ts';
 import type { Fixture } from './fixture.ts';
 import { estabilizar } from './observacion.ts';
-
-const TEXTOS_INSTALACION = { es: INSTALACION_ES, ca: INSTALACION_CA };
 
 const PLAZO_PAQUETE_MS = 90_000;
 const PLAZO_INACCESIBILIDAD_MS = 1000;
@@ -986,33 +982,21 @@ async function contenidoInforme(pagina: Page) {
 }
 
 /**
- * Recarga con el servidor apagado detrás del portal de la construcción privada: el service worker responde con su página
- * de estado y un 503, con el título, el aviso de acceso y el enlace aprobados en el idioma del caso, y nada de la web
- * guardada.
+ * Recarga con el servidor apagado: el service worker sirve el recorrido desde la copia sin conexión, con un 200, en el
+ * idioma del caso y con su página entera (la conversación, la hoja de ruta y el informe).
  */
-export async function recargarSinRedTrasElPortal(pagina: Page, idioma: Idioma, origen: string) {
+export async function recargarSinRed(pagina: Page, idioma: Idioma) {
   const recarga = await pagina.reload({ waitUntil: 'load' });
-  assert.equal(recarga?.status(), ESTADO_HTTP.noDisponible, 'Sin red, detrás del portal, la página da 503');
-  const parte = pagina.locator(`main > section[lang="${idioma}"]`);
-  const enlace = parte.locator('a');
+  await pagina.waitForFunction((elegido) => document.documentElement.lang === elegido, idioma);
   const sinRed = {
     estado: recarga?.status(),
-    titulo: await parte.locator('h1').innerText(),
-    parrafos: await parte.locator('p').allInnerTexts(),
-    destino: new URL((await enlace.getAttribute('href')) ?? '', pagina.url()).pathname,
+    recorrido: new URL(pagina.url()).pathname.endsWith('/recorrido.html'),
     webGuardada: await pagina.locator('#informe, #hoja-de-ruta, #conversacion').count(),
   };
-  const textos = TEXTOS_INSTALACION[idioma];
   assert.deepEqual(
     sinRed,
-    {
-      estado: ESTADO_HTTP.noDisponible,
-      titulo: textos['sin-conexion.titulo-principal'],
-      parrafos: [textos['servicio.acceso-sin-conexion'], textos['sin-conexion.volver']],
-      destino: new URL('inicio.html', `${origen}/`).pathname,
-      webGuardada: 0,
-    },
-    'Sin red, detrás del portal, la página de estado de Faro: su título, el aviso de acceso y su enlace aprobados',
+    { estado: ESTADO_HTTP.correcto, recorrido: true, webGuardada: 3 },
+    'Sin red, el recorrido sale entero de la copia sin conexión',
   );
   return sinRed;
 }
@@ -1048,7 +1032,7 @@ export async function probarRecorrido(opciones: {
     }),
   );
   const sinServidor = await opciones.sinServidor?.(pagina);
-  const sinRed = await recargarSinRedTrasElPortal(pagina, idioma, fixture.origen);
+  const sinRed = await recargarSinRed(pagina, idioma);
   return { idioma, titulo, online, corchete, censal, sinRed, sinServidor, servidorApagado: true };
 }
 

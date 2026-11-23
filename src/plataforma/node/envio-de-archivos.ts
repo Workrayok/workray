@@ -1,5 +1,5 @@
-// Envío de los archivos de la web y del paquete en el servidor local, con los mismos métodos que el servicio de
-// archivos de Cloudflare: GET y HEAD; cualquier otro, 405 con Allow y sin el archivo.
+// Envío de los archivos de la web y del paquete en el servidor local: GET y HEAD; cualquier otro, 405 con Allow y
+// sin el archivo.
 import { createReadStream } from 'node:fs';
 import type { OutgoingHttpHeaders, ServerResponse } from 'node:http';
 import { pipeline } from 'node:stream/promises';

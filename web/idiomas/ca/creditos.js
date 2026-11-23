@@ -30,7 +30,6 @@ export const TEXTOS_CREDITOS = {
   'creditos.marco':
     'Lightkeeper parteix de Faro, un projecte del mateix autor. Faro es va desenvolupar en el marc de la Compra Pública Innovadora 2026 del {0} (Fundació pel Foment de la Societat del Coneixement), en resposta al repte de dissenyar una eina d’IA que ajudi les persones treballadores a comprendre l’impacte de la IA en la seva ocupació i les competències que necessiten, i va ser seleccionat per a la fase d’estudi de viabilitat (fase 2). Lightkeeper és un projecte a part, que no s’ha desenvolupat en aquest programa: hi afegeix el Keeper i la versió en anglès, i el seu codi té llicència Apache 2.0. Lightkeeper i els seus continguts són responsabilitat exclusiva del seu autor.',
   'creditos.categoria.colaboradores.marco': 'Marc del projecte',
-  'creditos.colaboradores.odee.cita': 'Font de les dades: ODEE i Cambra de Comerç de Barcelona.',
   'creditos.globo.natural-earth.licencia': 'Domini públic. {0}',
   'creditos.globo.natural-earth.uso':
     'Les fronteres del globus: països a escala 1:110 m; Catalunya, de les seves províncies a 1:10 m. Són fronteres de facto: el mapa no pren posició sobre les fronteres en disputa.',
@@ -99,8 +98,6 @@ export const TEXTOS_CREDITOS = {
   'creditos.citar-texto': 'Equip de Lightkeeper (2026). Lightkeeper · IA, treball i formació. Versió 1.0.0.',
   'creditos.colaboradores.gracias':
     'Gràcies també als organismes que publiquen les seves dades amb llicències obertes i les mantenen al dia.',
-  'creditos.colaboradores.odee':
-    'L’Observatori Dona, Empresa i Economia va facilitar a Faro, el projecte del qual parteix Lightkeeper, la taula per ocupació del seu estudi {0} (2026).',
   'creditos.descripcion':
     'Qui fa possible Lightkeeper i d’on surten les seves dades, les seves imatges i el seu programari, amb la seva llicència.',
   'creditos.entradilla':
@@ -123,9 +120,6 @@ export const TEXTOS_CREDITOS = {
     'Avís legal de Barcelona Activa: Lightkeeper només enllaça, sense copiar-ne els textos',
   'creditos.fuente.barcelona-activa.uso':
     'La fitxa de la teva ocupació al seu catàleg i les seves formacions d’IA, només amb l’enllaç.',
-  'creditos.fuente.cambra.licencia': 'Permís per escrit: citar l’ODEE i la Cambra al costat de la dada',
-  'creditos.fuente.cambra.uso':
-    'La dada de gènere del conjunt de Catalunya, amb la pàgina de l’estudi. Lightkeeper no publica la taula.',
   'creditos.fuente.citilab-cursos.conjunto': 'Cursos de citilab.eu',
   'creditos.fuente.citilab-cursos.licencia': 'Ús informatiu citant la font',
   'creditos.fuente.citilab-cursos.uso':
@@ -229,8 +223,6 @@ export const TEXTOS_CREDITOS = {
   'creditos.reutilizar.4':
     'Les tasques de l’OIT que mostra Lightkeeper són traduccions fetes amb IA, no traduccions oficials: porten l’avís de l’OIT.',
   'creditos.reutilizar.5':
-    'La taula de l’ODEE i la Cambra no es pot reutilitzar des de Lightkeeper: demana-la a l’ODEE.',
-  'creditos.reutilizar.6':
     'Les guies i les lectures de la Biblioteca són dels seus autors i conserven la seva llicència: Lightkeeper les enllaça tal com es publiquen. Els resums els escriu Lightkeeper amb paraules pròpies (CC BY 4.0).',
   'creditos.rotulo': 'Transparència',
   'creditos.seccion.formacion': 'Formació',

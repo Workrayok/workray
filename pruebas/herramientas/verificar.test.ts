@@ -582,8 +582,8 @@ test('descubrimiento incluye los módulos mjs de pruebas sin mezclar navegador c
   const area = areaDePrueba(contexto);
   const carpeta = join(area, 'pruebas', 'navegadores');
   mkdirSync(carpeta, { recursive: true });
-  const unidad = join(carpeta, 'remoto-ayudas.test.mjs');
-  const navegador = join(carpeta, 'portada-publica.test.mjs');
+  const unidad = join(carpeta, 'presupuesto-cifras.test.mjs');
+  const navegador = join(carpeta, 'fechas.test.mjs');
   writeFileSync(unidad, '');
   writeFileSync(navegador, '');
   assert.deepEqual(listarPruebas(area), [unidad]);
@@ -600,16 +600,16 @@ test('la clasificación mjs solo declara pruebas que existen, y falla al cargars
   mkdirSync(carpeta, { recursive: true });
   const modulo = join(area, 'scripts', 'pruebas-mjs.ts');
   copyFileSync(join(RAIZ, 'scripts', 'pruebas-mjs.ts'), modulo);
-  writeFileSync(join(carpeta, 'remoto-ayudas.test.mjs'), '');
-  mkdirSync(join(carpeta, 'portada-publica.test.mjs'));
+  writeFileSync(join(carpeta, 'presupuesto-cifras.test.mjs'), '');
+  mkdirSync(join(carpeta, 'fechas.test.mjs'));
   const ausentes = pruebasMjsAusentes(area);
-  assert.equal(ausentes.includes('pruebas/navegadores/remoto-ayudas.test.mjs'), false);
-  assert.equal(ausentes.includes('pruebas/navegadores/portada-publica.test.mjs'), true, 'una carpeta no es la prueba');
+  assert.equal(ausentes.includes('pruebas/navegadores/presupuesto-cifras.test.mjs'), false);
+  assert.equal(ausentes.includes('pruebas/navegadores/fechas.test.mjs'), true, 'una carpeta no es la prueba');
   const cargar = () => spawnSync(process.execPath, [modulo], { encoding: 'utf8', timeout: PLAZO_DE_PRUEBA_MS });
   const fallido = cargar();
   assert.notEqual(fallido.status, 0);
-  assert.match(fallido.stderr, /Prueba mjs clasificada que no existe: .*portada-publica\.test\.mjs/);
-  rmSync(join(carpeta, 'portada-publica.test.mjs'), { recursive: true });
+  assert.match(fallido.stderr, /Prueba mjs clasificada que no existe: .*fechas\.test\.mjs/);
+  rmSync(join(carpeta, 'fechas.test.mjs'), { recursive: true });
   for (const ruta of ausentes) {
     writeFileSync(join(area, ruta), '');
   }

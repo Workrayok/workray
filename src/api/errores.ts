@@ -24,8 +24,6 @@ export { RAIZ_DE_LOS_PROBLEMAS } from '../comun/protocolo-web.ts';
 /** El tipo de toda respuesta de error de la API REST: Problem Details (RFC 9457, docs/api/README.md). */
 export { PROBLEMAS, TIPO_PROBLEMA } from './problemas.ts';
 
-/** Forma del identificador de petición de Cloudflare (cf-ray): lo demás no se copia al registro. */
-const IDENTIFICADOR_DE_CLOUDFLARE = /^[0-9a-f]{16}(?:-[A-Z]{3})?$/;
 /** Los constructores de error nativos que el registro distingue por nombre; cualquier otro se registra como «Error». */
 const TIPOS_NATIVOS = [TypeError, RangeError, SyntaxError, ReferenceError, URIError, EvalError] as const;
 /** Métodos HTTP reconocidos en el diagnóstico; cualquier otro texto recibido se representa con «otro». */
@@ -264,19 +262,16 @@ export function respuestaDeError(error: unknown): RespuestaDeError {
 /**
  * Deja rastro de un error interno (500): método reconocido, código, tipo de error e identificador de petición.
  * No copia ruta, cuerpo, consulta, mensaje ni pila. Un método ajeno al conjunto HTTP se representa con «otro».
- * En Cloudflare el identificador es el de la petición (cf-ray), para cruzarlo con su registro. Se
- * devuelve y viaja en la respuesta (CABECERA_PETICION, api/http.ts). De la petición solo lee sus cabeceras y su método.
- * El contrato admite también la dirección que el servidor local entrega sin una Request cuando el fallo es anterior
- * a ella
- * (plataforma/node/servidor.ts).
+ * El identificador es nuevo en cada error; se devuelve y viaja en la respuesta (CABECERA_PETICION, api/http.ts). De la
+ * petición solo lee su método. El contrato admite también la dirección que el servidor local entrega sin una Request
+ * cuando el fallo es anterior a ella (plataforma/node/servidor.ts).
  *
  * @param peticion - Las cabeceras, el método y la dirección de la petición.
  * @param error - El error interno.
  * @returns El identificador de la petición.
  */
 export function registrarErrorInterno(peticion: Pick<Request, 'headers' | 'method' | 'url'>, error: unknown): string {
-  const ray = peticion.headers.get('cf-ray') ?? '';
-  const id = IDENTIFICADOR_DE_CLOUDFLARE.test(ray) ? ray : crypto.randomUUID();
+  const id = crypto.randomUUID();
   const tipo =
     TIPOS_NATIVOS.find((clase) => error instanceof clase)?.name ?? (error instanceof Error ? 'Error' : typeof error);
   console.error(

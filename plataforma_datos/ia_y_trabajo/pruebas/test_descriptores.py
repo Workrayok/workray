@@ -11,7 +11,6 @@ from plataforma_datos.orquestacion.reconstruir import FUENTES_EN_ORDEN
 
 REGISTRADOS = frozenset(
     {
-        "cambra",
         "hechos_informe",
         "tich",
         "mundo_eurostat",

@@ -205,7 +205,7 @@ class PruebaExportacion(unittest.TestCase):
                 (carpeta / nombre).write_text('"vigente"', encoding="utf-8")
             construidos = {
                 "oit.json": exportar_paquete.Paquete({"a": 1}, []),
-                "cambra.json": exportar_paquete.Paquete({"a": float("nan")}, []),
+                "sepe-necesidades.json": exportar_paquete.Paquete({"a": float("nan")}, []),
             }
             with self.assertRaises(ValueError):
                 self.exportar(carpeta, construidos)
@@ -457,7 +457,7 @@ class PruebaRecuperacion(unittest.TestCase):
         self.destino.mkdir()
         for nombre in (
             "oit.json",
-            "cambra.json",
+            "sepe-necesidades.json",
             "manifiesto.json",
             "accidentes.json",
             "catalan.json",
@@ -470,7 +470,7 @@ class PruebaRecuperacion(unittest.TestCase):
         self.previo = instantanea(self.destino)
         self.construidos = {
             "oit.json": exportar_paquete.Paquete({"a": 1}, []),
-            "cambra.json": exportar_paquete.Paquete({"b": 2}, []),
+            "sepe-necesidades.json": exportar_paquete.Paquete({"b": 2}, []),
         }
         parche = mock.patch.object(exportar_paquete, "paquetes", return_value=self.construidos)
         parche.start()
@@ -517,7 +517,7 @@ class PruebaRecuperacion(unittest.TestCase):
 
         def fallar(ruta: Path, destino: Path) -> Path:
             nonlocal fallo
-            if destino == self.destino / "cambra.json" and not fallo:
+            if destino == self.destino / "sepe-necesidades.json" and not fallo:
                 fallo = True
                 raise OSError("fallo de promoción")
             return sustituir(ruta, destino)
@@ -564,7 +564,7 @@ class PruebaRecuperacion(unittest.TestCase):
         original = OSError("fallo de promoción original")
 
         def fallar_promocion(ruta: Path, destino: Path) -> Path:
-            if destino == self.destino / "cambra.json":
+            if destino == self.destino / "sepe-necesidades.json":
                 raise original
             return sustituir(ruta, destino)
 

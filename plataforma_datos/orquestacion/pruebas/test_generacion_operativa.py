@@ -461,9 +461,9 @@ class PruebaGeneracionOperativa(unittest.TestCase):
         registro = {
             "version": 1,
             "archivos": {
-                "cambra.json": {
-                    "grupo": ["cambra.json"],
-                    "perdidas": [{"archivo": "cambra.json", "medida": "entradas", "antes": 5, "despues": 2}],
+                "sepe-necesidades.json": {
+                    "grupo": ["sepe-necesidades.json"],
+                    "perdidas": [{"archivo": "sepe-necesidades.json", "medida": "entradas", "antes": 5, "despues": 2}],
                     "desde_utc": "2026-11-13T06:00:00+00:00",
                     "ultima_utc": "2026-11-14T06:00:00+00:00",
                     "vigente_sha256": "a" * 64,
@@ -482,7 +482,7 @@ class PruebaGeneracionOperativa(unittest.TestCase):
 
     def test_cuarentena_rota_no_se_traslada(self) -> None:
         """Un estado de cuarentena defectuoso impide exportar la generación."""
-        escribir(self.raiz, generacion.CUARENTENA, {"version": 1, "archivos": {"cambra.json": {}}})
+        escribir(self.raiz, generacion.CUARENTENA, {"version": 1, "archivos": {"sepe-necesidades.json": {}}})
         with self.assertRaises(generacion.GeneracionInvalida):
             generacion._seleccion(self.raiz)
         (self.raiz / generacion.CUARENTENA).write_text("{no es json", encoding="utf-8")

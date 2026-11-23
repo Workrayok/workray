@@ -34,8 +34,6 @@
 // estricta, la de una precaché con revisiones: se guarda solo si cuadra con su huella, y toda petición a sus carpetas
 // se atiende solo desde la copia comprobada, nunca desde la red ni desde la caché HTTP. Ver «Lo comprobado» y
 // docs/construccion-web.md.
-// Con acceso privado mediante Cloudflare Access: una página que lleva la marca ?acceso=renovar (scripts/acceso.js) se
-// pide a la red, para que Access pueda redirigir a la pantalla del código cuando su sesión ha caducado (renovarAcceso).
 // Donde el navegador lo ofrece, la versión siguiente se baja y se comprueba en segundo plano, con las mismas reglas que
 // al abrir la web: ver «Actualización en segundo plano».
 
@@ -45,7 +43,7 @@
  */
 
 import './reparar.js';
-import { BASE, COPIA, GUARDABLES, HUELLAS } from './catalogo.js';
+import { BASE, GUARDABLES, HUELLAS } from './catalogo.js';
 import { CARPETAS_COMPROBADAS, desdeLoComprobado, noEstaComprobado, RUTA_DE_LOS_PAQUETES } from './comprobado.js';
 import { activarVersion } from './copia.js';
 import { instalarVersion } from './no-coincide.js';
@@ -116,21 +114,13 @@ self.addEventListener('fetch', (evento) => {
     return;
   }
   const clave = claveDeCopia(url, BASE);
-  if (peticion.mode === 'navigate') {
-    evento.respondWith(
-      Reflect.get(globalThis, 'navegarSegunPortal')(evento, {
-        clave,
-        seccion,
-        url,
-        copia: caches.open(COPIA),
-        seccionada: responderSeccion,
-        publica: responderDesdeLaCopia,
-      }),
-    );
+  const navegacion = peticion.mode === 'navigate';
+  if (seccion) {
+    evento.respondWith(responderSeccion(clave, seccion, navegacion));
     return;
   }
-  if (seccion) {
-    evento.respondWith(responderSeccion(clave, seccion));
+  if (navegacion) {
+    evento.respondWith(responderDesdeLaCopia(evento, clave, true));
     return;
   }
   // Lo comprobado y el paquete, solo de sus copias comprobadas («Lo comprobado»): nunca de la red.

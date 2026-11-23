@@ -105,11 +105,6 @@ const CONTRATO_HEREDADO: readonly Admitida[] = [
     motivo: 'Tipo cerrado de la variante, el mismo de la restricción de la base: estado persistido heredado.',
   },
   {
-    archivo: 'src/plataforma/cloudflare/acceso-recorrido.ts',
-    linea: "(modo.modo === 'real' || modo.modo === 'demo')",
-    motivo: 'Validación del modo leído; un modo demo sin demo instalada responde 503.',
-  },
-  {
     archivo: 'src/plataforma/extensiones-instaladas.ts',
     linea: "export { DEMO } from '../../web/demo/servidor/extension.ts';",
     motivo: 'El registro: la línea que instala la extensión; retirar la demo es borrar su carpeta y esta línea.',
@@ -139,29 +134,6 @@ const CONTRATO_HEREDADO: readonly Admitida[] = [
 ];
 
 const TRANSITORIO: readonly Admitida[] = [];
-
-const PORTADA = 'src/plataforma/cloudflare/portada-publica.ts';
-const ROTULOS_DEL_ESTRENO = [
-  "cuenta: 'La demo privada comienza en',",
-  "iniciada: 'La demo privada ha comenzado',",
-  "cuenta: 'La demo privada comença d’aquí a',",
-  "iniciada: 'La demo privada ha començat',",
-  'id="cuenta" role="timer" aria-label="Compte enrere de la demo privada"',
-];
-
-function sinRotulosDelEstreno(archivo: string, texto: string, vistos: Set<string>): string {
-  if (archivo !== PORTADA) {
-    return texto;
-  }
-  let resto = texto;
-  for (const rotulo of ROTULOS_DEL_ESTRENO) {
-    if (resto.includes(rotulo)) {
-      vistos.add(rotulo);
-      resto = resto.replace(rotulo, '');
-    }
-  }
-  return resto;
-}
 
 function archivosDe(carpeta: string): string[] {
   const absoluta = join(RAIZ, carpeta);
@@ -229,7 +201,6 @@ const GUARDIA = 'el real no nombra la demo fuera del contrato heredado y de la l
 
 test(GUARDIA, () => {
   const usadas = new Set<Admitida>();
-  const rotulosVistos = new Set<string>();
   const fuera: string[] = [];
   const archivos = revisados();
   assert.deepEqual(
@@ -241,7 +212,7 @@ test(GUARDIA, () => {
       continue;
     }
     for (const { linea, texto } of unidades(archivo, readFileSync(join(RAIZ, archivo), 'utf8'))) {
-      if (!NOMBRA_LA_DEMO.test(sinRotulosDelEstreno(archivo, texto, rotulosVistos))) {
+      if (!NOMBRA_LA_DEMO.test(texto)) {
         continue;
       }
       const admitida = ADMITIDAS.map((lista) => admitidaPor(lista, archivo, texto)).find(Boolean);
@@ -252,10 +223,6 @@ test(GUARDIA, () => {
       }
     }
   }
-  assert.deepEqual(
-    ROTULOS_DEL_ESTRENO.filter((rotulo) => !rotulosVistos.has(rotulo)),
-    [],
-  );
   const conFugas = new Set(fuera.map((fuga) => fuga.slice(0, fuga.indexOf(':'))));
   assert.deepEqual(
     fuera,
@@ -270,12 +237,6 @@ test(GUARDIA, () => {
     [],
     'Estas entradas ya no aparecen en su archivo: retíralas de la lista.',
   );
-});
-
-test('el rótulo del estreno solo ampara esas palabras en el archivo de la portada', () => {
-  const rotulo = ROTULOS_DEL_ESTRENO[0] ?? '';
-  assert.match(sinRotulosDelEstreno('otro.ts', rotulo, new Set()), NOMBRA_LA_DEMO);
-  assert.match(sinRotulosDelEstreno(PORTADA, `${rotulo} abrirDemo();`, new Set()), NOMBRA_LA_DEMO);
 });
 
 test('las variantes de la web son exactamente las del registro, con sus textos', async () => {

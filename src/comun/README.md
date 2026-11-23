@@ -12,7 +12,6 @@ Contratos compartidos sin dependencias del dominio ni de la plataforma de ejecuc
 | `legible.ts` | Lista común de caracteres invisibles que no cambian lo que se lee. |
 | `lista-ordenada.ts` | Conjuntos de textos con orden UTF-16 y consulta binaria; representación compacta sin separadores internos. |
 | `sin-distinguir-mayusculas.ts` | Traducción acotada de expresiones sin distinción de mayúsculas, sin modificar el resto del patrón. |
-| `textos-compartidos.ts` | Compartición en sitio de cadenas cortas de un árbol JSON, conservando valores e identidad del árbol. |
 | `texto-buscable.js` | Comparación de títulos y nombres públicos sin mayúsculas, tildes latinas ni diferencias entre apóstrofos rectos y tipográficos; conserva el texto mostrado. |
 | `texto.ts` | Normalización para comparación ASCII y lectura de listas de configuración separadas por comas. |
 | `titulo-breve.js` | Formas visibles y accesibles de títulos ES/CA; abreviación únicamente cuando puede reconstruirse la pareja. |

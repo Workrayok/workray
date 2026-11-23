@@ -80,59 +80,57 @@ async function sembrar(p: Backend, token: string) {
   });
   await p.accesos.registrarAcceso({ canal: 'a2a', habilidad: 'ficha_grupo' });
 }
-for (const modo of ['Node', 'binding'] as const) {
-  test(`${modo}: Accesos recorre páginas globales reales de 50 y distingue filas de consultas`, async () => {
-    const p = await panelInstitucional(modo);
-    try {
-      const c = conectar(p);
-      await c.cliente.abrir();
-      await sembrar(p, c.token());
-      const primera = activa(await c.cliente.consultarAccesos()).accesos;
-      assert.ok(primera);
-      assert.equal(primera.total, TOTAL_FILAS);
-      assert.equal(primera.api.length + primera.mcp.length + primera.a2a.length, POR_PAGINA);
-      const segunda = activa(await c.cliente.consultarAccesos(2)).accesos;
-      assert.ok(segunda);
-      assert.equal(segunda.api.length + segunda.mcp.length + segunda.a2a.length, TOTAL_FILAS - POR_PAGINA);
-      assert.equal(segunda.api.length, 0);
-      assert.equal(segunda.mcp.find((f) => f.clienteDeclarado === 'cliente-0')?.consultas, 2);
-      assert.ok(!JSON.stringify(primera).includes('equipo@example.test'));
-    } finally {
-      p.cerrar();
-    }
-  });
-  test(`${modo}: fallo no conserva la página como actual y la expulsión retira el registro`, async () => {
-    const p = await panelInstitucional(modo);
-    try {
-      const c = conectar(p);
-      await c.cliente.abrir();
-      await sembrar(p, c.token());
-      await c.cliente.consultarAccesos();
-      let fallar = false;
-      const rota = crearClientePanel({
-        pedir: async (ruta, opciones) =>
-          fallar && String(ruta).endsWith('accesos/leer')
-            ? Response.json({ error: 'no_disponible' }, { status: 503 })
-            : c.pedir(ruta, opciones),
-        alCambiar: () => {},
-      });
-      await rota.abrir();
-      const anterior = activa(await rota.consultarAccesos());
-      assert.equal(anterior.accesos?.total, TOTAL_FILAS);
-      fallar = true;
-      const fallo = activa(await rota.consultarAccesos());
-      assert.equal(fallo.accesos, null);
-      assert.equal(fallo.avisoAccesos, 'accesos_no_disponibles');
-      assert.deepEqual(fallo.controles, anterior.controles);
-      assert.equal((await c.cliente.consultarAccesos()).estado, 'sustituida');
-      const total = c.rutas.length;
-      await c.cliente.consultarAccesos();
-      assert.equal(c.rutas.length, total);
-    } finally {
-      p.cerrar();
-    }
-  });
-}
+test('Accesos recorre páginas globales reales de 50 y distingue filas de consultas', async () => {
+  const p = await panelInstitucional();
+  try {
+    const c = conectar(p);
+    await c.cliente.abrir();
+    await sembrar(p, c.token());
+    const primera = activa(await c.cliente.consultarAccesos()).accesos;
+    assert.ok(primera);
+    assert.equal(primera.total, TOTAL_FILAS);
+    assert.equal(primera.api.length + primera.mcp.length + primera.a2a.length, POR_PAGINA);
+    const segunda = activa(await c.cliente.consultarAccesos(2)).accesos;
+    assert.ok(segunda);
+    assert.equal(segunda.api.length + segunda.mcp.length + segunda.a2a.length, TOTAL_FILAS - POR_PAGINA);
+    assert.equal(segunda.api.length, 0);
+    assert.equal(segunda.mcp.find((f) => f.clienteDeclarado === 'cliente-0')?.consultas, 2);
+    assert.ok(!JSON.stringify(primera).includes('equipo@example.test'));
+  } finally {
+    p.cerrar();
+  }
+});
+test('fallo no conserva la página como actual y la expulsión retira el registro', async () => {
+  const p = await panelInstitucional();
+  try {
+    const c = conectar(p);
+    await c.cliente.abrir();
+    await sembrar(p, c.token());
+    await c.cliente.consultarAccesos();
+    let fallar = false;
+    const rota = crearClientePanel({
+      pedir: async (ruta, opciones) =>
+        fallar && String(ruta).endsWith('accesos/leer')
+          ? Response.json({ error: 'no_disponible' }, { status: 503 })
+          : c.pedir(ruta, opciones),
+      alCambiar: () => {},
+    });
+    await rota.abrir();
+    const anterior = activa(await rota.consultarAccesos());
+    assert.equal(anterior.accesos?.total, TOTAL_FILAS);
+    fallar = true;
+    const fallo = activa(await rota.consultarAccesos());
+    assert.equal(fallo.accesos, null);
+    assert.equal(fallo.avisoAccesos, 'accesos_no_disponibles');
+    assert.deepEqual(fallo.controles, anterior.controles);
+    assert.equal((await c.cliente.consultarAccesos()).estado, 'sustituida');
+    const total = c.rutas.length;
+    await c.cliente.consultarAccesos();
+    assert.equal(c.rutas.length, total);
+  } finally {
+    p.cerrar();
+  }
+});
 
 test('lector: categorías explícitas, cantidad global y ausencia de campos de consultas o credenciales', () => {
   const fila = {
@@ -165,7 +163,7 @@ test('lector: categorías explícitas, cantidad global y ausencia de campos de c
 });
 
 test('retirar la página durante Accesos descarta su respuesta tardía', async () => {
-  const p = await panelInstitucional('Node');
+  const p = await panelInstitucional();
   try {
     const c = conectar(p);
     let resolver = (_r: Response) => {};

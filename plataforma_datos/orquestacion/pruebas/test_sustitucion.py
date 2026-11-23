@@ -179,7 +179,9 @@ class PruebaCerrojoYEstado(unittest.TestCase):
         self.addCleanup(temporal.cleanup)
         self.raiz, self.area = Path(temporal.name) / "repositorio", Path(temporal.name) / "area"
         escribir_paquete(self.raiz / "datos", PAQUETE_VIGENTE)
-        escribir(self.raiz, {"var/actualizacion/originales/cambra/procedencia.json": json.dumps({"archivos": []})})
+        escribir(
+            self.raiz, {"var/actualizacion/originales/sepe-necesidades/procedencia.json": json.dumps({"archivos": []})}
+        )
 
     def actualizar(self, ejecutor: EjecutorSimulado) -> int:
         """Una actualización sin pausas ni salida.
@@ -218,11 +220,11 @@ class PruebaCerrojoYEstado(unittest.TestCase):
     def test_empieza_recuperando_lo_vigente(self) -> None:
         """La publicación cortada de un módulo se deshace al empezar la siguiente actualización (aquí, en ámbar)."""
         antes = contenido(self.raiz)
-        cambra = self.raiz / "var" / "actualizacion" / "originales" / "cambra"
-        cambra.rename(cambra.with_name("cambra.anterior"))
-        escribir(self.raiz, {"var/actualizacion/originales/cambra/a medias.json": "x"})
+        originales = self.raiz / "var" / "actualizacion" / "originales" / "sepe-necesidades"
+        originales.rename(originales.with_name("sepe-necesidades.anterior"))
+        escribir(self.raiz, {"var/actualizacion/originales/sepe-necesidades/a medias.json": "x"})
         (self.raiz / piezas.CARPETA_DE_INFORMES).mkdir(parents=True, exist_ok=True)
-        diario = self.raiz / piezas.CARPETA_DE_INFORMES / actualizar.diario("cambra")
+        diario = self.raiz / piezas.CARPETA_DE_INFORMES / actualizar.diario("necesidades")
         sustitucion.escribir_atomico(diario, '{"fase": "preparado"}\n')
         ejecutor = EjecutorSimulado(PAQUETE_VIGENTE, falla_en="fuentes.tich.lector validar")
         self.assertEqual(self.actualizar(ejecutor), actualizar.CODIGO_AMBAR)
@@ -244,7 +246,7 @@ class PruebaCerrojoYEstado(unittest.TestCase):
         self.assertEqual(modulos["consorci"]["proximo_reintento_utc"], un_dia.isoformat(timespec="seconds"))
         self.assertEqual({modulo["ultima_version_buena"] for modulo in modulos.values()}, {None})
 
-        nuevo = {**PAQUETE_VIGENTE, "cambra.json": {"filas": [1, 2, 3, 4, 5, 6]}}
+        nuevo = {**PAQUETE_VIGENTE, "sepe-necesidades.json": {"filas": [1, 2, 3, 4, 5, 6]}}
         self.assertEqual(self.actualizar(EjecutorSimulado(nuevo)), 0)
         verde = self.estado()
         paquete = verde["modulos"]["paquete"]["ultima_version_buena"]

@@ -1,16 +1,21 @@
 /**
- * HTTP real sobre dist con el Worker privado de la construcción, su clave de pruebas y un SQLite sintético. Emula
- * bindings, no Cloudflare ni TLS.
+ * HTTP real en loopback sobre la web de una construcción (dist/web), sin API: lo que se publica es una web estática.
+ * Cada archivo del inventario de la construcción se entrega con los bytes de `artefacto.leer` (comprobados contra su
+ * descriptor, o los que ponga un ensayo que altera la construcción) y las cabeceras de la web del servidor de Node;
+ * todo lo demás (la página de una dirección que no existe, los métodos no admitidos) lo atiende el servidor de Node del
+ * repositorio. No emula el alojamiento ni TLS.
  */
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { extname } from 'node:path';
+import { Readable } from 'node:stream';
+import type { ReadableStream } from 'node:stream/web';
+import { huellasDeLosMapas } from '../../herramientas/web/huellas-de-los-mapas.ts';
 import { ESTADO_HTTP } from '../../src/comun/estados-http.ts';
 import { IDENTIDAD_WEB } from '../../src/comun/identidad-web.ts';
-import { crearAlmacen } from './almacen.ts';
+import { type CabecerasDeLaWeb, cabecerasDeLaWeb, tipoPropioDe } from '../../src/plataforma/cabeceras-web.ts';
+import { crearServidor } from '../../src/plataforma/node/servidor.ts';
 import type { Artefacto } from './artefacto.ts';
-import { CLAVE_SINTETICA } from './privado.ts';
 
 const TIPOS: Readonly<Record<string, string>> = {
   '.html': 'text/html; charset=utf-8',
@@ -36,18 +41,10 @@ export interface PeticionObservada {
   estado?: number;
 }
 
-async function recurso(artefacto: Artefacto, peticion: Request): Promise<Response> {
-  if (!['GET', 'HEAD'].includes(peticion.method)) {
-    return new Response(null, { status: ESTADO_HTTP.metodoNoAdmitido });
-  }
-  const ruta = `web${decodeURIComponent(new URL(peticion.url).pathname)}`;
-  if (!artefacto.fichas.has(ruta) || !ruta.startsWith('web/')) {
-    return new Response(null, { status: ESTADO_HTTP.noEncontrado });
-  }
-  const bytes = artefacto.leer(ruta);
-  return new Response(peticion.method === 'HEAD' ? null : bytes, {
-    headers: { 'content-type': TIPOS[extname(ruta)] ?? 'application/octet-stream', 'cache-control': 'no-cache' },
-  });
+/** Lo que sirve la web de una carpeta: sus cabeceras y su servidor de Node, que no escucha. */
+interface WebServida {
+  readonly cabeceras: CabecerasDeLaWeb;
+  readonly servidor: Server;
 }
 
 async function detener(servidor: Server): Promise<void> {
@@ -57,69 +54,80 @@ async function detener(servidor: Server): Promise<void> {
   }
 }
 
-function variables(origen: string) {
-  return {
-    FARO_ADMINISTRACION: 'si',
-    FARO_ADMIN_ORIGEN: origen.replace('http:', 'https:'),
-    FARO_ADMIN_ACCESS_EQUIPO: 'navegadores-sintetico',
-    FARO_ADMIN_ACCESS_AUD: 'panel',
-    FARO_SECRETO_FIRMA: 'firma exclusivamente sintetica sin servicio ni secretos reales',
+/**
+ * La web que sirve ahora la construcción, una por carpeta: si la construcción cambia (actualizacion-sw.mjs,
+ * conmutable), la petición siguiente la atiende la web nueva, en el mismo origen.
+ */
+function websDeLaConstruccion(artefacto: Artefacto): () => WebServida {
+  const webs = new Map<string, WebServida>();
+  return () => {
+    const web = artefacto.web;
+    let servida = webs.get(web);
+    if (!servida) {
+      const huellaMapaModulos = huellasDeLosMapas(web).join(' ');
+      servida = {
+        cabeceras: cabecerasDeLaWeb(huellaMapaModulos),
+        servidor: crearServidor({
+          api: async () => new Response(null, { status: ESTADO_HTTP.noEncontrado }),
+          web,
+          puerto: 0,
+          anfitrion: '127.0.0.1',
+          huellaMapaModulos,
+        }),
+      };
+      webs.set(web, servida);
+    }
+    return servida;
   };
 }
 
-export function adaptarSolicitud(req: IncomingMessage, origen: string): Request {
-  const url = new URL(`${origen}${req.url}`);
-  url.protocol = 'https:'; // El binding exige HTTPS; solo el transporte de este ensayo es HTTP en loopback.
-  const headers = new Headers();
-  for (const [nombre, valor] of Object.entries(req.headers)) {
-    if (valor !== undefined) {
-      headers.set(nombre, Array.isArray(valor) ? valor.join(', ') : valor);
-    }
+/** Un archivo del inventario con las cabeceras con que lo entrega el servidor de Node (plataforma/node/servidor.ts). */
+function entregar(res: ServerResponse, ruta: string, cuerpo: Uint8Array | ReadableStream, servida: WebServida): void {
+  res.writeHead(ESTADO_HTTP.correcto, {
+    'cache-control': 'no-cache',
+    ...servida.cabeceras.paraRuta(ruta),
+    'content-type': tipoPropioDe(ruta) ?? TIPOS[extname(ruta)] ?? 'application/octet-stream',
+  });
+  if (res.req.method === 'HEAD') {
+    res.end();
+  } else if (cuerpo instanceof Uint8Array) {
+    res.end(cuerpo);
+  } else {
+    Readable.fromWeb(cuerpo).pipe(res);
   }
-  headers.set('cf-connecting-ip', '127.0.0.1'); // Simula el dato aportado por Cloudflare en este fixture local.
-  return new Request(url, { method: req.method ?? 'GET', headers });
 }
 
-async function responderWorker(opciones: {
-  req: IncomingMessage;
-  res: ServerResponse;
-  origen: string;
-  artefacto: Artefacto;
-  entorno: Parameters<Artefacto['worker']['default']['fetch']>[1];
-}): Promise<void> {
-  const { req, res, origen, artefacto, entorno } = opciones;
-  const respuesta = await artefacto.worker.default.fetch(adaptarSolicitud(req, origen), entorno);
-  res.writeHead(respuesta.status, Object.fromEntries(respuesta.headers));
-  res.end(req.method === 'HEAD' ? undefined : Buffer.from(await respuesta.arrayBuffer()));
-}
-
-/**
- * El enlace ASSETS del Worker oficial de las fuentes sobre la web del repositorio: lo usa descargas-js.mjs con una
- * construcción privada, que no lleva Worker oficial. El presupuesto nunca: sirve la portada y el acceso con el Worker
- * oficial del artefacto medido y su web (assetsDelArtefacto de presupuesto-servidor.mjs).
- */
-export const ASSETS_DE_LA_WEB = {
-  fetch: async (peticion: Request): Promise<Response> => {
-    try {
-      return new Response(readFileSync(new URL(`../../web${new URL(peticion.url).pathname}`, import.meta.url)));
-    } catch {
-      return new Response(null, { status: ESTADO_HTTP.noEncontrado });
+function montarTransporte(artefacto: Artefacto, origen: () => string, peticiones: PeticionObservada[]) {
+  const webActual = websDeLaConstruccion(artefacto);
+  return async (req: IncomingMessage, res: ServerResponse): Promise<void> => {
+    assert.equal(req.headers.host, new URL(origen()).host);
+    assert.equal(req.headers['user-agent'], IDENTIDAD_WEB['User-Agent']);
+    const ruta = new URL(`${origen()}${req.url}`).pathname;
+    const peticion: PeticionObservada = {
+      ruta,
+      metodo: req.method ?? 'GET',
+      ua: req.headers['user-agent'],
+      destino: req.headers['sec-fetch-dest'] as string | undefined,
+    };
+    peticiones.push(peticion);
+    res.once('finish', () => {
+      peticion.estado = res.statusCode;
+    });
+    const servida = webActual();
+    const ficha = `web${decodeURIComponent(ruta)}`;
+    if (['GET', 'HEAD'].includes(peticion.metodo) && artefacto.fichas.has(ficha)) {
+      entregar(res, ruta, artefacto.leer(ficha), servida);
+      return;
     }
-  },
-};
-
-/** Lo que un ensayo puede fijar del servidor: el modo guardado del recorrido, como lo leería su autoridad durable. */
-export interface OpcionesFixture {
-  modoRecorrido?: 'real' | 'demo';
+    servida.servidor.emit('request', req, res);
+  };
 }
 
-export async function crearFixture(artefacto: Artefacto, ajustes: OpcionesFixture = {}) {
-  const almacen = crearAlmacen();
+export async function crearFixture(artefacto: Artefacto) {
   const errores: string[] = [];
   const peticiones: PeticionObservada[] = [];
-  let atender: (req: IncomingMessage, res: ServerResponse) => Promise<void> = async () => {
-    throw Error('Fixture no preparado');
-  };
+  let origen = '';
+  const atender = montarTransporte(artefacto, () => origen, peticiones);
   const servidor = createServer((req, res) => {
     void atender(req, res).catch((error: unknown) => {
       errores.push(String(error));
@@ -136,95 +144,18 @@ export async function crearFixture(artefacto: Artefacto, ajustes: OpcionesFixtur
     });
     const direccion = servidor.address();
     assert(direccion && typeof direccion !== 'string');
-    const origen = `http://127.0.0.1:${direccion.port}`;
-    atender = montarTransporte({ artefacto, almacen, origen, peticiones }, ajustes);
+    origen = `http://127.0.0.1:${direccion.port}`;
     return {
       origen,
       errores,
       peticiones,
       apagar: () => detener(servidor),
-      async cerrar() {
-        try {
-          await detener(servidor);
-        } finally {
-          almacen.cerrar();
-        }
-      },
+      cerrar: () => detener(servidor),
     };
   } catch (error) {
     await detener(servidor);
-    almacen.cerrar();
     throw error;
   }
-}
-
-/** La autoridad durable del Worker; con `modoRecorrido`, la lectura del modo del recorrido devuelve el fijado. */
-function registroSocios(durable: () => { fetch(r: Request): Promise<Response> }, ajustes: OpcionesFixture) {
-  return {
-    idFromName: (nombre: string) => nombre,
-    get: () => ({
-      fetch: (r: Request) =>
-        ajustes.modoRecorrido && new URL(r.url).pathname === '/recorrido/leer'
-          ? Promise.resolve(Response.json({ recorrido: { version: 1, revision: 1, modo: ajustes.modoRecorrido } }))
-          : durable().fetch(r),
-    }),
-  };
-}
-
-/**
- * El objeto durable de la construcción que se sirve, siempre sobre el mismo almacén. Si la construcción cambia
- * (actualizacion-sw.mjs, conmutable), la instancia siguiente es de la clase nueva, como tras un despliegue real, que
- * reinicia el objeto con el código nuevo y conserva su almacenamiento.
- */
-export function durableDeLaConstruccion<E, V, D>(clase: () => new (estado: E, entorno: V) => D, estado: E, entorno: V) {
-  let vigente: { clase: unknown; durable: D } | undefined;
-  return (): D => {
-    const actual = clase();
-    if (vigente?.clase !== actual) {
-      vigente = { clase: actual, durable: new actual(estado, entorno) };
-    }
-    return vigente.durable;
-  };
-}
-
-function montarTransporte(
-  opciones: {
-    artefacto: Artefacto;
-    almacen: ReturnType<typeof crearAlmacen>;
-    origen: string;
-    peticiones: PeticionObservada[];
-  },
-  ajustes: OpcionesFixture,
-) {
-  const { artefacto, almacen, origen, peticiones } = opciones;
-  const durable = durableDeLaConstruccion(
-    () => artefacto.worker.AccesoPublicoDurable,
-    almacen.estado,
-    variables(origen),
-  );
-  const entorno = {
-    ...variables(origen),
-    FARO_PRUEBAS_CLAVE: CLAVE_SINTETICA,
-    FARO_PRUEBAS_LIMITE: 'limite-privado-sintetico-distinto-de-32-bytes',
-    REGISTRO_SOCIOS: registroSocios(durable, ajustes),
-    ASSETS: { fetch: (r: Request) => recurso(artefacto, r) },
-  };
-  return async (req: IncomingMessage, res: ServerResponse): Promise<void> => {
-    assert.equal(req.headers.host, new URL(origen).host);
-    assert.equal(req.headers['user-agent'], IDENTIDAD_WEB['User-Agent']);
-    const ruta = new URL(`${origen}${req.url}`).pathname;
-    const peticion: PeticionObservada = {
-      ruta,
-      metodo: req.method ?? 'GET',
-      ua: req.headers['user-agent'],
-      destino: req.headers['sec-fetch-dest'] as string | undefined,
-    };
-    peticiones.push(peticion);
-    res.once('finish', () => {
-      peticion.estado = res.statusCode;
-    });
-    await responderWorker({ req, res, origen, artefacto, entorno });
-  };
 }
 
 export type Fixture = Awaited<ReturnType<typeof crearFixture>>;

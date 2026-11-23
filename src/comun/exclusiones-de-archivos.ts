@@ -1,8 +1,8 @@
 // Intérprete de los patrones positivos de web/.assetsignore, compartido por la comprobación de la web y el servidor
 // local. Admite rutas, directorios, «*», «?» y «**» como tramo completo de una ruta. Otra sintaxis se rechaza
-// explícitamente: no se debe decidir qué publicar interpretando parcialmente un patrón de Cloudflare.
+// explícitamente: no se debe decidir qué publicar interpretando parcialmente un patrón.
 
-/** El archivo de Cloudflare que decide qué recursos de la web no se publican. */
+/** El archivo que decide qué recursos de la web no se publican (sintaxis de gitignore, solo patrones positivos). */
 export const ARCHIVO_EXCLUSIONES_WEB = '.assetsignore';
 
 /** Un patrón que no se puede interpretar con las reglas compartidas de publicación. */

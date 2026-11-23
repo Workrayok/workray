@@ -10,21 +10,20 @@
 // (d) duplicaciones: el mismo contenido bajo direcciones distintas y las direcciones pedidas más de una vez.
 // Con varias construcciones, la primera es la referencia y se escribe además la tabla de diferencias de las demás;
 // todas se preparan antes de medir ninguna, para que la preparación de una no coincida con la medida de otra.
-// La portada y el acceso los sirve el Worker oficial de cada construcción medida (de destino oficial, con su Worker
-// privado al lado, de su misma revisión y VERSION: `--worker-privado nombre=<dist>`, uno por construcción); sin él,
-// esos dos escenarios fallan. El JSON y el resumen se escriben en un temporal de su carpeta y se renombran.
+// Cada construcción se sirve con el fixture (fixture.ts), que da su web con el servidor de Node local. El JSON y el
+// resumen se escriben en un temporal de su carpeta y se renombran.
 // El servidor del ensayo (presupuesto-servidor.mjs) se pone delante del fixture con HTTPS, compresión y la red de la
 // condición. Solo falla si el servidor falla, si el navegador no llega con la identidad esperada o si sin red
 // limitada la interfaz o el primer análisis no llegan (la medición no valdría).
 //
 //   node pruebas/navegadores/presupuesto-rendimiento.mjs --artefacto referencia=<dist> [--artefacto mejora=<dist>] \
-//     [--worker-privado nombre=<dist> …] [--motor chromium …] [--condicion escritorio|segunda-visita|movil-4g-lenta|movil-3g …]
+//     [--motor chromium …] [--condicion escritorio|segunda-visita|movil-4g-lenta|movil-3g …]
 //     [--escenario inicio …] [--salida <carpeta>]
 import assert from 'node:assert/strict';
 import { mkdirSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
-import { argumentos, servible, workerPrivadoDe } from './paquete-comun.mjs';
+import { argumentos, servible } from './paquete-comun.mjs';
 import { arrancarCon, CONDICIONES, DISPOSITIVO } from './presupuesto-condiciones.mjs';
 import { esJavaScriptDelServidor } from './presupuesto-criterios.mjs';
 import { escenarioMedido } from './presupuesto-ejecucion.mjs';
@@ -49,7 +48,6 @@ import { ahora, precomprimir } from './presupuesto-servidor.mjs';
 
 const normalizar = (nombre) => nombre.replaceAll('-', ' ');
 const opciones = argumentos({
-  'worker-privado': { type: 'string', multiple: true },
   condicion: { type: 'string', multiple: true },
   escenario: { type: 'string', multiple: true },
 });
@@ -216,31 +214,9 @@ for (const { nombre, carpeta } of opciones.artefactos) {
   };
   construcciones[nombre] = documento;
   entrarEn(`preparación ${nombre}`, documento);
-  const construccion = await servible(carpeta, workerPrivadoDe(opciones['worker-privado'], nombre, nombres), {
-    mismaRevision: true,
-  });
-  const { oficial, privado } = construccion;
+  const construccion = await servible(carpeta);
   documento.servidorDeArriba = construccion.servidor;
-  documento.workers = {
-    oficial: oficial
-      ? {
-          ruta: oficial.ruta,
-          sha256: oficial.sha256,
-          carpeta: oficial.carpeta,
-          sha256Artefacto: oficial.sha256Artefacto,
-        }
-      : null,
-    privado: privado
-      ? {
-          ruta: privado.ruta,
-          sha256: privado.sha256,
-          carpeta: privado.carpeta,
-          sha256Artefacto: privado.sha256Artefacto,
-          revisionCodigo: privado.revisionCodigo,
-          version: privado.version,
-        }
-      : null,
-  };
+  documento.construccion = construccion.construccion;
   documento.precompresion = await precomprimir(construccion.artefacto);
   guardar(documento);
   preparadas.push({ nombre, documento, construccion });

@@ -1,4 +1,4 @@
-// Datos, firmas, límites de lectura y respuestas que comparten las rutas factuales.
+// Datos, firmas, la red de los límites y respuestas que comparten las rutas factuales.
 
 import type { OfertaDeFormacion } from '../../motores/cursos/src/index.ts';
 import type { UsoConectividad } from '../administracion/accesos.ts';
@@ -6,10 +6,8 @@ import type { DatosGlobales } from '../datos-globales/datos.ts';
 import type { Datos, PoliticaReferencias } from '../dominio/tipos-paquete.ts';
 import type { PuertaDelMotor } from '../plataforma/motor-de-cursos.ts';
 import type { Firmador } from '../seguridad/firma.ts';
-import { claveDeRed, type Limitadores } from '../seguridad/limitador.ts';
 import {
   cabecerasApi,
-  DemasiadasPeticiones,
   type Problema,
   type RespuestaDeError,
   respuestaConProblema,
@@ -28,8 +26,6 @@ export interface ContextoApi {
   readonly oferta: OfertaDeFormacion;
   readonly caminoAMano: boolean;
   readonly origenesPermitidos: readonly string[];
-  readonly limitadores: Limitadores;
-  readonly ipDeCloudflare: boolean;
   readonly mcp: ServidorDeAgentes | null;
   readonly a2a: ServidorDeAgentes | null;
   readonly socios: ServidorDeSocios | null;
@@ -84,31 +80,7 @@ export function responderUnProblema(contexto: ContextoApi, peticion: Request, cu
 }
 
 /**
- * La clave de red de la petición (la IPv4 o el /64 de la IPv6); fuera de Cloudflare, todos son «local».
- *
- * @param contexto - El contexto de la API.
- * @param peticion - La petición.
- * @returns La clave de su red, o «local».
+ * La clave con que cuentan los límites por red (MCP, invitaciones y OAuth). El servidor de Node no identifica la red de
+ * quien pide: todas las peticiones cuentan en esta misma clave, así que cada límite lo es del servidor entero.
  */
-export function redDe(contexto: ContextoApi, peticion: Request): string {
-  const ip = contexto.ipDeCloudflare ? peticion.headers.get('cf-connecting-ip') : null;
-  return ip ? claveDeRed(ip) : 'local';
-}
-
-/**
- * Cuenta una lectura factual (GET /api/*) de la red de la petición y falla con 429 si la red ha agotado las suyas. Solo
- * en el Worker: fuera, todas las peticiones son de la red «local» y no se limita nada.
- *
- * @param contexto - El contexto de la API.
- * @param peticion - La petición.
- * @throws {DemasiadasPeticiones} Si la red ha agotado sus lecturas.
- */
-export async function exigirLecturaDeLaRed(contexto: ContextoApi, peticion: Request): Promise<void> {
-  const { lecturas } = contexto.limitadores;
-  if (!contexto.ipDeCloudflare || !lecturas) {
-    return;
-  }
-  if (!(await lecturas(redDe(contexto, peticion)))) {
-    throw new DemasiadasPeticiones();
-  }
-}
+export const RED_DEL_SERVIDOR = 'local';

@@ -41,15 +41,13 @@ const DICCIONARIOS = Object.freeze({
  * Los estados que el service worker cuenta con una página propia, con la clave del texto de cada uno. Cambiar el texto
  * de un estado es cambiar aquí su clave, que tiene que estar en los tres diccionarios. Cada página lleva el título, el
  * texto de su estado y el enlace al inicio: sin conexión y sin una página guardada que cuadre; una sección que no se ha
- * podido comprobar (sin red o con un fallo del servidor); una sección desactivada; una página de otra versión; y una
- * página detrás de un portal cuando hace falta conexión para comprobar el acceso.
+ * podido comprobar (sin red o con un fallo del servidor); una sección desactivada; y una página de otra versión.
  */
 export const ESTADOS_DEL_SERVICIO = Object.freeze({
   'sin-conexion': 'sin-conexion.descripcion',
   'no-comprobada': 'servicio.no-comprobada',
   retirada: 'servicio.retirada',
   'otra-version': 'servicio.otra-version',
-  'acceso-sin-conexion': 'servicio.acceso-sin-conexion',
 });
 
 /** El nombre de un estado del service worker con página propia. */

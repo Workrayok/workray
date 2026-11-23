@@ -1,8 +1,7 @@
 // Tu ocupación en Cataluña: personas ocupadas (también en la comarca del Baix Llobregat) y contratadas según las
 // estadísticas oficiales (Idescat, INE y Observatori del Treball), quién hace un trabajo como el tuyo (Censo 2021 y
-// Encuesta de Estructura Salarial) y la diferencia de exposición entre mujeres y hombres según el estudio de ODEE y la
-// Cambra. Los títulos de la CNO-11 y el periodo de los datos están en castellano, como los publica la fuente; los
-// textos de Faro, en el idioma del informe (textos-informe.ts). Es el apartado «contexto» del informe
+// Encuesta de Estructura Salarial). Los títulos de la CNO-11 y el periodo de los datos están en castellano, como los
+// publica la fuente; los textos de Faro, en el idioma del informe (textos-informe.ts). Es el apartado «contexto» del informe
 // (Informe.contexto), del que el informe breve toma sus cifras (informe-breve.ts).
 
 import { listaEn } from './formato-en-idioma.ts';
@@ -13,7 +12,7 @@ import { perfilesDelGrupo, salarioPorEstudios } from './perfil-del-grupo.ts';
 import { ocupadosEnLaZona, personasOcupadas } from './personas-ocupadas.ts';
 import { provinciasDeLaOcupacion } from './provincias.ts';
 import type { Contexto, GrupoContratacion } from './tipos-informe.ts';
-import type { Datos, DatosCambra, DatosCataluna } from './tipos-paquete.ts';
+import type { Datos, DatosCataluna } from './tipos-paquete.ts';
 
 /**
  * Como mucho se muestran estos grupos de la estadística catalana; con más, ninguna cifra describiría bien la
@@ -38,23 +37,13 @@ function codigosEures(datos: Datos, esco: string, nivel: NivelEuresDesempate): S
   );
 }
 
-/** Diferencia de exposición entre mujeres y hombres, con una cita corta (la referencia completa va en las fuentes). */
-function generoSegunCambra(cambra: DatosCambra, lengua: Lengua): Contexto['genero'] {
-  return {
-    mujeres: cambra.genero.mujeres_exposicion_media_o_alta,
-    hombres: cambra.genero.hombres_exposicion_media_o_alta,
-    fuente: lengua.textos.contexto.fuenteGenero(cambra.genero.pagina_impresa),
-  };
-}
-
-/** Contexto sin cifras de Cataluña: solo el dato de género y el motivo por el que faltan. */
-function contextoVacio(genero: Contexto['genero'], pendiente: string): Contexto {
+/** Contexto sin cifras de Cataluña: solo el motivo por el que faltan. */
+function contextoVacio(pendiente: string): Contexto {
   return {
     ocupados: [],
     contratacion: [],
     periodo: null,
     variacionConjunto: null,
-    genero,
     pendiente,
     zona: [],
     perfil: [],
@@ -145,14 +134,13 @@ export function codigosCno(datos: Datos, esco: string | null, isco: string): str
  */
 export function contextoCataluna(datos: Datos, esco: string | null, isco: string, lengua: Lengua): Contexto {
   const textos = lengua.textos.contexto;
-  const genero = generoSegunCambra(datos.cambra, lengua);
   const cataluna = datos.cataluna;
   if (!cataluna) {
-    return contextoVacio(genero, textos.sinDatosCataluna);
+    return contextoVacio(textos.sinDatosCataluna);
   }
   const cnos = codigosCno(datos, esco, isco);
   if (cnos.length > MAX_GRUPOS) {
-    return contextoVacio(genero, textos.demasiadosGrupos(cnos.length, listaEn(lengua.idioma, cnos)));
+    return contextoVacio(textos.demasiadosGrupos(cnos.length, listaEn(lengua.idioma, cnos)));
   }
   const ocupados = porTamano(personasOcupadas(datos, cataluna, cnos, lengua));
   const contratacion = porTamano(gruposContratacion(cataluna, cnos, lengua));
@@ -164,7 +152,6 @@ export function contextoCataluna(datos: Datos, esco: string | null, isco: string
     contratacion,
     periodo: lengua.original(cataluna.periodo_contratacion, 'es'),
     variacionConjunto,
-    genero,
     pendiente: hayDatos ? null : textos.sinDatosOcupacion,
     zona: ocupadosEnLaZona(datos, ocupados, lengua),
     perfil,

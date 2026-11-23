@@ -92,7 +92,7 @@ class PruebaEntregaConjunta(unittest.TestCase):
         }.items():
             escribir(self.raiz, ruta, texto)
         self.antes = contenido(self.raiz)
-        self.nuevo = {**PAQUETE_VIGENTE, "cambra.json": {"filas": [1, 2, 3, 4, 5, 6]}}
+        self.nuevo = {**PAQUETE_VIGENTE, "sepe-necesidades.json": {"filas": [1, 2, 3, 4, 5, 6]}}
 
     def ejecutar(self, fallo: str | None = None, ensayo: bool = False) -> tuple[int, EjecutorConWeb]:
         """Ejecuta el coordinador real con procesos sustituidos por el simulador.

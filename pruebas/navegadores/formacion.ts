@@ -31,7 +31,7 @@ import {
   PIE_DEL_INFORME,
   papelSinFolio,
   prepararCopia,
-  recargarSinRedTrasElPortal,
+  recargarSinRed,
   SOLO_EN_PANTALLA,
   serieAnualEnPantalla,
   serieAnualEnPapel,
@@ -257,12 +257,10 @@ async function leerDocumento(pagina: Page) {
 
 /**
  * Sin red, el navegador escribe «Failed to load resource» (o su equivalente) por las peticiones que la web hace a la red
- * a propósito y que maneja: la política de secciones (secciones.js conserva la última recibida), /api/salud
- * (acceso.js no renueva nada sin respuesta) y la recarga del recorrido detrás del portal, que el service worker
- * contesta con su página de estado y un 503 (recargarSinRedTrasElPortal). Solo esas rutas del propio origen y solo sin
- * red; cualquier otro error de consola, conectado o sin red, hace fallar la guardia.
+ * a propósito y que maneja: la política de secciones (secciones.js conserva la última recibida). Solo esa ruta del
+ * propio origen y solo sin red; cualquier otro error de consola, conectado o sin red, hace fallar la guardia.
  */
-const SIN_RED_A_PROPOSITO = new Set(['/secciones.json', '/api/salud', '/recorrido.html']);
+const SIN_RED_A_PROPOSITO = new Set(['/secciones.json']);
 /**
  * WebKit rechaza las reglas de especulación (reglas-de-especulacion.json) en un origen sin HTTPS; el servidor de este
  * ensayo es HTTP en 127.0.0.1 y una instalación real sirve HTTPS. Solo ese texto exacto, sin URL, en ese origen.
@@ -819,11 +817,7 @@ export function catalogoPublicado(artefacto: Artefacto): CatalogoDelEnsayo {
   return consultaDelCatalogo(JSON.parse(artefacto.leer(ruta).toString('utf8')) as EntregaCatalogo);
 }
 
-/**
- * Apaga el servidor propio y recarga: detrás del portal de la construcción privada, la página de estado de Faro con su
- * 503 (recargarSinRedTrasElPortal), nunca la web guardada. La copia sin red de una instalación pública la prueban las
- * del service worker (pruebas/web-service-worker/recorrido-sin-red.test.ts).
- */
+/** Apaga el servidor propio y recarga: el recorrido sale de la copia sin conexión (recargarSinRed). */
 async function sinRed(pagina: Page, fixture: Fixture, idioma: Idioma) {
   await fixture.apagar();
   await assert.rejects(
@@ -832,7 +826,7 @@ async function sinRed(pagina: Page, fixture: Fixture, idioma: Idioma) {
       signal: AbortSignal.timeout(PLAZO_INACCESIBILIDAD_MS),
     }),
   );
-  return recargarSinRedTrasElPortal(pagina, idioma, fixture.origen);
+  return recargarSinRed(pagina, idioma);
 }
 
 /** Recarga con el servidor encendido, para empezar otro recorrido de formación desde el principio. */

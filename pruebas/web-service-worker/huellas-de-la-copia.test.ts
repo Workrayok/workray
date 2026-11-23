@@ -145,10 +145,9 @@ for (const base of BASES) {
       if (url === sw.urlDe('secciones-v3.json')) {
         return Response.json(politica);
       }
-      // Lo demás, con los bytes de esta versión (el cuerpo de la red de prueba) y el portal público; el alias, con su HTML.
+      // Lo demás, con los bytes de esta versión (el cuerpo de la red de prueba); el alias, con su HTML.
       const cuerpo = url === alias ? '<!doctype html><h1>Biblioteca</h1>' : new URL(url).pathname;
-      const portal = url === sw.urlDe('inicio.html') ? { 'x-faro-portal': 'publico' } : {};
-      return new Response(cuerpo, { headers: { 'content-type': 'text/html', ...portal } });
+      return new Response(cuerpo, { headers: { 'content-type': 'text/html' } });
     };
     await sw.instalar();
     const respuesta = await pedir(sw, alias);

@@ -12,7 +12,6 @@
 // Todas las esperas de un escenario caben en el límite total de la condición (presupuesto-plazo.mjs); lo que no llega
 // antes de que venza consta como pendiente y la medida, «no completada dentro del plazo», con todo lo observado.
 
-import { autenticarEnChromium } from './cache-fiel.mjs';
 import { PRIMER_MENSAJE, RESPUESTA_DEL_MOTOR, respuestaDeFaro } from './paquete-comun.mjs';
 import { cifrasDelRegistro } from './presupuesto-cifras.mjs';
 import { contextoDelEnsayo, identidadDe, limitarCpu } from './presupuesto-condiciones.mjs';
@@ -63,20 +62,6 @@ async function primerAnalisisReal(pagina, plazo) {
 }
 
 export const ESCENARIOS = [
-  {
-    nombre: 'portada',
-    ruta: '/',
-    oficial: true,
-    serviceWorker: false,
-    interfaz: (p, plazo) => p.locator('.acceso a').waitFor({ timeout: plazo }),
-  },
-  {
-    nombre: 'acceso',
-    ruta: '/acceso-web',
-    oficial: true,
-    serviceWorker: false,
-    interfaz: (p, plazo) => p.locator('h1').waitFor({ timeout: plazo }),
-  },
   { nombre: 'inicio', ruta: '/inicio.html', serviceWorker: true, interfaz: idiomaAplicado },
   {
     nombre: 'recorrido real',
@@ -222,7 +207,7 @@ async function preparar({ sesion, motor, condicion, arriba }, { en, registrar, p
     bytesPorSegundo: condicion.bytesPorSegundo,
   });
   registrar('servidor del ensayo', () => en.servidor.cerrar());
-  en.contexto = await piezas.contextoDelEnsayo(sesion, { motor, condicion, origen: en.servidor.origen });
+  en.contexto = await piezas.contextoDelEnsayo(sesion, { motor, condicion });
   registrar('contexto', () => en.contexto.close());
   en.vistas = anotarContraste(en.contexto, motor);
 }
@@ -344,7 +329,6 @@ async function medirDentro({ motor, escenario, condicion, plazoTotal }, progreso
   const { en } = progreso;
   const pagina = await en.contexto.newPage();
   progreso.cpu = await limitarCpu(en.contexto, pagina, { motor, condicion });
-  await autenticarEnChromium(en.contexto, pagina, { motor, origen: en.servidor.origen });
   const opciones = () => ({ waitUntil: 'commit', timeout: plazoTotal.para(condicion.plazoMs) });
   const ir = () => pagina.goto(`${en.servidor.origen}${escenario.ruta}`, opciones());
   const datos = { escenario, condicion, plazoTotal, avisar };
@@ -362,8 +346,8 @@ async function medirDentro({ motor, escenario, condicion, plazoTotal }, progreso
 }
 
 /**
- * Mide un escenario en una condición con un navegador ya arrancado. `arriba` crea el servidor de arriba: el fixture o,
- * en la portada y el acceso, el Worker oficial del artefacto medido (servidorOficialDe() de presupuesto-servidor.mjs).
+ * Mide un escenario en una condición con un navegador ya arrancado. `arriba` crea el servidor de arriba: el fixture
+ * (fixture.ts) con la web de la construcción medida.
  * Todas las esperas caben en `plazoTotal` (presupuesto-plazo.mjs; por omisión, el límite total de la condición): si
  * alguna no termina antes, la medida consta «no completada dentro del plazo» con todo lo observado hasta entonces. Lo
  * medido se pasa a `alAvanzar` tras cada hito y al vencer el límite, para escribirlo en disco antes de cerrar.

@@ -5,12 +5,8 @@ import test from 'node:test';
 import { leerPoliticaControles } from '../../src/administracion/controles.ts';
 import { politicaSeccionesInicial } from '../../src/administracion/secciones-web.js';
 import { cambiarSeccionesSqlite, leerSeccionesSqlite } from '../../src/plataforma/acceso-publico/controles-sqlite.ts';
-import {
-  AccesoPublicoDurable,
-  AlmacenPublicoDurable,
-  type EstadoAccesoPublicoDurable,
-} from '../../src/plataforma/acceso-publico/durable.ts';
-import { AlmacenPublicoSqlite, type ValorSql } from '../../src/plataforma/acceso-publico/sqlite.ts';
+import { AlmacenSesionPanelSqlite } from '../../src/plataforma/acceso-publico/sesion-sqlite.ts';
+import { AlmacenPublicoSqlite } from '../../src/plataforma/acceso-publico/sqlite.ts';
 import { motorPanel, OPCIONES_PANEL, POLITICA_PANEL } from '../ayudas/persistencia-panel.ts';
 
 const REVISION = 7;
@@ -96,27 +92,17 @@ test('un campo persistido incompleto o desconocido falla sin modificarlo; el con
   }
 });
 for (const { version, cursos } of CASOS) {
-  test(`DO entrega controles v${version} y cursos ${cursos} sin alterar el documento persistido`, async () => {
+  test(`el almacén de Node entrega controles v${version} y cursos ${cursos} sin alterar el documento persistido`, async () => {
     const db = new DatabaseSync(':memory:');
     const sql = motorPanel(db);
-    const estado: EstadoAccesoPublicoDurable = {
-      storage: {
-        sql: {
-          exec: (sentencia: string, ...valores: ValorSql[]) => ({
-            toArray: () => db.prepare(sentencia).all(...valores),
-          }),
-        },
-        transactionSync: (accion) => sql.transaccion(accion),
-      },
-    };
-    const servidor = new AccesoPublicoDurable(estado, {});
-    const almacen = new AlmacenPublicoDurable({ idFromName: () => 'registro-publico-v1', get: () => servidor });
+    const almacen = new AlmacenPublicoSqlite(sql, OPCIONES_PANEL);
+    const sesion = new AlmacenSesionPanelSqlite(sql);
     try {
-      await almacen.prepararPanel(POLITICA_PANEL);
+      await sesion.prepararPanel(POLITICA_PANEL);
       guardar(db, documento(version, cursos));
       const antes = texto(db);
       assert.deepEqual(await almacen.leerControles(), { ...POLITICA_PANEL, revision: REVISION });
-      const secciones = await almacen.leerSecciones();
+      const secciones = await sesion.leerSecciones();
       assert.ok(secciones);
       assert.equal(secciones.version, 2);
       assert.equal(secciones.secciones.biblioteca, version === 1);

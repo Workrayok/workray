@@ -1,6 +1,6 @@
 // Ensayo: lo guardado en la copia sin conexión del dispositivo solo se sirve si sus bytes son los de esta versión, y
-// el service worker que la guarda y la sirve cumple sus garantías. Sobre la construcción servida por fixture.ts, como
-// la instalación pública (comoInstalacionPublica), se alteran o retiran entradas de la copia `faro:<base>:<VERSION>`
+// el service worker que la guarda y la sirve cumple sus garantías. Sobre la construcción servida por fixture.ts (con
+// inicio.html marcado como la instalación pública), se alteran o retiran entradas de la copia `faro:<base>:<VERSION>`
 // desde la página y se comprueba lo que entrega el service worker. Los casos:
 // - entrada: un script y un estilo alterados. Con red, la página arranca y la copia queda reparada; sin red, 503, nunca
 //   los bytes alterados.
@@ -128,25 +128,6 @@ const CASOS = [
   'fallo-del-programa',
 ];
 
-/**
- * La construcción privada servida como la instalación pública: su Worker, con inicio.html marcado como en worker.ts
- * (`x-faro-portal: publico`). Es la marca con que el service worker sirve sin red las navegaciones desde la copia
- * (portal.js); sin ella, toda navegación sin red da el 503 de la comprobación de acceso, antes de la copia.
- */
-function comoInstalacionPublica(artefacto) {
-  const servir = artefacto.worker.default.fetch.bind(artefacto.worker.default);
-  const fetch = async (peticion, entorno) => {
-    const respuesta = await servir(peticion, entorno);
-    if (!respuesta.ok || new URL(peticion.url).pathname !== '/inicio.html') {
-      return respuesta;
-    }
-    const cabeceras = new Headers(respuesta.headers);
-    cabeceras.set('x-faro-portal', 'publico');
-    return new Response(respuesta.body, { status: respuesta.status, headers: cabeceras });
-  };
-  return { ...artefacto, worker: { ...artefacto.worker, default: { ...artefacto.worker.default, fetch } } };
-}
-
 function conMutantes(artefacto, nombres) {
   return nombres.reduce(conMutante, artefacto);
 }
@@ -201,7 +182,7 @@ function cortar(estado) {
 function artefactoDelCaso(original, caso, mutantes, estado) {
   const nombres = caso === 'fallo-del-programa' ? [FALLO_PROVOCADO, ...mutantes] : mutantes;
   const mutado = conMutantes(original, nombres);
-  return comoInstalacionPublica(CASOS_DEL_PAQUETE.has(caso) ? conElPaqueteRetenido(mutado, estado) : mutado);
+  return CASOS_DEL_PAQUETE.has(caso) ? conElPaqueteRetenido(mutado, estado) : mutado;
 }
 
 /** La construcción con el service worker mutado en memoria; el cambio tiene que aparecer una sola vez. */
@@ -777,7 +758,7 @@ for (const { nombre, carpeta } of opciones.artefactos) {
           await t.test(caso, async () => {
             const estado = retenido();
             const fixture = await crearFixture(artefactoDelCaso(original, caso, MUTANTES_PEDIDOS, estado));
-            const contexto = await contextoDelRecorrido(sesion.navegador, fixture.origen, opcionesDelContexto(caso));
+            const contexto = await contextoDelRecorrido(sesion.navegador, opcionesDelContexto(caso));
             await contexto.addInitScript(anotarLosAvisos);
             if (caso === 'paquete-dos-servicios') {
               await contexto.addInitScript(retenerLaActivacion);

@@ -5,21 +5,9 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import test from 'node:test';
-import { ESTADO_HTTP } from '../../src/comun/estados-http.ts';
-import {
-  AccesoPublicoDurable,
-  AlmacenPublicoDurable,
-  type EstadoAccesoPublicoDurable,
-} from '../../src/plataforma/acceso-publico/durable.ts';
 import { crearAlmacenPublicoNode } from '../../src/plataforma/acceso-publico/node.ts';
-import type { SqlAccesoPublico, ValorSql } from '../../src/plataforma/acceso-publico/sqlite.ts';
-import { accesoPanel, motorPanel, OPCIONES_PANEL, POLITICA_PANEL } from '../ayudas/persistencia-panel.ts';
-import {
-  sembrarSocioEnArchivo,
-  sembrarSocioPersistido,
-  socioEnArchivo,
-  socioPersistido,
-} from '../ayudas/registro-persistido-anterior.ts';
+import { accesoPanel, OPCIONES_PANEL, POLITICA_PANEL } from '../ayudas/persistencia-panel.ts';
+import { sembrarSocioEnArchivo, socioEnArchivo } from '../ayudas/registro-persistido-anterior.ts';
 
 const TABLAS = [
   'administracion_conexiones_ia',
@@ -41,7 +29,6 @@ const CARACTERES_JTI = 22;
 const CADUCIDAD_REVOCACION_S = 200;
 const SOCIO = { id: 'pub-sintetico', huellas: ['a'.repeat(CARACTERES_HUELLA)], consultasPorHora: 3 };
 const CUENTAS = [{ clave: 'consultas:global', limite: 1, ventanaMs: 86_400_000 }];
-const ENTORNO = {};
 
 function conservarDatosOpacos(db: DatabaseSync) {
   db.exec(`ALTER TABLE publico_estado ADD COLUMN conexiones_ia_version INTEGER NOT NULL DEFAULT 1;
@@ -108,47 +95,5 @@ test('Node reabre datos opacos sin modificarlos y mantiene sesión, controles, c
     }
   } finally {
     rmSync(carpeta, { recursive: true, force: true });
-  }
-});
-
-test('DO rechaza las siete rutas de proveedor sin leer ni modificar tablas opacas y conserva operaciones vigentes', async () => {
-  const db = new DatabaseSync(':memory:');
-  const sql: SqlAccesoPublico = motorPanel(db);
-  const estado: EstadoAccesoPublicoDurable = {
-    storage: {
-      sql: {
-        exec: (sentencia: string, ...valores: ValorSql[]) => ({ toArray: () => db.prepare(sentencia).all(...valores) }),
-      },
-      transactionSync: (accion) => sql.transaccion(accion),
-    },
-  };
-  let servidor = new AccesoPublicoDurable(estado, ENTORNO);
-  const almacen = new AlmacenPublicoDurable({ idFromName: () => 'registro-publico-v1', get: () => servidor });
-  try {
-    await almacen.prepararPanel(POLITICA_PANEL);
-    sembrarSocioPersistido(db, SOCIO);
-    await almacen.abrirSesion(accesoPanel('a'));
-    conservarDatosOpacos(db);
-    const antes = captura(db);
-    servidor = new AccesoPublicoDurable(estado, ENTORNO);
-    sinCapacidad(almacen);
-    for (const ruta of ['preparar', 'privadas', 'leer', 'seleccionar', 'confirmar-registro', 'recibo', 'secreto']) {
-      const respuesta = await servidor.fetch(
-        new Request(`https://registro-socios.invalid/conexiones-ia/${ruta}`, { method: 'POST', body: '{}' }),
-      );
-      assert.equal(respuesta.status, ESTADO_HTTP.solicitudIncorrecta, ruta);
-      assert.doesNotMatch(await respuesta.text(), /opaco|sintetico|documento|sobre|recibo/);
-    }
-    assert.deepEqual(socioPersistido(db, SOCIO.id), SOCIO);
-    assert.equal((await almacen.comprobarSesion(accesoPanel('a'))).estado, 'activa');
-    assert.equal(
-      (await almacen.cambiarControlesDeSesion(accesoPanel('a'), 0, { ...POLITICA_PANEL, mcp: true })).estado,
-      'cambiado',
-    );
-    assert.equal(await almacen.consumir(CUENTAS), true);
-    assert.equal(await almacen.consumir(CUENTAS), false);
-    assert.equal(captura(db), antes);
-  } finally {
-    db.close();
   }
 });

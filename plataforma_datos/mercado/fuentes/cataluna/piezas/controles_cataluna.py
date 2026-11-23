@@ -1,4 +1,4 @@
-"""Controles de la validación de Cataluña: códigos, totales y porcentajes, y contraste con la Cambra.
+"""Controles de la validación de Cataluña: códigos, totales y porcentajes del censo y del Observatori.
 
 Los ejecuta `mercado/fuentes/cataluna/lector.py` al validar. Cada control anota su resultado con su motivo en
 `Controles`; ninguno detiene la validación con una excepción.
@@ -7,14 +7,9 @@ Los ejecuta `mercado/fuentes/cataluna/lector.py` al validar. Cada control anota 
 from typing import Any
 
 from plataforma_datos.comun.nucleo import Controles
-from plataforma_datos.comun.periodos import MESES_ES
 from plataforma_datos.comun.textos_y_cifras import numero_es
 from plataforma_datos.mercado.fuentes.cataluna.piezas.constantes_cataluna import (
     CAMPOS_CENSO,
-    GRUPO_GRANDE,
-    MARGEN_TAULA13,
-    MAX_DIFERENCIA_OCUPADOS,
-    MAX_DIFERENCIA_PUNTOS_MUJERES,
     MAX_EXCESO_SUMA_OCUPACIONES,
     MIN_OCUPACIONES_OBSERVATORI,
     MIN_VARIACION,
@@ -91,47 +86,6 @@ def controles_conjunto_censo(controles: Controles, censo2: dict[str, Any], conte
     )
 
 
-def _con_un_decimal(valor: float | None, factor: float = 1) -> str:
-    """Una cifra de un mensaje de control con un decimal, o «ninguna» si no hay cifra.
-
-    Args:
-        valor: La cifra; None si no se pudo calcular.
-        factor: Por cuánto se multiplica antes de escribirla (100 para pasar una fracción a porcentaje).
-
-    Returns:
-        La cifra con un decimal y punto decimal, o «ninguna».
-    """
-    return "ninguna" if valor is None else f"{factor * valor:.1f}"
-
-
-def controles_contraste_censo(controles: Controles, censo3: dict[str, Any], cambra: dict[str, Any]) -> None:
-    """Contraste con la Cambra (Taula 4, censo 2022): mismo concepto, un año después."""
-    # Por grupo: ocupados según la Cambra, diferencia relativa de ocupados y diferencia en puntos del % de mujeres.
-    # Un grupo que falta en el censo, o sin ocupados en la Cambra, no entra: la cuenta de grupos marca el fallo.
-    diferencias = [
-        (
-            publicado["ocupados"],
-            censo3[codigo]["ocupados"] / publicado["ocupados"] - 1,
-            censo3[codigo]["pct_mujeres"] - publicado["pct_mujeres"],
-        )
-        for codigo, publicado in cambra["ocupados_cno3"].items()
-        if codigo in censo3 and publicado["ocupados"]
-    ]
-    grandes = [relativa for ocupados, relativa, _ in diferencias if ocupados >= GRUPO_GRANDE]
-    peor = max((abs(relativa) for relativa in grandes), default=None)
-    peor_mujeres = max((abs(puntos) for _, _, puntos in diferencias), default=None)
-    controles.comprobar(
-        len(diferencias) == len(cambra["ocupados_cno3"])
-        and peor is not None
-        and peor <= MAX_DIFERENCIA_OCUPADOS
-        and peor_mujeres is not None
-        and peor_mujeres <= MAX_DIFERENCIA_PUNTOS_MUJERES,
-        f"los {len(diferencias)} grupos de la Cambra (censo 2022) cuadran con el censo 2021: diferencia máxima "
-        f"{_con_un_decimal(peor, 100)} % en los {len(grandes)} grupos de {numero_es(GRUPO_GRANDE)} o más ocupados y "
-        f"{_con_un_decimal(peor_mujeres)} puntos en % de mujeres en todos",
-    )
-
-
 def controles_observatori(
     controles: Controles, contratacion: dict[str, Any], cno: dict[str, Any], contexto: dict[str, Any]
 ) -> None:
@@ -180,60 +134,3 @@ def controles_totales_observatori(controles: Controles, contratacion: dict[str, 
         all(fila["variacion_pct"] is None or _variacion_publicable(fila) for fila in contratacion.values()),
         f"la variación solo se publica con al menos {MIN_VARIACION} personas contratadas en los dos años",
     )
-
-
-def _en_rango_taula13(publicada: dict[str, Any], fila: dict[str, Any]) -> bool:
-    """Si la cifra de la Taula 13 cae entre las de los dos años del Observatori, con el margen admitido.
-
-    Returns:
-        True si la cifra de la Cambra cae en el rango ampliado por MARGEN_TAULA13.
-    """
-    extremos = (fila["personas_contratadas"], fila["personas_contratadas_anterior"])
-    minimo = (1 - MARGEN_TAULA13) * min(extremos)
-    maximo = (1 + MARGEN_TAULA13) * max(extremos)
-    return minimo <= publicada["contratos_2025"] <= maximo
-
-
-def _meses_de_los_dos_anios(mes: int) -> str:
-    """Los finales de los dos años de 12 meses de la copia del Observatori, como los dice un control.
-
-    Args:
-        mes: El mes final de la copia, AAAAMM (`c_mes`, 202606).
-
-    Returns:
-        «junio de 2025 y junio de 2026»: el mismo mes un año antes y el de la copia.
-    """
-    anio, numero = divmod(mes, 100)
-    nombre = MESES_ES[numero - 1]
-    return f"{nombre} de {anio - 1} y {nombre} de {anio}"
-
-
-def controles_contraste_contratacion(
-    controles: Controles, contratacion: dict[str, Any], cambra: dict[str, Any], contexto: dict[str, Any]
-) -> bool:
-    """Contraste con la Cambra (Taula 13): sus personas contratadas, entre los dos años de la copia del Observatori.
-
-    Un código de la Taula 13 que el Observatori no trae cuenta como fuera del rango. Fuera del intervalo temporal
-    comparable no se registra un contraste ficticio: el informe lo declara no aplicable.
-
-    Returns:
-        True si septiembre de 2025 está entre los finales de los dos años de la copia.
-    """
-    anio, mes = divmod(contexto["mes"], 100)
-    final = anio * 12 + mes
-    referencia = 2025 * 12 + 9
-    if not final - 12 <= referencia <= final:
-        return False
-    fuera = [
-        codigo
-        for codigo, publicada in cambra["contratacion_cno4"].items()
-        if codigo not in contratacion or not _en_rango_taula13(publicada, contratacion[codigo])
-    ]
-    detalle = "; fuera: " + ", ".join(fuera) if fuera else ""
-    controles.comprobar(
-        not fuera,
-        f"las {len(cambra['contratacion_cno4'])} cifras de la Taula 13 de la Cambra (septiembre de 2025) caen entre "
-        f"{_meses_de_los_dos_anios(contexto['mes'])} (±{round(100 * MARGEN_TAULA13)} %): misma medida y territorio"
-        + detalle,
-    )
-    return True

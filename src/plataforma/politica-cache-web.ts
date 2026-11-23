@@ -6,7 +6,7 @@ import { EXTENSIONES } from './extensiones.ts';
 const RUTAS_OPERATIVAS = /^(?:api|mcp|a2a|oauth|avisos-del-navegador|cdn-cgi)(?:\/|$)/;
 const METADATOS_DEL_SERVIDOR =
   /^(?:capacidades-panel\.json|secciones-v3\.json|configuracion\.json|secciones\.json|openapi\.json|llms\.txt|\.well-known\/(?:agent-card\.json|api-catalog|oauth-authorization-server|oauth-protected-resource))(?:\/|$)/;
-const PAGINAS_DE_ACCESO = /^(?:acceso-web|activar-acceso\.html|administracion(?:\.html)?)(?:\/|$)/;
+const PAGINAS_DE_ACCESO = /^(?:activar-acceso\.html|administracion(?:\.html)?)(?:\/|$)/;
 const RECURSOS_DE_ACCESO = /^(?:scripts|estilos)\/(?:activar-acceso|administracion)(?:\.(?:js|css)(?:\/|$)|\/|$)/;
 
 // El estado público funciona sin conexión; solo su respuesta dinámica queda fuera.
@@ -29,8 +29,7 @@ function literal(texto: string): string {
 
 // El servidor decide qué recorrido es público. Una copia anterior no puede autorizar su entrada ni otra variante: las
 // variantes de las extensiones y su modo quedan fuera de la copia, y las entradas se piden siempre a la red
-// (esNavegacionRecorrido). Sin red, solo una instalación pública, que no tiene otras variantes, abre la del recorrido real
-// desde su copia.
+// (esNavegacionRecorrido). Sin red, la del recorrido real se abre desde la copia.
 const RECORRIDOS = [...EXTENSIONES.map(({ entrada }) => literal(carpetaDe(entrada))), 'modo-recorrido\\.json'];
 const RECORRIDOS_CON_AUTORIZACION = new RegExp(`^(?:${RECORRIDOS.join('|')})(?:\\/|$)`, 'i');
 

@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import { devices } from 'playwright-core';
 import { IDENTIDAD_WEB } from '../../src/comun/identidad-web.ts';
-import { CERTIFICADO_DEL_ENSAYO_EN_CHROMIUM, contextoConCache, credencialesDelContexto } from './cache-fiel.mjs';
+import { CERTIFICADO_DEL_ENSAYO_EN_CHROMIUM, contextoConCache } from './cache-fiel.mjs';
 import { arrancar, OPCIONES_DE_CONTEXTO } from './paquete-comun.mjs';
 
 const MS_POR_MINUTO = 60_000;
@@ -154,13 +154,11 @@ function marcarCopia() {
 
 /**
  * Un contexto nuevo, con perfil limpio y la caché HTTP del navegador (contextoConCache de cache-fiel.mjs: en WebKit,
- * un perfil persistente nuevo), en la `sesion` de arrancarCon, para la construcción privada servida en `origen` (su
- * Basic sintético), con la identidad y la emulación de la condición, en castellano y con el recorrido sin IA. El
- * servidor del ensayo usa un certificado sintético de loopback: el contexto lo acepta. El Basic lo dan
- * `httpCredentials` en WebKit y Firefox y autenticarEnChromium() en Chromium, donde `httpCredentials` desactivaría la
- * caché HTTP de todo el contexto.
+ * un perfil persistente nuevo), en la `sesion` de arrancarCon, con la identidad y la emulación de la condición, en
+ * castellano y con el recorrido sin IA. El servidor del ensayo usa un certificado sintético de loopback: el contexto lo
+ * acepta.
  */
-export async function contextoDelEnsayo(sesion, { motor, condicion, origen }) {
+export async function contextoDelEnsayo(sesion, { motor, condicion }) {
   const identidad = identidadDe(condicion);
   const contexto = await contextoConCache(sesion, motor, {
     ...OPCIONES_DE_CONTEXTO,
@@ -168,7 +166,6 @@ export async function contextoDelEnsayo(sesion, { motor, condicion, origen }) {
     userAgent: identidad['User-Agent'],
     extraHTTPHeaders: { ...identidad },
     ignoreHTTPSErrors: true,
-    ...credencialesDelContexto(motor, origen),
   });
   await contexto.addInitScript(marcarCopia);
   return contexto;

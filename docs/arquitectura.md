@@ -28,14 +28,14 @@ instalarlo y probarlo, empieza por el [README](../README.md).
 | Selección de formación | Elige formación gratuita y vigente para el plan de la persona. | `src/seleccion-formacion/README.md`, `src/seleccion-formacion/seleccionar.ts` | Catálogo de cursos (`src/catalogo-cursos/`) |
 | Dominio | Reglas de interpretación y composición del informe: referencias de la OIT, grupos, contexto y textos. | `src/dominio/README.md`, `src/dominio/informe-breve.ts`, `src/dominio/referencias.ts` | Paquete de datos |
 | Presentación | Convierte el informe en HTML; la impresión y el PDF los hace el propio navegador. | `src/presentacion/README.md`, `src/presentacion/informe-breve.ts`, `web/scripts/pdf/impresion.js` | Dominio |
-| Servicios de Cloudflare | Worker principal (web, paquete, API, MCP/A2A, panel y tarea programada) y Worker de Cursos, al que solo llama el principal. | `src/plataforma/cloudflare/worker-oficial.ts`, `src/plataforma/cloudflare/worker.ts`, `src/plataforma/cloudflare/worker-cursos.ts`, `config/cloudflare/README.md` | Construcción en `dist/`, almacenes durables |
-| Administración | Panel con identidad autorizada: secciones, conectividad, estado de los datos y solicitudes de actualización. | `src/administracion/`, `web/administracion/`, `docs/administracion.md` | Servicios de Cloudflare o servidor Node |
+| Publicación | La web estática de `dist/web/`, servida desde Firebase Hosting; Firebase Hosting no ejecuta código del repositorio. | `docs/despliegue.md`, `herramientas/web/salida-construida.ts` | Construcción en `dist/` |
+| Administración | Panel con identidad autorizada: secciones, conectividad, estado de los datos y solicitudes de actualización. | `src/administracion/`, `web/administracion/`, `docs/administracion.md` | Servidor Node local |
 | API, MCP y A2A | Consultas factuales de datos públicos para otras entidades y asistentes; se entregan apagadas. | `src/api/README.md`, `src/api/api.ts`, `src/api/mcp/`, `src/api/a2a/`, `docs/api/README.md` | Motores, dominio |
 | Plataforma de datos | Lee cada fuente oficial, la valida con su contrato, conserva su vigencia y exporta el paquete. | `plataforma_datos/README.md`, `plataforma_datos/orquestacion/actualizar.py`, `plataforma_datos/orquestacion/exportar_paquete.py` | Fuentes oficiales, `var/` |
-| Herramientas de construcción | Construyen la web y los Workers, generan publicaciones y despliegan. | `herramientas/README.md`, `herramientas/web/construir.ts`, `herramientas/cloudflare/desplegar.ts` | Todo lo anterior |
+| Herramientas de construcción | Construyen y comprueban la web publicable y la local, y generan publicaciones. | `herramientas/README.md`, `herramientas/web/construir.ts`, `herramientas/web/salida-construida.ts` | Todo lo anterior |
 
-El servidor local de Node (`src/plataforma/node/servidor.ts`, que arranca `npm run servir`) compone la misma API y
-sirve la web construida, para trabajar sin Cloudflare.
+El servidor local de Node (`src/plataforma/node/servidor.ts`, que arranca `npm run servir`) es el entorno local: sirve
+la web construida con las mismas cabeceras que necesita la publicada, y además la API y el panel.
 
 ## El recorrido de una consulta
 
@@ -98,7 +98,7 @@ nuevo. Un fallo queda en el historial con su fase y su motivo, y el vigilante de
 3. Que cada archivo generado coincide con su generador: vectores, informe de ejemplo, utilidades compartidas, datos
    globales, Biblioteca y contrato OpenAPI.
 4. Que las fuentes de `web/` no llevan generados de la construcción, la construcción de la web local con su copia sin
-   conexión, la construcción aislada de Cloudflare y las huellas CSP de las páginas de entrada.
+   conexión y las huellas CSP de las páginas de entrada.
 5. El intérprete de Python con SQLite y FTS5, y el estilo y el formato de Python con Ruff.
 6. Las pruebas de unidad de Node, las de navegador y las de Python. Cada archivo de pruebas tiene que informar, y solo
    se admiten las omisiones de una lista cerrada (`scripts/resumen-pruebas.ts`).

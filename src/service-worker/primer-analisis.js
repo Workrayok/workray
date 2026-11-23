@@ -15,7 +15,6 @@ export const ARCHIVOS_DEL_PRIMER_ANALISIS = [
   'esco.json',
   'oit.json',
   'clasificaciones.json',
-  'exposicion-cambra.json',
   'textos.json',
   'correspondencia-eures.json',
   'ocupados.json',

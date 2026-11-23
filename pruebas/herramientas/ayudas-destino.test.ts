@@ -3,40 +3,25 @@ import { spawnSync } from 'node:child_process';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-const LONGITUD_REVISION = 40;
-const LONGITUD_PAQUETE = 16;
 const construir = fileURLToPath(new URL('../../herramientas/web/construir.ts', import.meta.url));
-const artefacto = fileURLToPath(new URL('../../herramientas/cloudflare/artefacto.ts', import.meta.url));
+const salida = fileURLToPath(new URL('../../herramientas/web/salida-construida.ts', import.meta.url));
 const cli = (programa: string, ...args: string[]) =>
   spawnSync(process.execPath, [programa, ...args], { encoding: 'utf8' });
 
-test('las ayudas distinguen carpeta de variante y rechazan variantes inválidas antes de construir', () => {
-  const ayudaConstruir = cli(construir, '--ayuda');
-  assert.equal(ayudaConstruir.status, 0);
-  assert.match(ayudaConstruir.stdout, /--destino indica la carpeta; --destino-cloudflare/u);
-  const ayudaArtefacto = cli(artefacto, '--ayuda');
-  assert.equal(ayudaArtefacto.status, 0);
-  assert.match(ayudaArtefacto.stdout, /posicional; --destino indica la variante/u);
-  const invalido = cli(construir, '--destino-cloudflare', 'ajeno');
-  assert.notEqual(invalido.status, 0);
-  assert.match(invalido.stderr, /Destino Cloudflare inválido/u);
-  const invalidoArtefacto = cli(
-    artefacto,
-    'exportar',
-    'salida',
-    '--revision-codigo',
-    'a'.repeat(LONGITUD_REVISION),
-    '--huella-paquete',
-    'b'.repeat(LONGITUD_PAQUETE),
-    '--destino',
-    'ajeno',
-  );
-  assert.notEqual(invalidoArtefacto.status, 0);
-  assert.match(invalidoArtefacto.stderr, /argumentos/iu);
+test('la ayuda de la construcción dice qué carpeta se publica y rechaza las opciones de otros destinos', () => {
+  const ayuda = cli(construir, '--ayuda');
+  assert.equal(ayuda.status, 0);
+  assert.match(ayuda.stdout, /--destino indica la carpeta \(dist\/ por omisión; se publica su web\/\)/u);
+  assert.doesNotMatch(ayuda.stdout, /cloudflare/iu);
+  const ajena = cli(construir, '--destino-cloudflare', 'oficial');
+  assert.notEqual(ajena.status, 0);
 });
 
-test('la exportación de un artefacto nuevo exige declarar la variante antes de construir', () => {
-  const sinVariante = cli(construir, '--solo-nuevo', '--revision-codigo', 'a'.repeat(LONGITUD_REVISION));
-  assert.notEqual(sinVariante.status, 0);
-  assert.match(sinVariante.stderr, /--solo-nuevo necesita --destino-cloudflare/u);
+test('la comprobación de una salida exige su carpeta y la huella de su descriptor', () => {
+  const ayuda = cli(salida, '--ayuda');
+  assert.equal(ayuda.status, 0);
+  assert.match(ayuda.stdout, /<carpeta> --sha256 <huella>/u);
+  const sinHuella = cli(salida, 'dist');
+  assert.notEqual(sinHuella.status, 0);
+  assert.match(sinHuella.stderr, /Indica la carpeta y --sha256/u);
 });

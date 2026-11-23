@@ -7,7 +7,6 @@ import { CAMINO_A_MANO_POR_DEFECTO } from '../../src/dominio/camino-a-mano.ts';
 import type { Datos } from '../../src/dominio/tipos-paquete.ts';
 import { motorDeCursos, puertaConSusDatos } from '../../src/plataforma/motor-de-cursos.ts';
 import { crearFirmador } from '../../src/seguridad/firma.ts';
-import { crearLimitadores } from '../../src/seguridad/limitador.ts';
 
 /**
  * El contexto del dispositivo con los datos dados y, encima, los cambios de la prueba.
@@ -27,8 +26,6 @@ export async function contextoDelDispositivo(datos: Datos, cambios: Partial<Cont
     motorDeCursos: puertaConSusDatos(motorDeCursos, datos),
     caminoAMano: CAMINO_A_MANO_POR_DEFECTO,
     origenesPermitidos: [],
-    limitadores: crearLimitadores(),
-    ipDeCloudflare: false,
     mcp: null,
     a2a: null,
     socios: null,

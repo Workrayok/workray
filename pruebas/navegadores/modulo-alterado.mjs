@@ -856,8 +856,8 @@ function contarLosAvisosDelServiceWorker() {
 }
 
 /** El perfil persistente del ensayo (abrirPerfil), con las preferencias del recorrido y los avisos anotados. */
-async function abrirElPerfilDelEnsayo(motor, carpeta, origen) {
-  const contexto = await abrirPerfil(motor, carpeta, origen);
+async function abrirElPerfilDelEnsayo(motor, carpeta) {
+  const contexto = await abrirPerfil(motor, carpeta);
   await contexto.addInitScript(preferenciasDelRecorrido);
   await contexto.addInitScript(contarLosAvisosDelServiceWorker);
   return contexto;
@@ -911,7 +911,7 @@ async function probarLaInterrupcion({ motor, artefacto, caso, primeros }) {
 async function interrumpirLaReparacion(sesion, primeros) {
   const { motor, carpeta, fixture, estado, caso, consola } = sesion;
   const rutaDelMotor = `/${MOTOR.slice('web/'.length)}`;
-  sesion.contexto = await abrirElPerfilDelEnsayo(motor, carpeta, fixture.origen);
+  sesion.contexto = await abrirElPerfilDelEnsayo(motor, carpeta);
   const pagina = await paginaDelPerfil(sesion.contexto, consola);
   assert.equal((await pagina.goto(`${fixture.origen}/recorrido.html`))?.status(), ESTADO_HTTP.correcto);
   const preparada = await prepararLaCopiaAlterada(pagina, caso, primeros);
@@ -956,7 +956,7 @@ async function interrumpirLaReparacion(sesion, primeros) {
 async function volverAAbrir(sesion, marcados) {
   const { motor, carpeta, fixture, caso, consola } = sesion;
   const rutaDelMotor = `/${MOTOR.slice('web/'.length)}`;
-  sesion.contexto = await abrirElPerfilDelEnsayo(motor, carpeta, fixture.origen);
+  sesion.contexto = await abrirElPerfilDelEnsayo(motor, carpeta);
   const pagina = await paginaDelPerfil(sesion.contexto, consola);
   responderALosDialogos(pagina, 'aceptar');
   // Un navegador recién abierto aún no tiene la credencial Basic del fixture, y la navegación al recorrido la pide el
@@ -1166,7 +1166,7 @@ async function probarElPaqueteInterrumpido({ motor, artefacto }) {
  */
 async function cerrarConElPaqueteAMedias(sesion) {
   const { motor, carpeta, fixture, estado } = sesion;
-  sesion.contexto = await abrirElPerfilDelEnsayo(motor, carpeta, fixture.origen);
+  sesion.contexto = await abrirElPerfilDelEnsayo(motor, carpeta);
   const pagina = await paginaDelPerfil(sesion.contexto, sesion.consola);
   assert.equal((await pagina.goto(`${fixture.origen}/inicio.html`))?.status(), ESTADO_HTTP.correcto);
   const llegoALoRetenido = await Promise.race([
@@ -1191,7 +1191,7 @@ async function cerrarConElPaqueteAMedias(sesion) {
 async function volverAlPaquete(sesion, artefacto) {
   const { motor, carpeta, fixture } = sesion;
   const desde = fixture.peticiones.length;
-  sesion.contexto = await abrirElPerfilDelEnsayo(motor, carpeta, fixture.origen);
+  sesion.contexto = await abrirElPerfilDelEnsayo(motor, carpeta);
   const pagina = await paginaDelPerfil(sesion.contexto, sesion.consola);
   // La credencial Basic del fixture y la página, como al volver a abrir en «interrupcion» (volverAAbrir).
   await pagina.goto(`${fixture.origen}/llms.txt`);
@@ -1264,7 +1264,7 @@ async function probarElPaqueteEnDosPestanas({ navegador, artefacto }) {
   const pausado = Promise.withResolvers();
   const estado = { modo: 'pausar', servidos: [], retenidos: [], controladores: [], alRetener: pausado.resolve };
   const fixture = await crearFixture(conElPaqueteRetenido(artefacto, estado));
-  const contexto = await contextoDelRecorrido(navegador, fixture.origen);
+  const contexto = await contextoDelRecorrido(navegador);
   try {
     await contexto.addInitScript(contarLosAvisosDelServiceWorker);
     await contexto.addInitScript(contarLasPeticionesDelPaquete);
@@ -1457,7 +1457,7 @@ async function probarCaso({ navegador, motor, artefacto, piezas, primeros, huell
   const delante = opciones.comprimido ? await delanteComprimido(deArriba) : null;
   // El mismo fixture, visto por el origen del servidor del ensayo si va delante.
   const fixture = delante ? { ...deArriba, origen: delante.origen } : deArriba;
-  const contexto = await contextoDelRecorrido(navegador, fixture.origen, delante ? opcionesDetras() : {});
+  const contexto = await contextoDelRecorrido(navegador, delante ? opcionesDetras() : {});
   const consola = [];
   try {
     if (caso.html) {
@@ -1752,7 +1752,6 @@ function comprobarCaso(caso, r) {
 }
 
 const opciones = argumentos({
-  'worker-privado': { type: 'string' },
   caso: { type: 'string', multiple: true },
   comprimido: { type: 'boolean' },
   codificacion: { type: 'string' },
@@ -1770,7 +1769,7 @@ after(() => {
 
 for (const { nombre, carpeta } of opciones.artefactos) {
   registro.construcciones = { ...registro.construcciones, [nombre]: construccionEnsayada(carpeta) };
-  const { artefacto } = await servible(carpeta, opciones['worker-privado']);
+  const { artefacto } = await servible(carpeta);
   const piezas = piezasDeLaPagina(artefacto);
   const primeros = primerosDeLaCopia(carpeta);
   const huellas = huellasDeLaConstruccion(carpeta);

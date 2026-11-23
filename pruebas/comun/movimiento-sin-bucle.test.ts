@@ -1,5 +1,4 @@
-// Guardia: nada se mueve en bucle. Las hojas de la web y el CSS que los Workers escriben dentro de sus páginas solo
-// declaran animaciones de una sola pasada; un movimiento que se repite marea a quien lo mira. La regla es exacta: falla
+// Guardia: nada se mueve en bucle. Las hojas de la web solo declaran animaciones de una sola pasada; un movimiento que se repite marea a quien lo mira. La regla es exacta: falla
 // una animación declarada como «infinite» o con un número de repeticiones distinto de 1, no una animación cualquiera.
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
@@ -9,10 +8,9 @@ import { fileURLToPath } from 'node:url';
 
 const RAIZ = fileURLToPath(new URL('../../', import.meta.url));
 
-/** Las hojas de la web, en todas sus subcarpetas, y las páginas que escriben los Workers con su CSS incrustado. */
+/** Las hojas de la web, en todas sus subcarpetas. */
 const ORIGENES: readonly (readonly [carpeta: string, extension: RegExp, recursivo: boolean])[] = [
   ['web/estilos', /\.css$/u, true],
-  ['src/plataforma/cloudflare', /\.ts$/u, false],
 ];
 
 /** Una declaración de animación: la propiedad corta o el número de repeticiones, con su valor hasta «;», «}» o «`». */
@@ -71,7 +69,7 @@ test('la guardia reconoce un bucle en cualquiera de sus formas y deja pasar las 
   );
 });
 
-test('ninguna hoja de la web ni ningún CSS de los Workers declara una animación en bucle', () => {
+test('ninguna hoja de la web declara una animación en bucle', () => {
   const hallados = ORIGENES.flatMap(([carpeta, extension, recursivo]) =>
     archivos(carpeta, extension, recursivo).flatMap((ruta) =>
       buclesDe(readFileSync(join(RAIZ, ruta), 'utf8')).map((bucle) => `${ruta}, ${bucle}`),
@@ -80,9 +78,8 @@ test('ninguna hoja de la web ni ningún CSS de los Workers declara una animació
   assert.deepEqual(hallados, []);
 });
 
-test('la guardia recorre las hojas de las subcarpetas y las páginas de los Workers', () => {
+test('la guardia recorre las hojas de las subcarpetas', () => {
   const recorridos = ORIGENES.flatMap(([carpeta, extension, recursivo]) => archivos(carpeta, extension, recursivo));
   assert.ok(recorridos.includes('web/estilos/catalogo-cursos.css'));
   assert.ok(recorridos.includes('web/estilos/recorrido/conversacion.css'));
-  assert.ok(recorridos.includes('src/plataforma/cloudflare/portada-publica.ts'));
 });

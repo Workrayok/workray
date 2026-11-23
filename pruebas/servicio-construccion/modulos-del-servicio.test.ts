@@ -45,7 +45,7 @@ describe('Los módulos del service worker', () => {
     const nombres = declaracionesDeNivelSuperior(await construir(), 'script').map(({ nombre }) => nombre);
     const generados = Object.keys(GENERADO.valores);
     assert.deepEqual(nombres.slice(0, generados.length), generados);
-    const orden = ['EXTENSIONES', 'ESTADOS_SIN_SESION', 'BASE', 'COPIA_SECCIONES', 'CARPETAS_CON_HUELLA'].concat(
+    const orden = ['EXTENSIONES', 'BASE', 'COPIA_SECCIONES', 'CARPETAS_CON_HUELLA'].concat(
       ['buscarEnLaCopia', 'responderEntradaDelRecorrido', 'PREFIJO_DEL_PAQUETE', 'CARPETAS_COMPROBADAS'],
       ['ACTUALIZACION_PERIODICA', 'COPIA_DEL_ESTADO', 'REPARAR_COPIA'],
     );

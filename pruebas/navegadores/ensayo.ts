@@ -9,7 +9,7 @@ import { parseArgs } from 'node:util';
 import { type Browser, type BrowserContext, chromium, firefox, webkit } from 'playwright-core';
 import { ejecutarPaso } from '../../scripts/verificar.ts';
 import { IDENTIDAD_WEB } from '../../src/comun/identidad-web.ts';
-import { type Artefacto, cargarArtefacto, destinoDeLaConstruccion, RAIZ } from './artefacto.ts';
+import { type Artefacto, cargarArtefacto, RAIZ } from './artefacto.ts';
 import { probarCspDelPanel } from './csp-del-panel.ts';
 import { probarTrabajadorDeCursos, violacionDeLaSonda } from './cursos.ts';
 import { crearFixture, type Fixture } from './fixture.ts';
@@ -21,18 +21,15 @@ import {
   probarFormacion,
 } from './formacion.ts';
 import { identidadAlArrancar } from './identidad-al-arrancar.ts';
-import { atenderManifiestoPrivado, type BasicDeManifiesto, peticionesDeManifiesto } from './manifiesto-privado.ts';
-import { type ModoDelEnsayo, modoDelEnsayo } from './modo-del-ensayo.ts';
 import { ensayarEnOrden } from './motores-en-orden.ts';
 import { comprobarObservacion, observar, prepararContexto } from './observacion.ts';
-import { comprobarPuertaPrivada } from './privado.ts';
 import { type Idioma, probarRecorrido } from './recorrido.ts';
 import { cerrarSinSustituir, lanzarConPlazo } from './recursos-del-caso.mjs';
 
 const MOTORES = { chromium, firefox, webkit };
 type Motor = keyof typeof MOTORES;
-/** Cada contexto del caso: el panel, el informe laboral y el recorrido completo de formación. */
-type Contexto = 'panel' | 'recorrido' | 'formacion';
+/** Cada contexto del caso: el informe laboral y el recorrido completo de formación. */
+type Contexto = 'recorrido' | 'formacion';
 const PLAZO_MOTOR_MS = 300_000;
 const PLAZO_ACCION_MS = 30_000;
 const PLAZO_ARRANQUE_MS = 20_000;
@@ -57,13 +54,7 @@ function espacioDelMotor(motor: Motor): string {
   return temporal;
 }
 
-async function contexto(
-  browser: Browser,
-  fixture: Fixture,
-  idioma: Idioma,
-  opciones: { panel: boolean; modo: ModoDelEnsayo },
-): Promise<BrowserContext> {
-  const { panel, modo } = opciones;
+async function contexto(browser: Browser, idioma: Idioma): Promise<BrowserContext> {
   return browser.newContext({
     userAgent: IDENTIDAD_WEB['User-Agent'],
     viewport: { width: 1280, height: 900 },
@@ -72,26 +63,18 @@ async function contexto(
     acceptDownloads: true,
     reducedMotion: 'reduce',
     colorScheme: 'light',
-    serviceWorkers: panel ? 'block' : 'allow',
-    httpCredentials: { ...modo.credenciales, origin: fixture.origen },
+    serviceWorkers: 'allow',
     extraHTTPHeaders: { ...IDENTIDAD_WEB },
   });
 }
 
 async function formacionDelContexto(
   ctx: BrowserContext,
-  opciones: Omit<Parameters<typeof probarFormacion>[0], 'pagina'> & { motor: Motor; modo: ModoDelEnsayo },
+  opciones: Omit<Parameters<typeof probarFormacion>[0], 'pagina'>,
 ) {
-  const { fixture, idioma, salida, enElCatalogo, motor, modo } = opciones;
-  const basicAnticipado: BasicDeManifiesto[] = [];
-  if (motor === 'webkit' && process.platform === 'linux') {
-    await ctx.route('**/*.webmanifest', (ruta) =>
-      atenderManifiestoPrivado(ruta, fixture.origen, modo.credenciales, basicAnticipado),
-    );
-  }
+  const { fixture, idioma, salida, enElCatalogo } = opciones;
   const pagina = await ctx.newPage();
-  const formacion = await probarFormacion({ pagina, fixture, idioma, salida, enElCatalogo });
-  return { ...formacion, manifiestos: { basicAnticipado, peticiones: peticionesDeManifiesto(fixture.peticiones) } };
+  return probarFormacion({ pagina, fixture, idioma, salida, enElCatalogo });
 }
 
 async function conContexto(opciones: {
@@ -103,22 +86,18 @@ async function conContexto(opciones: {
   salida: string;
   fallosGuardia: string[];
   enElCatalogo: CatalogoDelEnsayo;
-  modo: ModoDelEnsayo;
   /** La versión del paquete de la construcción (su huellaPaquete), la carpeta /paquete/<versión>/ que publica. */
   paquete: string;
 }): Promise<unknown> {
-  const { browser, fixture, idioma, tipo, salida, modo } = opciones;
-  const panel = tipo === 'panel';
-  const ctx = await contexto(browser, fixture, idioma, { panel, modo });
+  const { browser, fixture, idioma, tipo, salida } = opciones;
+  const ctx = await contexto(browser, idioma);
   ctx.setDefaultTimeout(PLAZO_ACCION_MS);
-  const observacion = observar(ctx, fixture, { motor: opciones.motor, contexto: panel ? 'panel' : 'recorrido' });
+  const observacion = observar(ctx, fixture, { motor: opciones.motor, contexto: 'recorrido' });
   let resultado: unknown;
   let consolaDeFormacion: MensajeDeConsola[] | undefined;
   try {
     await prepararContexto(ctx, fixture, observacion);
-    if (panel) {
-      resultado = await comprobarPuertaPrivada(fixture.origen);
-    } else if (tipo === 'formacion') {
+    if (tipo === 'formacion') {
       const formacion = await formacionDelContexto(ctx, opciones);
       consolaDeFormacion = formacion.consola;
       resultado = formacion;
@@ -127,8 +106,8 @@ async function conContexto(opciones: {
       }
     } else {
       const pagina = await ctx.newPage();
-      // Con la página del recorrido ya abierta y sin servidor, antes de recargarla: Cursos por el Worker publicado, con
-      // la CSP y el service worker reales.
+      // Con la página del recorrido ya abierta y sin servidor, antes de recargarla: Cursos por el trabajador publicado,
+      // con la CSP y el service worker reales.
       const recorrido = await probarRecorrido({
         pagina,
         fixture,
@@ -172,16 +151,12 @@ async function caso(
     salida: string;
     fallosGuardia: string[];
     enElCatalogo: CatalogoDelEnsayo;
-    modo: ModoDelEnsayo;
     paquete: string;
   },
 ): Promise<unknown> {
   const fixture = await crearFixture(artefacto);
-  let panel: unknown;
   let recorrido: unknown;
   try {
-    panel =
-      idioma === 'es' ? await conContexto({ browser, fixture, idioma, tipo: 'panel', ...seguimiento }) : undefined;
     recorrido = await conContexto({ browser, fixture, idioma, tipo: 'recorrido', ...seguimiento });
   } finally {
     await cerrarSinSustituir(() => fixture.cerrar(), 'el servidor de ensayo no se cerró');
@@ -196,18 +171,16 @@ async function caso(
       tipo: 'formacion',
       ...seguimiento,
     });
-    return { panel, recorrido, formacion };
+    return { recorrido, formacion };
   } finally {
     await cerrarSinSustituir(() => servidorDeFormacion.cerrar(), 'el servidor de ensayo de la formación no se cerró');
   }
 }
 
-function registroDelMotor(motor: Motor, artefacto: Artefacto, modo: ModoDelEnsayo) {
+function registroDelMotor(motor: Motor, artefacto: Artefacto) {
   return {
     motor,
-    modo: modo.destino,
-    transporte: 'HTTP loopback; Request al Worker simula HTTPS, sin acreditar TLS ni Cloudflare',
-    panelPrevisto: 'Basic anónimo rechazado; panel y recursos rechazados tras Basic',
+    transporte: 'HTTP loopback con las cabeceras del servidor de Node local, sin TLS ni alojamiento',
     versionMotor: '',
     playwright: versionPlaywright(),
     node: process.versions.node,
@@ -228,8 +201,7 @@ async function ejecutarMotor(motor: Motor, salida: string, directorio: string): 
   // Los casos guardan en la carpeta del motor su observación, sus PDF y el resultado: se crea si no existe.
   mkdirSync(salida, { recursive: true });
   const artefacto = await cargarArtefacto(directorio);
-  const modo = modoDelEnsayo(artefacto.destino);
-  const registro = registroDelMotor(motor, artefacto, modo);
+  const registro = registroDelMotor(motor, artefacto);
   const paquete = artefacto.resumen.huellaPaquete;
   const { casos, fallosGuardia } = registro;
   let browser: Browser | undefined;
@@ -243,7 +215,7 @@ async function ejecutarMotor(motor: Motor, salida: string, directorio: string): 
     }
     const enElCatalogo = catalogoPublicado(artefacto);
     for (const idioma of ['es', 'ca'] as const) {
-      casos.push(await caso(browser, artefacto, idioma, { motor, salida, fallosGuardia, enElCatalogo, modo, paquete }));
+      casos.push(await caso(browser, artefacto, idioma, { motor, salida, fallosGuardia, enElCatalogo, paquete }));
     }
     registro.funcionalCorrecto = true;
     registro.guardiasCorrectas = fallosGuardia.length === 0;
@@ -327,8 +299,6 @@ async function principal(): Promise<void> {
     },
   });
   const directorio = values.artefacto ? resolve(values.artefacto) : join(RAIZ, 'dist');
-  // El modo sale del destino de la construcción: la que no se ensaya aquí se rechaza antes de lanzar nada.
-  modoDelEnsayo(destinoDeLaConstruccion(directorio));
   const salida = values.salida ? resolve(values.salida) : mkdtempSync(join(tmpdir(), 'faro-navegadores-'));
   if (values.motor) {
     assert(Object.hasOwn(MOTORES, values.motor), 'Motor desconocido');

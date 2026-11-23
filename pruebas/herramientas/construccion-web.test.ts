@@ -5,7 +5,6 @@ import { existsSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSyn
 import { tmpdir } from 'node:os';
 import { join, posix } from 'node:path';
 import test from 'node:test';
-import { comprobarArtefactoCloudflare } from '../../herramientas/cloudflare/artefacto.ts';
 import { listarArchivos } from '../../herramientas/web/carpeta-del-motor.ts';
 import { construirWeb, DESTINO_POR_DEFECTO } from '../../herramientas/web/construir.ts';
 import { SCRIPTS_CLASICOS } from '../../herramientas/web/csp.ts';
@@ -13,6 +12,7 @@ import type { ResumenDelGrafo } from '../../herramientas/web/empaquetado/grafo.t
 import { RESUMEN_DEL_GRAFO, seEmpaqueta } from '../../herramientas/web/empaquetado.ts';
 import { archivosPublicados } from '../../herramientas/web/publicados.ts';
 import { javascriptPublicado } from '../../herramientas/web/recursos-publicados.ts';
+import { comprobarSalidaConstruida } from '../../herramientas/web/salida-construida.ts';
 import { listasDelCatalogo, valoresDelServicio } from '../../herramientas/web/servicio/servicio-publicado.ts';
 import { paqueteParaPublicar } from '../../src/plataforma/node/paquete-publicado.ts';
 import { RUTAS } from '../../src/plataforma/node/rutas.ts';
@@ -52,8 +52,9 @@ function exportar(destino: string, version: string) {
   const salidaCli = spawnSync(
     process.execPath,
     [
-      join(RUTAS.raiz, 'herramientas/cloudflare/artefacto.ts'),
-      'exportar',
+      join(RUTAS.raiz, 'herramientas/web/construir.ts'),
+      '--solo-nuevo',
+      '--destino',
       destino,
       '--revision-codigo',
       REVISION,
@@ -204,7 +205,7 @@ test('construcción completa conserva fuentes y datos, verifica la salida y excl
       readFileSync(join(RUTAS.web, 'llms.txt'), 'utf8'),
       'La documentación anunciada debe formar parte del artefacto publicado',
     );
-    assert.deepEqual(comprobarArtefactoCloudflare(destino, resumen.sha256Artefacto), resumen);
+    assert.deepEqual(comprobarSalidaConstruida(destino, resumen.sha256Artefacto), resumen);
     assert.deepEqual(fuentes(publicados, paquete.archivos), antes);
     assert.equal(resumen.huellaPaquete, paquete.version);
     for (const archivo of paquete.archivos) {
@@ -224,7 +225,11 @@ test('construcción completa conserva fuentes y datos, verifica la salida y excl
     assert.ok(existsSync(join(destino, 'web/administracion/index.html')));
     assert.ok(!existsSync(join(destino, 'web/recursos/catalogo-cursos/lector.js')), 'el lector va en el paquete');
     comprobarMotorSinJson(join(destino, 'web/motor'));
-    assert.ok(existsSync(join(destino, 'worker/worker.mjs')));
+    assert.deepEqual(
+      readdirSync(destino).sort(),
+      ['artefacto.json', 'web'],
+      'la salida es la web estática y su descriptor',
+    );
     comprobarServicioPublico(destino);
   } finally {
     rmSync(temporal, { recursive: true, force: true });

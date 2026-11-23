@@ -9,7 +9,7 @@ Lector estático: `plataforma_datos.mercado.fuentes.cataluna.lector`. Casa de da
 
 ## Alcance
 
-- CNO-11 a dos/tres cifras para censo y cuatro para contratación; contraste con clasificaciones y Cambra.
+- CNO-11 a dos/tres cifras para censo y cuatro para contratación; contraste con clasificaciones.
 - Periodo contractual obtenido de los ficheros vigentes, no escrito a mano; no confundir personas contratadas con contratos.
 - Tres ficheros del visor se consultan en un mismo corte; los cuatro originales censales de 2021 se conservan.
 
@@ -43,7 +43,7 @@ Originales: `cataluna`.
 | cataluna | cambiante | catalogo-actual | descargar | 30 |
 
 El intervalo de consulta no es la frecuencia de publicación ni acredita una tarea instalada.
-Dependencias: clasificaciones, cambra.
+Dependencias: clasificaciones.
 Contratos y controles: lector.py:validar.
 
 Retirada: Se mantienen los controles de admisión y reconstrucción del lector; un fallo de consulta o una lectura parcial no autoriza una retirada ni una cifra cero.

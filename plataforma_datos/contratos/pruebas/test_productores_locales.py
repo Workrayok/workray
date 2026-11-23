@@ -30,8 +30,8 @@ class PruebaProductorLocal(unittest.TestCase):
         self.assertNotIn("lector validar", texto)
         self.assertNotIn("hoja_de_ruta", FUENTES)
         self.assertNotIn("hoja_de_ruta", {m.id for m in modulos.MODULOS})
-        self.assertEqual(len(modulos.MODULOS), 56)
-        self.assertEqual(len(CONJUNTOS), 59)
+        self.assertEqual(len(modulos.MODULOS), 55)
+        self.assertEqual(len(CONJUNTOS), 58)
         self.assertEqual(modulos.comprobar_registro(), [])
 
     def test_local_no_admite_operacion_automatica_ni_casa_var(self) -> None:

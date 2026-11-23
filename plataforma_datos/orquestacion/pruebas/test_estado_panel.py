@@ -363,7 +363,7 @@ class PruebaEstadoPanel(unittest.TestCase):
 
     def test_fecha_original_y_reloj_invalidos_fallan_sin_reparar(self) -> None:
         """Las fechas de procedencia se comprueban con la regla original y un reloj UTC."""
-        carpeta = self.raiz / "var" / "actualizacion" / "originales" / "cambra"
+        carpeta = self.raiz / "var" / "actualizacion" / "originales" / "sepe-necesidades"
         carpeta.mkdir(parents=True)
         ruta = carpeta / "procedencia.json"
         ruta.write_text('{"fecha":"2026-02-30"}', encoding="utf-8")
@@ -401,15 +401,16 @@ class PruebaEstadoPanel(unittest.TestCase):
         """Una instalación aislada conserva las entradas y proyecta sus fechas y revisión pendiente."""
         fichas = self.raiz / "var" / "actualizacion" / "preparados" / "abierta" / "fichas.json"
         fichas.write_text(json.dumps(fichas_abiertas()), encoding="utf-8")
-        for fuente, fecha in (("cambra", "2026-10-12"), ("epa", "2026-10-15")):
-            procedencia = self.raiz / "var" / "actualizacion" / "originales" / fuente / "procedencia.json"
+        for fuente, fecha in (("necesidades", "2026-10-12"), ("epa", "2026-10-15")):
+            originales = self.raiz / "var" / "actualizacion" / "originales" / FUENTES[fuente].originales
+            procedencia = originales / "procedencia.json"
             procedencia.parent.mkdir(parents=True)
             procedencia.write_text(json.dumps({"fecha": fecha}), encoding="utf-8")
         self.guardar(documento())
         self.comprobar_conservacion(self.raiz, AHORA)
         estado = panel.estado_panel(self.raiz, AHORA)
         fechas = {fila["id"]: fila["fecha"] for fila in estado["fuentes"]}
-        self.assertEqual(fechas["cambra"], "2026-10-12")
+        self.assertEqual(fechas["necesidades"], "2026-10-12")
         self.assertEqual(fechas["epa"], "2026-10-15")
         self.assertIsNone(fechas["eaes"])
         self.assertEqual(estado["formacionAbiertaRevisionPendiente"], "2027-01-05")

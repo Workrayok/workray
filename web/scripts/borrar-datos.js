@@ -72,12 +72,7 @@ async function esperarBorrados(operaciones) {
 async function borrarCopiaSinConexion() {
   if ('caches' in window) {
     const nombres = await caches.keys();
-    // La última política de la entidad se conserva: olvidar una retirada podría reabrirla sin conexión. También el
-    // modo observado (faro-modo:<web>, src/service-worker/modo.js), que no lleva el prefijo de las copias: no guarda
-    // nada de la persona ni ningún contenido, solo lo último que el servidor ha demostrado de la instalación (pública o
-    // privada) y de su recorrido real (activo o protegido); la instalación siguiente parte de él hasta que el servidor
-    // demuestre otra cosa, y una instalación que se sabe privada o un recorrido que se sabe protegido no se abren sin
-    // conexión entretanto.
+    // La última política de la entidad se conserva: olvidar una retirada podría reabrirla sin conexión.
     const deFaro = nombres.filter(
       (nombre) =>
         nombre === COPIA_DEL_ESTADO ||

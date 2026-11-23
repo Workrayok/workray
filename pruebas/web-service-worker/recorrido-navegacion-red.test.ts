@@ -1,16 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { textoPoliticaCache } from '../../herramientas/web/politica-cache.ts';
-import { paginasDelServicio } from '../../herramientas/web/servicio/politica-del-servicio.ts';
 import { ESTADO_HTTP } from '../../src/comun/estados-http.ts';
 import { BASES, pedir, servicio } from './ayudas.ts';
 
 const ENTRADAS = ['recorrido.html', 'recorrido', '%72ecorrido.html'];
-/** El aviso aprobado de la página detrás del portal cuando hace falta conexión para comprobar el acceso. */
-const AVISOS_DE_ACCESO = [
-  ['es', 'Para comprobar tu acceso hace falta conexión. Vuelve a intentarlo cuando tengas conexión.'],
-  ['ca', 'Per comprovar el teu accés cal connexió. Torna-ho a provar quan tinguis connexió.'],
-] as const;
 const ESTADOS = [
   ESTADO_HTTP.correcto,
   ESTADO_HTTP.encontradoEnOtraDireccion,
@@ -35,30 +29,6 @@ for (const base of BASES) {
       }
     }
   });
-  for (const portal of ['privado', null]) {
-    test(`sin red, detrás de un portal, la entrada da el 503 del acceso y nunca la copia (${portal}): ${base}`, async () => {
-      const sw = servicio(base, { politica: textoPoliticaCache() });
-      const inicio = new Response('INICIO', portal ? { headers: { 'x-faro-portal': portal } } : undefined);
-      sw.guardadas.set(
-        sw.nombreCopia,
-        new Map([
-          [sw.urlDe('inicio.html'), inicio],
-          ...ENTRADAS.map((ruta) => [sw.urlDe(ruta), new Response('ANTIGUO')] as const),
-        ]),
-      );
-      const esperada = paginasDelServicio()['acceso-sin-conexion']?.replaceAll('{{inicio}}', sw.urlDe('inicio.html'));
-      for (const [idioma, aviso] of AVISOS_DE_ACCESO) {
-        assert.ok(esperada?.includes(`<section lang="${idioma}">`), `la página lleva su parte en ${idioma}`);
-        assert.ok(esperada?.includes(`<p>${aviso}</p>`), `detrás del portal, el aviso de acceso en ${idioma}`);
-      }
-      for (const ruta of ENTRADAS) {
-        const respuesta = await pedir(sw, ruta);
-        assert.equal(respuesta.interceptada, true, ruta);
-        assert.equal(respuesta.estado, ESTADO_HTTP.noDisponible, ruta);
-        assert.equal(respuesta.cuerpo, esperada, ruta);
-      }
-    });
-  }
   test(`un fallo que no es de la red no se hace pasar por falta de conexión: ${base}`, async () => {
     const sw = servicio(base, { politica: textoPoliticaCache() });
     sw.conectar();
@@ -83,7 +53,7 @@ test('se conserva la respuesta original, incluida la cabecera de redirección', 
   sw.conectar();
   const original = new Response(null, {
     status: ESTADO_HTTP.encontradoEnOtraDireccion,
-    headers: { location: '/acceso-web' },
+    headers: { location: '/inicio.html' },
   });
   sw.red.respuesta = () => original;
   let respuesta: Promise<Response> | undefined;
@@ -96,7 +66,7 @@ test('se conserva la respuesta original, incluida la cabecera de redirección', 
   });
   assert.ok(respuesta);
   assert.equal(await respuesta, original);
-  assert.equal((await respuesta).headers.get('location'), '/acceso-web');
+  assert.equal((await respuesta).headers.get('location'), '/inicio.html');
 });
 
 test('una navegación de otro origen no entra en la guardia', () => {

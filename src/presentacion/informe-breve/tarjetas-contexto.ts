@@ -101,44 +101,6 @@ function medidorJornada(exposicion: NonNullable<InformeBreve['exposicion']>, idi
   <text x="100" y="108" text-anchor="middle" font-size="13">${puntuacion}</text></svg>`;
 }
 
-function tarjetaDelGrupo(grupoOdee: NonNullable<InformeBreve['grupoOdee']>, lengua: LenguaHtml): Carta {
-  const { idioma } = lengua;
-  const { cno, nombre, nivel, niveles, gruposEstudiados, gruposEnElNivel, desde } = grupoOdee;
-  const grupo = nombre ? lengua.dato(nombre) : `CNO ${escapar(cno)}`;
-  const rotulo = {
-    es: `Nivel ${nivel} de ${niveles}`,
-    ca: `Nivell ${nivel} de ${niveles}`,
-    en: `Level ${nivel} of ${niveles}`,
-  }[idioma];
-  const luces = Array.from(
-    { length: niveles },
-    (_, i) => `<span class="ib-nivel-luz"${i + 1 === nivel ? ' data-activo' : ''}>${i + 1}</span>`,
-  );
-  const escala = {
-    es: `El nivel empieza en ${desde} puntos del ODEE.`,
-    ca: `El nivell comença als ${desde} punts de l’ODEE.`,
-    en: `The level starts at ${desde} ODEE points.`,
-  }[idioma];
-  const texto = {
-    es: `${grupo} es uno de los ${gruposEnElNivel} de ${gruposEstudiados} grupos en el nivel ${nivel}.`,
-    ca: `${grupo} és un dels ${gruposEnElNivel} de ${gruposEstudiados} grups al nivell ${nivel}.`,
-    en: `${grupo} is one of the ${gruposEnElNivel} of ${gruposEstudiados} groups at level ${nivel}.`,
-  }[idioma];
-  const { menos, mas } = {
-    es: { menos: 'Menor exposición', mas: 'Mayor exposición' },
-    ca: { menos: 'Menys exposició', mas: 'Més exposició' },
-    en: { menos: 'Less exposure', mas: 'More exposure' },
-  }[idioma];
-  return {
-    titulo: { es: 'Tu grupo en Cataluña', ca: 'El teu grup a Catalunya', en: 'Your group in Catalonia' }[idioma],
-    grafico: `<div class="ib-niveles-grupo"><strong class="ib-nivel-rotulo">${rotulo}</strong><div class="ib-niveles-luces" aria-hidden="true">${luces.join('')}</div>
-      ${eje(menos, mas)}</div>`,
-    lectura: desde !== null && nivel === niveles ? `${texto} ${escala}` : texto,
-    fuente: 'ODEE',
-    cita: `Observatori Dona, Empresa i Economia · CNO ${cno}`,
-  };
-}
-
 function tarjetaTareas(altas: number, tareas: number, idioma: Idioma): Carta {
   const umbral = POR_CIEN * UMBRALES.alta;
   return {
@@ -176,23 +138,15 @@ function tarjetaJornada(exposicion: NonNullable<InformeBreve['exposicion']>, idi
   };
 }
 
-export function exposicionEnTresTarjetas(breve: InformeBreve, lengua: LenguaHtml): string {
-  const { exposicion, grupoOdee } = breve;
+export function tarjetasDeExposicion(breve: InformeBreve, lengua: LenguaHtml): string {
+  const { exposicion } = breve;
   const { idioma } = lengua;
-  const cartas: Carta[] = [];
-  if (exposicion) {
-    const altas = breve.tareas.filter(({ franja }) => franja === 'alta').length;
-    cartas.push(tarjetaTareas(altas, exposicion.conNota, idioma));
+  if (!exposicion) {
+    return '';
   }
-  if (grupoOdee) {
-    cartas.push(tarjetaDelGrupo(grupoOdee, lengua));
-  }
-  if (exposicion) {
-    cartas.push(tarjetaJornada(exposicion, idioma));
-  }
-  return cartas.length
-    ? `<ol class="ib-cartas ib-cartas-exposicion" data-cartas="${cartas.length}" aria-label="${{ es: 'Exposición a la IA', ca: 'Exposició a la IA', en: 'Exposure to AI' }[idioma]}">${cartas.map((item) => carta(item, idioma, 'li')).join('')}</ol>`
-    : '';
+  const altas = breve.tareas.filter(({ franja }) => franja === 'alta').length;
+  const cartas = [tarjetaTareas(altas, exposicion.conNota, idioma), tarjetaJornada(exposicion, idioma)];
+  return `<ol class="ib-cartas ib-cartas-exposicion" data-cartas="${cartas.length}" aria-label="${{ es: 'Exposición a la IA', ca: 'Exposició a la IA', en: 'Exposure to AI' }[idioma]}">${cartas.map((item) => carta(item, idioma, 'li')).join('')}</ol>`;
 }
 
 function tarjetaUso(uso: NonNullable<InformeBreve['uso']>, lengua: LenguaHtml): Carta {
@@ -267,20 +221,6 @@ const INDICADORES_IA: readonly IndicadorDeIa[] = [
     },
     fuente: 'Eurostat',
     cita: 'Eurostat · isoc_eb_ai · 2025',
-  },
-  {
-    titulo: { es: 'Exposición por sexo', ca: 'Exposició per sexe', en: 'Exposure by sex' },
-    filas: [
-      { etiqueta: SEXO.mujeres, valor: 30 },
-      { etiqueta: SEXO.hombres, valor: 23 },
-    ],
-    lectura: {
-      es: 'En Cataluña, 30 de cada 100 mujeres que trabajan tienen un empleo con exposición media o alta a la IA. Entre los hombres, son 23 de cada 100.',
-      ca: 'A Catalunya, 30 de cada 100 dones que treballen tenen una feina amb exposició mitjana o alta a la IA. Entre els homes, en són 23 de cada 100.',
-      en: 'In Catalonia, 30 out of every 100 working women have a job with medium or high exposure to AI. Among men, it is 23 out of every 100.',
-    },
-    fuente: 'ODEE',
-    cita: 'ODEE · Cambra de Comerç de Barcelona · 2021–2022',
   },
   {
     titulo: { es: 'Uso de IA por sexo', ca: 'Ús de la IA per sexe', en: 'AI use by sex' },

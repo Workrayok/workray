@@ -49,10 +49,8 @@ class OriginalesReconstruccionPruebas(unittest.TestCase):
                     ruta,
                     {
                         "fecha": "2026-10-01",
-                        "metodos": {"sintetico": {"nombre": "Método de prueba"}},
-                        "ocupaciones": {
-                            "1234": {"tercio_oit": "bajo", "coinciden_sin_cambra": 1, "con_dato_sin_cambra": 1}
-                        },
+                        "metodos": {"oit": {"nombre": "Método de prueba"}},
+                        "ocupaciones": {"1234": {"tercio_oit": "bajo", "coinciden": 1, "con_dato": 1}},
                     },
                 )
             por_casa.setdefault(ruta.parent.name, []).append({"archivo": ruta.name, "sha256": sha256(ruta)})

@@ -250,10 +250,9 @@ Además requiere las revisiones, la captura SEPE de formación y los conjuntos a
 | `esco` | — |
 | `oit` | — |
 | `clasificaciones` | `oit` |
-| `cambra` | `clasificaciones` |
 | `hechos_informe` | — |
-| `cataluna` | `clasificaciones`, `cambra` |
-| `ocupados` | `clasificaciones`, `cambra`, `cataluna` |
+| `cataluna` | `clasificaciones` |
+| `ocupados` | `clasificaciones`, `cataluna` |
 | `censo` | `clasificaciones`, `cataluna`, `ocupados` |
 | `tich` | `clasificaciones` |
 | `salarios` | `clasificaciones` |

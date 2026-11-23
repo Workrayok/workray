@@ -9,7 +9,7 @@ guías enlazadas. Una plantilla no acredita una instalación operativa ni una co
 | Vía | Uso y fuente |
 | --- | --- |
 | Node local | [`.dev.vars.example`](../.dev.vars.example) es la plantilla opcional de `.dev.vars`; `FARO_PERFIL` selecciona `.dev.vars.<nombre>` desde la raíz del producto. [Operación local](operacion-local.md). |
-| Worker | La entidad mantiene cuenta, dominio, variables y secretos en el alojamiento. Los nombres de los Workers, migraciones y dominio están en los archivos de `config/cloudflare/instalaciones/` y se publican con la [orden de despliegue](../config/cloudflare/README.md#desplegar). |
+| Web estática | La construcción de `npm run web:preparar` se publica tal cual en Firebase Hosting: no lee variables ni secretos del alojamiento. Las variables de esta página son del servidor de Node. [Construcción de la web](construccion-web.md). |
 | Mantenimiento remoto | Servidor y repositorio de GitHub tienen configuraciones distintas; el workflow aporta además la identidad de cada intento. [Actualización y recuperación](actualizacion-remota.md). |
 
 En Node, `FARO_PERFIL` selecciona el perfil privado del servicio. El servidor admite solo su lista
@@ -28,11 +28,11 @@ ni a una página pública. Los motores locales no necesitan claves de proveedore
 | --- | --- | --- | --- |
 | Arranque local | `FARO_PUERTO`, `FARO_PERFIL` | Proceso Node; perfil privado seleccionado para las opciones del servicio | [Servidor local](../herramientas/servidor/servidor-local.ts), [lector de perfiles](../src/plataforma/node/entorno.ts); [operación local](operacion-local.md). |
 | Servicios | `FARO_MCP`, `FARO_A2A`, `FARO_API_SOCIOS` | Semillas de una instalación nueva; apagadas por defecto | [Configuración común](../src/plataforma/configuracion.ts); [conectividad](conectividad.md). Activar un canal exige administración y almacén persistente. La política del panel es la autoridad. |
-| Plazo de petición | `FARO_PLAZO_PETICION_S` | Proceso Node, perfil privado o variables del Worker; segundos enteros de 1 o más, con 50 segundos por defecto si falta o está vacía | [Lector del plazo](../src/api/plazo.ts). Por ejemplo, `60` fija un minuto. El valor debe poder convertirse a milisegundos como entero seguro; una configuración no válida se rechaza. |
+| Plazo de petición | `FARO_PLAZO_PETICION_S` | Proceso Node o perfil privado; segundos enteros de 1 o más, con 50 segundos por defecto si falta o está vacía | [Lector del plazo](../src/api/plazo.ts). Por ejemplo, `60` fija un minuto. El valor debe poder convertirse a milisegundos como entero seguro; una configuración no válida se rechaza. |
 | Cuotas de conectividad | `LIMITES_CONECTIVIDAD` | Política acotada del producto, no una variable del despliegue | [Contrato de instituciones](../src/administracion/instituciones.ts); [cuotas y conservación](administracion.md#instituciones-y-accesos). |
 | Administración | `FARO_ADMINISTRACION`, `FARO_ADMIN_ORIGEN`, `FARO_ADMIN_ACCESS_EQUIPO`, `FARO_ADMIN_ACCESS_AUD` | Servidor y aplicación administrativa de Cloudflare Access, con administradores autorizados | [Configuración administrativa](../src/administracion/configuracion.ts), [Access administrativo](../src/plataforma/acceso-administrativo.ts); [administración](administracion.md). Necesita además firma estable, cuotas y almacenamiento. |
-| Access del servicio | `FARO_ACCESS_DECLARACION`, `FARO_ACCESS_EQUIPO`, `FARO_ACCESS_AUD` | Aplicación de Access del servicio; audiencia distinta de la administrativa | [Cerrojo del servicio](../src/plataforma/cloudflare/cerrojo-access.ts). Solo con `FARO_ACCESS_DECLARACION=pruebas-con-relatos-ficticios` la API exige Access y lee equipo y audiencia; ausente o `si`, no hay cerrojo. Otro valor deja la API en 503. No sustituye Access administrativo ni activa inferencia. |
-| Orígenes admitidos | `FARO_ORIGENES` | Orígenes web autorizados por el servicio | [Worker](../src/plataforma/cloudflare/worker.ts); [controles de seguridad](../src/seguridad/README.md). CORS no sustituye la autenticación. |
+| Access del servicio | `FARO_ACCESS_DECLARACION`, `FARO_ACCESS_EQUIPO`, `FARO_ACCESS_AUD` | Aplicación de Access del servicio; audiencia distinta de la administrativa | [Cerrojo del servicio](../src/plataforma/cerrojo-access.ts). Solo con `FARO_ACCESS_DECLARACION=pruebas-con-relatos-ficticios` la API exige Access y lee equipo y audiencia; ausente o `si`, no hay cerrojo. Otro valor deja la API en 503. No sustituye Access administrativo ni activa inferencia. |
+| Orígenes admitidos | `FARO_ORIGENES` | Orígenes web autorizados por el servicio | [Variables del servicio](../src/plataforma/variables-del-servicio.ts); [controles de seguridad](../src/seguridad/README.md). CORS no sustituye la autenticación. |
 | Información del servicio | `FARO_FORMACION_ABIERTA`, `FARO_CITILAB_PAGO`, `FARO_CAMINO_A_MANO` | Configuración del despliegue | [Configuración común](../src/plataforma/configuracion.ts); [criterio de formación abierta](criterio-formacion-abierta.md). Modifican opciones o información servida; no son credenciales. |
 | Contacto de seguridad | `FARO_SEGURIDAD_CONTACTO`, `FARO_SEGURIDAD_POLITICA`, `FARO_SEGURIDAD_CADUCA` | Configuración de la entidad | [Lector de security.txt](../src/plataforma/seguridad-txt.ts); [operación local](operacion-local.md#contacto-de-seguridad), [SECURITY.md](../SECURITY.md). |
 
@@ -46,54 +46,24 @@ identidades distintas.
 
 El recorrido utiliza los motores locales. No se configuran proveedores externos de inferencia ni
 permisos para habilitarlos. Las consultas factuales conservan sus cuotas, firmas y controles de acceso.
-Los [plazos de petición](../src/api/plazo.ts) y los [límites de lectura por red](../src/seguridad/limitador.ts)
-protegen el servicio. Las [instituciones](administracion.md#instituciones-y-accesos) tienen cuotas de consultas y credenciales; las invitaciones no conceden acceso administrativo.
+Los [plazos de petición](../src/api/plazo.ts) y los [límites por ventana](../src/seguridad/limitador.ts) de MCP, las
+invitaciones y OAuth protegen el servicio; el servidor de Node no identifica la red de quien pide, así que cada límite
+lo es del servidor entero. Las [instituciones](administracion.md#instituciones-y-accesos) tienen cuotas de consultas y credenciales; las invitaciones no conceden acceso administrativo.
 
 ## Secretos y firmas
 
 Rotar un secreto de firma afecta a los tokens que lo utilizan y requiere una rotación planificada.
 No restablecer credenciales, cuotas, revocaciones ni otros registros durables para adoptar una plantilla.
-Producción y ensayo tienen valores independientes: no se copian de un Worker a otro ni se leen del alojamiento para
+Producción y ensayo tienen valores independientes: no se copian de una instalación a otra ni se leen de ella para
 preparar otro entorno. Los valores no van en argumentos, archivos de configuración, salidas de órdenes ni el
 repositorio.
 
 | Grupo | Nombres | Dónde configurar | Lector y guía |
 | --- | --- | --- | --- |
 | Firma del servicio | `FARO_SECRETO_FIRMA`, `FARO_SECRETO_FIRMA_ANTERIOR` | Mecanismo privado de secretos del servidor; la anterior se conserva durante una rotación planificada | [Configuración](../src/plataforma/configuracion.ts), [firma](../src/seguridad/firma.ts); [administración](administracion.md), [seguridad](../src/seguridad/README.md). Al menos 32 bytes UTF-8 (32 caracteres con administración); sin ella, la API responde 503. No reutilizar como maestra de cifrado. |
-| Portal de la entrega oficial | `FARO_CLAVE_GENERAL`, `FARO_SESION_PORTAL`, `FARO_LIMITE_PORTAL` | Worker principal de una entrega oficial; se exigen los tres juntos | [Acceso al portal](../src/plataforma/cloudflare/acceso-portal.ts). Contraseña general de 1 a 256 caracteres. Firma de la cookie y clave del límite de intentos de al menos 32 bytes UTF-8. Los tres son distintos entre sí. Sin ellos no se abre el portal (503); la portada, `robots.txt` y los canales de máquina no los usan. `POST /avisos-del-navegador` se admite sin sesión, pero sigue respondiendo 503 sin ellos. |
-| Variante de recorrido | `FARO_RECORRIDO_CLAVE`, `FARO_RECORRIDO_FIRMA`, `FARO_RECORRIDO_LIMITE` | Worker principal, en las entregas oficial y privada | [Acceso al recorrido](../src/plataforma/cloudflare/acceso-recorrido.ts), [límite](../src/plataforma/cloudflare/limite-recorrido.ts). Contraseña de 12 a 256 caracteres para la variante que no está activa. Firma y clave de límite de al menos 32 bytes UTF-8, distintas entre sí y de la contraseña. Solo se piden al abrir esa variante. |
-| Entrega privada de ensayo | `FARO_PRUEBAS_CLAVE` y `FARO_PRUEBAS_LIMITE` (secretos), `FARO_PRUEBAS_ADMINISTRACION` (variable) | Solo el Worker principal de una entrega privada | [Acceso privado](../src/plataforma/cloudflare/acceso-privado.ts), [límite de intentos](../src/plataforma/acceso-publico/limite-continuo-sqlite.ts). La contraseña compartida y la clave del límite, de al menos 32 bytes UTF-8 cada una y distintas entre sí; si falta alguna, es más corta o coinciden, todo responde 503. La clave del límite no se entrega a los probadores. Se entra por HTTP Basic con el usuario `Faro`. Sin credencial responde 401 sin gastar intentos; solo `POST /avisos-del-navegador` se admite sin ella, sin gastar intentos ni montar la administración. Cada credencial errónea gasta un intento de su IP (en IPv6, de su red /64): con 10 en 15 minutos, la IP queda bloqueada con 429, también para la clave correcta, hasta que caducan. La clave correcta no gasta intentos ni escribe nada: solo se comprueba que su IP no esté bloqueada. La IP no se guarda, solo un HMAC con la clave del límite (ver [intentos y sesiones](#intentos-y-sesiones-guardados)). La validación de credenciales requiere `REGISTRO_SOCIOS` y la cabecera `cf-connecting-ip` que fija Cloudflare; sin ellos, 503. Con `FARO_PRUEBAS_ADMINISTRACION=si`, el panel exige la misma configuración administrativa. Esta entrada fija MCP, A2A y API institucional en `no`. |
 | Firma de respuestas MCP | `FARO_FIRMA_MCP_CLAVES` | Secreto que contiene también claves privadas | [Lector de claves](../src/api/mcp/firma-de-respuesta.ts); [firmas MCP](mcp.md#límites). No es un manifiesto de huellas ni una clave OAuth. |
 
-### Intentos y sesiones guardados
-
-`REGISTRO_SOCIOS` guarda solo lo necesario para limitar los intentos de entrada y reconocer una sesión del portal. La
-alarma del objeto durable retira cada fila a su hora o, si esa retirada falla, en su reintento, aunque no llegue
-ninguna petición más.
-
-| Tabla | Qué guarda | Cuándo se retira |
-| --- | --- | --- |
-| `portal_limite_continuo` | Por cada IP (en IPv6, por su red /64), un HMAC y los instantes de sus intentos de los últimos 15 minutos. Gastan intento cada envío de contraseña del portal y del recorrido y cada credencial errónea de la entrega privada | 15 minutos después del último intento que guarda. El HMAC incluye un periodo de 15 minutos: cada periodo escribe en una fila nueva y el límite suma también las de los periodos vecinos (anterior, siguiente y el de antes del anterior), para que un desfase entre relojes no deje intentos fuera; una misma fila no dura más de 30 minutos desde el inicio de su periodo |
-| `administracion_recorrido_intentos` | Contadores de la primera versión del límite, por HMAC de IP y ventana. Cada intento del portal y del recorrido se anota también aquí, en espejo, y `portal_limite_espejos` relaciona las dos anotaciones para que el intento cuente una sola vez | 15 minutos después de su creación |
-| `portal_limite_prefijos` | Solo con una tabla del límite llena (`portal_limite_continuo` o, en el camino con espejo, `administracion_recorrido_intentos`): por cada prefijo (/48 en IPv6, /24 en IPv4) de las redes que aún no tienen fila propia, un HMAC del prefijo y los instantes de sus intentos de los últimos 15 minutos. No guarda la IP ni la red de cada intento | 15 minutos después del último intento que guarda |
-| `portal_sesiones` | La huella de cada sesión del portal, sin la cookie | Al caducar la sesión, como mucho 1 hora después de la entrada, o al salir |
-
-Las filas del límite con la huella estable de la versión anterior, sin periodo, se siguen leyendo para que sus intentos
-cuenten; ya no se escriben y desaparecen 15 minutos después de su último intento. El HMAC impide leer la IP en la
-tabla, pero quien tenga la clave del límite puede recalcularlo para una dirección y un periodo concretos.
-
-Cada tabla del límite admite hasta 10.000 claves nuevas a la vez. Con la tabla llena, las IP (en IPv6, las redes /64)
-que ya tienen fila, también de un periodo vecino, se siguen contando en ella, así que la tabla puede superar ese tope
-en unas pocas filas por clave conocida. Una IP sin fila cuenta en `portal_limite_prefijos`, en la fila de su prefijo
-(/48 en IPv6, /24 en IPv4), con 30 intentos por cuarto de hora para todo el prefijo y hasta 1.000 prefijos nuevos a la
-vez, con el mismo margen para los conocidos. Agotado el cupo de su prefijo, o sin sitio para uno nuevo, recibe 429
-marcado como saturación: el portal y el recorrido dicen entonces que llegan demasiadas peticiones a la vez, no que esa
-red haya hecho demasiados intentos. Un Worker que no envía las huellas del prefijo, como los de la versión 12g, rechaza
-así toda IP sin fila mientras la tabla está llena. Las filas de los prefijos caducan como las demás.
-
 La API solo admite su lista cerrada de variables ([`variables-del-servicio.ts`](../src/plataforma/variables-del-servicio.ts)).
-Cada entrada retira antes las suyas: la oficial, las del portal; la privada, las `FARO_PRUEBAS_*`; las dos, las del
-recorrido. Una variable que no corresponde a la entrada, como las del portal en una entrega privada, deja la API en 503.
 
 Los tokens de GitHub, las claves S3 y el token Cloudflare también son secretos;
 sus ubicaciones se indican en las tablas correspondientes. Los manifiestos y SHA-256 de construcción
@@ -102,35 +72,20 @@ son evidencias generadas, no sustituyen las firmas ni se modifican para aceptar 
 ## Códigos de estado del acceso
 
 Una respuesta 401 obliga a indicar con `WWW-Authenticate` cómo identificarse (RFC 9110, 15.5.2). Faro solo la usa
-donde ese esquema existe y el servidor lo acepta: `Bearer` en la API de socios y en las llamadas de mantenimiento,
-`Basic` en la entrega privada de ensayo y en la emisión de tokens. El portal, la contraseña del recorrido y la sesión
-del panel se identifican con un formulario, una cookie o una cabecera propia, que no tienen esquema HTTP, y por eso no
-responden 401.
+donde ese esquema existe y el servidor lo acepta: `Bearer` en la API de socios y en las llamadas de mantenimiento, y
+`Basic` en la emisión de tokens. La sesión del panel se identifica con una cookie y una cabecera propia, que no tienen
+esquema HTTP, y por eso no responde 401.
 
 | Situación | Respuesta |
 | --- | --- |
-| Carga de una página sin sesión del portal (GET o HEAD) | 303 a `/acceso-web?volver=<ruta>`, con la página pedida para volver a ella al entrar |
-| Pantalla de acceso `/acceso-web` | 200 con el formulario |
-| Módulo, dato o API sin sesión del portal, o cualquier otro método | 403 sin cuerpo |
-| Usuario o contraseña incorrectos en el portal o en el recorrido | 403 |
-| Página del recorrido inactivo sin su contraseña | 200 con el formulario de la contraseña, en la misma dirección |
-| Envío del formulario del recorrido con demasiados intentos | 429 con una página propia que lo explica en el idioma de la persona y `Retry-After` de la ventana del limitador |
-| Envío del formulario del recorrido con el servicio no disponible | 503 con una página propia que lo explica en el idioma de la persona |
-| Carga de una página del recorrido con el servicio no disponible | 503 con la misma página propia |
-| Módulo, dato o API del recorrido, o cualquier otro método, con el servicio no disponible | 503 sin cuerpo |
 | Sesión del panel ausente, cerrada o caducada | 403 con `{"error":"sesion_inactiva"}` |
 | Carga de una página (GET) con sesión en una dirección que no existe, también `/no-existe.html` por su nombre | 404 sin caché con la página de Faro que lo explica y lleva a Inicio (`web/no-existe.html`), con las cabeceras de toda página |
 | Módulo, dato, API o `HEAD` con sesión en una dirección que no existe | 404 sin cuerpo |
-| `POST /avisos-del-navegador`, con o sin sesión o credencial, en las entregas oficial y privada | La respuesta del punto de avisos: 204, o 400, 415 o 429 si el envío no se admite y 500 ante un fallo interno; 503 si la entrega no está configurada y 403 por HTTP, como en las demás filas; cualquier otro método en esa ruta, la protección de las demás rutas |
+| `POST /avisos-del-navegador` | La respuesta del punto de avisos: 204, o 400, 415 o 429 si el envío no se admite, y 500 ante un fallo interno |
 
 Una carga de página se reconoce por `Sec-Fetch-Mode: navigate` o `Sec-Fetch-Dest: document`; si faltan, o si la
-reenvía el service worker, por aceptar `text/html`. El retorno solo admite una ruta del propio sitio y se juzga ya
-analizada, porque el análisis resuelve `.` y `..` y `/.//otro` quedaría en `//otro`, que el navegador lee como otro
-origen. El valor recibido empieza por una barra, sin barra invertida ni caracteres de control y con 512 caracteres como
-mucho. Analizado, conserva el origen propio, y su ruta, tal cual y con las secuencias `%XX` descodificadas, empieza por
-una sola barra, sin barra invertida ni caracteres de control; tampoco puede ser la pantalla `/acceso-web`. Se vuelve a
-la ruta con su consulta, nunca al fragmento, y si algo no se cumple, a `/inicio.html`. Ninguna de estas respuestas se
-guarda (`Cache-Control: no-store`) y el service worker no conserva lo que no sea un 200 de esta versión.
+reenvía el service worker, por aceptar `text/html`. Ninguna de estas respuestas se guarda (`Cache-Control: no-store`)
+y el service worker no conserva lo que no sea un 200 de esta versión.
 
 ## Actualización y almacén privado
 
@@ -152,23 +107,6 @@ versión activa. La [recuperación de un run terminado](actualizacion-remota.md#
 usa el mismo run y código, con intento posterior y activación existente; no reejecuta el motor ni
 admite un resultado nuevo. El [procedimiento completo](actualizacion-remota.md) conserva sus límites
 ante evidencia ausente, efectos inciertos y escritores externos.
-
-## Enlaces del entorno del Worker
-
-Son recursos del alojamiento, no cadenas que se sustituyan por una variable de entorno.
-Mantener sus nombres, datos e historial de migraciones al actualizar la instalación.
-
-| Enlace (binding) | Configuración y función | Lector y guía |
-| --- | --- | --- |
-| `ASSETS` | Recursos estáticos de la construcción, con enrutamiento previo por el Worker | [Worker](../src/plataforma/cloudflare/worker.ts); [configuración Cloudflare](../config/cloudflare/README.md#enrutamiento-y-datos). |
-| `REGISTRO_SOCIOS` | Autoridad durable de credenciales, cuotas, administración, trabajos y activación | [Administración Cloudflare](../src/plataforma/cloudflare/administracion.ts); [administración](administracion.md), [instituciones](administracion.md#instituciones-y-accesos). |
-| `CF_VERSION_METADATA` | Metadatos oficiales de la versión ejecutada, mediante `version_metadata` | [Construcción servida](../src/plataforma/cloudflare/construccion-servida.ts); [lectura privada](actualizacion-remota.md#observar-la-construcción-servida). No escribir un UUID manual. |
-| `CURSOS` | Servicio del Worker de Cursos de su mismo entorno | [Puerta de Cursos](../src/plataforma/cloudflare/puerta-cursos.ts); [Worker de Cursos](../config/cloudflare/README.md#worker-de-cursos). Sin él, o si lleva otro paquete que el principal, la formación figura como no disponible y el resto se sirve. El Worker de Cursos no lee variables, secretos ni enlaces del entorno. |
-
-La [guía Cloudflare](../config/cloudflare/README.md) y su plantilla conservan además los campos de
-cuenta, rutas, compatibilidad, módulos de datos, migraciones y estáticos. El cron no se instala
-por subir una versión. La comprobación local de construcción no acredita Access, cron ni límites
-reales del alojamiento.
 
 ## Identidad inyectada, campos generados y herramientas
 

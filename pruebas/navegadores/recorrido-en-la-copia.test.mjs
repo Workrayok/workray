@@ -1,11 +1,9 @@
-// La página del recorrido en la copia sin conexión de una instalación pública, en un navegador real con su service
+// La página del recorrido en la copia sin conexión, en un navegador real con su service
 // worker y su CacheStorage. El servidor de ensayo sirve el service worker de la web local construida con un catálogo y
 // un paquete propios, y la página pregunta por la copia con los módulos de la web (estadoDelPaquete y estadoDeLaCopia):
 // «lista» es «La copia sin conexión está lista.».
 // - Si la descarga de recorrido.html falla al instalar, la copia no se anuncia lista; una navegación con red al
 //   recorrido la guarda, y entonces sin red el recorrido abre desde la copia y la copia está lista.
-// - La página real entregada con la sesión temporal (x-faro-recorrido: temporal) no entra en la copia y deja el
-//   recorrido real anotado como protegido: sin red se ve que hace falta conexión (acceso-sin-conexion), nunca la copia.
 // Cada espera tiene un plazo menor que el del caso y dice en qué paso se quedó, y los recursos del caso (servidor,
 // perfil y carpeta) se cierran también si el caso vence (recursos-del-caso.mjs).
 import assert from 'node:assert/strict';
@@ -96,7 +94,6 @@ function responderLaWeb(archivo, respuesta) {
   respuesta.writeHead(HTTP_CORRECTO, {
     'content-type': tipo,
     'cache-control': 'no-store',
-    ...(archivo === 'inicio.html' ? { 'x-faro-portal': 'publico' } : {}),
   });
   respuesta.end(cuerpo);
 }
@@ -113,7 +110,7 @@ function responderGuion(respuesta, cuerpo) {
   respuesta.end(cuerpo);
 }
 
-/** recorrido.html según `recorrido`: «caido» (503), «real» o «temporal» (con x-faro-recorrido: temporal). */
+/** recorrido.html según `recorrido`: «caido» (503) o «real». */
 function responderElRecorrido(recorrido, respuesta) {
   if (recorrido === 'caido') {
     respuesta.writeHead(HTTP_NO_DISPONIBLE, { 'content-type': 'text/plain' }).end('caído');
@@ -122,7 +119,6 @@ function responderElRecorrido(recorrido, respuesta) {
   respuesta.writeHead(HTTP_CORRECTO, {
     'content-type': 'text/html; charset=utf-8',
     'cache-control': 'no-store',
-    ...(recorrido === 'temporal' ? { 'x-faro-recorrido': 'temporal' } : {}),
   });
   respuesta.end(PAGINAS['recorrido.html']);
 }
@@ -239,27 +235,6 @@ async function sinElRecorridoAlInstalar({ motor, base, estado, origen }, pagina)
 }
 
 /**
- * La sesión temporal: la página real con su marca se ve con red, pero no entra en la copia; el recorrido real queda
- * protegido y sin red se ve la página de estado de acceso sin conexión del service worker (503), no la copia.
- */
-async function conLaSesionTemporal({ motor, base, estado, origen }, pagina) {
-  const conRed = await navegar(pagina, `${origen}recorrido.html`);
-  assert.equal(conRed.titulo, 'Tu recorrido', 'con red, la página real');
-  assert.equal(await enLaCopia(pagina), false, 'la página de la sesión temporal no entra en la copia');
-  const anunciada = await estadoDeLaCopia(pagina, origen);
-  estado.sinRed = true;
-  const sinRed = await navegar(pagina, `${origen}recorrido.html`);
-  assert.equal(sinRed.estado, HTTP_NO_DISPONIBLE, 'sin red, la página de estado del service worker');
-  assert.match(
-    (await pagina.textContent('main')) ?? '',
-    /Para comprobar tu acceso hace falta conexión\./,
-    'sin red, hace falta conexión para el acceso: ni el recorrido ni la página de sin conexión de la copia',
-  );
-  assert.equal(await enLaCopia(pagina), false);
-  console.log(`${motor} ${base}: sesión temporal, la copia dice «${anunciada}»; sin red, «${sinRed.titulo}»`);
-}
-
-/**
  * El ensayo de `motor` en `base`, con lo que da recorrido.html y la `fase` indicada. El servidor, la carpeta y el perfil se registran en los
  * recursos del caso `t`: se cierran al terminar, también si el caso vence con el cuerpo colgado.
  */
@@ -292,7 +267,5 @@ for (const [nombre, motor] of [
   for (const base of BASES) {
     test(`${nombre}: sin recorrido.html al instalar, la copia no está lista hasta guardarla con red (${base})`, (t) =>
       ensayo(t, { motor, base, recorrido: 'caido' }, sinElRecorridoAlInstalar));
-    test(`${nombre}: la página de la sesión temporal no entra en la copia (${base})`, (t) =>
-      ensayo(t, { motor, base, recorrido: 'temporal' }, conLaSesionTemporal));
   }
 }

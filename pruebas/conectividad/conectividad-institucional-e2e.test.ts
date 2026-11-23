@@ -1,4 +1,4 @@
-/** HTTP real Node y entrada Worker real: instituciones y claves sintéticas, datos factuales del paquete local. */
+/** HTTP real de Node: instituciones y claves sintéticas, datos factuales del paquete local. */
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { leerPaginaAccesosRecibida } from '../../src/administracion/accesos.ts';
@@ -140,143 +140,141 @@ async function retirada(s: ServidorConectividadPrueba, bearer: string): Promise<
     NO_AUTORIZADA,
   );
 }
-for (const modo of ['Node', 'Worker'] as const) {
-  // biome-ignore lint/complexity/noExcessiveLinesPerFunction: ciclo completo de una institución con relevo y revocación, sin reiniciar su autoridad.
-  test(`${modo}: invitación→clave→token→ficha factual→Accesos; relevo y retirada invalidan los tokens de la clave exacta`, async (t) => {
-    const s = await servidorConectividadPrueba(t, modo, true);
-    try {
-      const sesion = await abrir(s),
-        enlace = await invitar(s, sesion);
-      for (let i = 0; i < 2; i++) {
-        const previa = await invitacion(s, RUTA_CONSULTAR_INVITACION, enlace);
-        assert.equal(previa.status, OK);
-        assert(!Object.hasOwn(await objeto(previa), 'client_secret'));
-      }
-      const primera = await activar(s, enlace),
-        bearerPrimero = await token(s, primera),
-        original = await ficha(s, bearerPrimero);
-      sinSecretos(s, [enlace.split('.')[1] ?? '', primera.client_secret, bearerPrimero, sesion]);
-      const marcador = 'NO-GUARDAR-PARAMETROS-DE-CONSULTA';
-      const invalida = await s.pedir(`${RUTA_CONSULTAS}/ficha_grupo?isco=4224&secreto=${marcador}`, {
-        headers: { authorization: `Bearer ${bearerPrimero}` },
-      });
-      const HTTP_SOLICITUD_INCORRECTA = 400;
-      assert.equal(invalida.status, HTTP_SOLICITUD_INCORRECTA);
-      assert(!(await invalida.text()).includes(marcador));
-      assert(!JSON.stringify(s.filas('conectividad_uso')).includes(marcador));
-      assert.equal((await invitacion(s, RUTA_ACTIVAR_INVITACION, enlace)).status, AGOTADA);
-      const inicial = await registro(s, sesion),
-        clavePrimera = inicial.instituciones[0]?.claves[0]?.id;
-      assert(clavePrimera);
-      const nuevaInvitacion = await invitar(s, sesion, { id: primera.client_id, revisionEsperada: inicial.revision });
-      const segunda = await activar(s, nuevaInvitacion),
-        bearerSegundo = await token(s, segunda);
-      assert.deepEqual(await ficha(s, bearerSegundo), original);
-      assert.deepEqual(await ficha(s, bearerPrimero), original);
-      const dos = await registro(s, sesion);
-      assert.equal(dos.instituciones[0]?.claves.length, 2);
-      sinSecretos(s, [primera.client_secret, segunda.client_secret, bearerPrimero, bearerSegundo, sesion]);
-      const exceso = await s.panel(
-        'instituciones/renovar',
-        { id: primera.client_id, revisionEsperada: dos.revision },
-        sesion,
-      );
-      assert.equal(exceso.status, CONFLICTO);
-      assert.deepEqual(await exceso.json(), { error: 'dos_claves_activas' });
-      const quitar = await s.panel(
-        'instituciones/retirar-clave',
-        { id: primera.client_id, claveId: clavePrimera, revisionEsperada: dos.revision },
-        sesion,
-      );
-      assert.equal(quitar.status, OK);
-      await retirada(s, bearerPrimero);
-      assert.equal((await oauth(s, primera)).status, NO_AUTORIZADA);
-      assert.deepEqual(await ficha(s, bearerSegundo), original);
-      const introspeccion = await oauth(s, segunda, RUTA_INTROSPECCION, { token: bearerPrimero });
-      assert.equal(introspeccion.status, OK);
-      assert.deepEqual(await introspeccion.json(), { active: false });
-      assert.equal((await oauth(s, segunda, RUTA_REVOCAR, { token: bearerSegundo })).status, OK);
-      await retirada(s, bearerSegundo);
-      const tercero = await token(s, segunda);
-      await ficha(s, tercero);
-      const ultimo = await registro(s, sesion);
-      assert.equal(
-        (await s.panel('instituciones/retirar', { id: primera.client_id, revisionEsperada: ultimo.revision }, sesion))
-          .status,
-        OK,
-      );
-      await retirada(s, tercero);
-      assert.equal((await oauth(s, segunda)).status, NO_AUTORIZADA);
-      const respuesta = await s.panel('accesos/leer', { pagina: 1 }, sesion);
-      assert.equal(respuesta.status, OK);
-      const accesos = leerPaginaAccesosRecibida((await objeto(respuesta)).accesos);
-      assert(
-        accesos.api.length > 0 &&
-          accesos.api.every(
-            (a) =>
-              a.institucionId === primera.client_id &&
-              a.consulta === 'ficha_grupo' &&
-              (a.estadoHttp === OK || a.estadoHttp === HTTP_SOLICITUD_INCORRECTA),
-          ),
-      );
-      assert(accesos.api.some((a) => a.estadoHttp === HTTP_SOLICITUD_INCORRECTA));
-      sinSecretos(s, [primera.client_secret, segunda.client_secret, bearerPrimero, bearerSegundo, tercero, sesion]);
-      assert.equal((await s.pedir(RUTA_REGISTRO_RETIRADA)).status, AUSENTE);
-    } finally {
-      await s.cerrar();
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: ciclo completo de una institución con relevo y revocación, sin reiniciar su autoridad.
+test('invitación→clave→token→ficha factual→Accesos; relevo y retirada invalidan los tokens de la clave exacta', async () => {
+  const s = await servidorConectividadPrueba(true);
+  try {
+    const sesion = await abrir(s),
+      enlace = await invitar(s, sesion);
+    for (let i = 0; i < 2; i++) {
+      const previa = await invitacion(s, RUTA_CONSULTAR_INVITACION, enlace);
+      assert.equal(previa.status, OK);
+      assert(!Object.hasOwn(await objeto(previa), 'client_secret'));
     }
-  });
-  test(`${modo}: dos activaciones concurrentes producen exactamente una clave y el enlace no se recupera`, async (t) => {
-    const s = await servidorConectividadPrueba(t, modo, true);
-    try {
-      const sesion = await abrir(s),
-        enlace = await invitar(s, sesion);
-      const respuestas = await Promise.all([
-        invitacion(s, RUTA_ACTIVAR_INVITACION, enlace),
-        invitacion(s, RUTA_ACTIVAR_INVITACION, enlace),
-      ]);
-      assert.deepEqual(respuestas.map((r) => r.status).sort(), [OK, AGOTADA]);
-      const fallo = respuestas.find((r) => r.status === AGOTADA);
-      assert(fallo);
-      assert.deepEqual(await fallo.json(), { error: 'invitacion_no_disponible' });
-      const ganadora = respuestas.find((r) => r.status === OK);
-      assert(ganadora);
-      const clave = await claveRecibida(ganadora);
-      await ficha(s, await token(s, clave));
-      assert.equal((await registro(s, sesion)).instituciones[0]?.claves.length, 1);
-      assert.equal(s.filas('instituciones_claves').length, 1);
-      assert.equal((await invitacion(s, RUTA_CONSULTAR_INVITACION, enlace)).status, AGOTADA);
-    } finally {
-      await s.cerrar();
+    const primera = await activar(s, enlace),
+      bearerPrimero = await token(s, primera),
+      original = await ficha(s, bearerPrimero);
+    sinSecretos(s, [enlace.split('.')[1] ?? '', primera.client_secret, bearerPrimero, sesion]);
+    const marcador = 'NO-GUARDAR-PARAMETROS-DE-CONSULTA';
+    const invalida = await s.pedir(`${RUTA_CONSULTAS}/ficha_grupo?isco=4224&secreto=${marcador}`, {
+      headers: { authorization: `Bearer ${bearerPrimero}` },
+    });
+    const HTTP_SOLICITUD_INCORRECTA = 400;
+    assert.equal(invalida.status, HTTP_SOLICITUD_INCORRECTA);
+    assert(!(await invalida.text()).includes(marcador));
+    assert(!JSON.stringify(s.filas('conectividad_uso')).includes(marcador));
+    assert.equal((await invitacion(s, RUTA_ACTIVAR_INVITACION, enlace)).status, AGOTADA);
+    const inicial = await registro(s, sesion),
+      clavePrimera = inicial.instituciones[0]?.claves[0]?.id;
+    assert(clavePrimera);
+    const nuevaInvitacion = await invitar(s, sesion, { id: primera.client_id, revisionEsperada: inicial.revision });
+    const segunda = await activar(s, nuevaInvitacion),
+      bearerSegundo = await token(s, segunda);
+    assert.deepEqual(await ficha(s, bearerSegundo), original);
+    assert.deepEqual(await ficha(s, bearerPrimero), original);
+    const dos = await registro(s, sesion);
+    assert.equal(dos.instituciones[0]?.claves.length, 2);
+    sinSecretos(s, [primera.client_secret, segunda.client_secret, bearerPrimero, bearerSegundo, sesion]);
+    const exceso = await s.panel(
+      'instituciones/renovar',
+      { id: primera.client_id, revisionEsperada: dos.revision },
+      sesion,
+    );
+    assert.equal(exceso.status, CONFLICTO);
+    assert.deepEqual(await exceso.json(), { error: 'dos_claves_activas' });
+    const quitar = await s.panel(
+      'instituciones/retirar-clave',
+      { id: primera.client_id, claveId: clavePrimera, revisionEsperada: dos.revision },
+      sesion,
+    );
+    assert.equal(quitar.status, OK);
+    await retirada(s, bearerPrimero);
+    assert.equal((await oauth(s, primera)).status, NO_AUTORIZADA);
+    assert.deepEqual(await ficha(s, bearerSegundo), original);
+    const introspeccion = await oauth(s, segunda, RUTA_INTROSPECCION, { token: bearerPrimero });
+    assert.equal(introspeccion.status, OK);
+    assert.deepEqual(await introspeccion.json(), { active: false });
+    assert.equal((await oauth(s, segunda, RUTA_REVOCAR, { token: bearerSegundo })).status, OK);
+    await retirada(s, bearerSegundo);
+    const tercero = await token(s, segunda);
+    await ficha(s, tercero);
+    const ultimo = await registro(s, sesion);
+    assert.equal(
+      (await s.panel('instituciones/retirar', { id: primera.client_id, revisionEsperada: ultimo.revision }, sesion))
+        .status,
+      OK,
+    );
+    await retirada(s, tercero);
+    assert.equal((await oauth(s, segunda)).status, NO_AUTORIZADA);
+    const respuesta = await s.panel('accesos/leer', { pagina: 1 }, sesion);
+    assert.equal(respuesta.status, OK);
+    const accesos = leerPaginaAccesosRecibida((await objeto(respuesta)).accesos);
+    assert(
+      accesos.api.length > 0 &&
+        accesos.api.every(
+          (a) =>
+            a.institucionId === primera.client_id &&
+            a.consulta === 'ficha_grupo' &&
+            (a.estadoHttp === OK || a.estadoHttp === HTTP_SOLICITUD_INCORRECTA),
+        ),
+    );
+    assert(accesos.api.some((a) => a.estadoHttp === HTTP_SOLICITUD_INCORRECTA));
+    sinSecretos(s, [primera.client_secret, segunda.client_secret, bearerPrimero, bearerSegundo, tercero, sesion]);
+    assert.equal((await s.pedir(RUTA_REGISTRO_RETIRADA)).status, AUSENTE);
+  } finally {
+    await s.cerrar();
+  }
+});
+test('dos activaciones concurrentes producen exactamente una clave y el enlace no se recupera', async () => {
+  const s = await servidorConectividadPrueba(true);
+  try {
+    const sesion = await abrir(s),
+      enlace = await invitar(s, sesion);
+    const respuestas = await Promise.all([
+      invitacion(s, RUTA_ACTIVAR_INVITACION, enlace),
+      invitacion(s, RUTA_ACTIVAR_INVITACION, enlace),
+    ]);
+    assert.deepEqual(respuestas.map((r) => r.status).sort(), [OK, AGOTADA]);
+    const fallo = respuestas.find((r) => r.status === AGOTADA);
+    assert(fallo);
+    assert.deepEqual(await fallo.json(), { error: 'invitacion_no_disponible' });
+    const ganadora = respuestas.find((r) => r.status === OK);
+    assert(ganadora);
+    const clave = await claveRecibida(ganadora);
+    await ficha(s, await token(s, clave));
+    assert.equal((await registro(s, sesion)).instituciones[0]?.claves.length, 1);
+    assert.equal(s.filas('instituciones_claves').length, 1);
+    assert.equal((await invitacion(s, RUTA_CONSULTAR_INVITACION, enlace)).status, AGOTADA);
+  } finally {
+    await s.cerrar();
+  }
+});
+test('apagado con autoridad válida da 404 también en OAuth; volver a activar no consume el enlace apagado', async () => {
+  const s = await servidorConectividadPrueba(false);
+  try {
+    const sesion = await abrir(s),
+      enlace = await invitar(s, sesion);
+    for (const ruta of [
+      RUTA_TOKEN,
+      RUTA_REVOCAR,
+      RUTA_INTROSPECCION,
+      RUTA_ACTIVAR_INVITACION,
+      RUTA_CONSULTAR_INVITACION,
+      `${RUTA_CONSULTAS}/ficha_grupo?isco=4224`,
+    ]) {
+      assert.equal((await s.pedir(ruta)).status, AUSENTE);
     }
-  });
-  test(`${modo}: apagado con autoridad válida da 404 también en OAuth; volver a activar no consume el enlace apagado`, async (t) => {
-    const s = await servidorConectividadPrueba(t, modo, false);
-    try {
-      const sesion = await abrir(s),
-        enlace = await invitar(s, sesion);
-      for (const ruta of [
-        RUTA_TOKEN,
-        RUTA_REVOCAR,
-        RUTA_INTROSPECCION,
-        RUTA_ACTIVAR_INVITACION,
-        RUTA_CONSULTAR_INVITACION,
-        `${RUTA_CONSULTAS}/ficha_grupo?isco=4224`,
-      ]) {
-        assert.equal((await s.pedir(ruta)).status, AUSENTE);
-      }
-      assert.equal((await invitacion(s, RUTA_ACTIVAR_INVITACION, enlace)).status, AUSENTE);
-      assert.equal(s.filas('instituciones_invitaciones')[0]?.consumida, 0);
-      const cambio = await s.panel(
-        'controles/cambiar',
-        { revisionEsperada: 0, politica: { version: 2, api: 'habilitada', mcp: false, a2a: false } },
-        sesion,
-      );
-      assert.equal(cambio.status, OK);
-      const clave = await activar(s, enlace);
-      await ficha(s, await token(s, clave));
-    } finally {
-      await s.cerrar();
-    }
-  });
-}
+    assert.equal((await invitacion(s, RUTA_ACTIVAR_INVITACION, enlace)).status, AUSENTE);
+    assert.equal(s.filas('instituciones_invitaciones')[0]?.consumida, 0);
+    const cambio = await s.panel(
+      'controles/cambiar',
+      { revisionEsperada: 0, politica: { version: 2, api: 'habilitada', mcp: false, a2a: false } },
+      sesion,
+    );
+    assert.equal(cambio.status, OK);
+    const clave = await activar(s, enlace);
+    await ficha(s, await token(s, clave));
+  } finally {
+    await s.cerrar();
+  }
+});

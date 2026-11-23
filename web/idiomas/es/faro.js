@@ -19,7 +19,7 @@ export const TEXTOS_FARO = {
   'que-es-faro.referencia.3':
     'OIT, índice de exposición a la IA generativa por tareas (2025). Referencias completas en {0}.',
   'que-es-faro.referencia.4':
-    'INE, Censo de Población 2021; Idescat; Observatori del Treball (Generalitat de Catalunya); Observatori Dona, Empresa i Economia y Cambra de Comerç de Barcelona (2026).',
+    'INE, Censo de Población 2021; Idescat; Observatori del Treball (Generalitat de Catalunya).',
   'que-es-faro.referencia.5':
     "SEPE; Servei Públic d'Ocupació de Catalunya; Consorci per a la Formació Contínua; Agència FP.CAT.",
   'que-es-faro.siguiente': 'Cuéntale a Lightkeeper a qué te dedicas',
@@ -60,8 +60,6 @@ export const TEXTOS_FARO = {
     'En una conversación, selecciona el conector y pide la información que necesitas. Si el servicio está apagado o no se puede comprobar, inténtalo más tarde.',
   'que-es-faro.nuevo.proveedor':
     'Consulta los pasos oficiales de {0} y {1}; las opciones pueden cambiar según la cuenta.',
-  'comun.menu.salir': 'Salir',
-  'comun.menu.salir-error': 'No se ha podido cerrar la sesión. Vuelve a intentarlo.',
   'comun.menu.recorrido.real': 'Recorrido activo: real',
   'comun.menu.recorrido.consultando': 'Comprobando el recorrido…',
   'comun.menu.recorrido.no-disponible': 'No se puede comprobar el recorrido. Vuelve a intentarlo con conexión.',

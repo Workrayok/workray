@@ -11,7 +11,7 @@ Lector estático: `plataforma_datos.mercado.fuentes.ocupados.lector`. Casa de da
 
 - CNO-11 a tres cifras en Cataluña y dos en territorios; año 2021 decenal y desde 2022 anual con otro método.
 - Solo variaciones entre años comparables desde 2022; publicación desde cien personas y redondeo oficial.
-- Metadatos determinan años y particiones; contrastes INE, Cambra y Censo 2021 preservados.
+- Metadatos determinan años y particiones; contrastes INE y Censo 2021 preservados.
 
 ## Recursos y condiciones de uso
 
@@ -42,7 +42,7 @@ Originales: `ocupados`.
 | ocupados | cambiante | serie-abierta | descargar | 30 |
 
 El intervalo de consulta no es la frecuencia de publicación ni acredita una tarea instalada.
-Dependencias: clasificaciones, cambra, cataluna.
+Dependencias: clasificaciones, cataluna.
 Contratos y controles: lector.py:validar.
 
 Retirada: Se mantienen los controles de admisión y reconstrucción del lector; un fallo de consulta o una lectura parcial no autoriza una retirada ni una cifra cero.

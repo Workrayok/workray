@@ -1,4 +1,4 @@
-// security.txt publica solo el contacto configurado, en Node y Worker, sin inventar una identidad.
+// security.txt publica solo el contacto configurado, en el servidor de Node, sin inventar una identidad.
 
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
@@ -7,7 +7,6 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { mock, test } from 'node:test';
 import { IDENTIDAD_WEB } from '../../src/comun/identidad-web.ts';
-import worker from '../../src/plataforma/cloudflare/worker.ts';
 import { crearServidor } from '../../src/plataforma/node/servidor.ts';
 
 import {
@@ -133,7 +132,7 @@ test('la respuesta válida publica el texto exacto en UTF-8 con caché de un dí
 });
 
 for (const contacto of ['', 'http://entidad.example', CONTACTO]) {
-  test(`Node y Worker publican solo el contacto válido: ${contacto || 'ausente'}`, { timeout: PLAZO_MS }, async (t) => {
+  test(`Node publica solo el contacto válido: ${contacto || 'ausente'}`, { timeout: PLAZO_MS }, async (t) => {
     const variables = { FARO_SEGURIDAD_CONTACTO: contacto };
     const esperado = contacto === CONTACTO ? HTTP_CORRECTO : HTTP_AUSENTE;
     const carpeta = mkdtempSync(join(tmpdir(), 'seguridad-publicacion-'));
@@ -165,19 +164,13 @@ for (const contacto of ['', 'http://entidad.example', CONTACTO]) {
       headers: IDENTIDAD_WEB,
       signal: AbortSignal.timeout(PLAZO_MS),
     });
-    const remoto = await worker.fetch(new Request(`${ORIGEN}${RUTA_SECURITY_TXT}`), {
-      ...variables,
-      ASSETS: { fetch: async () => assert.fail('security.txt no consulta archivos ajenos') },
-    });
-    for (const respuesta of [local, remoto]) {
-      assert.equal(respuesta.status, esperado);
-      const cuerpo = await respuesta.text();
-      if (esperado === HTTP_CORRECTO) {
-        assert.ok(cuerpo.startsWith(`Contact: ${CONTACTO}\n`));
-      } else {
-        assert.equal(respuesta.headers.get('cache-control'), 'no-store');
-        assert.equal(cuerpo, '');
-      }
+    assert.equal(local.status, esperado);
+    const cuerpo = await local.text();
+    if (esperado === HTTP_CORRECTO) {
+      assert.ok(cuerpo.startsWith(`Contact: ${CONTACTO}\n`));
+    } else {
+      assert.equal(local.headers.get('cache-control'), 'no-store');
+      assert.equal(cuerpo, '');
     }
   });
 }

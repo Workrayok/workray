@@ -65,7 +65,6 @@ test('sin Cataluña conserva el género y devuelve todos los campos de contexto 
     contratacion: [],
     periodo: null,
     variacionConjunto: null,
-    genero: { mujeres: 0, hombres: 0, fuente: lengua.textos.contexto.fuenteGenero(0) },
     pendiente: lengua.textos.contexto.sinDatosCataluna,
     zona: [],
     perfil: [],

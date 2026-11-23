@@ -1,12 +1,11 @@
 // Contratos autónomos de las utilidades de texto: orden UTF-16, caracteres invisibles, traducción de expresiones,
-// títulos visibles y accesibles, y recorrido de árboles JSON. Sin paquete, red ni lectura de archivos.
+// y títulos visibles y accesibles. Sin paquete, red ni lectura de archivos.
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { INVISIBLES } from '../../src/comun/legible.ts';
 import { estaEnLosOrdenados, ListaOrdenada, textosOrdenados } from '../../src/comun/lista-ordenada.ts';
 import { sinDistinguirMayusculas } from '../../src/comun/sin-distinguir-mayusculas.ts';
-import { conTextosCompartidos, LARGO_MAXIMO_COMPARTIDO } from '../../src/comun/textos-compartidos.ts';
 import {
   dosFormasDelTitulo,
   formasDeTituloBreve,
@@ -19,10 +18,6 @@ import {
 
 /** Entradas de la lista, con cadena vacía, palabra astral y sustituto suelto. */
 const TEXTOS = ['', 'Ana', 'ana', '\ud800', '😀', '￿'];
-/** Profundidad suficiente para superar el límite de recursión ordinario. */
-const PROFUNDIDAD = 20_000;
-/** El umbral del contrato de compartir textos, en unidades UTF-16. */
-const UMBRAL = 64;
 
 function consultarComoSet(textos: readonly string[], consultas: readonly string[]): void {
   const conjunto = new Set(textos);
@@ -200,45 +195,4 @@ test('el título mantiene mayúsculas por unidades UTF-16 y no normaliza Unicode
     assert.equal(tituloEnUnaFrase(titulo, 'es'), titulo);
     assert.equal(tituloParaVer(titulo, 'es'), titulo.charAt(0).toUpperCase() + titulo.slice(1));
   }
-});
-
-test('compartir textos conserva identidad, valores y JSON en los límites de longitud UTF-16', () => {
-  assert.equal(LARGO_MAXIMO_COMPARTIDO, UMBRAL);
-  const limite = 'a'.repeat(UMBRAL);
-  const fuera = `${limite}a`;
-  const astral = '😀'.repeat(UMBRAL / 2);
-  const valor = { lista: [limite, fuera, astral, astral, '', '\ud800'], anidado: { limite, fuera } };
-  const antes = JSON.stringify(valor);
-  assert.equal(conTextosCompartidos(valor), valor);
-  assert.equal(JSON.stringify(valor), antes);
-});
-
-test('compartir textos conserva propiedades __proto__ y no entra en otras clases', () => {
-  class Ficha {
-    nombre = 'x';
-  }
-  const ficha = new Ficha();
-  const enteros = new Int32Array([1, 2]);
-  const sinPrototipo: Record<string, unknown> = Object.create(null);
-  sinPrototipo.texto = 'x';
-  const valor = { ficha, enteros, sinPrototipo, nulo: null, numero: 1, cierto: true };
-  assert.equal(conTextosCompartidos(valor), valor);
-  assert.equal(valor.ficha, ficha);
-  assert.equal(valor.enteros, enteros);
-  assert.equal(Object.getPrototypeOf(valor.sinPrototipo), null);
-  const propio = JSON.parse('{"__proto__":"x","otra":"x"}') as Record<string, unknown>;
-  conTextosCompartidos(propio);
-  assert.equal(Object.getPrototypeOf(propio), Object.prototype);
-  assert.equal(Object.getOwnPropertyDescriptor(propio, '__proto__')?.value, 'x');
-});
-
-test('compartir textos admite valores simples y árboles profundos sin recursión', () => {
-  for (const valor of ['x', null, 1, true, undefined]) {
-    assert.equal(conTextosCompartidos(valor), valor);
-  }
-  let anidado: unknown[] = ['fondo'];
-  for (let i = 0; i < PROFUNDIDAD; i++) {
-    anidado = [anidado, 'x'];
-  }
-  assert.equal(conTextosCompartidos(anidado), anidado);
 });

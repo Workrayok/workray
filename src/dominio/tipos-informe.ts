@@ -119,8 +119,8 @@ export interface GrupoContratacion {
 }
 
 /**
- * La ocupación en Cataluña: personas ocupadas (también en la comarca del Baix Llobregat) y contratadas, quién hace un
- * trabajo como el tuyo y la diferencia de exposición por género.
+ * La ocupación en Cataluña: personas ocupadas (también en la comarca del Baix Llobregat) y contratadas y quién hace
+ * un trabajo como el tuyo.
  */
 export interface Contexto {
   /**
@@ -132,8 +132,6 @@ export interface Contexto {
   periodo: string | null;
   /** La variación (%) de las personas ocupadas de toda Cataluña entre los dos años comparados; null sin ella. */
   variacionConjunto: number | null;
-  /** La diferencia de exposición por género de la ocupación, con su fuente (Cambra de Comerç). */
-  genero: { mujeres: number; hombres: number; fuente: string };
   /** Por qué el contexto va sin cifras (texto para la persona); null si las trae. */
   pendiente: string | null;
   /** Las mismas personas ocupadas en la comarca del Baix Llobregat, siempre debajo de Cataluña. */

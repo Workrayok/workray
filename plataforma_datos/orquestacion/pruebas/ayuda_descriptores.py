@@ -18,8 +18,8 @@ REFERENCIAS = Path(fuentes.__file__).parent / "pruebas"
 HUELLAS_DE_REFERENCIA = {
     "operacion-cursos-v1.json": "34a47eeca4c60c9c6e09672bc37857640a6dd5a5e907457801aaf35f19dec5a8",
     "operacion-derechos-comun-derivados-v1.json": "057e35f7cfd06d59af94e1025f3ace570b702e226f4b437a08225a95d33c943a",
-    "operacion-ia-trabajo-v1.json": "207500a5fa02ea1de184e28b73d540d5710ba0b11472387a3577104aea488208",
-    "operacion-mercado-v1.json": "1b543ad89baf4d24cfb91442fcdf6113075b7bd2d890410bf2ca8d69ade6bd75",
+    "operacion-ia-trabajo-v1.json": "61a7942ddc115d2d365431f9661c7dffc6705eaf2a5d5493f3426a10d7ce6138",
+    "operacion-mercado-v1.json": "76adf7fe4dc87433168509fbb620457c388d31452acfed433b1b6de4cf822fda",
     "operacion-ocupaciones-v1.json": "610ca8d20e60391a66bf9e9456bcfe94a86af25851a4979e7e560c24a9c6b508",
 }
 

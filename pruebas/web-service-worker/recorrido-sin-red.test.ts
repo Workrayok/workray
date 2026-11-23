@@ -9,12 +9,12 @@ import { EXTENSIONES } from '../../src/plataforma/extensiones.ts';
 import { BASES, pedir, servicio } from './ayudas.ts';
 
 const RECORRIDO = '<!doctype html><h1>Tu recorrido, de esta versión</h1>';
-const FORMULARIO = '<!doctype html><h1>Acceso al recorrido</h1><form method="post"></form>';
+const OTRA_VARIANTE = '<!doctype html><h1>Otra variante del recorrido</h1>';
 const HUELLA = createHash('sha256').update(RECORRIDO).digest('hex');
 const PROTEGIDAS = EXTENSIONES.map(({ entrada }) => entrada);
 
-/** Una instalación con el recorrido real en su copia; `portal` es la marca de su inicio y `pagina`, lo que da la red. */
-function preparar(base: string, portal: 'publico' | 'privado') {
+/** Una instalación con el recorrido real en su copia; `pagina` es lo que da la red. */
+function preparar(base: string) {
   const sw = servicio(base, {
     politica: textoPoliticaCache(),
     archivos: ['inicio.html', 'sin-conexion.html', 'recorrido.html'],
@@ -35,9 +35,7 @@ function preparar(base: string, portal: 'publico' | 'privado') {
     if (url === sw.urlDe('recorrido.html')) {
       return new Response(estado.pagina, { headers: { 'content-type': 'text/html' } });
     }
-    return new Response('PÁGINA FIJA', {
-      headers: { 'content-type': 'text/html', ...(url === sw.urlDe('inicio.html') ? { 'x-faro-portal': portal } : {}) },
-    });
+    return new Response('PÁGINA FIJA', { headers: { 'content-type': 'text/html' } });
   };
   const pagina = (estadoDelServicio: string) =>
     paginasDelServicio()[estadoDelServicio]?.replaceAll('{{inicio}}', sw.urlDe('inicio.html'));
@@ -45,8 +43,8 @@ function preparar(base: string, portal: 'publico' | 'privado') {
 }
 
 for (const base of BASES) {
-  test(`pública con la copia completa: sin red, empezar y reabrir dan el recorrido de la copia: ${base}`, async () => {
-    const { sw } = preparar(base, 'publico');
+  test(`con la copia completa: sin red, empezar y reabrir dan el recorrido de la copia: ${base}`, async () => {
+    const { sw } = preparar(base);
     await sw.instalar();
     assert.equal((await pedir(sw, 'recorrido.html')).cuerpo, RECORRIDO, 'con red, la de la red');
     sw.red.offline = true;
@@ -57,9 +55,9 @@ for (const base of BASES) {
     }
   });
 
-  test(`pública con la copia incompleta: la instalación sigue y, sin red, la página de sin conexión: ${base}`, async () => {
-    const { sw, estado, pagina } = preparar(base, 'publico');
-    estado.pagina = FORMULARIO;
+  test(`con la copia incompleta: la instalación sigue y, sin red, la página de sin conexión: ${base}`, async () => {
+    const { sw, estado, pagina } = preparar(base);
+    estado.pagina = OTRA_VARIANTE;
     await sw.instalar();
     assert.equal(sw.guardadas.get(sw.nombreCopia)?.has(sw.urlDe('recorrido.html')), false);
     assert.equal(sw.guardadas.get(sw.nombreCopia)?.has(sw.urlDe('inicio.html')), true);
@@ -73,8 +71,8 @@ for (const base of BASES) {
     assert.equal(sinPagina.cuerpo, pagina('sin-conexion'), 'si no cuadra, la del service worker');
   });
 
-  test(`pública: la variante protegida de una extensión nunca sale de la copia: ${base}`, async () => {
-    const { sw, pagina } = preparar(base, 'publico');
+  test(`la variante protegida de una extensión nunca sale de la copia: ${base}`, async () => {
+    const { sw, pagina } = preparar(base);
     await sw.instalar();
     for (const entrada of PROTEGIDAS) {
       sw.guardadas.get(sw.nombreCopia)?.set(sw.urlDe(entrada), new Response('PROTEGIDA ANTERIOR'));
@@ -93,29 +91,17 @@ for (const base of BASES) {
     }
   });
 
-  test(`detrás de un portal (variante inactiva o protegida), sin red, el 503 del acceso y nunca la copia: ${base}`, async () => {
-    const { sw, pagina } = preparar(base, 'privado');
-    await sw.instalar();
-    assert.equal(sw.guardadas.get(sw.nombreCopia)?.has(sw.urlDe('recorrido.html')), true);
-    sw.red.offline = true;
-    for (const ruta of ['recorrido.html', 'recorrido', ...PROTEGIDAS]) {
-      const respuesta = await pedir(sw, ruta);
-      assert.equal(respuesta.estado, ESTADO_HTTP.noDisponible, ruta);
-      assert.equal(respuesta.cuerpo, pagina('acceso-sin-conexion'), ruta);
-    }
-  });
-
   test(`la variante cambiada en el servidor: con red manda su respuesta, no la copia: ${base}`, async () => {
-    const { sw, estado } = preparar(base, 'publico');
+    const { sw, estado } = preparar(base);
     await sw.instalar();
-    estado.pagina = FORMULARIO;
+    estado.pagina = OTRA_VARIANTE;
     const respuesta = await pedir(sw, 'recorrido.html');
-    assert.equal(respuesta.cuerpo, FORMULARIO);
+    assert.equal(respuesta.cuerpo, OTRA_VARIANTE);
     assert.equal(sw.guardadas.get(sw.nombreCopia)?.has(sw.urlDe('recorrido.html')), true);
   });
 
   test(`la sección del recorrido cerrada por la entidad no se abre sin red desde la copia: ${base}`, async () => {
-    const { sw, estado, pagina } = preparar(base, 'publico');
+    const { sw, estado, pagina } = preparar(base);
     await sw.instalar();
     estado.recorrido = false;
     await pedir(sw, 'informe-ejemplo.html');

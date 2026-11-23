@@ -36,8 +36,8 @@ Los indicadores son estáticos, con texto y forma además de color. Cada magnitu
 muestra qué mide y su unidad; no se inventa un porcentaje de salud. La fecha pública
 corresponde a la entrega activa y su vigencia, no a la apertura del panel ni a la
 última compilación. El [vigilante](../src/administracion/vigilante.md) permite una comprobación explícita desde
-la CLI de mantenimiento y desde el panel, si está configurado y preparado. Node usa la lectura local; Cloudflare
-usa el último recibo admitido. No instala una tarea automática ni envía avisos.
+la CLI de mantenimiento y desde el panel, si está configurado y preparado. El servidor de Node usa la lectura local.
+No instala una tarea automática ni envía avisos.
 
 La actualización manual y la programada comparten validación, idempotencia, exclusión
 de ejecuciones incompatibles y recuperación. Pulsar repetidamente no duplica trabajos
@@ -344,13 +344,9 @@ exigiendo un JWT administrativo válido. No incorpora un acceso de pruebas que e
 Es obligatorio `FARO_SECRETO_FIRMA`, secreto estable de al menos 32 caracteres generado aleatoriamente. Los secretos se proporcionan al servidor, nunca al navegador, a Git ni a un chat. Un cambio de secreto no
 es un interruptor de disponibilidad: afecta a los tokens firmados y requiere una rotación planificada.
 
-En Cloudflare se necesita el enlace privado del entorno (binding) `REGISTRO_SOCIOS`, de clase `AccesoPublicoDurable`, y
-su migración SQLite. La [plantilla de Cloudflare](../config/cloudflare/README.md) describe su declaración y
-enrutamiento. El Worker debe atender `/administracion` y todas sus subrutas antes que los recursos estáticos. El enlace
-`ASSETS` debe entregar los archivos exactos de `web/administracion`, sin redirecciones de HTML ni sustituciones por una
-portada genérica. Una publicación estática que eluda el Worker no es un despliegue administrativo válido. La
-comprobación del despliegue receptor debe confirmar esta protección, el acceso a los recursos y el rechazo de peticiones
-anónimas. En Node se utiliza `registro/acceso-publico/clientes.sqlite`, calculado desde la instalación. Se conservan en
+El panel solo existe en el servidor de Node: la web estática que se publica en Firebase Hosting no lleva
+`web/administracion` ni atiende `/administracion`. La comprobación de la instalación receptora debe confirmar la
+protección de Access, el acceso a los recursos y el rechazo de peticiones anónimas. Se utiliza `registro/acceso-publico/clientes.sqlite`, calculado desde la instalación. Se conservan en
 el mismo almacén las instituciones invitadas, sus claves, cuotas y revocaciones, los accesos, la política administrativa
 y la sesión activa. No se sustituye un almacén dañado por otro vacío ni por una copia en memoria.
 
@@ -579,14 +575,12 @@ o invitaciones vigentes. Se conservan como máximo
 10.000 filas operativas durante 30 días; MCP admite 64 nombres declarados distintos al día y agrupa los demás.
 No se guardan IP, cabeceras, argumentos, contenido de las consultas ni secretos en ese registro.
 
-Node usa SQLite transaccional; Cloudflare usa un Durable Object con SQLite. Ambos montajes comparten los contratos
-y las reglas de retención. El almacén dañado falla de forma explícita: no se sustituye por memoria ni por otro vacío.
+El servidor de Node usa SQLite transaccional, con los contratos y las reglas de retención de esta guía. El almacén dañado falla de forma explícita: no se sustituye por memoria ni por otro vacío.
 Para trasladar o respaldar una instalación se necesita una imagen SQLite consistente y privada, nunca una copia
 parcial durante una escritura. La construcción local comprueba los adaptadores; el alojamiento receptor requiere
 comprobar Access, enlaces del entorno, secretos y funcionamiento antes de activarlos.
 
-El selector protegido de modo de recorrido pertenece al Worker unificado principal: el panel lo ofrece solo cuando
-`/capacidades-panel.json` declara `recorrido: true`. El Worker privado de ensayo y el servidor Node local declaran
-`recorrido: false`; en ellos no se consulta ni se cambia ese selector desde el panel. La ausencia del campo se interpreta
-como capacidad no disponible. Esta declaración identifica la función montada, no garantiza que su autoridad esté
-operativa. El servidor Node local usa HTTP y no reproduce la puerta HTTPS de la variante inactiva del Worker.
+El panel ofrece el selector de modo de recorrido solo cuando `/capacidades-panel.json` declara `recorrido: true`. El
+servidor de Node declara `recorrido: false`: no se consulta ni se cambia ese selector desde el panel. La ausencia del
+campo se interpreta como capacidad no disponible. Esta declaración identifica la función montada, no garantiza que su
+autoridad esté operativa.

@@ -77,40 +77,38 @@ test('cada interruptor conserva su propio valor al guardar, traducir y perder la
     assert.equal(p.campo(id).checked, false);
   }
 });
-for (const modo of ['Node', 'binding'] as const) {
-  test(`${modo}: la UI guarda las ocho combinaciones V2 en la autoridad real`, async () => {
-    const p = await panelInstitucional(modo);
-    try {
-      const cliente = crearClientePanel({
-        pedir: async (ruta, opciones) =>
-          p.panel.responder(
-            p.peticion(
-              String(ruta).replace('/administracion/api/', ''),
-              JSON.parse(String(opciones?.body)),
-              new Headers(opciones?.headers).get('x-faro-sesion') ?? undefined,
-            ),
+test('la UI guarda las ocho combinaciones V2 en la autoridad real', async () => {
+  const p = await panelInstitucional();
+  try {
+    const cliente = crearClientePanel({
+      pedir: async (ruta, opciones) =>
+        p.panel.responder(
+          p.peticion(
+            String(ruta).replace('/administracion/api/', ''),
+            JSON.parse(String(opciones?.body)),
+            new Headers(opciones?.headers).get('x-faro-sesion') ?? undefined,
           ),
-        alCambiar: () => {},
-      });
-      assert.equal((await cliente.abrir()).estado, 'activa');
-      for (const api of ['deshabilitada', 'habilitada'] as const) {
-        for (const mcp of [false, true]) {
-          for (const a2a of [false, true]) {
-            const politica: PoliticaControles = { version: 2, api, mcp, a2a };
-            const estado = await cliente.cambiar(politica);
-            assert.ok(estado.estado === 'activa');
-            const guardada = await p.controles.leerControles();
-            assert.deepEqual(estado.controles, guardada);
-            assert.deepEqual(guardada, { ...politica, revision: estado.controles.revision });
-            assert.equal(estado.conflicto, false);
-          }
+        ),
+      alCambiar: () => {},
+    });
+    assert.equal((await cliente.abrir()).estado, 'activa');
+    for (const api of ['deshabilitada', 'habilitada'] as const) {
+      for (const mcp of [false, true]) {
+        for (const a2a of [false, true]) {
+          const politica: PoliticaControles = { version: 2, api, mcp, a2a };
+          const estado = await cliente.cambiar(politica);
+          assert.ok(estado.estado === 'activa');
+          const guardada = await p.controles.leerControles();
+          assert.deepEqual(estado.controles, guardada);
+          assert.deepEqual(guardada, { ...politica, revision: estado.controles.revision });
+          assert.equal(estado.conflicto, false);
         }
       }
-    } finally {
-      p.cerrar();
     }
-  });
-}
+  } finally {
+    p.cerrar();
+  }
+});
 
 test('la capacidad vigilante ausente se trata como no disponible', async (t) => {
   const p = await prepararPanel(t);

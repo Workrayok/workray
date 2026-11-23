@@ -1,6 +1,5 @@
 import { CATALOGO, FIRMAS, VERSION } from './generado.js';
 import { rutaFueraDeLaCopia } from './politica.js';
-import './portal.js';
 
 const BASE = new URL('./', self.location.href);
 
@@ -35,9 +34,9 @@ const COMPROBADOS_PUBLICOS = publicasDe(['comprobado']).map(([archivo, huella]) 
 const FIRMAS_PUBLICAS = FIRMAS.filter(([archivo]) => admitidoEnLaCopia(archivo));
 
 /**
- * La página del recorrido real. Detrás de un portal, el servidor puede contestar en su lugar con el acceso a la variante
- * protegida: no cuadra con su huella y la instalación sigue sin ella (COMPLEMENTARIOS). Sin red solo la abre una
- * instalación pública (responderEntradaDelRecorrido).
+ * La página del recorrido real. Si no llega al instalar, o lo que llega no cuadra con su huella, la instalación sigue
+ * sin ella (COMPLEMENTARIOS) y se repone en una visita siguiente (reponerLaEntradaDelRecorrido). Sin red la abre
+ * responderEntradaDelRecorrido.
  */
 const ENTRADA_DEL_RECORRIDO = 'recorrido.html';
 /**

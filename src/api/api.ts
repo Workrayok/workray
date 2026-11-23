@@ -13,10 +13,9 @@ import { CAMINO_A_MANO_POR_DEFECTO } from '../dominio/camino-a-mano.ts';
 import type { Datos, PoliticaReferencias } from '../dominio/tipos-paquete.ts';
 import { motorDeCursos, type PuertaDelMotor, puertaConSusDatos } from '../plataforma/motor-de-cursos.ts';
 import { crearFirmador, type SecretoDeFirma } from '../seguridad/firma.ts';
-import { crearLimitadores, type Limitadores } from '../seguridad/limitador.ts';
 import { atenderA2a, responderTarjeta } from './a2a/servidor-a2a.ts';
 import { RUTA_A2A, RUTA_TARJETA } from './a2a/tarjeta.ts';
-import { type ContextoApi, exigirLecturaDeLaRed, type ManejadorRuta, responderProblema } from './contexto-api.ts';
+import { type ContextoApi, type ManejadorRuta, responderProblema } from './contexto-api.ts';
 import {
   type AdministracionApi,
   type CapacidadesAdministradas,
@@ -56,12 +55,10 @@ const ADMITIDOS_EN_LA_API = {
   cabeceras: `content-type, ${CABECERA_CONTRATO}`,
 };
 
-/** Firma, rotación de claves y límites de lectura del despliegue. */
+/** Firma y rotación de claves del despliegue. */
 interface OpcionesDeSeguridad {
-  limitadores?: Partial<Limitadores>;
   secretoFirma?: SecretoDeFirma;
   secretoFirmaAnterior?: SecretoDeFirma;
-  ipDeCloudflare?: boolean;
 }
 
 /**
@@ -248,7 +245,6 @@ async function encaminar(contexto: ContextoApi, peticion: Request, rutas: readon
     if (!coincidencia) {
       continue;
     }
-    await exigirLecturaDeLaRed(contexto, peticion);
     return manejar(contexto, peticion, url, coincidencia.slice(1));
   }
   return responderProblema(contexto, peticion, problemaSinRuta(camino));
@@ -261,14 +257,6 @@ function responderError(contexto: ContextoApi, peticion: Request, error: unknown
     respuesta.headers.set(CABECERA_PETICION, registrarErrorInterno(peticion, error));
   }
   return respuesta;
-}
-
-/** Los límites de la API: los que se den y, para los que no, los de memoria con sus cifras. */
-function limitadoresDe(dados: Partial<Limitadores> = {}): Limitadores {
-  const porDefecto = crearLimitadores();
-  return {
-    lecturas: dados.lecturas ?? porDefecto.lecturas,
-  };
 }
 
 /** El servidor MCP o el agente A2A de las opciones: apagado sin ellas o con false; con true, el de por defecto. */
@@ -312,8 +300,6 @@ async function crearContexto(opciones: OpcionesApi): Promise<ContextoApi> {
     motorDeCursos: puertaDe(opciones),
     caminoAMano: opciones.caminoAMano ?? CAMINO_A_MANO_POR_DEFECTO,
     origenesPermitidos: opciones.origenesPermitidos,
-    limitadores: limitadoresDe(seguridad.limitadores),
-    ipDeCloudflare: seguridad.ipDeCloudflare ?? false,
     mcp: await servidorMcpDe(agentes),
     a2a: servidorDeAgentesDe(agentes.a2a),
     socios: socios

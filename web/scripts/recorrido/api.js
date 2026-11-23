@@ -11,8 +11,8 @@
 // página y por idioma (memoria-llamadas.js) y su respuesta pasa por traduccion-api.js. Las traducciones de Faro de los
 // datos oficiales que traen se apuntan en datos-traducidos.js; `completarTraducciones` pide, en el idioma de la página,
 // las lecturas de los datos que aún no la tienen.
-// GET /api/salud no es una llamada del recorrido: la leen los clientes de diagnóstico y
-// scripts/acceso.js (si la sesión de Cloudflare Access sigue abierta), cada uno con la petición que necesita.
+// GET /api/salud no es una llamada del recorrido: la leen los clientes de diagnóstico, cada uno con la petición que
+// necesita.
 
 import { textoDe } from '../json.js';
 import { pedir } from './api/transporte.js';

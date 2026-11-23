@@ -11,7 +11,6 @@ habitual; cada herramienta valida sus argumentos y resuelve rutas desde la insta
 | [git](git/) | Comprobaciones locales de integración. |
 | [publicar-paquete.ts](publicar-paquete.ts) | Copia de los datos publicados en la web construida. |
 | [servidor](servidor/README.md) | Servidor local y configuración del arranque. |
-| [cloudflare](cloudflare/) | Composición y comprobación del artefacto del alojamiento; [huellas CSP](#huellas-csp-de-las-páginas-del-alojamiento) de sus páginas. Las comprobaciones locales de una entrega oficial que solo usan las pruebas son ayudas de `pruebas/ayudas/` ([entrega oficial](../pruebas/ayudas/comprobar-oficial.ts) y [ensayo de producción](../pruebas/ayudas/comprobar-ensayo-produccion.ts)). |
 | [api](api/) | Generación y comprobación de OpenAPI. |
 | [red](red/README.md) | Identidad HTTP y preparación segura de dependencias. |
 | [mantenimiento](mantenimiento/) | Operaciones delimitadas de mantenimiento. |
@@ -53,40 +52,6 @@ node herramientas/catalogo-cursos/foto-clasificacion.ts --comparar <foto anterio
 `--comparar` imprime tres listas: pérdidas (un dato que se veía clasificado y pasa a por confirmar), cambios de valor
 u origen y ganancias. Termina con 1 si hay alguna pérdida. Un cambio de clasificación se da por bueno comparando con
 la fixture y revisando cada cambio de la lista; la fixture solo se regenera después.
-
-## Huellas CSP de las páginas del alojamiento
-
-La pantalla de acceso (`src/plataforma/cloudflare/acceso-web-pagina.ts`) y la portada pública
-(`src/plataforma/cloudflare/portada-publica.ts`) llevan su estilo y su guion dentro del HTML. El navegador solo los
-aplica si su huella SHA-256 figura en la política de seguridad que envía el Worker, y esa huella está escrita en el
-mismo módulo (`CSP_ESTILO_ACCESO_WEB`, `CSP_GUION_ACCESO_WEB`, `CSP_SCRIPT_CABECERA` y `CSP_PORTADA`). Después de
-cambiar el HTML, el estilo, el guion o los textos de una de esas páginas, se recalculan sus huellas a partir del HTML
-final y se sustituyen en el módulo:
-
-```sh
-npm run cloudflare:actualizar-acceso-web
-npm run cloudflare:actualizar-portada
-```
-
-Las dos páginas comparten la fotografía de fondo, que no va dentro del HTML: el Worker oficial la sirve antes de la
-sesión con la huella de su contenido en el nombre y en caché inmutable. La lista de esos activos públicos y sus
-huellas está en `src/plataforma/cloudflare/activos-publicos.ts`; `cloudflare:actualizar-portada` recalcula también
-`HUELLA_FOTOGRAFIA_PORTADA` desde su archivo de `web/` y la comprobación falla si no coincide.
-
-Las dos órdenes solo reescriben sus módulos, y solo si alguna huella ha cambiado; no construyen ni publican. Fallan
-sin escribir si falta la etiqueta o la constante. Tras ejecutarlas hay que construir de nuevo el artefacto.
-Importar sus módulos no escribe nada: el cálculo está en funciones exportadas sin efectos (`huellasDePortada`,
-`huellasDeActivos` y `huellasDeAccesoWeb`).
-
-El modo de comprobación calcula las huellas desde el HTML final y las compara con las escritas, sin modificar nada:
-
-```sh
-npm run cloudflare:comprobar-acceso-web
-npm run cloudflare:comprobar-portada
-```
-
-Cada orden termina con 0 si todas las huellas coinciden con su HTML y con 1 si alguna no coincide, e indica qué
-constantes hay que recalcular. `npm run verificar` ejecuta las dos comprobaciones.
 
 ## Proyectos de TypeScript
 

@@ -1,6 +1,6 @@
 // Textos fijos del informe en inglés, con la misma estructura que los castellanos (textos-informe.ts): inglés
 // estadounidense, de «you», sobrio y con los términos fijos del producto (occupation, task, exposure, report, training).
-// Los organismos con nombre oficial en inglés van con él (ILO, ISCO-08, European Union); INE, Idescat, SEPE, ODEE y la
+// Los organismos con nombre oficial en inglés van con él (ILO, ISCO-08, European Union); INE, Idescat, SEPE y la
 // Generalitat de Catalunya conservan el suyo. Las cifras van en la forma de en-US (formato-en-idioma.ts).
 
 import { porcentajeEn } from './formato-en-idioma.ts';
@@ -68,7 +68,6 @@ export const TEXTOS_INFORME_EN: TextosInforme = {
       'Task scores that the ILO publishes with its Working Paper 140, in the lead author’s repository. Reusable with credit to the ILO under its open access policy.',
     esco: '© European Union. ESCO v1.2.1, the European classification of Skills, Competences, Qualifications and Occupations. Lightkeeper selects and adapts these data.',
     ine: 'INE, CNO-11 and its correspondence with ISCO-08.',
-    cifrasVerificadas: 'Figures checked against the published PDF.',
     elaboracionFaro: 'Translations, summaries, bands, and time distribution: prepared by Lightkeeper.',
     citilab: (fecha) =>
       `Citilab (citilab.eu): training listings consulted on ${fecha}. Lightkeeper only shows facts from each listing, with its link.`,
@@ -184,7 +183,6 @@ export const TEXTOS_INFORME_EN: TextosInforme = {
     sinDatosOcupacion: 'There are no official data for Catalonia for this occupation.',
     demasiadosGrupos: (cantidad, codigos) =>
       `Your occupation is spread across ${cantidad} groups in the Catalan statistics (CNO-11 ${codigos}): too many for a single figure to describe it well.`,
-    fuenteGenero: (pagina) => `ODEE and Cambra de Comerç de Barcelona, 2026, p. ${pagina}`,
     avisoCenso: `The figures for employed people come from administrative records, not from a survey. According to the INE, occupation is the hardest thing to know this way. It takes it mainly from SEPE contracts (${porcentajeEn('en', FUENTE_DE_LA_OCUPACION.contratos)} of cases); in ${porcentajeEn('en', FUENTE_DE_LA_OCUPACION.imputada)} it estimates it from other data. That is why some groups show more people than in the Economically Active Population Survey (EPA) and others fewer (INE, methodology of the 2021 Population and Housing Censuses, pp. 57 and 58).`,
   },
 };

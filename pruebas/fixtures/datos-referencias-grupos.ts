@@ -9,10 +9,6 @@ export function datosMinimos(partes: Partial<Datos> = {}): Datos {
     esco: { competencias: [], ocupaciones: {} },
     oit: { fuente: { cita: '', aviso_adaptacion: '' }, ocupaciones: {}, tareas: {} },
     clasificaciones: { cno11: {}, isco08_es: {}, isco08_a_cno11: {} },
-    cambra: {
-      fuente: '',
-      genero: { mujeres_exposicion_media_o_alta: 0, hombres_exposicion_media_o_alta: 0, pagina_impresa: 0 },
-    },
     textos: { tareas: {}, competencias_por_ocupacion: {}, aviso_traduccion: '' },
     ...partes,
   };

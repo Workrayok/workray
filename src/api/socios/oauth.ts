@@ -10,7 +10,7 @@
 
 import { ESTADO_HTTP } from '../../comun/estados-http.ts';
 import { cabecerasDeDesafio } from '../../seguridad/desafio-http.ts';
-import { type ContextoApi, redDe } from '../contexto-api.ts';
+import { RED_DEL_SERVIDOR } from '../contexto-api.ts';
 import { leerTextoLimitado } from '../cuerpo.ts';
 import { type MotivoDelProblema, problema, SolicitudInvalida, TIPO_JSON } from '../errores.ts';
 import { AccesoPublicoNoDisponible } from './acceso-publico.ts';
@@ -205,17 +205,12 @@ function demasiadasPeticionesConCredenciales(): Response {
  * socio ya autenticado; después, lo de cada uno. Un error de OAuth se responde aquí; cualquier otro sigue hacia la API,
  * que lo traduce (errores.ts).
  */
-async function conOAuth(
-  contexto: ContextoApi,
-  servidor: ServidorDeSocios,
-  peticion: Request,
-  atencion: Atencion,
-): Promise<Response> {
+async function conOAuth(servidor: ServidorDeSocios, peticion: Request, atencion: Atencion): Promise<Response> {
   try {
     if (!transporteSeguro(peticion)) {
       throw peticionMalHecha('La API institucional solo atiende por HTTPS.');
     }
-    if (!(await servidor.limites.credencialesPorRed(redDe(contexto, peticion)))) {
+    if (!(await servidor.limites.credencialesPorRed(RED_DEL_SERVIDOR))) {
       return demasiadasPeticionesConCredenciales();
     }
     const formulario = await leerFormulario(peticion);
@@ -292,13 +287,12 @@ function tokenDelFormulario(formulario: ReadonlyMap<string, string>): string {
 /**
  * POST token: un token de acceso para el socio, si no ha agotado los de esta hora.
  *
- * @param contexto - El contexto de la API.
  * @param servidor - La API para socios.
  * @param peticion - La petición POST.
  * @returns La respuesta con el token de acceso, o un problema.
  */
-export function atenderToken(contexto: ContextoApi, servidor: ServidorDeSocios, peticion: Request): Promise<Response> {
-  return conOAuth(contexto, servidor, peticion, async (formulario, autenticado) => {
+export function atenderToken(servidor: ServidorDeSocios, peticion: Request): Promise<Response> {
+  return conOAuth(servidor, peticion, async (formulario, autenticado) => {
     comprobarConcesion(formulario);
     const { destino, ambito } = destinoSolicitado(formulario, peticion);
     if (!(await consumirToken(servidor, autenticado.socio.id))) {
@@ -321,17 +315,12 @@ export function atenderToken(contexto: ContextoApi, servidor: ServidorDeSocios, 
  * POST revocar (RFC 7009, 2.1 y 2.2): 200 sin cuerpo si el token queda revocado o si no es un token válido; un token
  * de otro socio se rechaza. La pista token_type_hint se ignora: Faro solo emite tokens de acceso.
  *
- * @param contexto - El contexto de la API.
  * @param servidor - La API para socios.
  * @param peticion - La petición POST.
  * @returns La respuesta: 200 sin cuerpo o un problema.
  */
-export function atenderRevocacion(
-  contexto: ContextoApi,
-  servidor: ServidorDeSocios,
-  peticion: Request,
-): Promise<Response> {
-  return conOAuth(contexto, servidor, peticion, async (formulario, autenticado) => {
+export function atenderRevocacion(servidor: ServidorDeSocios, peticion: Request): Promise<Response> {
+  return conOAuth(servidor, peticion, async (formulario, autenticado) => {
     const reclamaciones = await tokenConocido(servidor, tokenDelFormulario(formulario), peticion, false);
     if (!reclamaciones) {
       return respuestaJson(ESTADO_HTTP.correcto, null);
@@ -362,17 +351,12 @@ export function atenderRevocacion(
  * POST introspeccion (RFC 7662, 2.2): si el token sigue vivo, sus datos; si no, o si es de otro socio, solo `active:
  * false` (RFC 7662, 2.3: un token que quien pregunta no puede conocer no es un error).
  *
- * @param contexto - El contexto de la API.
  * @param servidor - La API para socios.
  * @param peticion - La petición POST.
  * @returns La respuesta con los datos del token o `active: false`.
  */
-export function atenderIntrospeccion(
-  contexto: ContextoApi,
-  servidor: ServidorDeSocios,
-  peticion: Request,
-): Promise<Response> {
-  return conOAuth(contexto, servidor, peticion, async (formulario, autenticado) => {
+export function atenderIntrospeccion(servidor: ServidorDeSocios, peticion: Request): Promise<Response> {
+  return conOAuth(servidor, peticion, async (formulario, autenticado) => {
     const reclamaciones = await tokenConocido(servidor, tokenDelFormulario(formulario), peticion, true);
     if (!reclamaciones || reclamaciones.client_id !== autenticado.socio.id) {
       return respuestaJson(ESTADO_HTTP.correcto, { active: false });

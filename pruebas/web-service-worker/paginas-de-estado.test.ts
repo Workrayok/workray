@@ -57,7 +57,6 @@ const CLAVES_ESPERADAS: Record<EstadoDelServicio, string> = {
   'no-comprobada': 'servicio.no-comprobada',
   retirada: 'servicio.retirada',
   'otra-version': 'servicio.otra-version',
-  'acceso-sin-conexion': 'servicio.acceso-sin-conexion',
 };
 
 /** El texto aprobado de cada estado, byte a byte, en cada idioma: un cambio en los diccionarios lo pone en rojo. */
@@ -81,11 +80,6 @@ const TEXTOS_APROBADOS: Record<EstadoDelServicio, Record<IdiomaDeLaPagina, strin
     es: 'Esta página es de otra versión de Lightkeeper. Vuelve al inicio para cargar la versión actual.',
     ca: 'Aquesta pàgina és d’una altra versió de Lightkeeper. Torna a l’inici per carregar la versió actual.',
     en: 'This page belongs to another version of Lightkeeper. Go back to home to load the current version.',
-  },
-  'acceso-sin-conexion': {
-    es: 'Para comprobar tu acceso hace falta conexión. Vuelve a intentarlo cuando tengas conexión.',
-    ca: 'Per comprovar el teu accés cal connexió. Torna-ho a provar quan tinguis connexió.',
-    en: 'Checking your access requires a connection. Try again when you have a connection.',
   },
 };
 
@@ -215,7 +209,7 @@ for (const base of BASES) {
     sw.guardadas.set(
       sw.nombreCopia,
       new Map([
-        [sw.urlDe('inicio.html'), new Response('INICIO', { headers: { 'x-faro-portal': 'publico' } })],
+        [sw.urlDe('inicio.html'), new Response('INICIO')],
         [sw.urlDe('sin-conexion.html'), new Response('alterada')],
       ]),
     );
@@ -259,9 +253,8 @@ for (const base of BASES) {
         if (url === sw.urlDe('secciones-v3.json')) {
           return politica();
         }
-        const portal = url === sw.urlDe('inicio.html') ? { 'x-faro-portal': 'publico' } : {};
         const bytes = url === sw.urlDe('biblioteca.html') ? pagina : 'B';
-        return new Response(bytes, { headers: { 'content-type': 'text/html', ...portal } });
+        return new Response(bytes, { headers: { 'content-type': 'text/html' } });
       };
       await sw.instalar();
       politica = despues;

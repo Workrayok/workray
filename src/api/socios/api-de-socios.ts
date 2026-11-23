@@ -16,7 +16,7 @@ import {
   type ServidorDeSocios,
 } from './servidor-socios.ts';
 
-type Punto = (contexto: ContextoApi, servidor: ServidorDeSocios, peticion: Request) => Promise<Response>;
+type Punto = (servidor: ServidorDeSocios, peticion: Request) => Promise<Response>;
 const PUNTOS_DE_OAUTH = new Map<string, Punto>([
   [RUTA_TOKEN, atenderToken],
   [RUTA_REVOCAR, atenderRevocacion],
@@ -38,11 +38,11 @@ export async function atenderApiDeSocios(
   camino: string,
 ): Promise<Response> {
   if (camino === RUTA_ACTIVAR_INVITACION || camino === RUTA_CONSULTAR_INVITACION) {
-    return atenderInvitacion(contexto, servidor, peticion, camino);
+    return atenderInvitacion(servidor, peticion, camino);
   }
   const deOAuth = PUNTOS_DE_OAUTH.get(camino);
   if (deOAuth) {
-    return peticion.method === 'POST' ? deOAuth(contexto, servidor, peticion) : metodoNoAdmitido('POST');
+    return peticion.method === 'POST' ? deOAuth(servidor, peticion) : metodoNoAdmitido('POST');
   }
   if (camino.startsWith(`${RUTA_CONSULTAS}/`)) {
     return peticion.method === 'GET'

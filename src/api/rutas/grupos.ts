@@ -1,6 +1,5 @@
 // GET /api/grupos?padre=… y GET /api/grupos/:isco: la jerarquía oficial ISCO-08 y la ficha de un grupo de 4 cifras,
-// para explorar y confirmar la ocupación con sus datos oficiales. En el Worker cuentan en el límite de lecturas por
-// red, como las demás consultas (exigirLecturaDeLaRed, api/contexto-api.ts).
+// para explorar y confirmar la ocupación con sus datos oficiales.
 // En otro idioma (`?idioma=ca`, `?idioma=en`), cada título lleva al lado los dos campos fijos `titulo_ca` y
 // `titulo_en`: el del idioma pedido con su nombre, o null si no lo tiene (entonces se enseña el castellano, marcado), y
 // el otro en null (api/datos-traducidos.ts). En castellano, el grupo tal cual, sin esos campos.

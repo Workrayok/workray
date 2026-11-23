@@ -1,4 +1,4 @@
-// Contrato en memoria del paquete que produce la cadena de actualización: ESCO, OIT, Cambra, censos y formación.
+// Contrato en memoria del paquete que produce la cadena de actualización: ESCO, OIT, censos y formación.
 // Reúne datos y vistas que usa el motor; no valida los valores ni representa por sí solo su formato JSON.
 // Solo declara tipos: las importaciones y declaraciones se eliminan al ejecutar.
 // ESCO y los textos admiten undefined explícito en sus campos opcionales, igual que sus guardas de forma.
@@ -91,19 +91,6 @@ interface DatosClasificaciones {
   isco08_es: Record<string, string>;
   /** Correspondencia del INE; tipo conserva su cardinalidad 1:1, n:1, 1:n o n:m. */
   isco08_a_cno11: Record<string, { cno11: string; tipo: string }[]>;
-}
-
-/**
- * La parte pública del estudio del ODEE y la Cambra de Comerç de Barcelona (exposicion-cambra.json): el nivel de
- * exposición agregado de cada grupo CNO-11 de 3 cifras, la escala, el reparto por sexo que publica el estudio y la
- * cita. Su permiso cubre mostrar ese nivel, no repartir la tabla: la cadena de datos no exporta nada más
- * (plataforma_datos/ia_y_trabajo/fuentes/cambra/exportacion.py).
- */
-export interface DatosCambra {
-  fuente: string;
-  escala?: { cortes: number[] };
-  ocupaciones_cno3?: Record<string, { nivel: number }>;
-  genero: { mujeres_exposicion_media_o_alta: number; hombres_exposicion_media_o_alta: number; pagina_impresa: number };
 }
 
 /** Personas ocupadas de un grupo del Censo 2021 del INE en Cataluña. */
@@ -244,7 +231,6 @@ export interface Datos {
   esco: DatosEsco;
   oit: DatosOit;
   clasificaciones: DatosClasificaciones;
-  cambra: DatosCambra;
   textos: DatosTextos;
   /** Vectores de significado de las tareas oficiales (opcional): para buscar las más parecidas, como hace la OIT. */
   vectores?: VectoresGuardados;

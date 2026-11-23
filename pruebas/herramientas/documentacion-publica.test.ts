@@ -65,7 +65,7 @@ async function comprobarDocumento(url: string): Promise<void> {
 }
 
 test('las instrucciones anunciadas por MCP y A2A se sirven y enlazan documentación disponible', async () => {
-  const montaje = await panelInstitucional('Node');
+  const montaje = await panelInstitucional();
   await montaje.controles.cambiarControles(0, { version: 2, api: 'deshabilitada', mcp: true, a2a: true });
   const carpeta = mkdtempSync(join(tmpdir(), 'autoridad-secciones-prueba-'));
   const servidor = crearServidor({

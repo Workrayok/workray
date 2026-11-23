@@ -65,7 +65,6 @@ export function pasosDeDatos(): readonly Paso[] {
     node('Informe de ejemplo', ['herramientas/web/informe-ejemplo.ts', '--comprobar']),
     node('Publicación de datos globales', ['herramientas/web/datos-globales.ts', '--comprobar']),
     node('Publicación de Biblioteca', ['herramientas/web/lecturas.ts', '--comprobar']),
-    node('Construcción y aislamiento Cloudflare', ['herramientas/cloudflare/comprobar-construccion.ts']),
   ];
 }
 

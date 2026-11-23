@@ -199,7 +199,6 @@ async function abrirServidor(base) {
     respuesta.writeHead(HTTP_CORRECTO, {
       'content-type': encontrado[0],
       'cache-control': 'no-store',
-      'x-faro-portal': 'publico',
     });
     respuesta.end(encontrado[1]);
   });

@@ -1,5 +1,5 @@
 // Variables del perfil de configuración de Node. El perfil usa
-// el formato CLAVE=valor que Cloudflare lee en local (.dev.vars); nunca se imprimen sus valores. Perfil por defecto:
+// el formato CLAVE=valor (.dev.vars); nunca se imprimen sus valores. Perfil por defecto:
 // .dev.vars. Con FARO_PERFIL=local se lee .dev.vars.local, y así con cualquier nombre.
 
 import { existsSync } from 'node:fs';

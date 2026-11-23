@@ -111,7 +111,7 @@ sin superar las 20.000 celdas permitidas por el Idescat. Cada respuesta se conse
 las partes deben cubrir exactamente los periodos y categorías previstos, sin omisiones ni duplicados.
 La cobertura remota comprueba primero los metadatos y después todas las partes que éstos exigen. Descubre los
 años en las respuestas y conserva 2021 para contrastar el censo decenal; el paquete solo incluye los años
-comparables del censo anual desde 2022. Los contrastes independientes con Cambra y el Censo 2021 se conservan.
+comparables del censo anual desde 2022. Los contrastes independientes con el INE y el Censo 2021 se conservan.
 La cobertura se refiere a las tablas y territorios declarados: no amplía automáticamente los municipios ni
 descubre una eventual sustitución de esas tablas. Una estructura incompatible o un periodo incompleto
 requiere revisión; no se marca como actualizado por haber recibido una respuesta HTTP correcta.
@@ -128,9 +128,8 @@ aunque permanezcan frases conocidas. Los textos de interfaz ajenos a ese subárb
 Sus manifiestos seleccionan solo los originales activos: el cambio de periodo no borra archivos antiguos,
 pero éstos no se trasladan a la siguiente generación operativa. Si la fuente no aporta fecha editorial,
 se cita el periodo y `vigencia.publicado` queda a `null`; la consulta HTTP no inventa una fecha de publicación.
-El contraste de contratación con la Taula 13 de Cambra solo se aplica cuando septiembre de 2025 cae entre
-los finales de los dos años comparados. Fuera de ese intervalo se declara no aplicable, conservando los
-controles de códigos, cobertura, totales, porcentajes y bases. El Censo mantiene sus contrastes históricos.
+La validación comprueba códigos, cobertura, totales, porcentajes y bases con las propias tablas oficiales.
+El Censo mantiene sus contrastes históricos.
 
 `empresas` descubre la edición ETICCE en el índice del INE y sus cuatro capítulos, y consulta cuatro
 tablas INE y dos conjuntos Eurostat. La comprobación vincula esos once cuerpos con los originales

@@ -70,49 +70,40 @@ múltiples completas; no selecciona un código por defecto. Una validación fall
 conjunto nuevo. Sus pruebas habituales son autónomas; el contraste con los originales requiere las entradas
 operativas de la tabla anterior.
 
-## Cambra y datos de Cataluña
+## Datos de Cataluña
 
-`plataforma_datos/ia_y_trabajo/fuentes/cambra/lector.py` prepara la tabla del ODEE/Cambra y contrasta sus cifras con el estudio publicado.
-Conserva la escala propia del estudio y el reparto colectivo por sexo; no utiliza ese reparto para ajustar
-la nota de una persona. `plataforma_datos/mercado/fuentes/cataluna/lector.py` prepara el Censo 2021 del INE y los indicadores de contratación
+`plataforma_datos/mercado/fuentes/cataluna/lector.py` prepara el Censo 2021 del INE y los indicadores de contratación
 del Observatori del Treball, con sus periodos y fuentes diferenciados. Personas contratadas y contratos
 son medidas distintas.
 
-Ambas fuentes requieren clasificaciones validadas. Cataluña utiliza además Cambra como contraste.
-Cada carpeta de originales necesita su `procedencia.json` y los archivos que este registra:
+Requiere las clasificaciones validadas. Su carpeta de originales necesita su `procedencia.json` y los archivos que
+este registra:
 
 | Fuente | Entradas en `var/actualizacion/originales/<fuente>/` |
 | --- | --- |
-| `cambra` | PDF del estudio y tabla XLS recibida del ODEE/Cambra. |
 | `cataluna` | Cuatro respuestas del Censo 2021, por sexo y edad a dos y tres cifras; tres archivos del Observatori, identificados por su periodo. |
 
 Desde la raíz del producto:
 
 ```sh
-.venv/bin/python -m plataforma_datos.ia_y_trabajo.fuentes.cambra.lector preparar
-.venv/bin/python -m plataforma_datos.ia_y_trabajo.fuentes.cambra.lector validar
 .venv/bin/python -m plataforma_datos.mercado.fuentes.cataluna.lector preparar
 .venv/bin/python -m plataforma_datos.mercado.fuentes.cataluna.lector validar
 ```
 
 Estas órdenes reconstruyen preparados y validados en `var/actualizacion/`; no sustituyen `datos/`.
-La acción `descargar` de Cambra indica cómo incorporar una nueva entrega manual. La de Cataluña captura
-las tres tablas vigentes del Observatori, exige un único periodo sin retroceder respecto al admitido y
-registra sus cuerpos y procedencia. El coordinador permite las revisiones mediante `--aceptar-cambio`
-y consulta también los desgloses de Observatori. Ambos pasan preparación, validación y exportación;
-una descarga no sustituye por sí sola las cifras publicadas. Sin fecha editorial comprobable, la cita
-identifica el periodo y la vigencia no inventa la fecha de publicación. El contraste de contratación con
-la Taula 13 de Cambra solo se aplica dentro de su intervalo comparable; fuera se declara no aplicable.
+La acción `descargar` de Cataluña captura las tres tablas vigentes del Observatori, exige un único periodo
+sin retroceder respecto al admitido y registra sus cuerpos y procedencia. El coordinador permite las
+revisiones mediante `--aceptar-cambio` y consulta también los desgloses de Observatori. Ambos pasan
+preparación, validación y exportación; una descarga no sustituye por sí sola las cifras publicadas. Sin
+fecha editorial comprobable, la cita identifica el periodo y la vigencia no inventa la fecha de publicación.
 Para reproducir el Censo se conservan las respuestas registradas: su ajuste estadístico de confidencialidad
 puede cambiar las cifras de una consulta nueva.
 
-La tabla de Cambra tiene una autorización de uso con condiciones propias; no es un conjunto con licencia
-abierta. Conservar su procedencia, citar al ODEE y a la Cambra e informarles de las publicaciones que la utilicen,
-según la autorización registrada. Los originales operativos no forman parte de los recursos públicos del navegador.
+Los originales operativos no forman parte de los recursos públicos del navegador.
 
 ## Ocupación anual y Censo 2021
 
-`plataforma_datos/mercado/fuentes/ocupados/lector.py` contrasta las tablas del Idescat con el INE, Cambra y Cataluña. El año 2021 se
+`plataforma_datos/mercado/fuentes/ocupados/lector.py` contrasta las tablas del Idescat con el INE y con Cataluña. El año 2021 se
 utiliza para contraste; el paquete publica los años disponibles del censo anual desde 2022, con un mínimo de 100
 personas. `plataforma_datos/mercado/fuentes/censo/lector.py` prepara los municipios de residencia y trabajo del entorno de Cornellà
 y los perfiles ocupacionales de Cataluña: estudios, situación profesional y nacionalidad. Los perfiles
@@ -130,7 +121,7 @@ La preparación recorre las partes declaradas y exige su cobertura completa; no 
 ni incorpora copias que hayan quedado fuera de esa procedencia. La generación operativa transfiere únicamente
 los originales registrados. Los filtros de cada parte no amplían los territorios del producto.
 
-Preparar y validar estas fuentes después de clasificaciones, Cambra y Cataluña:
+Preparar y validar estas fuentes después de clasificaciones y Cataluña:
 
 ```sh
 .venv/bin/python -m plataforma_datos.mercado.fuentes.ocupados.lector preparar

@@ -69,85 +69,83 @@ async function sembrar(p: Panel, token: string) {
   await p.accesos.registrarAcceso({ canal: 'a2a', habilidad: 'ficha_grupo' });
   return { secreto, huella, secretoInvitacion: invitacion.secreto };
 }
-for (const modo of ['Node', 'binding'] as const) {
-  test(`${modo}: Accesos publica solo al panel las filas paginadas y los recuentos, sin correo ni credenciales`, async () => {
-    const p = await panelInstitucional(modo);
-    try {
-      const token = await abrir(p),
-        secretos = await sembrar(p, token);
-      const respuesta = await p.panel.responder(p.peticion('accesos/leer', { pagina: 1 }, token));
-      assert.equal(respuesta.status, ESTADO_HTTP.correcto);
-      assert.equal(respuesta.headers.get('cache-control'), 'no-store');
-      assert.equal(respuesta.headers.get('access-control-allow-origin'), null);
-      const cuerpo = await objeto(respuesta),
-        pagina = leerPaginaAccesosRecibida(cuerpo.accesos);
-      assert.equal(pagina.total, FILAS_ESPERADAS);
-      assert.equal(pagina.api.length, 1);
-      assert.equal(pagina.mcp.length, 1);
-      assert.equal(pagina.a2a.length, 1);
-      assert.equal(pagina.mcp[0]?.consultas, 2);
-      assert.equal(pagina.mcp[0]?.categoriaCliente, 'declarado');
-      for (const secreto of [
-        secretos.secreto,
-        secretos.huella,
-        secretos.secretoInvitacion,
-        'administracion@example.invalid',
-        'arguments',
-        'authorization',
-      ]) {
-        assert(!JSON.stringify(cuerpo).includes(secreto));
-      }
-    } finally {
-      p.cerrar();
+test('Accesos publica solo al panel las filas paginadas y los recuentos, sin correo ni credenciales', async () => {
+  const p = await panelInstitucional();
+  try {
+    const token = await abrir(p),
+      secretos = await sembrar(p, token);
+    const respuesta = await p.panel.responder(p.peticion('accesos/leer', { pagina: 1 }, token));
+    assert.equal(respuesta.status, ESTADO_HTTP.correcto);
+    assert.equal(respuesta.headers.get('cache-control'), 'no-store');
+    assert.equal(respuesta.headers.get('access-control-allow-origin'), null);
+    const cuerpo = await objeto(respuesta),
+      pagina = leerPaginaAccesosRecibida(cuerpo.accesos);
+    assert.equal(pagina.total, FILAS_ESPERADAS);
+    assert.equal(pagina.api.length, 1);
+    assert.equal(pagina.mcp.length, 1);
+    assert.equal(pagina.a2a.length, 1);
+    assert.equal(pagina.mcp[0]?.consultas, 2);
+    assert.equal(pagina.mcp[0]?.categoriaCliente, 'declarado');
+    for (const secreto of [
+      secretos.secreto,
+      secretos.huella,
+      secretos.secretoInvitacion,
+      'administracion@example.invalid',
+      'arguments',
+      'authorization',
+    ]) {
+      assert(!JSON.stringify(cuerpo).includes(secreto));
     }
-  });
-  test(`${modo}: Accesos exige Access/sesión/CSRF y página cerrada; sustituir sesión no reinicia el registro`, async () => {
-    const p = await panelInstitucional(modo);
-    try {
-      const token = await abrir(p);
-      await sembrar(p, token);
-      const sinAccess = p.peticion('accesos/leer', { pagina: 1 }, token);
-      sinAccess.headers.delete('cf-access-jwt-assertion');
-      assert.equal((await p.panel.responder(sinAccess)).status, ESTADO_HTTP.prohibido);
-      assert.equal((await p.panel.responder(p.peticion('accesos/leer', { pagina: 1 }))).status, ESTADO_HTTP.prohibido);
-      const csrf = p.peticion('accesos/leer', { pagina: 1 }, token);
-      csrf.headers.delete('x-faro-panel');
-      assert.equal((await p.panel.responder(csrf)).status, ESTADO_HTTP.prohibido);
-      for (const cuerpo of [{}, { pagina: 0 }, { pagina: 1, extra: true }]) {
-        assert.equal(
-          (await p.panel.responder(p.peticion('accesos/leer', cuerpo, token))).status,
-          ESTADO_HTTP.solicitudIncorrecta,
-        );
-      }
-      const nueva = await abrir(p);
+  } finally {
+    p.cerrar();
+  }
+});
+test('Accesos exige Access/sesión/CSRF y página cerrada; sustituir sesión no reinicia el registro', async () => {
+  const p = await panelInstitucional();
+  try {
+    const token = await abrir(p);
+    await sembrar(p, token);
+    const sinAccess = p.peticion('accesos/leer', { pagina: 1 }, token);
+    sinAccess.headers.delete('cf-access-jwt-assertion');
+    assert.equal((await p.panel.responder(sinAccess)).status, ESTADO_HTTP.prohibido);
+    assert.equal((await p.panel.responder(p.peticion('accesos/leer', { pagina: 1 }))).status, ESTADO_HTTP.prohibido);
+    const csrf = p.peticion('accesos/leer', { pagina: 1 }, token);
+    csrf.headers.delete('x-faro-panel');
+    assert.equal((await p.panel.responder(csrf)).status, ESTADO_HTTP.prohibido);
+    for (const cuerpo of [{}, { pagina: 0 }, { pagina: 1, extra: true }]) {
       assert.equal(
-        (await p.panel.responder(p.peticion('accesos/leer', { pagina: 1 }, token))).status,
-        ESTADO_HTTP.conflicto,
+        (await p.panel.responder(p.peticion('accesos/leer', cuerpo, token))).status,
+        ESTADO_HTTP.solicitudIncorrecta,
       );
-      const conservada = await objeto(await p.panel.responder(p.peticion('accesos/leer', { pagina: 1 }, nueva)));
-      assert.equal(leerPaginaAccesosRecibida(conservada.accesos).total, FILAS_ESPERADAS);
-    } finally {
-      p.cerrar();
     }
-  });
-  test(`${modo}: una página incompleta del almacén da 503, nunca un vacío confirmado`, async (t) => {
-    const p = await panelInstitucional(modo);
-    try {
-      const token = await abrir(p);
-      await sembrar(p, token);
-      const original = leerResultadoAccesosSesion(
-        await objeto(await p.panel.responder(p.peticion('accesos/leer', { pagina: 1 }, token))),
-      );
-      assert(original.estado === 'activa');
-      t.mock.method(p.accesos, 'leerAccesosDeSesion', async () => ({
-        ...original,
-        accesos: { ...original.accesos, api: [], mcp: [], a2a: [] },
-      }));
-      const respuesta = await p.panel.responder(p.peticion('accesos/leer', { pagina: 1 }, token));
-      assert.equal(respuesta.status, ESTADO_HTTP.noDisponible);
-      assert.deepEqual(await respuesta.json(), { error: 'no_disponible' });
-    } finally {
-      p.cerrar();
-    }
-  });
-}
+    const nueva = await abrir(p);
+    assert.equal(
+      (await p.panel.responder(p.peticion('accesos/leer', { pagina: 1 }, token))).status,
+      ESTADO_HTTP.conflicto,
+    );
+    const conservada = await objeto(await p.panel.responder(p.peticion('accesos/leer', { pagina: 1 }, nueva)));
+    assert.equal(leerPaginaAccesosRecibida(conservada.accesos).total, FILAS_ESPERADAS);
+  } finally {
+    p.cerrar();
+  }
+});
+test('una página incompleta del almacén da 503, nunca un vacío confirmado', async (t) => {
+  const p = await panelInstitucional();
+  try {
+    const token = await abrir(p);
+    await sembrar(p, token);
+    const original = leerResultadoAccesosSesion(
+      await objeto(await p.panel.responder(p.peticion('accesos/leer', { pagina: 1 }, token))),
+    );
+    assert(original.estado === 'activa');
+    t.mock.method(p.accesos, 'leerAccesosDeSesion', async () => ({
+      ...original,
+      accesos: { ...original.accesos, api: [], mcp: [], a2a: [] },
+    }));
+    const respuesta = await p.panel.responder(p.peticion('accesos/leer', { pagina: 1 }, token));
+    assert.equal(respuesta.status, ESTADO_HTTP.noDisponible);
+    assert.deepEqual(await respuesta.json(), { error: 'no_disponible' });
+  } finally {
+    p.cerrar();
+  }
+});

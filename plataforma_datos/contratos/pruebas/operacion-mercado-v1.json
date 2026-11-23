@@ -17,7 +17,7 @@
         "intervalo_dias": 30
       }
     ],
-    "dependencias": ["clasificaciones", "cambra"],
+    "dependencias": ["clasificaciones"],
     "casa_datos": "cataluna"
   },
   "ocupados": {
@@ -38,7 +38,7 @@
         "intervalo_dias": 30
       }
     ],
-    "dependencias": ["clasificaciones", "cambra", "cataluna"],
+    "dependencias": ["clasificaciones", "cataluna"],
     "casa_datos": "ocupados"
   },
   "censo": {

@@ -102,7 +102,6 @@ export const TEXTOS_INSTALACION = {
   'sin-conexion.volver': 'Back to home',
 
   // ---------- Service worker status pages (herramientas/web/servicio/politica-del-servicio.ts) ----------
-  'servicio.acceso-sin-conexion': 'Checking your access requires a connection. Try again when you have a connection.',
   'servicio.no-comprobada':
     'It was not possible to check whether this section is available. Try again in a little while.',
   'servicio.otra-version':

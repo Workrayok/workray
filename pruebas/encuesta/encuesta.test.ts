@@ -418,19 +418,6 @@ test('el punto rechaza otro método, otro tipo, cuerpos grandes y pasa del tope 
   assert.equal(sinAlmacen.status, ESTADO_HTTP.noDisponible);
 });
 
-test('el Worker unificado lleva la ruta de la encuesta a su punto, también sin almacén', async () => {
-  const { responderUnificado } = await import('../../src/plataforma/cloudflare/worker-unificado.ts');
-  const get = await responderUnificado(new Request('https://faro.example/encuesta/responder'), {} as never);
-  assert.equal(get.status, ESTADO_HTTP.metodoNoAdmitido);
-  assert.equal(get.headers.get('allow'), 'POST');
-  const sinAlmacen = await responderUnificado(
-    envio({ codigo: codigoNuevo('participante'), respuestas: PARTICIPANTE_COMPLETO }),
-    {} as never,
-  );
-  assert.equal(sinAlmacen.status, ESTADO_HTTP.noDisponible);
-  assert.equal(sinAlmacen.headers.get('referrer-policy'), 'no-referrer');
-});
-
 /** El estado que deja una respuesta en la base: huellas sin usar, consumo de los lotes y suma de todas las celdas. */
 function rastroDeLaBase(db: DatabaseSync) {
   return {

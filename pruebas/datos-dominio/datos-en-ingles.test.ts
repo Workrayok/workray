@@ -53,10 +53,6 @@ function datosDePrueba(): Datos {
       isco08_es: { '1': 'Gran grupo', '1234': 'Grupo ISCO' },
       isco08_a_cno11: {},
     },
-    cambra: {
-      fuente: '',
-      genero: { mujeres_exposicion_media_o_alta: 0, hombres_exposicion_media_o_alta: 0, pagina_impresa: 0 },
-    },
     textos: {
       tareas: { tarea: { corto: 'Corto', texto_es: 'Texto', ia_podria: 'IA', lo_tuyo: 'Lo tuyo' } },
       competencias_por_ocupacion: {},

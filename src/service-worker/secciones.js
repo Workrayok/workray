@@ -37,7 +37,7 @@ function seccionDeLaClave(clave) {
 /** Página neutra de un estado del service worker, en castellano y en catalán, sin recursos externos ni contenido de una
  * sección retirada. Su texto sale de los diccionarios en la construcción (politica-del-servicio.ts).
  * @param {number} estado
- * @param {'sin-conexion' | 'no-comprobada' | 'retirada' | 'otra-version' | 'acceso-sin-conexion'} nombre
+ * @param {'sin-conexion' | 'no-comprobada' | 'retirada' | 'otra-version'} nombre
  *   El estado, con su texto en ESTADOS_DEL_SERVICIO (politica-del-servicio.ts).
  */
 function paginaDeEstado(estado, nombre) {

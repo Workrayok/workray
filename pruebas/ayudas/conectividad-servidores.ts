@@ -1,21 +1,17 @@
-/** Entradas productivas Node y Worker, con claves Access sintéticas y almacenamiento privado temporal. Sin red externa. */
+/** Entrada productiva de Node, con claves Access sintéticas y almacenamiento privado temporal. Sin red externa. */
 import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
-import type { TestContext } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { documentoOpenApi } from '../../herramientas/api/openapi.ts';
 import { crearApi } from '../../src/api/api.ts';
 import { IDENTIDAD_WEB } from '../../src/comun/identidad-web.ts';
-import { AccesoPublicoDurable, type EstadoAccesoPublicoDurable } from '../../src/plataforma/acceso-publico/durable.ts';
-import type { FilaSql, ValorSql } from '../../src/plataforma/acceso-publico/sqlite.ts';
-import worker from '../../src/plataforma/cloudflare/worker.ts';
+import type { FilaSql } from '../../src/plataforma/acceso-publico/sqlite.ts';
 import { montarAdministracionNode } from '../../src/plataforma/node/administracion.ts';
 import { cargarDatos } from '../../src/plataforma/node/datos.ts';
 import { crearServidor } from '../../src/plataforma/node/servidor.ts';
-import { alarmaDurableDePrueba } from './alarma-durable.ts';
 import { identidadAccessConectividad, ORIGEN_CONECTIVIDAD } from './conectividad.ts';
 
 const DESCRIPCIONES = {
@@ -39,9 +35,9 @@ export interface ServidorConectividadPrueba {
   perderRegistro(): void;
   cerrar(): Promise<void>;
 }
-function variables(encendida: boolean, administrada = true) {
+function variables(encendida: boolean) {
   return {
-    FARO_ADMINISTRACION: administrada ? 'si' : 'no',
+    FARO_ADMINISTRACION: 'si',
     FARO_ADMIN_ORIGEN: ORIGEN_CONECTIVIDAD,
     FARO_ADMIN_ACCESS_EQUIPO: 'equipo-sintetico',
     FARO_ADMIN_ACCESS_AUD: 'panel-pruebas',
@@ -149,87 +145,9 @@ async function node(encendida: boolean, administrada: boolean): Promise<Servidor
     },
   };
 }
-// biome-ignore lint/complexity/noExcessiveLinesPerFunction: el Worker y su Durable Object comparten una única SQLite temporal.
-async function cloudflare(
-  t: TestContext,
-  encendida: boolean,
-  administrada: boolean,
-): Promise<ServidorConectividadPrueba> {
-  const id = await identidadAccessConectividad();
-  t.mock.method(globalThis, 'fetch', id.pedir);
-  const db = new DatabaseSync(':memory:');
-  const estado: EstadoAccesoPublicoDurable = {
-    storage: {
-      ...alarmaDurableDePrueba(),
-      sql: { exec: (sql: string, ...valores: ValorSql[]) => ({ toArray: () => db.prepare(sql).all(...valores) }) },
-      transactionSync: <T>(accion: () => T): T => {
-        db.exec('BEGIN IMMEDIATE');
-        try {
-          const r = accion();
-          db.exec('COMMIT');
-          return r;
-        } catch (error) {
-          db.exec('ROLLBACK');
-          throw error;
-        }
-      },
-    },
-  };
-  const entorno = variables(encendida, administrada);
-  let durable: AccesoPublicoDurable | undefined;
-  const env = {
-    ...entorno,
-    ASSETS: {
-      fetch: async (peticion: Request) => {
-        const ruta = new URL(peticion.url).pathname;
-        if (ruta !== '/openapi.json' && ruta !== '/llms.txt') {
-          return new Response(null, { status: 404 });
-        }
-        if (peticion.method !== 'GET' || [...peticion.headers].length !== 0 || new URL(peticion.url).search) {
-          throw new TypeError('La lectura estática interna debe ser un GET limpio');
-        }
-        return new Response(DESCRIPCIONES[ruta], { headers: { etag: 'fixture', 'content-encoding': 'gzip' } });
-      },
-    },
-    REGISTRO_SOCIOS: {
-      idFromName: (nombre: string) => nombre,
-      get: () => ({
-        fetch: (peticion: Request) => {
-          durable ??= new AccesoPublicoDurable(estado, entorno);
-          return durable.fetch(peticion);
-        },
-      }),
-    },
-  };
-  const pedir: ServidorConectividadPrueba['pedir'] = (ruta, inicio = {}) =>
-    worker.fetch(
-      new Request(`${ORIGEN_CONECTIVIDAD}${ruta}`, {
-        ...inicio,
-        headers: {
-          'user-agent': IDENTIDAD_WEB['User-Agent'],
-          'cf-connecting-ip': '192.0.2.10',
-          ...Object.fromEntries(new Headers(inicio.headers)),
-        },
-      }),
-      env,
-    );
-  return {
-    origen: ORIGEN_CONECTIVIDAD,
-    pedir,
-    panel: panelCon(pedir, id.jwt),
-    filas: (tabla) => db.prepare(`SELECT * FROM ${tabla}`).all(),
-    perderControles: () => db.exec('DELETE FROM administracion_controles'),
-    perderRegistro: () => db.exec('DELETE FROM conectividad_uso_estado'),
-    cerrar: async () => {
-      db.close();
-    },
-  };
-}
 export function servidorConectividadPrueba(
-  t: TestContext,
-  modo: 'Node' | 'Worker',
   encendida: boolean,
   administrada = true,
 ): Promise<ServidorConectividadPrueba> {
-  return modo === 'Node' ? node(encendida, administrada) : cloudflare(t, encendida, administrada);
+  return node(encendida, administrada);
 }

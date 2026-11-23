@@ -23,6 +23,6 @@ como responsable del tratamiento. La página describe la minimización implement
 dependen del contrato y de la configuración de quien publica.
 
 Referencias para esa configuración: [derechos ante el responsable,
-AEPD](https://www.aepd.es/derechos-y-deberes/ejerce-tus-derechos) y [tratamiento del tráfico por
-Cloudflare](https://www.cloudflare.com/privacypolicy/). El contacto vacío de la distribución no acredita que la
+AEPD](https://www.aepd.es/derechos-y-deberes/ejerce-tus-derechos) y [privacidad y seguridad en
+Firebase](https://firebase.google.com/support/privacy), donde se publica la web estática. El contacto vacío de la distribución no acredita que la
 información de una publicación pública esté completa.

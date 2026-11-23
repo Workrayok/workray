@@ -23,6 +23,9 @@ from plataforma_datos.orquestacion.sustitucion import cerrojo, escribir_atomico
 
 VERSION_EDITORIAL = 2
 
+# Los inventarios históricos se describen tal como se publicaron, con los módulos que ya no están en el registro
+# (IDS_BAJAS): sin ellos, un estado real de entonces no se reconocería. Al convertirlo, el registro de una baja se queda
+# solo en el respaldo.
 IDS_REGISTRO_ANTERIOR = frozenset(
     (
         "esco",
@@ -130,18 +133,28 @@ IDS_ALTAS_V5 = IDS_CURSOS | IDS_EDITORIALES | IDS_PRODUCTORES_MERCADO | IDS_ENLA
 IDS_V5_CON_CURSOS = IDS_REGISTRO_V3_V4 | IDS_CURSOS
 IDS_V5_CON_EDITORIALES = IDS_V5_CON_CURSOS | IDS_EDITORIALES
 IDS_V5_CON_MERCADO = IDS_V5_CON_EDITORIALES | IDS_PRODUCTORES_MERCADO
-# Los inventarios v5 revisados que una ampliación completa sin inventar intentos: solo le faltan altas.
-INVENTARIOS_V5_ANTERIORES = (IDS_REGISTRO_V3_V4, IDS_V5_CON_CURSOS, IDS_V5_CON_EDITORIALES, IDS_V5_CON_MERCADO)
+IDS_V5_CON_ENLACES = IDS_V5_CON_MERCADO | IDS_ENLACES
+# Módulos retirados del registro: la tabla privada de la Cambra, cuyos datos el producto ya no usa.
+IDS_BAJAS = frozenset({"cambra"})
+# Los inventarios v5 revisados que una ampliación pone al día sin inventar intentos: solo les faltan altas o les
+# sobran bajas.
+INVENTARIOS_V5_ANTERIORES = (
+    IDS_REGISTRO_V3_V4,
+    IDS_V5_CON_CURSOS,
+    IDS_V5_CON_EDITORIALES,
+    IDS_V5_CON_MERCADO,
+    IDS_V5_CON_ENLACES,
+)
 
 
 def ampliar_inventario_v5(documento: dict) -> dict:
-    """Amplía solo los inventarios v5 revisados de 49, 52, 53 o 56 registros, sin inventar intentos.
+    """Pone al día solo los inventarios v5 revisados de 49, 52, 53, 56 o 57 registros, sin inventar intentos.
 
     Returns:
-        Mismos hechos, fechas, huellas, errores y origen; solo amplía el inventario.
+        Mismos hechos, fechas, huellas, errores y origen; solo añade las altas y quita las bajas del inventario.
     """
     estado.comprobar_cabecera_estado(documento)
-    exigir(set(IDS) == IDS_V5_CON_MERCADO | IDS_ENLACES, "inventario de destino distinto del alta revisada")
+    exigir(set(IDS) == IDS_V5_CON_ENLACES - IDS_BAJAS, "inventario de destino distinto del alta revisada")
     exigir(
         isinstance(documento["modulos"], dict) and frozenset(documento["modulos"]) in INVENTARIOS_V5_ANTERIORES,
         "inventario v5 anterior incompleto o desconocido",
@@ -243,17 +256,18 @@ def _sustituir_con_respaldo(raiz: Path, contenido: bytes, nuevo: dict) -> Path:
 
 
 def ampliar_al_arrancar(raiz: Path) -> bool:
-    """Aplica sola, con el cerrojo de la actualización ya tomado, una ampliación v5 que solo añade módulos.
+    """Aplica sola, con el cerrojo de la actualización ya tomado, una ampliación v5 que solo añade altas o quita bajas.
 
     Solo si el estado es v5 y su inventario es exactamente uno de INVENTARIOS_V5_ANTERIORES: los módulos nuevos
-    empiezan sin intento y el estado anterior queda en su respaldo. Cualquier otro inventario se deja como está, y la
-    lectura del estado detiene la actualización nombrando la orden de migración.
+    empiezan sin intento, los retirados salen del inventario y el estado anterior queda en su respaldo. Cualquier
+    otro inventario se deja como está, y la lectura del estado detiene la actualización nombrando la orden de
+    migración.
 
     Returns:
         True si ha ampliado el estado.
     """
     contenido = panel.leer_bytes_registro_panel(raiz)
-    if contenido is None or not _solo_faltan_altas(contenido):
+    if contenido is None or not _solo_cambian_altas_o_bajas(contenido):
         return False
     retirar_temporales(raiz / CARPETA_DE_INFORMES / estado.ARCHIVO, ".tmp")
     _sustituir_con_respaldo(raiz, contenido, ampliar_inventario_v5(panel.documento_registro_panel(contenido)))
@@ -261,7 +275,7 @@ def ampliar_al_arrancar(raiz: Path) -> bool:
 
 
 def por_ampliar(raiz: Path) -> bool:
-    """Si el estado es un v5 al que solo le faltan altas: el que una actualización real ampliaría al arrancar.
+    """Si el estado es un v5 al que solo le faltan altas o le sobran bajas: el que una actualización real ampliaría.
 
     No escribe nada; lo usa el ensayo, que no modifica el estado.
 
@@ -269,22 +283,22 @@ def por_ampliar(raiz: Path) -> bool:
         True si la actualización real lo ampliaría.
     """
     contenido = panel.leer_bytes_registro_panel(raiz)
-    return contenido is not None and _solo_faltan_altas(contenido)
+    return contenido is not None and _solo_cambian_altas_o_bajas(contenido)
 
 
 def aviso_del_estado(raiz: Path, *, ensayo: bool) -> str | None:
     """Lo que impide actualizar o ensayar con el estado actual, en una línea con la orden que lo resuelve.
 
-    La actualización real ya ha ampliado sola un estado al que solo le faltaban altas. Un ensayo no escribe el estado:
-    con uno así, avisa de que la real lo ampliará. Con otro inventario, la lectura del estado dice qué orden lo
-    convierte.
+    La actualización real ya ha ampliado sola un estado al que solo le faltaban altas o le sobraban bajas. Un ensayo
+    no escribe el estado: con uno así, avisa de que la real lo ampliará. Con otro inventario, la lectura del estado
+    dice qué orden lo convierte.
 
     Returns:
         El aviso, o None si el estado se puede leer tal como está.
     """
     if ensayo and por_ampliar(raiz):
         return (
-            "No se ensaya: el estado no tiene aún los módulos nuevos del registro; la actualización real lo ampliará "
+            "No se ensaya: el estado no tiene aún los módulos vigentes del registro; la actualización real lo ampliará "
             "sola al arrancar."
         )
     try:
@@ -294,7 +308,7 @@ def aviso_del_estado(raiz: Path, *, ensayo: bool) -> str | None:
     return None
 
 
-def _solo_faltan_altas(contenido: bytes) -> bool:
+def _solo_cambian_altas_o_bajas(contenido: bytes) -> bool:
     documento = panel.documento_registro_panel(contenido)
     modulos = documento.get("modulos")
     return (

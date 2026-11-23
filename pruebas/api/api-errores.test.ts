@@ -139,13 +139,14 @@ test('el registro excluye consulta, mensaje y nombres de error alterados', (cont
   });
 });
 
-test('cf-ray se conserva solo si tiene la forma admitida y el tipo registrado es estable', (contexto) => {
+test('el identificador de un 500 es nuevo en cada error y no sale de ninguna cabecera recibida', (contexto) => {
   contexto.mock.method(console, 'error', () => undefined);
-  const ray = '0123456789abcdef-MAD';
-  const valido = new Request('http://api.local/api/salud', { headers: { 'cf-ray': ray } });
-  assert.equal(registrarErrorInterno(valido, new Error(PRIVADO)), ray);
-  const falso = new Request('http://api.local/api/salud', { headers: { 'cf-ray': PRIVADO } });
-  assert.match(registrarErrorInterno(falso, PRIVADO), /^[0-9a-f-]{36}$/);
+  const peticion = new Request('http://api.local/api/salud', { headers: { 'x-request-id': PRIVADO } });
+  const primero = registrarErrorInterno(peticion, new Error(PRIVADO));
+  const segundo = registrarErrorInterno(peticion, PRIVADO);
+  assert.match(primero, /^[0-9a-f-]{36}$/);
+  assert.match(segundo, /^[0-9a-f-]{36}$/);
+  assert.notEqual(primero, segundo);
 });
 
 test('el diagnóstico de un 500 no conserva ruta libre, cabeceras ni cuerpo', (contexto) => {

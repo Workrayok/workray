@@ -12,7 +12,7 @@ for (const base of BASES) {
     sw.guardadas.set(
       sw.nombreCopia,
       new Map([
-        [sw.urlDe('inicio.html'), new Response('INICIO', { headers: { 'x-faro-portal': 'publico' } })],
+        [sw.urlDe('inicio.html'), new Response('INICIO')],
         [sw.urlDe('sin-conexion.html'), new Response('SIN CONEXIÓN')],
         [sw.urlDe('activar-acceso.html'), new Response('ACCESO RESIDUAL')],
       ]),

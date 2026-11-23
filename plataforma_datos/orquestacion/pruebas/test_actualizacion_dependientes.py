@@ -14,7 +14,7 @@ from plataforma_datos.orquestacion.ejecucion_observada import etapa_de_fuente
 from plataforma_datos.orquestacion.modulos import MODULOS, carpetas
 from plataforma_datos.orquestacion.piezas_de_la_actualizacion import CARPETA_DE_INFORMES
 
-NOMBRES = ("oit", "clasificaciones", "cambra", "citilab")
+NOMBRES = ("oit", "clasificaciones", "necesidades", "citilab")
 REGISTRO = tuple(modulo for modulo in MODULOS if modulo.id in NOMBRES)
 POR_ID = {modulo.id: modulo for modulo in REGISTRO}
 
@@ -66,7 +66,7 @@ class PruebaActualizacionDependientes(unittest.TestCase):
     """La selección parcial arrastra únicamente consumidores de publicaciones nuevas."""
 
     def setUp(self) -> None:
-        """Prepara una raíz portable con la cadena OIT→clasificaciones→Cambra y Citilab independiente."""
+        """Prepara una raíz portable con la cadena OIT→clasificaciones→necesidades y Citilab independiente."""
         temporal = tempfile.TemporaryDirectory()
         self.addCleanup(temporal.cleanup)
         self.base = Path(temporal.name) / "Mis documentos" / "Año 2026"
@@ -129,7 +129,7 @@ class PruebaActualizacionDependientes(unittest.TestCase):
         resultados = self.ejecutar(self.caso(), ejecutor, actualizar.Opciones(solo=("oit",), pausa=0))
         self.assertEqual(list(resultados), ["oit", "clasificaciones"])
         self.assertIsNone(resultados["clasificaciones"].publicado)
-        self.assertNotIn(("cambra", "preparar"), ejecutor.ordenes)
+        self.assertNotIn(("necesidades", "preparar"), ejecutor.ordenes)
 
     def test_dependiente_seleccionado_se_ejecuta_una_vez_con_su_politica(self) -> None:
         """Un consumidor seleccionado conserva descarga y etapas únicas; el siguiente solo se recompone."""
@@ -137,8 +137,8 @@ class PruebaActualizacionDependientes(unittest.TestCase):
         self.ejecutar(self.caso(), ejecutor, actualizar.Opciones(solo=NOMBRES[:2], pausa=0))
         self.assertEqual(ejecutor.ordenes.count(("clasificaciones", "descargar")), 1)
         self.assertEqual(ejecutor.ordenes.count(("clasificaciones", "preparar")), 1)
-        self.assertEqual(ejecutor.ordenes.count(("cambra", "preparar")), 1)
-        self.assertNotIn(("cambra", "descargar"), ejecutor.ordenes)
+        self.assertEqual(ejecutor.ordenes.count(("necesidades", "preparar")), 1)
+        self.assertNotIn(("necesidades", "descargar"), ejecutor.ordenes)
 
     def test_fallo_dependiente_incompatible_impide_construir_paquete(self) -> None:
         """Si la versión conservada no valida con A nueva, el protocolo rojo bloquea el paquete."""
@@ -188,7 +188,7 @@ class PruebaActualizacionDependientes(unittest.TestCase):
         otro = self.ejecutar(explicita, segundo, actualizar.Opciones(solo=NOMBRES, pausa=0))
         self.assertEqual(resultado, otro)
         self.assertEqual(primero.ordenes, segundo.ordenes)
-        self.assertEqual(list(resultado), list(NOMBRES))
+        self.assertEqual(list(resultado), [modulo.id for modulo in REGISTRO])
         for modulo in REGISTRO:
             self.assertEqual(
                 actualizar.huella(completa[0], carpetas(modulo)), actualizar.huella(explicita[0], carpetas(modulo))

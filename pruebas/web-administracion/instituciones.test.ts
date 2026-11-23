@@ -36,115 +36,113 @@ function conectar(backend: Backend, interceptar?: (ruta: string, respuesta: Resp
   const cliente = crearClientePanel({ pedir, alCambiar: (e) => estados.push(e) });
   return { cliente, estados, rutas, token: () => token };
 }
-for (const modo of ['Node', 'binding'] as const) {
-  test(`${modo}: el cliente invita, consulta sin recuperar enlace, renueva y retira con sesión real`, async () => {
-    const backend = await panelInstitucional(modo);
-    try {
-      const c = conectar(backend);
-      await c.cliente.abrir();
-      assert.equal(activa(await c.cliente.consultarInstituciones()).registroInstituciones?.revision, 0);
-      const creada = activa(
-        await c.cliente.invitarInstitucion({ nombre: 'Institución de prueba', correo: 'equipo@example.test' }),
-      );
-      assert.equal(creada.registroInstituciones?.revision, 1);
-      assert.ok(creada.invitacion);
-      assert.equal(
-        new URL(direccionDeInvitacion(creada.invitacion, 'https://example.test')).pathname,
-        '/activar-acceso.html',
-      );
-      const id = creada.registroInstituciones?.instituciones[0]?.id;
-      assert.ok(id);
-      const enlace = creada.invitacion.enlaceRelativo;
-      await c.cliente.comprobar();
-      assert.equal(activa(ultimo(c.estados)).invitacion?.enlaceRelativo, enlace);
-      c.cliente.descartarInvitacion();
-      assert.equal(activa(ultimo(c.estados)).invitacion, null);
-      assert.equal(activa(await c.cliente.consultarInstituciones()).invitacion, null);
-      const renovada = activa(await c.cliente.renovarInvitacion(id));
-      assert.ok(renovada.invitacion);
-      assert.notEqual(renovada.invitacion.enlaceRelativo, enlace);
-      const retirada = activa(await c.cliente.retirarInstitucion(id));
-      assert.equal(retirada.registroInstituciones?.instituciones[0]?.estado, 'retirada');
-      assert.equal(retirada.invitacion, null);
-      await c.cliente.cerrar();
-      assert.equal(c.estados.at(-1)?.estado, 'cerrada');
-    } finally {
-      backend.cerrar();
-    }
-  });
-  test(`${modo}: CAS bloquea otro cambio hasta lectura explícita y no reenvía invitaciones`, async () => {
-    const backend = await panelInstitucional(modo);
-    try {
-      const c = conectar(backend);
-      await c.cliente.abrir();
-      await c.cliente.consultarInstituciones();
-      await backend.panel.responder(
-        backend.peticion(
-          'instituciones/invitar',
-          { revisionEsperada: 0, nombre: 'Cambio concurrente', correo: null },
-          c.token(),
-        ),
-      );
-      const conflicto = activa(await c.cliente.invitarInstitucion({ nombre: 'Otra institución', correo: null }));
-      assert.equal(conflicto.avisoInstituciones, 'revision_instituciones_conflictiva');
-      assert.equal(conflicto.institucionesPendientes, true);
-      assert.equal(conflicto.invitacion, null);
-      const peticiones = c.rutas.length;
-      await c.cliente.invitarInstitucion({ nombre: 'Otra institución', correo: null });
-      assert.equal(c.rutas.length, peticiones);
-      const lectura = activa(await c.cliente.consultarInstituciones());
-      assert.equal(lectura.registroInstituciones?.instituciones.length, 1);
-      await c.cliente.invitarInstitucion({ nombre: 'Otra institución', correo: null });
-      assert.equal(backend.filas('SELECT * FROM instituciones').length, 2);
-    } finally {
-      backend.cerrar();
-    }
-  });
-  test(`${modo}: respuesta perdida exige leer y renovar expresamente, no otra mutación automática`, async () => {
-    const backend = await panelInstitucional(modo);
-    try {
-      const c = conectar(backend, async (ruta, respuesta) => {
-        if (ruta === 'instituciones/invitar') {
-          throw new TypeError('Respuesta perdida');
-        }
-        return respuesta;
-      });
-      await c.cliente.abrir();
-      await c.cliente.consultarInstituciones();
-      const desconocida = activa(await c.cliente.invitarInstitucion({ nombre: 'Institución de prueba', correo: null }));
-      assert.equal(desconocida.avisoInstituciones, 'instituciones_inciertas');
-      assert.equal(desconocida.invitacion, null);
-      await c.cliente.invitarInstitucion({ nombre: 'Institución de prueba', correo: null });
-      assert.equal(c.rutas.filter((r) => r === 'instituciones/invitar').length, 1);
-      const lectura = activa(await c.cliente.consultarInstituciones());
-      const id = lectura.registroInstituciones?.instituciones[0]?.id;
-      assert.ok(id);
-      assert.equal(lectura.invitacion, null);
-      assert.ok(activa(await c.cliente.renovarInvitacion(id)).invitacion);
-    } finally {
-      backend.cerrar();
-    }
-  });
-  test(`${modo}: expulsar la sesión retira lista y enlace y no reclama sesión desde instituciones`, async () => {
-    const backend = await panelInstitucional(modo);
-    try {
-      const uno = conectar(backend);
-      const dos = conectar(backend);
-      await uno.cliente.abrir();
-      await uno.cliente.consultarInstituciones();
-      await uno.cliente.invitarInstitucion({ nombre: 'Institución de prueba', correo: null });
-      await dos.cliente.abrir();
-      assert.equal((await uno.cliente.consultarInstituciones()).estado, 'sustituida');
-      assert.ok(!Object.hasOwn(ultimo(uno.estados), 'invitacion'));
-      const peticiones = uno.rutas.length;
-      await uno.cliente.invitarInstitucion({ nombre: 'Otra', correo: null });
-      await uno.cliente.consultarInstituciones();
-      assert.equal(uno.rutas.length, peticiones);
-    } finally {
-      backend.cerrar();
-    }
-  });
-}
+test('el cliente invita, consulta sin recuperar enlace, renueva y retira con sesión real', async () => {
+  const backend = await panelInstitucional();
+  try {
+    const c = conectar(backend);
+    await c.cliente.abrir();
+    assert.equal(activa(await c.cliente.consultarInstituciones()).registroInstituciones?.revision, 0);
+    const creada = activa(
+      await c.cliente.invitarInstitucion({ nombre: 'Institución de prueba', correo: 'equipo@example.test' }),
+    );
+    assert.equal(creada.registroInstituciones?.revision, 1);
+    assert.ok(creada.invitacion);
+    assert.equal(
+      new URL(direccionDeInvitacion(creada.invitacion, 'https://example.test')).pathname,
+      '/activar-acceso.html',
+    );
+    const id = creada.registroInstituciones?.instituciones[0]?.id;
+    assert.ok(id);
+    const enlace = creada.invitacion.enlaceRelativo;
+    await c.cliente.comprobar();
+    assert.equal(activa(ultimo(c.estados)).invitacion?.enlaceRelativo, enlace);
+    c.cliente.descartarInvitacion();
+    assert.equal(activa(ultimo(c.estados)).invitacion, null);
+    assert.equal(activa(await c.cliente.consultarInstituciones()).invitacion, null);
+    const renovada = activa(await c.cliente.renovarInvitacion(id));
+    assert.ok(renovada.invitacion);
+    assert.notEqual(renovada.invitacion.enlaceRelativo, enlace);
+    const retirada = activa(await c.cliente.retirarInstitucion(id));
+    assert.equal(retirada.registroInstituciones?.instituciones[0]?.estado, 'retirada');
+    assert.equal(retirada.invitacion, null);
+    await c.cliente.cerrar();
+    assert.equal(c.estados.at(-1)?.estado, 'cerrada');
+  } finally {
+    backend.cerrar();
+  }
+});
+test('CAS bloquea otro cambio hasta lectura explícita y no reenvía invitaciones', async () => {
+  const backend = await panelInstitucional();
+  try {
+    const c = conectar(backend);
+    await c.cliente.abrir();
+    await c.cliente.consultarInstituciones();
+    await backend.panel.responder(
+      backend.peticion(
+        'instituciones/invitar',
+        { revisionEsperada: 0, nombre: 'Cambio concurrente', correo: null },
+        c.token(),
+      ),
+    );
+    const conflicto = activa(await c.cliente.invitarInstitucion({ nombre: 'Otra institución', correo: null }));
+    assert.equal(conflicto.avisoInstituciones, 'revision_instituciones_conflictiva');
+    assert.equal(conflicto.institucionesPendientes, true);
+    assert.equal(conflicto.invitacion, null);
+    const peticiones = c.rutas.length;
+    await c.cliente.invitarInstitucion({ nombre: 'Otra institución', correo: null });
+    assert.equal(c.rutas.length, peticiones);
+    const lectura = activa(await c.cliente.consultarInstituciones());
+    assert.equal(lectura.registroInstituciones?.instituciones.length, 1);
+    await c.cliente.invitarInstitucion({ nombre: 'Otra institución', correo: null });
+    assert.equal(backend.filas('SELECT * FROM instituciones').length, 2);
+  } finally {
+    backend.cerrar();
+  }
+});
+test('respuesta perdida exige leer y renovar expresamente, no otra mutación automática', async () => {
+  const backend = await panelInstitucional();
+  try {
+    const c = conectar(backend, async (ruta, respuesta) => {
+      if (ruta === 'instituciones/invitar') {
+        throw new TypeError('Respuesta perdida');
+      }
+      return respuesta;
+    });
+    await c.cliente.abrir();
+    await c.cliente.consultarInstituciones();
+    const desconocida = activa(await c.cliente.invitarInstitucion({ nombre: 'Institución de prueba', correo: null }));
+    assert.equal(desconocida.avisoInstituciones, 'instituciones_inciertas');
+    assert.equal(desconocida.invitacion, null);
+    await c.cliente.invitarInstitucion({ nombre: 'Institución de prueba', correo: null });
+    assert.equal(c.rutas.filter((r) => r === 'instituciones/invitar').length, 1);
+    const lectura = activa(await c.cliente.consultarInstituciones());
+    const id = lectura.registroInstituciones?.instituciones[0]?.id;
+    assert.ok(id);
+    assert.equal(lectura.invitacion, null);
+    assert.ok(activa(await c.cliente.renovarInvitacion(id)).invitacion);
+  } finally {
+    backend.cerrar();
+  }
+});
+test('expulsar la sesión retira lista y enlace y no reclama sesión desde instituciones', async () => {
+  const backend = await panelInstitucional();
+  try {
+    const uno = conectar(backend);
+    const dos = conectar(backend);
+    await uno.cliente.abrir();
+    await uno.cliente.consultarInstituciones();
+    await uno.cliente.invitarInstitucion({ nombre: 'Institución de prueba', correo: null });
+    await dos.cliente.abrir();
+    assert.equal((await uno.cliente.consultarInstituciones()).estado, 'sustituida');
+    assert.ok(!Object.hasOwn(ultimo(uno.estados), 'invitacion'));
+    const peticiones = uno.rutas.length;
+    await uno.cliente.invitarInstitucion({ nombre: 'Otra', correo: null });
+    await uno.cliente.consultarInstituciones();
+    assert.equal(uno.rutas.length, peticiones);
+  } finally {
+    backend.cerrar();
+  }
+});
 
 const INSTITUCION_EJEMPLO = {
   id: 'inst-11111111-1111-4111-8111-111111111111',

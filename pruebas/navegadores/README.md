@@ -1,9 +1,10 @@
 # Comprobación en navegadores
 
 Este control utiliza los navegadores de `playwright-core` fijado en el lockfile y la construcción
-real de `dist/`. No descarga datos, llama a proveedores, lee perfiles locales ni despliega.
-La clave Basic de pruebas, las firmas y el SQLite de la autoridad durable son exclusivamente sintéticos. El Worker
-compilado se ejecuta en Node, adaptando sus importaciones Data y bindings; esto no acredita Cloudflare ni TLS reales.
+real de `dist/`: la web estática que se publica en Firebase Hosting (`dist/web/`, con su descriptor
+`dist/artefacto.json`). `fixture.ts` la sirve por HTTP real en `127.0.0.1` con las cabeceras del servidor de Node, sin
+portal ni clave. No descarga datos, llama a proveedores, lee perfiles locales ni despliega. Las firmas y el SQLite del
+panel son exclusivamente sintéticos; no acreditan el alojamiento real ni TLS.
 
 Después de instalar las dependencias del producto, preparar los motores con el CLI local de Playwright:
 
@@ -50,18 +51,15 @@ Se comprueban:
   transparente: hasta 1 pt y solo con los textos de los `.solo-lectores` que se imprimen, leídos de la página en el
   medio de impresión antes de generar el PDF; cualquier otro texto a ese tamaño falla. En otra pestaña, el ejemplo publicado mide el corchete de la caída del gráfico de contratos
   en pantalla y al imprimir.
-- Instalación del paquete sin conexión y apagado físico del servidor propio. Esta construcción está detrás de un portal
-  (Basic): sin red, la recarga del recorrido da la página de estado de Faro con 503, su título y su enlace aprobados, y
-  nada de la web guardada. La copia sin red de una instalación pública (empezar y reabrir el recorrido real) la prueban
-  las del service worker (`pruebas/web-service-worker/recorrido-sin-red.test.ts`).
+- Instalación del paquete sin conexión y apagado físico del servidor propio: sin red, la recarga del recorrido lo abre
+  entero desde la copia sin conexión, con un 200 y en el idioma del caso (`recargarSinRed`). Los casos de la copia sin
+  red del recorrido real los prueban también las del service worker (`pruebas/web-service-worker/recorrido-sin-red.test.ts`).
 - Recorrido de formación (`formacion.ts`), en castellano y catalán: descripción y tarea largas; niveles, disponibilidad
   e inicio explícitos; elección de un curso de IA y otro digital con datos cotejados contra el catálogo publicado. La
   carpeta y el documento deben conservar ambos cursos, objetivo, enlaces y agenda. Se comprueban la impresión de cada
   informe en dos páginas y los dos seguidos en cuatro, contenido completo, folios, legibilidad y ausencia de recortes.
-  El caso de nombres largos también debe cumplirlo. La recarga tras apagar el servidor reproduce la puerta privada;
-  no demuestra el recorrido completo sin conexión en una instalación pública.
-- Puerta privada: 401 anónimo y con clave incorrecta, 404 para panel, scripts y API del panel después de Basic, y 200
-  para el recorrido autenticado.
+  El caso de nombres largos también debe cumplirlo. La recarga tras apagar el servidor abre el recorrido desde la copia
+  sin conexión.
 - Cursos por el Worker publicado del motor (`cursos.ts`): con la página del recorrido ya abierta y sin servidor, antes de
   recargarla, un
   `GET /api/cursos` por el protocolo del Worker que arrancó la web; responde 200 con cursos, igual las dos veces, sin
@@ -69,21 +67,11 @@ Se comprueban:
 - Errores de página, excepciones DOM, promesas sin manejar, CSP aplicada y ausencia de peticiones externas del recorrido local.
   Se conserva la consola cruda; los errores del motor no se filtran para conseguir un resultado correcto.
 
-El modo sale del destino que declara la construcción en `artefacto.json` (`modo-del-ensayo.ts`), y ninguna opción lo
-cambia:
-
 ```sh
 npm run probar:navegadores -- --artefacto "$PWD/dist" --salida "/ruta/nueva"
 ```
 
-- Destino privado (el de `npm run construir` sin `--destino-cloudflare`): el fixture da al Worker su clave de
-  pruebas y los contextos abren la puerta con el Basic sintético, solo en loopback.
-- Destino oficial: se rechaza antes de lanzar ningún motor. Su Worker exige el portal de acceso general (HTTPS, sesión y
-  límite de intentos con su autoridad durable), que este fixture HTTP no reproduce; esa entrega se ensaya con
-  `portal-oficial-miniflare.mjs` (abajo).
-- Una construcción sin destino declarado es un error: hay que volver a construirla.
-
-El panel de administración no se sirve en la construcción privada. Su prueba en navegador real es
+El panel de administración no forma parte de la web estática. Su prueba en navegador real es
 `panel.test.mjs`, de la batería de navegador de `npm run verificar` (suelta:
 `node scripts/verificar.ts --navegador pruebas/navegadores/panel.test.mjs`): en Chromium, Firefox y WebKit, con el
 servidor Node y el panel montado (`fixture-panel.ts`) sobre la web construida que se publica (`.web-local/web`, con
@@ -92,16 +80,6 @@ comprueba el 403 sin JWT y con uno inválido; que el ratón, Space y Enter, con 
 reintentos; la etiqueta de Biblioteca; el 409 `sesion_sustituida` y la retirada de `#secciones`; y el cierre de
 Biblioteca con sus variantes de ruta (`/%62…`, `//…`, `/x/%2f../…`) y la restauración exacta de sus bytes. Llega al
 apartado de Secciones con el enlace de la barra del panel.
-
-`invitacion-portal.test.mjs` es de la batería de navegador de `npm run verificar` (suelta:
-`node scripts/verificar.ts --navegador pruebas/navegadores/invitacion-portal.test.mjs`, o `node --test` tras
-`npm run web:preparar`). Sirve la web construida (`.web-local/web`) tras la puerta real del portal
-(`responderAccesoPortal`) y comprueba en Chromium, Firefox y WebKit la invitación del piloto: el enlace
-`/inicio.html#invitacion=…` pasa la contraseña general con el fragmento intacto; la página real, con su `sitio.js` y su
-`invitacion.js`, lo retira de la dirección, lo guarda solo en `sessionStorage` y pone el enlace del pie; un enlace de
-socio pegado en `activar-acceso.html` llega a su activación sin que la invitación del piloto lo toque; y al responder
-la encuesta en la pestaña que abre el pie, la del recorrido olvida la invitación y retira su enlace. Ninguna petición
-lleva el código hasta el envío de la encuesta.
 
 `trabajador-de-cursos.test.mjs` es de la batería de navegador de `npm run verificar` (suelta:
 `node scripts/verificar.ts --navegador pruebas/navegadores/trabajador-de-cursos.test.mjs`). Comprueba en Chromium,
@@ -145,115 +123,40 @@ estudio los siete días en bloques de 15 minutos y una acreditación de nombre l
 idiomas ninguna hoja pasa del área útil de `@page formacion`; en Chromium el PDF tiene una página por hoja (una sin
 cursos, dos con ellos). Las medidas de cada hoja, de sus bloques y de sus filas quedan en el informe de la prueba.
 
-**Alcance de la candidata unificada:** detrás de un portal (la construcción privada y la oficial) la autoridad se
-comprueba siempre por red: sin red, cualquier navegación da la página de estado de Faro con 503, y la variante inactiva
-exige además una contraseña. En una instalación pública, sin red, el recorrido real se abre desde la copia si cuadra con
-su huella y su sección está abierta; las variantes de las extensiones y su modo nunca entran en la copia.
-
-`real-privada-remoto.mjs` prepara una prueba de la candidata HTTPS con el recorrido real activo. Recibe por un conducto
-privado en stdin un objeto con `origen`, `usuario`, `clave` (Basic) y `estadosPanel` (tres estados HTTP exactos
-esperados para página, script y API, en ese orden); no admite credenciales por argumentos ni las escribe en archivos.
-`--salida` es opcional y debe indicar una carpeta nueva; sin ella escribe en una carpeta temporal nueva del sistema.
-Comprueba los tres navegadores, la autoridad real, la protección del panel administrativo, la ausencia de las dos
-rutas retiradas, la entrada inaccesible sin red y dos ocupaciones ESCO, en ambos idiomas. Conserva capturas y PDF de
-Chromium. Incluye formación conectada, hoja de ruta e impresión en cada motor e idioma. La ejecución y sus resultados
-se consignan aparte; preparar el arnés no prueba el despliegue. Los estados del panel se indican explícitamente: 404
-cerrado, o el estado de rechazo comprobado de Access. La recuperación de un estado heredado no se ejecuta sobre el
-servicio remoto: se prueba de forma aislada con una autoridad y un panel simulados.
-
-`unificado-miniflare.mjs <sha256-del-artefacto>` prepara la misma prueba integrada en loopback con el
-Worker construido de `dist/` (destino privado), ASSETS, Durable Object SQLite, el Worker de cursos por el enlace
-`CURSOS` y credenciales sintéticas. Comprueba antes y después la huella del artefacto, y además el panel
-habilitado sin identidad Access, con una instancia separada. Se usa así, con los motores de Playwright instalados:
-
-```sh
-npm run construir -- --revision-codigo "$REVISION_CODIGO" --destino-cloudflare privado
-node pruebas/navegadores/unificado-miniflare.mjs "$SHA256_ARTEFACTO"
-```
-
-Arranca workerd con `worker-miniflare.ts`, el arranque común de la construcción con la Miniflare fijada en
-`package-lock.json` y los bindings de `config/cloudflare/instalaciones/wrangler.ensayo*.jsonc`: declara uno a uno el
-script y cada `datos/*.json` como módulo Data (esta Miniflare rechaza `modulesRules`), marca
-`routerConfig.has_user_worker` (sin él, ASSETS responde 500 porque no ve el Worker), deja `html_handling` y
-`not_found_handling` en `none`, enlaza `REGISTRO_SOCIOS`, `CURSOS` y `CF_VERSION_METADATA` y, si se le pide
-persistencia, la pone en `resourcePersistencePath` (la clave antigua `durableObjectsPersist` se descarta sin aviso).
-Hay una diferencia con Cloudflare: `CF_VERSION_METADATA` tiene la forma de producción (`id`, `tag`, `timestamp`), pero
-el `id` es aleatorio en cada arranque y la etiqueta está vacía, y `/mantenimiento/construccion` sigue exigiendo el
-token OIDC de GitHub, que en local no existe; esa ruta no se ensaya aquí.
-`worker-miniflare.test.ts`, en la batería de unidad de `npm run verificar`, lo comprueba sin navegador sobre una
-construcción sintética con la misma forma: datos, ASSETS detrás del Worker (con `index.html`, rutas sin extensión y con
-barra final que solo sirven con `none`, y sin página 404 ni SPA), `CURSOS`, `CF_VERSION_METADATA` y el objeto durable
-conservado entre dos arranques. El puente traduce el origen HTTP local a
-HTTPS para el Worker; no prueba TLS ni el servicio Access de Cloudflare. No ejecuta aún los escenarios
-históricos completos de formación offline ni una actualización entre dos versiones de la PWA. El ensayo aislado de fragmentos QR se ejecuta aparte con `node --test pruebas/navegadores/recorrido-fragmento.test.mjs`; no acredita la transferencia completa.
-
-El navegador y Node hablan HTTP real con `127.0.0.1`; el puente transforma exclusivamente el protocolo del objeto
-`Request` que entrega al Worker compilado en HTTPS, para ejercitar la puerta. Es una simulación en Node y no acredita
-TLS, el comportamiento de Basic en HTTPS real ni Cloudflare. Su complemento requiere ejecutar el Worker exacto en un
-runtime compatible y comprobar la candidata desplegada. Los resultados no contienen la clave real del despliegue.
-
 ## Ensayos manuales de la entrega
 
 Estos ensayos no forman parte de `npm run verificar` ni de `npm run probar:navegadores`. Se ejecutan a mano,
 con los motores de Playwright ya instalados, cuando cambia lo que comprueban; cada uno, salvo
-`arranque-bloqueado.test.mjs`, escribe su resultado, y todos terminan con salida 1 si algún motor falla. Son nueve, los
+`arranque-bloqueado.test.mjs`, escribe su resultado, y todos terminan con salida 1 si algún motor falla. Son siete, los
 de esta sección:
 
-1. `portal-oficial-miniflare.mjs`
-2. `portal-remoto-oficial.mjs`
-3. `descargas-js.mjs`
-4. `modulo-alterado.mjs`
-5. `copia-en-el-dispositivo.mjs`
-6. `webmcp-paquete.mjs`
-7. `actualizacion-sw.mjs`
-8. `csp-del-panel.ts`
-9. `arranque-bloqueado.test.mjs`
+1. `descargas-js.mjs`
+2. `modulo-alterado.mjs`
+3. `copia-en-el-dispositivo.mjs`
+4. `webmcp-paquete.mjs`
+5. `actualizacion-sw.mjs`
+6. `csp-del-panel.ts`
+7. `arranque-bloqueado.test.mjs`
 
 `presupuesto-rendimiento.mjs` (`npm run probar:presupuesto`) también se lanza a mano, pero no entra en esta cuenta:
 mide en vez de aprobar o suspender un ensayo de la entrega, y se describe aparte, en «Presupuesto de rendimiento».
 
-`portal-oficial-miniflare.mjs` ensaya en local la entrega oficial, antes de publicarla: portal de acceso,
-recorrido, informe y transferencia por QR en los tres motores, con Miniflare, HTTPS en loopback (los dos PEM
-sintéticos de esta carpeta) y credenciales sintéticas. Requiere la entrega construida con
-`--destino-cloudflare oficial`, su `sha256Artefacto` y los dos entornos de `config/cloudflare/`, que comprueba
-antes y después del ensayo. El destino debe ser una carpeta nueva:
-
-```sh
-node pruebas/navegadores/portal-oficial-miniflare.mjs "$ENTREGA" "$SHA256_ARTEFACTO" "/ruta/nueva"
-```
-
-`portal-remoto-oficial.mjs` repite el portal en los tres motores y el QR en Chromium contra la instalación de
-ensayo ya publicada, y comprueba que MCP, A2A y la API de socios responden 404 y que el panel redirige a Access.
-Es el único que sale de `127.0.0.1`: solo acepta el origen exacto que declara el registro de la instalación de
-ensayo (`--instalacion`), nunca producción, y espera dos segundos entre sondas. Las credenciales llegan por un
-conducto en stdin como `{"usuario", "clave", "claveRecorrido"}` y solo se guardan en memoria. Sin `--salida`
-escribe en una carpeta temporal nueva; `--solo-qr <motor>` repite solo el QR de ese motor. El resultado indica
-en `noReintentarAntesDe` cuándo se puede repetir sin agotar la cuota de intentos del portal:
-
-```sh
-node pruebas/navegadores/portal-remoto-oficial.mjs --origen "$ORIGEN_ENSAYO" --instalacion "$REGISTRO_ENSAYO" \
-  --huella "$SHA256_ARTEFACTO" [--salida "/ruta/nueva"] < "$CONDUCTO_DE_CREDENCIALES"
-```
-
 Los cinco ensayos del paquete en navegador miden una construcción ya hecha (`npm run construir`), servida por
-`fixture.ts` en modo privado con su Basic sintético; `verificar` no construye, por eso quedan fuera. Cada uno tiene su
+`fixture.ts` con el servidor de Node local; `verificar` no construye, por eso quedan fuera. Cada uno tiene su
 orden npm, prueba Chromium, Firefox y WebKit si no se indica `--motor` y, con `--salida`, deja su JSON en esa carpeta.
-Una construcción con destino oficial se sirve con el Worker privado de otra (`--worker-privado <dist>`). Chromium y
+Chromium y
 Firefox no aplican la identidad web del contexto a la descarga del service worker, y el fixture la exige: los dos la
 reciben también al arrancar (`identidad-al-arrancar.ts`, que usan todos los lanzadores: `--user-agent` y
 `general.useragent.override`); sin ella, Firefox no registra el service worker.
 
 - `descargas-js.mjs` (`npm run probar:descargas-js`) cuenta en el servidor los JavaScript que descarga cada escenario
-  (portada, acceso, inicio, recorrido real e informe) en una primera visita con perfil limpio, en
+  (inicio, recorrido real e informe) en una primera visita con perfil limpio, en
   direcciones distintas y en peticiones, y falla si alguna de las dos cifras supera el presupuesto de su escenario.
   El presupuesto (`presupuesto-descargas.mjs`) son las dos cifras medidas, el máximo de Chromium,
   Firefox y WebKit; un escenario sin presupuesto hace fallar la prueba antes de arrancar ningún navegador, y
   el JSON guarda el presupuesto usado. `presupuesto-descargas.test.mjs` comprueba sus valores y su comparación sin
-  navegador, con las pruebas de unidad de `verificar`. La portada y la pantalla de acceso las
-  responde el Worker oficial, con el mismo servidor y los mismos criterios de JavaScript que el presupuesto de
-  rendimiento (`presupuesto-servidor.mjs` y `presupuesto-criterios.mjs`): con una construcción oficial (y
-  `--worker-privado`), su propio `worker/worker.mjs`, comprobado; con una privada, que no lo lleva, el de las fuentes
-  (`worker-oficial.ts`), y su JSON lo dice en `portadaYAcceso`.
+  navegador, con las pruebas de unidad de `verificar`. Los criterios de JavaScript son los del presupuesto de
+  rendimiento (`presupuesto-criterios.mjs`), y su JSON dice en `construccion` qué construcción se midió.
 - `modulo-alterado.mjs` (`npm run probar:modulo-alterado`) altera en memoria la entrada de la página del recorrido
   y un trozo estático, también sin su atributo `integrity`, y exige que el código añadido no se ejecute; un control
   sin integridad ni CSP tiene que ejecutarlo. Altera además un trozo del motor del dispositivo en el servidor antes
@@ -271,8 +174,7 @@ reciben también al arrancar (`identidad-al-arrancar.ts`, que usan todos los lan
   service worker con un cambio mínimo en memoria, que el caso que lo cubre tiene que rechazar.
 - `webmcp-paquete.mjs` (`npm run probar:webmcp-paquete`) exige que la página del recorrido registre las mismas
   herramientas WebMCP que el servidor MCP de las fuentes y que una consulta responda el mismo texto; sin contexto de
-  modelo, ningún error de la página ni de WebMCP. Anota cada respuesta 404 por su dirección y solo admite las que una
-  instalación privada da por diseño, declaradas por su nombre.
+  modelo, ningún error de la página ni de WebMCP. Anota cada respuesta 404 por su dirección y no admite ninguna.
 - `actualizacion-sw.mjs` (`npm run probar:actualizacion-sw`) sirve en el mismo origen una construcción anterior
   (`--anterior <dist>`) y después la nueva, con perfil persistente, y exige que sigan la sesión, las preferencias e
   IndexedDB, que la página quede controlada por la versión nueva y que la copia de la anterior desaparezca. Que la
@@ -371,8 +273,7 @@ Además, de la visita medida y hasta que deja de haber tráfico:
 - **Duplicaciones**: el mismo contenido (misma huella SHA-256 sin comprimir) bajo direcciones distintas, con los
   bytes que sobran; y las direcciones pedidas más de una vez, dentro de una vía y por más de una vía.
 
-El servidor del ensayo (`presupuesto-servidor.mjs`) se pone delante de `fixture.ts` (o del Worker oficial, en la
-portada y el acceso) y sirve como lo haría el alojamiento: HTTPS con HTTP/2 y el certificado sintético de esta
+El servidor del ensayo (`presupuesto-servidor.mjs`) se pone delante de `fixture.ts` y sirve como lo haría el alojamiento: HTTPS con HTTP/2 y el certificado sintético de esta
 carpeta; Brotli o gzip según
 `accept-encoding` para los tipos de texto, con niveles de compresión al vuelo (Brotli 5, gzip 6), y el texto
 publicado comprimido de antemano. La red limitada se aplica en ese servidor, igual para los tres motores: una
@@ -388,12 +289,6 @@ están en `cache-fiel.mjs`, que usan también `descargas-js.mjs` y la prueba `pr
   error de certificado. Con `--ignore-certificate-errors` el error solo se pasa por alto: el service worker se
   registra, pero Chromium no guarda en su caché HTTP nada que llegue con error de certificado
   (`net/http/http_cache_transaction.cc`). Firefox y WebKit aceptan el certificado con `ignoreHTTPSErrors`.
-- En Chromium el Basic de la construcción privada no lo dan las `httpCredentials` de Playwright, que detienen cada
-  petición (`Fetch.enable` con todas las direcciones) y desactivan la caché HTTP del contexto
-  (`Network.setCacheDisabled`), sino `autenticarEnChromium()`: solo detiene los documentos, que siguen sin cambios,
-  y responde la credencial sintética al desafío Basic del servidor del ensayo; los demás recursos, los Workers y el
-  service worker usan la que el navegador guarda para ese ámbito, como con una persona que ha escrito su clave. En
-  Firefox y WebKit la dan las `httpCredentials`, que no tocan la caché.
 - WebKit no tiene caché HTTP en el contexto efímero que le da Playwright (`newContext`), solo la de memoria de la
   página: lo que la página no tiene en memoria (lo pedido con `fetch()`, por ejemplo) volvería al servidor. Por eso
   cada medida de WebKit usa un perfil persistente en una carpeta nueva y vacía (`contextoConCache()`), dentro de la
@@ -404,9 +299,8 @@ En WebKit, el servidor del ensayo puede registrar un GET con 401 y después la m
 cuentan en los totales y se identifican como repeticiones de autenticación (`repeticionesDeAutenticacion` en las
 cifras de `presupuesto-cifras.mjs`, columna «aut.» del resumen).
 
-Los ensayos funcionales, de pasa o falla, no lo necesitan y siguen con `httpCredentials`: `ensayo.ts`,
-`actualizacion-sw.mjs`, `webmcp-paquete.mjs`, `modulo-alterado.mjs` y `real-privada-remoto.mjs`. Ninguno cuenta
-peticiones ni mide una segunda visita; además, `ensayo.ts` y `real-privada-remoto.mjs` interceptan todas las
+Los ensayos funcionales, de pasa o falla, no lo necesitan: `ensayo.ts`, `actualizacion-sw.mjs`, `webmcp-paquete.mjs`
+y `modulo-alterado.mjs`. Ninguno cuenta peticiones ni mide una segunda visita; además, `ensayo.ts` intercepta todas las
 peticiones con `route()` para cortar las de terceros, y en Chromium eso ya desactiva la caché por sí solo.
 
 | Condición | Pantalla | Red (en el servidor) | CPU |
@@ -426,27 +320,18 @@ fixture la identidad de escritorio que exige. La CPU solo se limita en Chromium,
 (`Emulation.setCPUThrottlingRate`), y alcanza al hilo principal de la página, no a sus Workers ni al service
 worker; WebKit y Firefox no ofrecen limitación de CPU en Playwright y el resultado lo dice.
 
-La portada y el acceso los sirve el `worker/worker.mjs` del artefacto oficial medido, con la web de ese artefacto y
-variables sintéticas (`servidorOficialDe` de `presupuesto-servidor.mjs`); sin construcción oficial, esos dos
-escenarios fallan con el motivo. Antes de medir se comprueba que el Worker servido es ese y no el de la fuente del
-arnés ni el de otra construcción: su ruta, sus bytes frente a la huella de su `artefacto.json`, ese `artefacto.json`
-frente al cargado y el mismo módulo; y al terminar, que lo que recibió el navegador en `/` y `/acceso-web` lleva la
-huella que dio ese Worker (`presupuesto-worker-oficial.test.mjs`). El resto de escenarios los sirve el Worker privado
-indicado para esa construcción, que tiene que ser de su misma revisión del código y su misma VERSION (el presupuesto
-llama a `servible` de `paquete-comun.mjs` con `mismaRevision`, que lo rechaza si no); antes de medir cada escenario se comprueba de la misma forma que es ese Worker y
-el mismo módulo con que el fixture sirve la web (`comprobarWorkerPrivado`). Cada medida dice en `servidoPor` qué la
-sirvió: el destino (oficial o privado), la ruta y la huella del Worker, la huella del `artefacto.json` de su
-construcción y `comprobado`; una medida solo vale con `comprobado: true`, y un fallo anterior a la comprobación deja lo
-declarado con `comprobado: false`. El JSON lleva además `workers` con los dos de cada construcción (el privado, con su
-revisión y su VERSION). Un Worker que no cuadra deja la medida en «fallo del arnés», con lo medido.
+Cada construcción se sirve con `fixture.ts`, que da su web con el servidor de Node local; `servible` de
+`paquete-comun.mjs` la carga y comprueba antes de medir su descriptor (`artefacto.json`) y la huella de cada archivo.
+Cada medida dice en `servidoPor` qué la sirvió: el servidor y la construcción (su carpeta, la huella de su
+`artefacto.json`, su revisión y la VERSION de su service worker) y `comprobado`; una medida solo vale con
+`comprobado: true`. El JSON lleva además `construccion` con esos mismos datos.
 
 La prueba solo falla si el servidor del ensayo o el de arriba fallan, si alguna petición llega sin la identidad de
 la condición, si la página no responde 200 o si, sin red limitada, la interfaz o el primer análisis no llegan; con
 la red limitada, un hito o una copia que no terminan dentro del límite total de la condición se anotan como medida
 (abajo, «Límite total y cierre»). Opciones:
 `--artefacto nombre=<dist>` (repetible, con nombres distintos: la primera construcción es la referencia; todas se
-preparan antes de medir ninguna), `--worker-privado nombre=<dist>` (uno por construcción oficial, con su nombre; solo
-con una construcción vale `--worker-privado <dist>`),
+preparan antes de medir ninguna),
 `--motor` (repetible; sin él, los tres), `--condicion` (repetible; sin ella, las cuatro), `--escenario`
 (repetible, con guiones o espacios: `recorrido-real`) y `--salida <carpeta>`, donde deja, tras cada navegador,
 `presupuesto-<nombre>.json` (todas las cifras y cada petición con sus tiempos) y `presupuesto-<nombre>.md` (una
@@ -457,7 +342,6 @@ peticiones y direcciones).
 
 ```sh
 npm run probar:presupuesto -- --artefacto "referencia=$DIST_REFERENCIA" --artefacto "mejora=$DIST_MEJORA" \
-  --worker-privado "referencia=$PRIVADO_REFERENCIA" --worker-privado "mejora=$PRIVADO_MEJORA" \
   [--condicion movil-3g …] [--escenario inicio …] [--motor chromium …] [--salida "/ruta/nueva"]
 ```
 
@@ -530,11 +414,11 @@ Lo usan `presupuesto-medida.mjs` (escenarios, los cuatro hitos dentro del límit
 acumulado), `presupuesto-plazo.mjs` (el límite total, los estados de una medida y el cierre acotado),
 `presupuesto-ejecucion.mjs` (la medida de un escenario comprobada y anotada, con su fallo si no vale),
 `presupuesto-condiciones.mjs` (perfiles, identidad móvil, arranque de cada motor y contexto),
-`presupuesto-servidor.mjs` (el servidor del ensayo y el del Worker oficial, que anota cada petición),
+`presupuesto-servidor.mjs` (el servidor del ensayo, que anota cada petición),
 `presupuesto-criterios.mjs` (los dos criterios de JavaScript, el del servidor y el del contexto, con sus casos fijos
 en `presupuesto-criterios.test.ts`), `presupuesto-cifras.mjs` (vías, compresión por tipo y duplicaciones) y
-`presupuesto-resumen.mjs` (resumen en Markdown y comparación entre construcciones). `descargas-js.mjs` importa el
-mismo servidor del Worker oficial y los mismos criterios, y su presupuesto por escenario de `presupuesto-descargas.mjs`.
+`presupuesto-resumen.mjs` (resumen en Markdown y comparación entre construcciones). `descargas-js.mjs` importa los
+mismos criterios y su presupuesto por escenario de `presupuesto-descargas.mjs`.
 
 `presupuesto-servidor-cortes.test.mjs` comprueba el servidor del ensayo con un cliente HTTP/2 real, sin navegador; la
 ejecuta `verificar` con las pruebas de unidad (`node --test pruebas/navegadores/presupuesto-servidor-cortes.test.mjs`
@@ -542,13 +426,12 @@ por separado): una respuesta que el navegador corta a mitad deja de pedir turnos
 las que siguen llegan enteras sin pasar del límite global de velocidad; cortada mientras espera su turno del enlace,
 no escribe el trozo de ese turno; una respuesta leída entera se sirve completa. Un corte antes de las cabeceras,
 también si después falla el servidor de arriba o se cierra la sesión entera, termina la respuesta sin dejar ninguna
-promesa rechazada sin tratar, y el servidor sigue sirviendo. El servidor del Worker oficial anota cada petición con
-su ruta, su método y su destino. Protege la medición con red limitada: si un corte no se detecta, la respuesta queda
+promesa rechazada sin tratar, y el servidor sigue sirviendo. Protege la medición con red limitada: si un corte no se detecta, la respuesta queda
 sin fin y el ensayo agota el plazo en lugar de anotar el corte.
 
 `presupuesto-cache.test.mjs` comprueba con navegador, en Chromium y Firefox, que la segunda visita del ensayo sale de
 la caché HTTP (`node --test pruebas/navegadores/presupuesto-cache.test.mjs`): recorre `medir()` con un servidor de
-arriba propio que, como la construcción privada, exige Basic; en la recarga, los recursos inmutables (un guion, una
+arriba propio; en la recarga, los recursos inmutables (un guion, una
 imagen y unos datos pedidos con `fetch()`, que solo pueden salir de la caché HTTP y no de la de memoria de la página)
 no llegan al servidor, el que se revalida con su ETag llega una vez y responde 304, y todo va por HTTP/2 con TLS.
 
@@ -597,28 +480,18 @@ Estos archivos no se ejecutan por sí solos: los importan los ensayos de esta ca
 | Archivo | Qué aporta | Lo importan |
 |---|---|---|
 | `artefacto.ts` | Ejecuta la construcción entregada en Node, con las importaciones de datos de Workers adaptadas, y lee su destino. | `ensayo.ts`, `fixture.ts`, `formacion.ts`, `panel.ts`, `recorrido.ts` |
-| `modo-del-ensayo.ts` | El modo del ensayo según el destino de la construcción: privado con su Basic sintético; oficial o sin destino, rechazo. | `ensayo.ts`, `modo-del-ensayo.test.ts` |
-| `fixture.ts` | HTTP real sobre `dist/` con el Worker privado de la construcción, su clave de pruebas y SQLite sintético; emula los bindings, no Cloudflare. | `ensayo.ts`, `formacion.ts`, `observacion.ts`, `recorrido.ts`, `privado.test.ts`, `descargas-js.mjs`, `modulo-alterado.mjs`, `webmcp-paquete.mjs`, `actualizacion-sw.mjs` |
-| `paquete-comun.mjs` | Lo común de los ensayos del paquete: argumentos, arranque de cada motor con carpetas propias y el plazo común (`PLAZO_DE_ARRANQUE_MS`, que solo reexporta de `recursos-del-caso.mjs`), siempre por `arrancarConPlazo`, con `recursos` y sin ellos (el fallo de Playwright queda como causa; si no responde ni con el margen de respaldo, se terminan los procesos del arranque y se cierra el navegador que llegue tarde), cierre que no sustituye el error del cuerpo y termina el árbol del navegador si vence (con `recursos`, los de un caso de `node:test` con plazo, como `arranque-bloqueado.test.mjs` y `presupuesto-cache.test.mjs`, la carpeta y el navegador son recursos del caso, y la sesión los lleva a los perfiles de WebKit de `contextoConCache`), contexto limpio con la identidad web y el Basic sintético, instalación del service worker con plazo y mensaje en cada espera (`instalarServiceWorker`), espera del service worker activado, primer mensaje del recorrido y servicio de una construcción oficial con el Worker privado de otra. | `actualizacion-sw.mjs`, `arranque-bloqueado.test.mjs`, `bandera-catalana.test.mjs`, `cache-fiel.mjs`, `copia-en-el-dispositivo.mjs`, `descargas-js.mjs`, `instalacion-cuota.test.mjs`, `lanzar-con-plazo.test.ts`, `modulo-alterado.mjs`, `paso-a-privada.test.mjs`, `pensamiento-tarjeta.test.mjs`, `presupuesto-condiciones.mjs`, `presupuesto-medida.mjs`, `presupuesto-proceso-dobles.mjs`, `presupuesto-rendimiento.mjs`, `presupuesto-worker-oficial.test.mjs`, `recorrido-en-la-copia.test.mjs`, `webmcp-paquete.mjs` |
-| `recursos-del-caso.mjs` | Recursos de un caso (servidor, navegador o perfil, procesos y carpeta) que se cierran también si el caso vence: node:test ejecuta los `after` de un caso vencido, pero no el `finally` de su cuerpo. Cada cierre tiene su plazo; si el de un navegador vence, se terminan sus procesos (los líderes de grupo, con su árbol; los demás, por su PID verificado). `cerrarSinSustituir` y `avisarDelCierre` cierran desde un `finally` sin sustituir el error del cuerpo. `conPlazo` da a cada espera un plazo menor que el del caso y un mensaje con el paso en que se quedó. `PLAZO_DE_ARRANQUE_MS` (90 s, menor que los 120 s de un caso) es el plazo común de arranque de los navegadores. `lanzarConPlazo` arranca un navegador con ese plazo, que recibe también Playwright. Si no arranca, también porque vence ese plazo, falla diciendo qué motor y en qué prueba, seguido del fallo de Playwright, que queda como causa (el `TimeoutError` de un plazo vencido trae el registro de las fases del arranque). Si Playwright no responde ni pasado `MARGEN_DE_RESPALDO_MS` (5 s más, 95 s en total), un respaldo falla con el plazo, termina, como en un cierre vencido, los procesos hijos que aparecieron durante el arranque y cierra el navegador que llegue tarde. Con los recursos del caso, el navegador se cierra aunque el caso venza; `durante` anota el arranque como paso en curso y, si el caso vence o se cancela mientras tanto, su `after` lo escribe en stderr, porque node:test solo dice que el caso venció. Si el caso vence antes que el respaldo, su `after` fija los procesos que había: los que aparezcan después ya no se atribuyen a este caso y no se terminan; una vigilancia que empiece cuando el `after` ya limpió (`conSusProcesos` o `arrancarConPlazo` con los recursos del caso) queda fija y vacía desde el principio. Después del `after`, el cuerpo de un caso vencido ya no puede abrir recursos ni empezar pasos (`abrir` y `durante` fallan sin crear nada) y un recurso que llega tarde se cierra; los dos fallos se anotan también con `avisarDelCierre`, porque node:test ya no escucha ese cuerpo. Un cierre vencido sin procesos vistos no se da por forzado: dice que no se vieron procesos que forzar (`forzarLosVistos`). `arrancarConPlazo` da el mismo respaldo a otro arranque, como el de `arrancar` (`paquete-comun.mjs`) o un perfil persistente, siempre que ese arranque lleve el mismo plazo para Playwright. | `acceso-web-vista.test.mjs`, `arranque-bloqueado.test.mjs`, `bandera-catalana.test.mjs`, `barrera-descarga.test.ts`, `cache-fiel.mjs`, `caso-colgado.mjs`, `casos-de-cierre.mjs`, `csp-del-panel.ts`, `ensayo.ts`, `fechas.test.mjs`, `fragmento-acceso.mjs`, `informe-impreso.test.mjs`, `instalacion-cuota.test.mjs`, `invitacion-portal.test.mjs`, `lanzar-con-plazo.test.ts`, `motor-empaquetado/navegador.ts`, `panel.test.mjs`, `paquete-comun.mjs`, `paso-a-privada.test.mjs`, `pensamiento-tarjeta.test.mjs`, `portada-publica.test.mjs`, `portal-oficial-miniflare.mjs`, `portal-preferencias.test.mjs`, `portal-remoto-oficial.mjs`, `presupuesto-cache.test.mjs`, `real-privada-remoto.mjs`, `recorrido-en-la-copia.test.mjs`, `recursos-del-caso.test.ts`, `remoto-formacion.mjs`, `textos-entrada.test.mjs`, `verificar-cortes.test.ts` |
-| `motores-en-orden.ts` | El orden de los motores de `ensayo.ts`: un fallo no impide el siguiente; una interrupción (Ctrl+C) guarda el resumen y detiene el ensayo. | `ensayo.ts`, `motores-en-orden.test.ts` |
+| `fixture.ts` | HTTP real en `127.0.0.1` sobre la web estática de `dist/`, con las cabeceras del servidor de Node; sin Worker, portal ni clave. | `ensayo.ts`, `formacion.ts`, `observacion.ts`, `recorrido.ts`, `descargas-js.mjs`, `modulo-alterado.mjs`, `webmcp-paquete.mjs`, `actualizacion-sw.mjs` |
+| `paquete-comun.mjs` | Lo común de los ensayos del paquete: argumentos, arranque de cada motor con carpetas propias y el plazo común (`PLAZO_DE_ARRANQUE_MS`, que solo reexporta de `recursos-del-caso.mjs`), siempre por `arrancarConPlazo`, con `recursos` y sin ellos (el fallo de Playwright queda como causa; si no responde ni con el margen de respaldo, se terminan los procesos del arranque y se cierra el navegador que llegue tarde), cierre que no sustituye el error del cuerpo y termina el árbol del navegador si vence (con `recursos`, los de un caso de `node:test` con plazo, como `arranque-bloqueado.test.mjs` y `presupuesto-cache.test.mjs`, la carpeta y el navegador son recursos del caso, y la sesión los lleva a los perfiles de WebKit de `contextoConCache`), contexto limpio con la identidad web y el Basic sintético, instalación del service worker con plazo y mensaje en cada espera (`instalarServiceWorker`), espera del service worker activado, primer mensaje del recorrido y servicio de una construcción oficial con el Worker privado de otra. | `actualizacion-sw.mjs`, `arranque-bloqueado.test.mjs`, `cache-fiel.mjs`, `copia-en-el-dispositivo.mjs`, `descargas-js.mjs`, `instalacion-cuota.test.mjs`, `modulo-alterado.mjs`, `pensamiento-tarjeta.test.mjs`, `presupuesto-condiciones.mjs`, `presupuesto-medida.mjs`, `presupuesto-proceso-dobles.mjs`, `presupuesto-rendimiento.mjs`, `recorrido-en-la-copia.test.mjs`, `webmcp-paquete.mjs` |
+| `recursos-del-caso.mjs` | Recursos de un caso (servidor, navegador o perfil, procesos y carpeta) que se cierran también si el caso vence: node:test ejecuta los `after` de un caso vencido, pero no el `finally` de su cuerpo. Cada cierre tiene su plazo; si el de un navegador vence, se terminan sus procesos (los líderes de grupo, con su árbol; los demás, por su PID verificado). `cerrarSinSustituir` y `avisarDelCierre` cierran desde un `finally` sin sustituir el error del cuerpo. `conPlazo` da a cada espera un plazo menor que el del caso y un mensaje con el paso en que se quedó. `PLAZO_DE_ARRANQUE_MS` (90 s, menor que los 120 s de un caso) es el plazo común de arranque de los navegadores. `lanzarConPlazo` arranca un navegador con ese plazo, que recibe también Playwright. Si no arranca, también porque vence ese plazo, falla diciendo qué motor y en qué prueba, seguido del fallo de Playwright, que queda como causa (el `TimeoutError` de un plazo vencido trae el registro de las fases del arranque). Si Playwright no responde ni pasado `MARGEN_DE_RESPALDO_MS` (5 s más, 95 s en total), un respaldo falla con el plazo, termina, como en un cierre vencido, los procesos hijos que aparecieron durante el arranque y cierra el navegador que llegue tarde. Con los recursos del caso, el navegador se cierra aunque el caso venza; `durante` anota el arranque como paso en curso y, si el caso vence o se cancela mientras tanto, su `after` lo escribe en stderr, porque node:test solo dice que el caso venció. Si el caso vence antes que el respaldo, su `after` fija los procesos que había: los que aparezcan después ya no se atribuyen a este caso y no se terminan; una vigilancia que empiece cuando el `after` ya limpió (`conSusProcesos` o `arrancarConPlazo` con los recursos del caso) queda fija y vacía desde el principio. Después del `after`, el cuerpo de un caso vencido ya no puede abrir recursos ni empezar pasos (`abrir` y `durante` fallan sin crear nada) y un recurso que llega tarde se cierra; los dos fallos se anotan también con `avisarDelCierre`, porque node:test ya no escucha ese cuerpo. Un cierre vencido sin procesos vistos no se da por forzado: dice que no se vieron procesos que forzar (`forzarLosVistos`). `arrancarConPlazo` da el mismo respaldo a otro arranque, como el de `arrancar` (`paquete-comun.mjs`) o un perfil persistente, siempre que ese arranque lleve el mismo plazo para Playwright. | `arranque-bloqueado.test.mjs`, `cache-fiel.mjs`, `csp-del-panel.ts`, `ensayo.ts`, `fechas.test.mjs`, `informe-impreso.test.mjs`, `instalacion-cuota.test.mjs`, `motor-empaquetado/navegador.ts`, `panel.test.mjs`, `paquete-comun.mjs`, `pensamiento-tarjeta.test.mjs`, `presupuesto-cache.test.mjs`, `recorrido-en-la-copia.test.mjs` |
+| `motores-en-orden.ts` | El orden de los motores de `ensayo.ts`: un fallo no impide el siguiente; una interrupción (Ctrl+C) guarda el resumen y detiene el ensayo. | `ensayo.ts` |
 | `almacen.ts` | SQLite en memoria compartido por el panel Node y el binding compilado. | `fixture.ts`, `fixture-panel.ts` |
 | `identidad.ts` | Identidad sintética firmada, sin Access ni claves de la instalación. | `fixture-panel.ts` |
 | `fixture-panel.ts` | El panel real sobre el servidor Node y la web construida (`.web-local/web`), con identidad Access y SQLite sintéticos; sin artefacto ni Worker. | `panel.test.mjs` |
-| `privado.ts` | Credencial sintética de loopback y control de la puerta privada y del panel cerrado. | `ensayo.ts`, `fixture.ts`, `privado.test.ts` |
 | `observacion.ts` | Registro de errores, CSP, peticiones y consola cruda de cada página. | `ensayo.ts`, `formacion.ts`, `recorrido.ts`, `csp-del-panel.ts`, `observacion.test.ts` |
 | `csp-panel.ts` | Única violación de CSP admitida: el estilo interno de SELECT en WebKit. | `observacion.ts`, `observacion.test.ts` |
 | `cursos.ts` | Cursos por el protocolo del Worker publicado del motor, con la CSP, Trusted Types y la copia sin conexión reales. | `ensayo.ts` |
-| `panel.ts` | Gestos nativos con el sondeo en medio, sesión única, y cierre y restauración de Biblioteca por el formulario y HTTP reales. | `panel.test.mjs` (batería de navegador de `npm run verificar`) |
-| `trabajador-de-cursos.ts` | La puerta y el trabajador de Cursos con un motor de prueba: corte, recuperación, error sin atender y rechazo de referencias ajenas. | `trabajador-de-cursos.test.mjs` (batería de navegador de `npm run verificar`) |
-| `recorrido.ts` | Recorrido de ocupación → tareas → informe breve → imprimir en ES/CA, también con el servidor apagado. | `ensayo.ts`, `formacion.ts`, `portal-oficial-miniflare.mjs`, `portal-remoto-oficial.mjs`, `remoto-formacion.mjs` |
-| `formacion.ts` | Recorrido completo de formación en ES/CA con textos largos, hasta la propuesta de cursos. | `ensayo.ts`, `remoto-formacion.mjs` |
-| `remoto-formacion.mjs` | La receta de formación del ensayo conectado, con el catálogo que sirve la candidata. | `real-privada-remoto.mjs` |
-| `remoto-unificado.mjs` | Comprueba la autoridad real, las rutas retiradas y la protección del panel. | `real-privada-remoto.mjs`, `remoto-unificado.test.mjs` |
-| `remoto-ayudas.mjs` | Diagnóstico de los ensayos remotos sin conservar claves, URL, cabeceras ni textos. | `portal-oficial-miniflare.mjs`, `portal-remoto-oficial.mjs`, `real-privada-remoto.mjs` y sus pruebas |
-| `portal-ensayo.mjs` | Control del portal oficial sin imprimir ni conservar usuario, clave, cookie ni cuerpos. | `portal-oficial-miniflare.mjs`, `portal-remoto-oficial.mjs` |
-| `portal-fixture.mjs` | Workerd local y proxy HTTPS en loopback, con certificados y datos sintéticos. | `portal-oficial-miniflare.mjs` |
-| `worker-miniflare.ts` | La construcción (`worker/`, `web/` y `worker-cursos/`) en workerd con la Miniflare fijada y los bindings de `wrangler.ensayo*.jsonc`: módulos de datos uno a uno, ASSETS detrás del Worker con `html_handling` y `not_found_handling` en `none`, objeto durable SQLite con persistencia opcional, `CF_VERSION_METADATA` (id aleatorio por arranque) y enlace `CURSOS`. | `unificado-miniflare.mjs`, `portal-fixture.mjs`, `../ensayo-miniflare-privado.mjs`, `worker-miniflare.test.ts` |
-| `portal-remoto-utilidades.mjs` | Lectura de la configuración solo por stdin, sin repetirla en los errores. | `portal-remoto-oficial.mjs`, `portal-remoto-utilidades.test.mjs` |
-| `qr-integral.mjs` | Transferencia por QR real, con los datos solo en memoria. | `portal-oficial-miniflare.mjs`, `portal-remoto-oficial.mjs` |
+| `panel.ts` | Gestos nativos con el sondeo en medio, sesión única, y cierre y restauración de Biblioteca por el formulario y HTTP reales. | `panel.test.mjs` |
+| `trabajador-de-cursos.ts` | La puerta y el trabajador de Cursos con un motor de prueba: corte, recuperación, error sin atender y rechazo de referencias ajenas. | `trabajador-de-cursos.test.mjs` |
+| `recorrido.ts` | Recorrido de ocupación → tareas → informe breve → imprimir en ES/CA, también con el servidor apagado. | `ensayo.ts`, `formacion.ts` |
+| `formacion.ts` | Recorrido completo de formación en ES/CA con textos largos, hasta la propuesta de cursos. | `ensayo.ts` |
 | `tls-sintetico.pem`, `tls-clave-sintetica.pem` | Certificado y clave sintéticos de loopback. | `identidad-descargas.test.ts` |

@@ -6,9 +6,9 @@ no se mantiene una segunda implementación del dominio. Las herramientas calcula
 ## Salida para publicar
 
 Con fuentes verificadas y datos admitidos, ejecutar `npm run construir`. Genera `dist/` sin cambiar `web/`,
-`src/` ni `datos/`: recursos del navegador en `dist/web/`, Worker compilado y módulos de datos en `dist/worker/`,
-y un inventario verificable en `dist/artefacto.json`. No requiere credenciales, no descarga fuentes, no firma
-ni despliega. Los adaptadores de despliegue consumen esta salida, no la carpeta del código fuente.
+`src/` ni `datos/`: la web estática publicable en `dist/web/` y un inventario verificable en `dist/artefacto.json`
+(`herramientas/web/salida-construida.ts`). No requiere credenciales, no descarga fuentes, no firma ni publica. Lo
+que se publica es `dist/web/` ([Despliegue](despliegue.md)), nunca la carpeta del código fuente.
 
 La construcción conserva los nombres y las rutas de los recursos. Retira comentarios ordinarios del código propio
 con analizadores de sintaxis; conserva avisos legales, literales y terminadores de línea de JavaScript. El HTML
@@ -16,13 +16,12 @@ conserva su estructura y espacios. El CSS se compacta sin renombrar ni transform
 Copyright/SPDX conserva el archivo completo. Las bibliotecas y licencias de terceros permanecen intactas.
 
 El motor se empaqueta una vez. Sus bytes de referencia y los recursos finales determinan SRI, CSP, VERSION,
-catálogos y manifiesto del dispositivo; el Worker recibe esa misma CSP durante su construcción. Los controles
+catálogos y manifiesto del dispositivo; el servidor local recibe esa misma CSP. Los controles
 comprueban la salida antes de admitirla. El paquete publicado conserva los bytes y las huellas de `datos/`.
 
 La actualización operativa usa este mismo constructor con `--huella-paquete` tomada del recibo validado y
-`--solo-nuevo`: rechaza un paquete distinto y exige un destino nuevo fuera del producto y la variante de la
-instalación en `--destino-cloudflare`. El ejecutor vuelve a contrastar el resumen antes de almacenarlo. La exportación manual de Cloudflare sigue la misma preparación;
-no mantiene una vía de publicación de la web fuente.
+`--solo-nuevo`: rechaza un paquete distinto y exige un destino nuevo. El ejecutor vuelve a contrastar el resumen antes
+de almacenarlo; no mantiene una vía de publicación de la web fuente.
 
 ## Web local
 
@@ -33,8 +32,7 @@ la candidata, sin escribir nada en `web/`. Deja la web en `.web-local/web/` y, a
 huella de sus fuentes, la huella CSP de sus mapas y la versión del paquete. Solo sustituye la anterior cuando la nueva
 está comprobada. `npm run servir` sirve `.web-local/web/` y la construye si falta o si la huella de sus fuentes no es la
 actual: un sha256 de las rutas y los bytes de todo lo que lee la construcción: `web/`, `src/`, `compartido/`,
-`motores/`, `datos/`, `herramientas/web/`, `herramientas/comun/`, `herramientas/cloudflare/`,
-`herramientas/publicar-paquete.ts`, el registro de hechos del informe
+`motores/`, `datos/`, `herramientas/web/`, `herramientas/comun/`, `herramientas/publicar-paquete.ts`, el registro de hechos del informe
 (`plataforma_datos/ia_y_trabajo/fuentes/hechos_informe/registro.json`), `tsconfig.navegador.json` (las entradas del
 motor), `package.json` y `package-lock.json`. Quien añada a la construcción una lectura fuera de esa lista tiene que
 añadirla a `ENTRADAS_DE_LA_WEB` (`herramientas/web/construir.ts`). Se usan huellas y no fechas, porque una copia o un
@@ -68,9 +66,8 @@ npm run construir -- --revision-codigo "$REVISION_CODIGO" --destino "../Salida F
 En una entrega sin historial Git, `REVISION_CODIGO` es el SHA completo documentado de esa entrega. Tiene que
 corresponder al contenido recibido: no sustituye las huellas de los archivos ni se inventa para completar la orden.
 
-En `construir`, `--destino` indica la carpeta de salida y `--destino-cloudflare` la variante
-`privado` u `oficial`. En `cloudflare:artefacto`, la carpeta o el descriptor se indican como argumento
-posicional y `--destino` selecciona la variante al exportar.
+En `construir`, `--destino` indica la carpeta de salida (`dist/` por omisión) y `--solo-nuevo` exporta a una carpeta
+nueva sin sustituir ninguna.
 
 `construir` escribe además el resumen del grafo que emitió el empaquetado del navegador (por página, su entrada, sus
 trozos estáticos y dinámicos y sus bytes) en el archivo que indique `--grafo-emitido`. Sin esa opción lo deja fuera
@@ -88,7 +85,7 @@ de recuperación automática tras un corte de alimentación.
 La orden devuelve `sha256Artefacto`. Conservarlo por una vía confiable para verificar una copia trasladada:
 
 ```sh
-npm run cloudflare:artefacto -- comprobar dist --sha256 "$SHA256_ARTEFACTO"
+node herramientas/web/salida-construida.ts dist --sha256 "$SHA256_ARTEFACTO"
 ```
 
 La revisión es una declaración, no una prueba de que la carpeta coincide con su código en Git; la huella tampoco es
@@ -282,8 +279,8 @@ llega de otra publicación, y el portal privado sin red) salen de la construcci�
 (`herramientas/web/servicio/politica-del-servicio.ts`, `ESTADOS_DEL_SERVICIO`): una página bilingüe por estado, con sus
 textos de los diccionarios `es` y `ca`, su estilo mínimo en línea y una CSP que solo admite ese estilo; si los
 diccionarios cambian, la construcción las rehace con el service worker. Para permitir la navegación pública sin red, la
-respuesta correcta de `inicio.html` debe llevar `X-Faro-Portal: publico`; los adaptadores públicos de Node y
-Cloudflare la añaden. Un alojamiento estático público diferente debe configurarla expresamente. Si falta o tiene
+respuesta correcta de `inicio.html` debe llevar `X-Faro-Portal: publico`; el servidor local la añade. Un alojamiento
+estático, como Firebase Hosting, debe configurarla expresamente. Si falta o tiene
 otro valor, la navegación exige red. Los adaptadores privados deben conservar `X-Faro-Portal: privado` y nunca
 emitir la marca pública; no se debe añadir la marca pública a un alojamiento protegido. Las copias anteriores sin
 marca tampoco autorizan navegación sin red. Un service worker antiguo puede seguir sirviendo su copia hasta

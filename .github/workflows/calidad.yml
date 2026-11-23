@@ -71,18 +71,6 @@ jobs:
           ACTIONS_ID_TOKEN_REQUEST_TOKEN: ''
         run: bash herramientas/mantenimiento/preparar-runner.sh
 
-      # La tabla del ODEE y la Cambra no está en Git: su permiso no cubre repartirla. Se trae del almacén privado por la
-      # huella que fija datos/manifiesto.json y se coteja antes de los tipos, que ya la importan. No se imprime.
-      - name: Recuperar la tabla privada de la Cambra fijada por el manifiesto
-        timeout-minutes: 2
-        env:
-          ACTIONS_ID_TOKEN_REQUEST_URL: ''
-          ACTIONS_ID_TOKEN_REQUEST_TOKEN: ''
-          FARO_ALMACEN_S3: ${{ secrets.FARO_ALMACEN_S3 }}
-          FARO_ALMACEN_ACCESS_KEY_ID: ${{ secrets.FARO_ALMACEN_ACCESS_KEY_ID }}
-          FARO_ALMACEN_SECRET_ACCESS_KEY: ${{ secrets.FARO_ALMACEN_SECRET_ACCESS_KEY }}
-        run: .venv/bin/python -m plataforma_datos.ia_y_trabajo.fuentes.cambra.tabla_privada recuperar
-
       # Los controles de pocos segundos van antes que navegadores y baterías: un fallo de estilo se ve enseguida.
       - name: Comprobar tipos, estilo y juntas
         timeout-minutes: 5
@@ -117,16 +105,6 @@ jobs:
           ACTIONS_ID_TOKEN_REQUEST_URL: ''
           ACTIONS_ID_TOKEN_REQUEST_TOKEN: ''
         run: npm run construir
-
-      - name: Verificar el manifiesto del portal con y sin sesión en WebKit
-        timeout-minutes: 4
-        env:
-          NODE_OPTIONS: ''
-          ACTIONS_ID_TOKEN_REQUEST_URL: ''
-          ACTIONS_ID_TOKEN_REQUEST_TOKEN: ''
-        run: |
-          npm run construir -- --solo-nuevo --destino-cloudflare oficial --revision-codigo "$GITHUB_SHA" --destino "$RUNNER_TEMP/portal-oficial"
-          node pruebas/navegadores/portal-manifiestos.mjs "$RUNNER_TEMP/portal-oficial"
 
       - name: Recorridos limpios en Chromium, Firefox y WebKit
         timeout-minutes: 16

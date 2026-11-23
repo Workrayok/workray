@@ -25,7 +25,6 @@ CONJUNTOS: tuple[Conjunto, ...] = (
     *cargar_fuente("esco", tema="ocupaciones").conjuntos,
     *cargar_fuente("oit", tema="ocupaciones").conjuntos,
     *cargar_fuente("clasificaciones", tema="ocupaciones").conjuntos,
-    *cargar_fuente("cambra", tema="ia_y_trabajo").conjuntos,
     *cargar_fuente("hechos_informe", tema="ia_y_trabajo").conjuntos,
     *cargar_fuente("cataluna", tema="mercado").conjuntos,
     *cargar_fuente("ocupados", tema="mercado").conjuntos,

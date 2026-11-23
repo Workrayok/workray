@@ -54,7 +54,7 @@ const fichas = (raiz: Elemento) => todos(raiz, (e) => e.tagName === 'li' && tien
  * Créditos de la página, incluida la atribución del modelo del que derivan los vectores, el SDK de Firebase y los dos
  * modelos del Keeper.
  */
-const TOTAL_DE_CREDITOS = 81;
+const TOTAL_DE_CREDITOS = 79;
 /** Fragmentos de créditos que enlazan, como mínimo, el informe y las demás páginas. */
 const MINIMO_DE_FRAGMENTOS_ENLAZADOS = 12;
 /** Anclas públicas de fuentes citadas por la presentación anterior; sus enlaces conservan destino. */
@@ -65,7 +65,6 @@ const ANCLAS_DE_FUENTES = [
   'ine-ees-2022',
   'ine-tich-2025',
   'observatori-treball',
-  'cambra',
   'sepe-especialidades',
   'soc-cursos',
   'consorci-cursos',
@@ -222,7 +221,7 @@ test('créditos: colaboradores y marco del proyecto, sin fórmulas de patrocinio
   const colaboradores = categorias[0] as Elemento;
   assert.deepEqual(
     fichas(colaboradores).map((li) => atributo(li, 'id')),
-    ['f-odee', 'f-sintech-lab', 'f-i2tic-ia-lab'],
+    ['f-sintech-lab', 'f-i2tic-ia-lab'],
   );
   for (const dic of [es, ca]) {
     const pagina = limpio(documento.childNodes.find((n) => 'tagName' in n) as Elemento, dic);
@@ -237,11 +236,12 @@ test('créditos: colaboradores y marco del proyecto, sin fórmulas de patrocinio
     );
     assert.doesNotMatch(limpio(colaboradores, dic), /[Cc]ol·?labora (amb|con|en) (l’estudi|el estudio|Lightkeeper)/);
   }
-  assert.match(limpio(colaboradores, es), /Fuente de los datos: ODEE y Cambra de Comerç de Barcelona\./);
-  assert.match(limpio(colaboradores, ca), /Font de les dades: ODEE i Cambra de Comerç de Barcelona\./);
-  // La tabla del ODEE también los cita a los dos en la categoría de datos.
-  const cambra = todos(documento, (e) => atributo(e, 'id') === 'f-cambra')[0] as Elemento;
-  assert.match(limpio(cambra), /Fuente de los datos: ODEE y Cambra de Comerç de Barcelona\./);
+  // Lightkeeper no usa los datos del estudio del ODEE y la Cambra (su permiso era para Faro): no se acreditan.
+  for (const dic of [es, ca, en]) {
+    const pagina = limpio(documento.childNodes.find((n) => 'tagName' in n) as Elemento, dic);
+    assert.doesNotMatch(pagina, /ODEE|Cambra de Comer|Observatori Dona/);
+  }
+  assert.ok(!ids.has('f-cambra') && !ids.has('f-odee'));
 });
 
 test('créditos: el código es Apache-2.0 y el Keeper acredita el SDK de Firebase y sus dos modelos de Google', () => {

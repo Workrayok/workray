@@ -4,8 +4,6 @@
 
 /** El máximo medido en Chromium, Firefox y WebKit, por nombre de escenario. */
 export const PRESUPUESTO_DESCARGAS = Object.freeze({
-  portada: Object.freeze({ direcciones: 0, peticiones: 0 }),
-  acceso: Object.freeze({ direcciones: 0, peticiones: 0 }),
   inicio: Object.freeze({ direcciones: 70, peticiones: 82 }),
   'recorrido real': Object.freeze({ direcciones: 70, peticiones: 99 }),
   informe: Object.freeze({ direcciones: 70, peticiones: 82 }),

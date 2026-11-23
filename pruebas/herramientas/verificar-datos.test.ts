@@ -52,7 +52,6 @@ test('la comprobación de los datos ejecuta los controles que leen datos/ y web/
     'herramientas/web/informe-ejemplo.ts',
     'herramientas/web/datos-globales.ts',
     'herramientas/web/lecturas.ts',
-    'herramientas/cloudflare/comprobar-construccion.ts',
   ]);
 });
 
@@ -60,8 +59,6 @@ test('la comprobación de los datos elige las pruebas que abren el paquete real,
   const node = pruebasNodeDeDatos(RAIZ).map((archivo) => relative(RAIZ, archivo).split(sep).join('/'));
   for (const protectora of [
     INTEGRIDAD,
-    'pruebas/paquetes/paquete-del-worker.test.ts',
-    'pruebas/cloudflare/cloudflare-cursos.test.ts',
     'pruebas/informe/informe-breve.test.ts',
     'pruebas/web-copia/version-catalogo.test.ts',
     'motores/cursos/pruebas/catalogo-de-cursos.test.ts',

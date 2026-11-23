@@ -346,12 +346,11 @@ export function contextoDelGrupo(ambito: AmbitoConsulta, isco: string, esco?: st
     fuentes.push(oficial(datos.cataluna.fuentes.censo, LICENCIAS.ine));
     fuentes.push(oficial(datos.cataluna.fuentes.observatori, LICENCIAS.observatori));
   }
-  const { ocupados, contratacion, periodo, genero, zona, perfil, salario, avisoCenso, provincias } = contexto;
+  const { ocupados, contratacion, periodo, zona, perfil, salario, avisoCenso, provincias } = contexto;
   return {
     ocupados,
     contratacion,
     periodo,
-    genero,
     zona,
     perfil,
     salario,

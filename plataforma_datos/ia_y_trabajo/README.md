@@ -6,7 +6,7 @@ los descriptores documentan y contrastan su política, sus recursos y sus depend
 Los originales, preparados y conjuntos admitidos mantienen sus casas en
 `var/actualizacion`, con sus fechas, periodos y licencias.
 
-Los quince productores registrados son `cambra`, `tich`, `mundo_eurostat`,
+Los quince productores registrados son `hechos_informe`, `tich`, `mundo_eurostat`,
 `tic_llars`, `clima_empresarial`, `ue_eurostat`, `decada_digital`, `eurobarometro`,
 `ceo_panel` y las seis medidas nacionales de Islandia, Reino Unido, Brasil, Suiza,
 Israel y Corea del Sur (`ia_nacional_isl`, `_gbr`, `_bra`, `_che`, `_isr`, `_kor`).

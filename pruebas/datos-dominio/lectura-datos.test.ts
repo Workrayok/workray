@@ -29,14 +29,6 @@ const OBLIGATORIAS = {
     tareas: {},
   },
   'clasificaciones.json': { cno11: {}, isco08_es: {}, isco08_a_cno11: {} },
-  'exposicion-cambra.json': {
-    fuente: 'Cambra',
-    genero: {
-      mujeres_exposicion_media_o_alta: 0,
-      hombres_exposicion_media_o_alta: 0,
-      pagina_impresa: 1,
-    },
-  },
   'textos.json': {
     tareas: {},
     competencias_por_ocupacion: {},
@@ -88,11 +80,11 @@ function errorDe(mensaje: string): (error: unknown) => boolean {
   };
 }
 
-test('lee las cinco partes obligatorias en orden y conserva ESCO sin compactación', () => {
+test('lee las cuatro partes obligatorias en orden y conserva ESCO sin compactación', () => {
   conPaquete((carpeta) => {
     const antes = readFileSync(join(carpeta, 'esco.json'));
     const datos = cargarDatos(carpeta);
-    assert.deepEqual(Object.keys(datos), ['esco', 'oit', 'clasificaciones', 'cambra', 'textos']);
+    assert.deepEqual(Object.keys(datos), ['esco', 'oit', 'clasificaciones', 'textos']);
     assert.deepEqual(datos.esco, ESCO);
     assert.ok(Array.isArray(datos.esco.ocupaciones.propia?.competencias));
     assert.equal(datos.vectores, undefined);

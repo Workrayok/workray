@@ -1035,7 +1035,7 @@ def actualizar_con_resultado(
             if recuperados:
                 print(f"Sustituciones cortadas, ya resueltas: {', '.join(recuperados)}. Lo publicado está entero.")
             if not opciones.ensayo and ampliar_al_arrancar(raiz):
-                print("Estado ampliado con los módulos nuevos del registro; el anterior queda en su respaldo.")
+                print("Estado puesto al día con los módulos vigentes del registro; el anterior queda en su respaldo.")
             # Un estado que no se puede leer tal cual detiene el ciclo con una línea que dice qué orden lo resuelve.
             if aviso := aviso_del_estado(raiz, ensayo=opciones.ensayo):
                 print(aviso)

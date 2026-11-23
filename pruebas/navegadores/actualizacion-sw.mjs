@@ -38,12 +38,9 @@ function versionDe(carpeta) {
 }
 
 /**
- * Una construcción que se puede cambiar por otra sin cambiar de servidor ni de almacén durable. Con el cambio, el
- * fixture atiende con el Worker y con el objeto durable de la construcción nueva sobre el mismo almacén
- * (durableDeLaConstruccion), como queda tras un despliegue real: un objeto anterior rechaza, a propósito, el protocolo
- * de un Worker más nuevo, y la privada respondería 503 a todo. Este ensayo mira lo que el navegador conserva; las
- * versiones mezcladas las cubren su prueba (acceso-publico/acceso-privado-limite.test.ts) y el orden de despliegue de
- * docs/despliegue.md (Actualizar una instalación activa).
+ * Una construcción que se puede cambiar por otra sin cambiar de servidor: con el cambio, el fixture sirve en el mismo
+ * origen la web de la construcción nueva, como queda tras publicar una versión nueva de la web estática. Este ensayo
+ * mira lo que el navegador conserva.
  */
 function conmutable(inicial) {
   let actual = inicial;
@@ -51,8 +48,8 @@ function conmutable(inicial) {
     cambiar: (otra) => {
       actual = otra;
     },
-    get worker() {
-      return actual.worker;
+    get web() {
+      return actual.web;
     },
     get fichas() {
       return actual.fichas;
@@ -128,11 +125,10 @@ function guardarMarcas(pagina) {
 
 /**
  * Con la construcción anterior: primera visita hasta su service worker activo y las tres marcas guardadas. El perfil
- * no se cierra entre las dos construcciones: con la puerta Basic del fixture, un navegador recién abierto no tiene la
- * credencial que el service worker necesita para pedir la página en su nombre.
+ * no se cierra entre las dos construcciones: la actualización se mira en el mismo navegador que guardó la anterior.
  */
 async function visitaAnterior(motor, carpeta, origen) {
-  const contexto = await abrirPerfil(motor, carpeta, origen);
+  const contexto = await abrirPerfil(motor, carpeta);
   try {
     const pagina = contexto.pages()[0] ?? (await contexto.newPage());
     assert.equal((await pagina.goto(`${origen}/inicio.html`))?.status(), ESTADO_HTTP.correcto);
@@ -285,7 +281,7 @@ async function actualizar({ motor, anterior, nueva }) {
   }
 }
 
-const opciones = argumentos({ anterior: { type: 'string' }, 'worker-privado': { type: 'string' } });
+const opciones = argumentos({ anterior: { type: 'string' } });
 assert.ok(opciones.anterior, 'Falta --anterior <dist>');
 const registro = {};
 after(() => {
@@ -298,13 +294,13 @@ after(() => {
 const carpetaAnterior = resolve(opciones.anterior);
 registro.construcciones = { anterior: construccionEnsayada(carpetaAnterior) };
 const anterior = {
-  artefacto: (await servible(carpetaAnterior, opciones['worker-privado'])).artefacto,
+  artefacto: (await servible(carpetaAnterior)).artefacto,
   version: versionDe(carpetaAnterior),
 };
 for (const { nombre, carpeta } of opciones.artefactos) {
   registro.construcciones[nombre] = construccionEnsayada(carpeta);
   const nueva = {
-    artefacto: (await servible(carpeta, opciones['worker-privado'])).artefacto,
+    artefacto: (await servible(carpeta)).artefacto,
     version: versionDe(carpeta),
   };
   for (const motor of opciones.motores) {

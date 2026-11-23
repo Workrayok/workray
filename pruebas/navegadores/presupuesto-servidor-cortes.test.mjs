@@ -3,27 +3,19 @@
 // corte no pide ningún turno del enlace ni escribe ningún trozo, y las otras dos se reparten la bajada sin pasar del
 // límite global; cortada mientras espera su turno, no escribe el trozo de ese turno. Una respuesta leída entera se
 // sirve completa. Un corte antes de las cabeceras, también si el servidor de arriba falla después o se cierra la
-// sesión entera, termina la respuesta sin dejar ninguna promesa sin tratar. El servidor del Worker oficial anota cada
-// petición (con un Worker de prueba: el cotejo del Worker real es presupuesto-worker-oficial.test.mjs).
+// sesión entera, termina la respuesta sin dejar ninguna promesa sin tratar.
 // Todo en loopback, con servidores de arriba propios y un cliente HTTP/2 de Node.
 //
 //   node --test pruebas/navegadores/presupuesto-servidor-cortes.test.mjs
 import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
 import { once } from 'node:events';
-import { createServer, request as pedirHttp } from 'node:http';
+import { createServer } from 'node:http';
 import { connect, constants } from 'node:http2';
 import { after, before, test } from 'node:test';
 import { ESTADO_HTTP } from '../../src/comun/estados-http.ts';
 import { IDENTIDAD_WEB } from '../../src/comun/identidad-web.ts';
-import {
-  ahora,
-  crearServidorDelEnsayo,
-  crearServidorOficial,
-  ENTORNO_SINTETICO_DEL_OFICIAL,
-  RUTAS_DEL_OFICIAL,
-  TROZO,
-} from './presupuesto-servidor.mjs';
+import { ahora, crearServidorDelEnsayo, TROZO } from './presupuesto-servidor.mjs';
 
 /** Un cuerpo que no se comprime y no cabe en la ventana inicial de un stream (64 KiB). */
 const BYTES_DEL_CUERPO = 2_000_000;
@@ -304,49 +296,5 @@ test('un corte antes de las cabeceras termina la respuesta sin dejar promesas si
     process.off('uncaughtException', anotar);
     await servidor.cerrar();
     arribaPropio.close();
-  }
-});
-
-/** Una petición HTTP/1.1 al servidor oficial con su destino; devuelve el estado. */
-function pedirAlOficial(origen, ruta, destino) {
-  return new Promise((ok, fallo) => {
-    const salida = pedirHttp(`${origen}${ruta}`, { headers: { 'sec-fetch-dest': destino } }, (respuesta) => {
-      respuesta.resume();
-      respuesta.once('end', () => ok(respuesta.statusCode));
-    });
-    salida.once('error', fallo);
-    salida.end();
-  });
-}
-
-/** Un Worker de prueba: 200 en la portada y el acceso si recibe las variables sintéticas y su ASSETS; 404 en lo demás. */
-const ASSETS_DE_PRUEBA = { fetch: async () => new Response(null, { status: ESTADO_HTTP.noEncontrado }) };
-const WORKER_DE_PRUEBA = {
-  default: {
-    fetch: async (peticion, entorno) => {
-      const propias =
-        entorno.ASSETS === ASSETS_DE_PRUEBA &&
-        entorno.FARO_SESION_PORTAL === ENTORNO_SINTETICO_DEL_OFICIAL.FARO_SESION_PORTAL;
-      const ruta = new URL(peticion.url).pathname;
-      const estado = propias && RUTAS_DEL_OFICIAL.includes(ruta) ? ESTADO_HTTP.correcto : ESTADO_HTTP.noEncontrado;
-      return new Response('<!doctype html>', { status: estado, headers: { 'content-type': 'text/html' } });
-    },
-  },
-};
-
-test('el servidor del Worker oficial anota cada petición con su ruta, su método, su destino y su estado', async () => {
-  const oficial = await crearServidorOficial({ worker: WORKER_DE_PRUEBA, assets: ASSETS_DE_PRUEBA });
-  try {
-    assert.equal(await pedirAlOficial(oficial.origen, '/', 'document'), ESTADO_HTTP.correcto, 'La portada');
-    assert.equal(await pedirAlOficial(oficial.origen, '/acceso-web', 'document'), ESTADO_HTTP.correcto, 'El acceso');
-    assert.equal(await pedirAlOficial(oficial.origen, '/otra.js?v=1', 'script'), ESTADO_HTTP.noEncontrado, 'Otra ruta');
-    assert.deepEqual(oficial.peticiones, [
-      { ruta: '/', metodo: 'GET', destino: 'document', estado: ESTADO_HTTP.correcto },
-      { ruta: '/acceso-web', metodo: 'GET', destino: 'document', estado: ESTADO_HTTP.correcto },
-      { ruta: '/otra.js', metodo: 'GET', destino: 'script', estado: ESTADO_HTTP.noEncontrado },
-    ]);
-    assert.deepEqual(oficial.errores, []);
-  } finally {
-    await oficial.cerrar();
   }
 });

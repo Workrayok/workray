@@ -1,7 +1,7 @@
 /** Activación por secreto de invitación: público y de un uso; nunca crea una institución anónima. */
 import { leerSecretoInvitacion, SolicitudInstitucionInvalida } from '../../administracion/instituciones.ts';
 import { ESTADO_HTTP } from '../../comun/estados-http.ts';
-import { type ContextoApi, redDe } from '../contexto-api.ts';
+import { RED_DEL_SERVIDOR } from '../contexto-api.ts';
 import { leerTextoLimitado } from '../cuerpo.ts';
 import { SolicitudInvalida } from '../errores.ts';
 import { comprobarContrato } from '../http.ts';
@@ -118,7 +118,6 @@ function falloConocido(fallo: unknown): Response | null {
   return fallo instanceof AccesoPublicoNoDisponible ? error(ESTADO_HTTP.noDisponible, 'no_disponible') : null;
 }
 export async function atenderInvitacion(
-  contexto: ContextoApi,
   servidor: ServidorDeSocios,
   peticion: Request,
   camino: string,
@@ -132,7 +131,7 @@ export async function atenderInvitacion(
     return error(ESTADO_HTTP.noDisponible, 'no_disponible');
   }
   try {
-    if (!(await servidor.limites.credencialesPorRed(redDe(contexto, peticion)))) {
+    if (!(await servidor.limites.credencialesPorRed(RED_DEL_SERVIDOR))) {
       return error(ESTADO_HTTP.demasiadasPeticiones, 'demasiadas_peticiones');
     }
     const invitacion = await recibida(peticion);

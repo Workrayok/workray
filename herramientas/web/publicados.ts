@@ -1,5 +1,6 @@
-// Qué se publica de la web: los archivos de web/ salvo los que excluye web/.assetsignore, la misma lista que lee
-// Cloudflare al subir los recursos. Todas las comprobaciones de la web leen de aquí.
+// Qué se publica de la web: los archivos de web/ salvo los que excluye web/.assetsignore, la misma lista que copia la
+// salida construida (salida-construida.ts) y que deja fuera el servidor local. Todas las comprobaciones de la web leen
+// de aquí.
 
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';

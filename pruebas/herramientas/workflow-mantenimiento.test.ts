@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { execFileSync, type SpawnSyncReturns, spawnSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import {
   chmodSync,
@@ -15,40 +15,18 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
-import { fileURLToPath } from 'node:url';
-import { runInNewContext } from 'node:vm';
 import { parseDocument } from 'yaml';
 import { PLAZO_SUITE_NAVEGADOR_MS, PLAZO_SUITE_PYTHON_MS, PLAZO_SUITE_UNIDAD_MS } from '../../scripts/verificar.ts';
-import { crearDespachadorGitHub } from '../../src/administracion/ejecutor-github.ts';
 import { IDENTIDAD_WEB } from '../../src/comun/identidad-web.ts';
 import { prepararSqliteSimulado, urlSqliteRunner } from './fixture-sqlite-runner.ts';
 
-const ARCHIVO = new URL('../../.github/workflows/actualizar.yml', import.meta.url);
+const CALIDAD = new URL('../../.github/workflows/calidad.yml', import.meta.url);
 const GUION = new URL('../../herramientas/mantenimiento/preparar-runner.sh', import.meta.url);
-const SOLICITUD = '12345678-1234-4234-8234-123456789abc';
 const LONGITUD_SHA = 40;
 const SHA = 'a'.repeat(LONGITUD_SHA);
 const COTA_SALIDA = 131_072;
 const MODO_PRIVADO = 0o700;
-const LIMITE_RUNNER_MINUTOS = 360;
-const FASES_CONSTRUCCION = 8;
-const FASES_ACTIVACION = 5;
-/** Anotar el inicio, recuperar el commit y preparar las herramientas son idénticos en los dos jobs. */
-const FASES_COMUNES = 3;
-/** Solo el candidato pide su reserva, entre el checkout y las herramientas, y solo en un run a demanda. */
-const RESERVA_A_DEMANDA = 'Pedir la reserva a demanda';
-/** La reserva llega por las entradas si la crea el servidor y por el paso de reserva si el run la pide a demanda. */
-const RESERVA_EN_CONSTRUCCION = [
-  ['FARO_SOLICITUD_ID', `\${{ inputs.a_demanda && steps.reserva.outputs.solicitud_id || inputs.solicitud_id }}`],
-  [
-    'FARO_REVISION_RESERVA',
-    `\${{ inputs.a_demanda && steps.reserva.outputs.revision_reserva || inputs.revision_reserva }}`,
-  ],
-  ['FARO_ACCION', `\${{ inputs.accion }}`],
-];
 const PLAZO_MS = 10_000;
-/** Sin el origen del servidor de mantenimiento (un clon público o una bifurcación), el job no llega a arrancar. */
-const CONDICION_DEL_JOB = `\${{ vars.FARO_ACTUALIZACION_ORIGEN != '' && (github.run_attempt == '1' || inputs.ensayo == 'preparar' || inputs.ensayo == 'simular') }}`;
 
 function objeto(entrada: unknown): Record<string, unknown> {
   assert.ok(entrada !== null && typeof entrada === 'object' && !Array.isArray(entrada));
@@ -58,61 +36,15 @@ function texto(entrada: unknown): string {
   assert.equal(typeof entrada, 'string');
   return entrada as string;
 }
-function workflow() {
-  const documento = parseDocument(readFileSync(ARCHIVO, 'utf8'), { uniqueKeys: true });
+/** Los pasos del job de calidad, el único workflow del repositorio. */
+function pasosDeCalidad(): Array<Record<string, unknown>> {
+  const documento = parseDocument(readFileSync(CALIDAD, 'utf8'), { uniqueKeys: true });
   assert.deepEqual(documento.errors, []);
-  const raiz = objeto(documento.toJS());
-  const jobs = objeto(raiz.jobs);
-  assert.deepEqual(Object.keys(jobs), ['candidato', 'activacion', 'aviso']);
-  const candidato = objeto(jobs.candidato);
-  const activacion = objeto(jobs.activacion);
-  assert.ok(Array.isArray(candidato.steps) && Array.isArray(activacion.steps));
-  const construccion = candidato.steps.map(objeto);
-  const publicacion = activacion.steps.map(objeto);
-  return { raiz, candidato, activacion, construccion, publicacion, pasos: [...construccion, ...publicacion] };
+  const pasos = objeto(objeto(objeto(documento.toJS()).jobs).calidad).steps;
+  assert.ok(Array.isArray(pasos));
+  return pasos.map(objeto);
 }
-// Estas condiciones solo usan comparaciones de cadenas, booleanos y operadores compartidos con Actions.
-function expresion(job: Record<string, unknown>): string {
-  const expresionIf = /^\$\{\{\s*([\s\S]+?)\s*\}\}$/.exec(texto(job.if))?.[1];
-  assert.ok(expresionIf);
-  return expresionIf;
-}
-test('los jobs de construcción y activación respetan el límite de Ubuntu y el resultado de la dependencia', () => {
-  const { candidato, activacion } = workflow();
-  assert.equal(activacion.needs, 'candidato');
-  for (const job of [candidato, activacion]) {
-    assert.equal(job['runs-on'], 'ubuntu-24.04');
-    assert.ok(Number(job['timeout-minutes']) <= LIMITE_RUNNER_MINUTOS);
-    assert.equal(job.uses, undefined); // La identidad del job debe corresponder a este mismo workflow y revisión.
-  }
-  const construir = expresion(candidato);
-  const publicar = expresion(activacion);
-  assert.match(publicar, /!cancelled\(\)/); // Sustituye el success() implícito cuando la dependencia se omite.
-  const habilitacion = [
-    ['si', false, true],
-    ['si', true, false],
-    ['no', false, false],
-    ['no', true, false],
-  ] as const;
-  for (const intento of ['1', '2', '3']) {
-    const admisibles = intento === '1' ? ['success'] : ['success', 'skipped'];
-    for (const estado of ['success', 'skipped', 'failure', 'cancelled']) {
-      for (const [bandera, cancelado, habilitada] of habilitacion) {
-        const contexto = {
-          github: { run_attempt: intento },
-          inputs: { ensayo: 'ninguno' },
-          vars: { FARO_ACTIVACION_AUTOMATICA: bandera },
-          needs: { candidato: { result: estado } },
-          cancelled: () => cancelado,
-        };
-        assert.equal(runInNewContext(construir, contexto), intento === '1');
-        assert.equal(runInNewContext(publicar, contexto), habilitada && admisibles.includes(estado));
-      }
-    }
-  }
-});
-
-function paso(marca: string, pasos = workflow().pasos) {
+function paso(marca: string, pasos = pasosDeCalidad()) {
   const encontrados = pasos.filter((p) => texto(p.run).includes(marca));
   assert.equal(encontrados.length, 1);
   const encontrado = encontrados[0];
@@ -207,203 +139,6 @@ const env=Object.fromEntries(${JSON.stringify(CLAVES_PRIVADAS)}.map(k=>[k,Boolea
 fs.appendFileSync(${JSON.stringify(f.log)},JSON.stringify({nombre:${JSON.stringify(nombre)},args:process.argv.slice(2),env,home:process.env.HOME,tmp:process.env.TMPDIR,ld:process.env.LD_LIBRARY_PATH})+'\\n');\n`;
 }
 
-function comprobarInputs(evento: Record<string, unknown>): void {
-  const inputs = objeto(objeto(evento.workflow_dispatch).inputs);
-  assert.deepEqual(Object.keys(inputs).sort(), [
-    'a_demanda',
-    'accion',
-    'ensayo',
-    'revisar_paquete_pendiente',
-    'revision_reserva',
-    'solicitud_id',
-  ]);
-  assert.equal(objeto(inputs.accion).required, true);
-  for (const clave of ['revision_reserva', 'solicitud_id']) {
-    assert.equal(objeto(inputs[clave]).required, false);
-  }
-  assert.equal(objeto(inputs.ensayo).default, 'ninguno');
-  assert.deepEqual(objeto(inputs.ensayo).options, ['ninguno', 'preparar', 'simular']);
-  assert.equal(objeto(inputs.revisar_paquete_pendiente).type, 'boolean');
-  assert.equal(objeto(inputs.revisar_paquete_pendiente).default, false);
-  assert.equal(objeto(inputs.a_demanda).type, 'boolean');
-  assert.equal(objeto(inputs.a_demanda).default, false);
-  assert.deepEqual(objeto(inputs.accion).options, [
-    'actualizar-datos',
-    'reintentar-pendientes',
-    'comprobar-programada',
-    'actualizar-cursos',
-    'comprobar-vencidas',
-  ]);
-}
-
-test('workflow separa construcción y activación optativa, con inputs cerrados y sin cola que pierda reservas', () => {
-  const { raiz, candidato, activacion, construccion, publicacion, pasos } = workflow();
-  const evento = objeto(raiz.on);
-  assert.deepEqual(Object.keys(evento), ['workflow_dispatch']);
-  comprobarInputs(evento);
-  assert.deepEqual(raiz.permissions, {});
-  // Ningún run espera ni cancela a uno en curso; el grupo de cada caso lo fija workflow-a-demanda.test.ts.
-  assert.equal(objeto(raiz.concurrency)['cancel-in-progress'], false);
-  assert.equal(candidato.if, CONDICION_DEL_JOB);
-  for (const job of [candidato, activacion]) {
-    assert.deepEqual(job.permissions, { contents: 'read', 'id-token': 'write' });
-    assert.equal(job.concurrency, undefined);
-  }
-  const comunes = construccion.filter((p) => p.name !== RESERVA_A_DEMANDA).slice(0, FASES_COMUNES);
-  assert.deepEqual(comunes, publicacion.slice(0, FASES_COMUNES));
-  assert.deepEqual(construccion.at(-1), publicacion.at(-1));
-  assert.equal(construccion.length, FASES_CONSTRUCCION);
-  assert.equal(publicacion.length, FASES_ACTIVACION);
-  for (const p of pasos) {
-    assert.equal(p.uses, undefined);
-    assert.equal(p['continue-on-error'], undefined);
-    assert.doesNotMatch(texto(p.run), /\$\{\{\s*(?:inputs|secrets)\./);
-  }
-  const final = paso('plataforma_datos.orquestacion.ejecutar_mantenimiento ejecutar');
-  assert.deepEqual(
-    Object.entries(envDelPaso(final)).filter(
-      ([k]) => k.startsWith('FARO_') && ['FARO_SOLICITUD_ID', 'FARO_REVISION_RESERVA', 'FARO_ACCION'].includes(k),
-    ),
-    RESERVA_EN_CONSTRUCCION,
-  );
-  const ensayo = paso('plataforma_datos.orquestacion.ensayo_en_runner', pasos);
-  for (const p of pasos.filter(
-    (p) =>
-      p !== final && p !== ensayo && p.name !== RESERVA_A_DEMANDA && !texto(p.run).includes('ejecutar_mantenimiento'),
-  )) {
-    const env = envDelPaso(p);
-    assert.equal(env.ACTIONS_ID_TOKEN_REQUEST_URL, '');
-    assert.equal(env.ACTIONS_ID_TOKEN_REQUEST_TOKEN, '');
-    assert.ok(!Object.values(env).some((v) => v.includes('secrets.')));
-  }
-});
-
-test('un ensayo se puede repetir en el runner sin entrar en la construcción real ni la activación', () => {
-  const { candidato, activacion, construccion } = workflow();
-  const ensayo = paso('plataforma_datos.orquestacion.ensayo_en_runner', construccion);
-  assert.match(texto(ensayo.if), /github\.event\.repository\.default_branch/);
-  assert.deepEqual(
-    Object.keys(envDelPaso(ensayo))
-      .filter((k) => envDelPaso(ensayo)[k]?.includes('secrets.'))
-      .sort(),
-    ['FARO_ALMACEN_ACCESS_KEY_ID', 'FARO_ALMACEN_S3', 'FARO_ALMACEN_SECRET_ACCESS_KEY'],
-  );
-  const real = paso('ejecutar_mantenimiento ejecutar', construccion);
-  for (const modo of ['preparar', 'simular']) {
-    for (const intento of ['1', '2']) {
-      const contexto = {
-        github: { run_attempt: intento },
-        inputs: { ensayo: modo },
-        vars: { FARO_ACTIVACION_AUTOMATICA: 'si' },
-        needs: { candidato: { result: 'success' } },
-        cancelled: () => false,
-      };
-      assert.equal(runInNewContext(expresion(candidato), contexto), true);
-      assert.equal(runInNewContext(expresion(real), contexto), false);
-      assert.equal(runInNewContext(expresion(activacion), contexto), false);
-    }
-  }
-});
-
-test('la construcción prepara navegadores y la activación recupera en su propio checkout con herramientas', () => {
-  const { construccion, publicacion, candidato } = workflow();
-  assert.match(texto(candidato.if), /github\.run_attempt == '1'/);
-  assert.match(texto(publicacion[1]?.run), /checkout --detach "\$GITHUB_SHA"/);
-  assert.match(texto(publicacion[2]?.run), /preparar-runner\.sh/);
-  assert.match(texto(publicacion[3]?.run), /"activar" if .* else "recuperar"/);
-  assert.ok(publicacion.every((p) => !/preparar-navegadores|ejecutar_mantenimiento ejecutar/.test(texto(p.run))));
-  // Tras la construcción solo queda el aviso de los minutos del job.
-  assert.match(texto(construccion.at(-2)?.run), /ejecutar_mantenimiento ejecutar/);
-});
-
-test('la preparación fría y caliente deja tiempo efectivo al supervisor y todas las fases caben en sus jobs', (t) => {
-  const { raiz, candidato, activacion, construccion, publicacion } = workflow();
-  const herramientas = paso('preparar-runner.sh', construccion);
-  const motores = paso('preparar-navegadores.sh', construccion);
-  const supervisor = paso('ejecutar_mantenimiento ejecutar', construccion);
-  assert.equal(herramientas.id, 'herramientas');
-  assert.equal(supervisor['timeout-minutes'], `\${{ fromJSON(steps.herramientas.outputs.minutos_supervisor) }}`);
-  const f = fixture();
-  t.after(f.limpiar);
-  const salida = join(f.runner, 'presupuesto');
-  // El job lee su tope de la variable del workflow, la misma que fija su timeout-minutes.
-  const tope = { FARO_TOPE_CANDIDATO_MINUTOS: String(objeto(raiz.env).FARO_TOPE_CANDIDATO_MINUTOS) };
-  // Con «no» el job no instala navegadores y sus 15 minutos pasan al supervisor.
-  const casos = [
-    { navegadores: 'si', segundos: 10, minutos: 150 },
-    { navegadores: 'si', segundos: 310, minutos: 149 },
-    { navegadores: 'si', segundos: 1190, minutos: 135 },
-    { navegadores: 'no', segundos: 10, minutos: 165 },
-    { navegadores: 'no', segundos: 1190, minutos: 150 },
-  ];
-  const fijos = [
-    'Anotar el inicio del job',
-    'Recuperar el commit del evento',
-    RESERVA_A_DEMANDA,
-    'Anunciar los minutos del job',
-  ].reduce((total, nombre) => total + Number(construccion.find((p) => p.name === nombre)?.['timeout-minutes']), 0);
-  for (const { navegadores, segundos, minutos } of casos) {
-    const guion = texto(herramientas.run).replace(
-      'bash herramientas/mantenimiento/preparar-runner.sh',
-      `SECONDS=${segundos}`,
-    );
-    writeFileSync(salida, '');
-    const env = { ...entorno(f), ...tope, GITHUB_OUTPUT: salida, FARO_NAVEGADORES_EN_EL_CICLO: navegadores };
-    const r = ejecutarShell(guion, f.workspace, env);
-    assert.equal(r.status, 0, r.stderr);
-    assert.equal(readFileSync(salida, 'utf8').trim(), `minutos_supervisor=${minutos}`);
-    const preparacion =
-      fijos + Math.ceil(segundos / 60) + (navegadores === 'si' ? Number(motores['timeout-minutes']) : 0);
-    assert.ok(preparacion + minutos < Number(candidato['timeout-minutes']));
-  }
-  writeFileSync(salida, '');
-  const erronea = { ...entorno(f), ...tope, GITHUB_OUTPUT: salida, FARO_NAVEGADORES_EN_EL_CICLO: 'sí' };
-  assert.notEqual(ejecutarShell(texto(herramientas.run).replace(/^bash .*$/m, ''), f.workspace, erronea).status, 0);
-  assert.equal(readFileSync(salida, 'utf8'), '');
-  const minutosActivacion = publicacion.reduce((total, p) => total + Number(p['timeout-minutes']), 0);
-  assert.ok(minutosActivacion < Number(activacion['timeout-minutes']));
-});
-
-test('dispatcher y workflow acuerdan el despacho ordinario y la revalidación privada', async () => {
-  let cuerpo: unknown;
-  const despacho = crearDespachadorGitHub({
-    destino: { propietario: 'entidad', repositorio: 'ejemplo', workflow: 'actualizar.yml', ref: 'main' },
-    obtenerToken: async () => 'token-sintetico',
-    pedir: async (entrada) => {
-      assert.ok(entrada instanceof Request);
-      cuerpo = await entrada.json();
-      return Response.json({
-        workflow_run_id: 123,
-        run_url: 'https://api.github.com/repos/entidad/ejemplo/actions/runs/123',
-        html_url: 'https://github.com/entidad/ejemplo/actions/runs/123',
-      });
-    },
-  });
-  const resultado = await despacho(
-    { solicitudId: SOLICITUD, revisionReserva: 7, accion: 'comprobar-programada' },
-    new AbortController().signal,
-  );
-  assert.equal(resultado.estado, 'despachada');
-  const inputs = objeto(objeto(objeto(workflow().raiz.on).workflow_dispatch).inputs);
-  assert.deepEqual(objeto(cuerpo).inputs, {
-    solicitud_id: SOLICITUD,
-    revision_reserva: '7',
-    accion: 'comprobar-programada',
-  });
-  await despacho(
-    { solicitudId: SOLICITUD, revisionReserva: 7, accion: 'comprobar-programada', revisarPaquetePendiente: true },
-    new AbortController().signal,
-  );
-  assert.deepEqual(
-    Object.keys(objeto(objeto(cuerpo).inputs)).sort(),
-    // El servidor nunca pide un run a demanda: sus despachos dejan `a_demanda` en falso.
-    Object.keys(inputs)
-      .filter((k) => k !== 'ensayo' && k !== 'a_demanda')
-      .sort(),
-  );
-  assert.equal(objeto(objeto(cuerpo).inputs).revisar_paquete_pendiente, 'true');
-});
-
 function prepararCheckout(f: Fixture) {
   const origen = join(f.raiz, 'origen');
   mkdirSync(origen);
@@ -456,7 +191,7 @@ test('shell checkout obtiene Git real del SHA del evento; HTTP se sustituye por 
   const f = fixture();
   try {
     const { sha, gitEnv } = prepararCheckout(f);
-    const checkout = paso('git init', workflow().construccion);
+    const checkout = paso('git init');
     const env = { ...entorno(f), ...envDelPaso(checkout), GITHUB_SHA: sha, TOKEN_LECTURA: 'lectura-sintetica' };
     const r = ejecutarShell(texto(checkout.run), f.raiz, env);
     assert.equal(r.status, 0, r.stderr);
@@ -799,17 +534,6 @@ test('preparación se detiene sin extraer ni registrar Node si la suma no coinci
   }
 });
 
-function prepararSupervisor(f: Fixture) {
-  binario(
-    f,
-    join(f.workspace, '.venv/bin/python'),
-    'supervisor',
-    `${registrar(f, 'supervisor')}
-if(!fs.statSync(process.argv[process.argv.indexOf('--registro') - 1]).isDirectory())process.exit(90);
-fs.writeFileSync(${JSON.stringify(join(f.raiz, 'inputs.json'))},JSON.stringify({id:process.env.FARO_SOLICITUD_ID,revision:process.env.FARO_REVISION_RESERVA,accion:process.env.FARO_ACCION}));`,
-  );
-}
-
 const COMANDO_MOTORES = 'bash herramientas/mantenimiento/preparar-navegadores.sh';
 const MOTORES = ['chromium', 'firefox', 'webkit'];
 function prepararMotores(f: Fixture, fallo: string) {
@@ -853,9 +577,7 @@ else process.stdout.write('configuracion de APT');`,
 }
 
 test('el job de calidad reserva tiempo para todas las baterías y la instalación en frío', () => {
-  const documento = parseDocument(
-    readFileSync(new URL('../../.github/workflows/calidad.yml', import.meta.url), 'utf8'),
-  );
+  const documento = parseDocument(readFileSync(CALIDAD, 'utf8'));
   const trabajo = objeto(objeto(objeto(documento.toJS()).jobs).calidad);
   const pasos = trabajo.steps;
   assert.ok(Array.isArray(pasos));
@@ -868,48 +590,27 @@ test('el job de calidad reserva tiempo para todas las baterías y la instalació
   assert.ok(Number(trabajo['timeout-minutes']) > minutosDeLosPasos);
 });
 
-// La tabla de la Cambra no está en Git: calidad la trae del almacén con sus tres secretos, antes de los tipos que la
-// importan, y ningún otro paso recibe secretos ni usa acciones de terceros.
-test('calidad recupera la tabla privada de la Cambra antes de los tipos y solo ese paso recibe secretos', () => {
-  const calidad = parseDocument(readFileSync(new URL('../../.github/workflows/calidad.yml', import.meta.url), 'utf8'));
-  const pasosCalidad = objeto(objeto(objeto(calidad.toJS()).jobs).calidad).steps;
-  assert.ok(Array.isArray(pasosCalidad));
-  const pasos = pasosCalidad.map(objeto);
-  const orden = pasos.map((p) => String(p.run ?? ''));
-  const recuperar = orden.findIndex((s) => s.includes('cambra.tabla_privada recuperar'));
-  assert.ok(recuperar > orden.findIndex((s) => s.includes('preparar-runner.sh')));
-  assert.ok(recuperar < orden.findIndex((s) => s.includes('npm run tipos')));
+// Todo lo que calidad necesita está en Git o se descarga con el token de lectura del propio run: ningún paso recibe
+// secretos del repositorio ni usa acciones de terceros.
+test('calidad no recibe secretos ni usa acciones de terceros', () => {
+  const pasos = pasosDeCalidad();
   const conSecretos = pasos.filter((p) =>
     Object.values(objeto(p.env ?? {})).some((v) => String(v).includes('secrets.')),
   );
-  assert.deepEqual(conSecretos, [pasos[recuperar]]);
-  assert.deepEqual(
-    Object.entries(objeto(pasos[recuperar]?.env)).filter(([, v]) => String(v).includes('secrets.')),
-    [
-      ['FARO_ALMACEN_S3', `\${{ secrets.FARO_ALMACEN_S3 }}`],
-      ['FARO_ALMACEN_ACCESS_KEY_ID', `\${{ secrets.FARO_ALMACEN_ACCESS_KEY_ID }}`],
-      ['FARO_ALMACEN_SECRET_ACCESS_KEY', `\${{ secrets.FARO_ALMACEN_SECRET_ACCESS_KEY }}`],
-    ],
-  );
+  assert.deepEqual(conSecretos, []);
   assert.ok(pasos.every((p) => p.uses === undefined));
 });
 
-test('calidad y el candidato preparan los mismos tres motores y bibliotecas antes de verificar', () => {
-  const calidad = parseDocument(readFileSync(new URL('../../.github/workflows/calidad.yml', import.meta.url), 'utf8'));
-  const pasosCalidad = objeto(objeto(objeto(calidad.toJS()).jobs).calidad).steps;
-  assert.ok(Array.isArray(pasosCalidad));
-  const orden = pasosCalidad.map((p) => texto(objeto(p).run));
+test('calidad prepara los tres motores y sus bibliotecas tras las dependencias y antes de los recorridos', () => {
+  const orden = pasosDeCalidad().map((p) => texto(p.run));
   assert.ok(orden.includes(COMANDO_MOTORES));
+  assert.ok(orden.indexOf(COMANDO_MOTORES) > orden.findIndex((s) => s.includes('preparar-runner.sh')));
+  assert.ok(orden.indexOf(COMANDO_MOTORES) < orden.findIndex((s) => s.includes('npm run probar:navegadores')));
   assert.ok(orden.indexOf(COMANDO_MOTORES) < orden.findIndex((s) => s.includes('npm run verificar')));
-  const candidato = workflow().construccion.map((p) => texto(p.run));
-  assert.ok(candidato.indexOf(COMANDO_MOTORES) > candidato.findIndex((s) => s.includes('preparar-runner.sh')));
-  assert.ok(
-    candidato.indexOf(COMANDO_MOTORES) < candidato.findIndex((s) => s.includes('ejecutar_mantenimiento ejecutar')),
-  );
 });
 
 for (const fallo of ['', 'webkit']) {
-  test(`la caché del candidato se exporta solo si arrancan todos los motores (fallo: ${fallo || 'ninguno'})`, () => {
+  test(`la caché de los motores se exporta solo si arrancan todos (fallo: ${fallo || 'ninguno'})`, () => {
     const f = fixture();
     try {
       prepararMotores(f, fallo);
@@ -941,207 +642,16 @@ for (const fallo of ['', 'webkit']) {
   });
 }
 
-function comprobarComandoSupervisor(args: unknown, f: Fixture): void {
-  const trabajos = join(f.runner, 'trabajos');
-  assert.deepEqual(args, [
-    '-m',
-    'plataforma_datos.orquestacion.ejecutar_mantenimiento',
-    'ejecutar',
-    f.workspace,
-    trabajos,
-    '--registro',
-    join(trabajos, 'candidato.jsonl'),
-  ]);
-}
-test('paso supervisor pasa inputs hostiles como datos, conserva sus capacidades y crea el padre privado del job', () => {
-  const f = fixture();
-  try {
-    const final = paso('plataforma_datos.orquestacion.ejecutar_mantenimiento ejecutar');
-    prepararSupervisor(f);
-    const marcador = join(f.raiz, 'inyectado');
-    const hostil = `$(touch ${entrecomillar(marcador)}); ' "; exit 99 #`;
-    const env = {
-      ...entorno(f),
-      FARO_SOLICITUD_ID: hostil,
-      FARO_REVISION_RESERVA: hostil,
-      FARO_ACCION: hostil,
-      ACTIONS_ID_TOKEN_REQUEST_URL: 'https://oidc.example.invalid',
-      ACTIONS_ID_TOKEN_REQUEST_TOKEN: 'oidc-sintetico',
-      FARO_ALMACEN_ACCESS_KEY_ID: 'access-sintetico',
-      FARO_ALMACEN_SECRET_ACCESS_KEY: 'secret-sintetico',
-    };
-    const r = ejecutarShell(texto(final.run), f.workspace, env);
-    assert.equal(r.status, 0, r.stderr);
-    assert.equal(existsSync(marcador), false);
-    assert.deepEqual(JSON.parse(readFileSync(join(f.raiz, 'inputs.json'), 'utf8')), {
-      id: hostil,
-      revision: hostil,
-      accion: hostil,
-    });
-    const registro = llamadas(f);
-    assert.equal(registro.length, 1);
-    const llamada = registro[0];
-    assert.ok(llamada);
-    for (const nombre of [
-      'ACTIONS_ID_TOKEN_REQUEST_TOKEN',
-      'FARO_ALMACEN_ACCESS_KEY_ID',
-      'FARO_ALMACEN_SECRET_ACCESS_KEY',
-    ]) {
-      assert.equal(objeto(llamada.env)[nombre], true);
-    }
-    comprobarComandoSupervisor(llamada.args, f);
-  } finally {
-    f.limpiar();
-  }
-});
-
-/** La variable del repositorio con la variante de Cloudflare de la instalación. */
-const VARIANTE_CLOUDFLARE = 'FARO_CLOUDFLARE_VARIANTE';
-
-test('la construcción y la activación reciben la variante de la instalación de una variable del repositorio', () => {
-  const pasos = workflow().pasos;
-  const conVariante = pasos.filter((p) => VARIANTE_CLOUDFLARE in envDelPaso(p)).map((p) => p.name);
-  assert.deepEqual(conVariante, [
-    paso('plataforma_datos.orquestacion.ensayo_en_runner').name,
-    paso('plataforma_datos.orquestacion.ejecutar_mantenimiento ejecutar').name,
-    paso('FARO_CLOUDFLARE_CONFIGURACION_JSON').name,
-  ]);
-  for (const nombre of conVariante) {
-    const p = pasos.find((candidato) => candidato.name === nombre);
-    assert.ok(p);
-    assert.equal(envDelPaso(p)[VARIANTE_CLOUDFLARE], `\${{ vars.${VARIANTE_CLOUDFLARE} }}`);
-  }
-});
-
-// El registro de Actions muestra en claro los valores de vars.: el punto de acceso del almacén lleva la cuenta de
-// Cloudflare, así que los dos solo llegan como secretos, que el registro oculta.
-test('el almacén y la cuenta de Cloudflare llegan solo como secretos', () => {
-  const conValor = workflow().pasos.flatMap((p) =>
-    Object.entries(envDelPaso(p)).filter(([k]) => k === 'FARO_ALMACEN_S3' || k === 'CLOUDFLARE_ACCOUNT_ID'),
-  );
-  // El ensayo, la construcción y la activación usan el almacén; solo la activación, la cuenta.
-  assert.deepEqual(
-    conValor.map(([nombre]) => nombre),
-    ['FARO_ALMACEN_S3', 'FARO_ALMACEN_S3', 'FARO_ALMACEN_S3', 'CLOUDFLARE_ACCOUNT_ID'],
-  );
-  for (const [nombre, valor] of conValor) {
-    assert.equal(valor, `\${{ secrets.${nombre} }}`);
-  }
-});
-
-test('solo la fase optativa de activación recibe credenciales Cloudflare y conserva la misma reserva', () => {
-  const activacion = paso('FARO_CLOUDFLARE_CONFIGURACION_JSON');
-  const env = envDelPaso(activacion);
-  assert.match(texto(workflow().activacion.if), /vars\.FARO_ACTIVACION_AUTOMATICA == 'si'/);
-  assert.equal(env.CLOUDFLARE_API_TOKEN, `\${{ secrets.CLOUDFLARE_API_TOKEN }}`);
-  assert.equal(
-    env.FARO_CLOUDFLARE_CURSOS_CONFIGURACION_JSON,
-    `\${{ secrets.FARO_CLOUDFLARE_CURSOS_CONFIGURACION_JSON }}`,
-  );
-  assert.equal(
-    env.FARO_SOLICITUD_ID,
-    `\${{ inputs.a_demanda && needs.candidato.outputs.solicitud_id || inputs.solicitud_id }}`,
-  );
-  assert.equal(
-    env.FARO_REVISION_RESERVA,
-    `\${{ inputs.a_demanda && needs.candidato.outputs.revision_reserva || inputs.revision_reserva }}`,
-  );
-  assert.equal(env.FARO_ACCION, `\${{ inputs.accion }}`);
-  assert.equal(env.FARO_A_DEMANDA, `\${{ inputs.a_demanda }}`);
-  // La variante de la instalación no es una credencial: la necesitan la construcción y la activación.
-  for (const anterior of workflow().pasos.filter((p) => p !== activacion && p.name !== activacion.name)) {
-    assert.ok(!Object.keys(envDelPaso(anterior)).some((k) => k.includes('CLOUDFLARE') && k !== VARIANTE_CLOUDFLARE));
-  }
-  const sintaxis = ejecutarShell(`bash -n <<'GUION'\n${texto(activacion.run)}\nGUION`, '.', { PATH: '/usr/bin:/bin' });
-  assert.equal(sintaxis.status, 0, sintaxis.stderr);
-});
-
-test('la fase de activación crea configuración privada fuera del checkout y retira el texto del entorno hijo', () => {
-  const f = fixture();
-  try {
-    const codigo = texto(paso('FARO_CLOUDFLARE_CONFIGURACION_JSON').run).split("<<'PY'\n")[1]?.split('\nPY')[0];
-    assert.ok(codigo);
-    const sonda = `import subprocess, os, json, stat
-from pathlib import Path
-from types import SimpleNamespace
-os.umask(0o077)
-def comprobar(args, **opciones):
-    config = Path(args[args.index('--configuracion-cloudflare') + 1])
-    assert config.stat().st_mode & 0o777 == 0o600
-    assert config.parent.stat().st_mode & 0o777 == 0o700
-    assert not config.is_relative_to(os.environ['GITHUB_WORKSPACE'])
-    assert json.loads(config.read_text()) == {'name':'fixture'}
-    assert 'FARO_CLOUDFLARE_CONFIGURACION_JSON' not in os.environ
-    cursos = Path(args[args.index('--configuracion-cloudflare-cursos') + 1])
-    assert cursos.parent == config.parent and cursos != config
-    assert cursos.stat().st_mode & 0o777 == 0o600
-    assert json.loads(cursos.read_text()) == {'name':'fixture-cursos'}
-    assert 'FARO_CLOUDFLARE_CURSOS_CONFIGURACION_JSON' not in os.environ
-    esperado = os.environ['ESPERADO']
-    assert args[1:5] == ['-m','plataforma_datos.orquestacion.ejecutar_mantenimiento',esperado,os.environ['GITHUB_WORKSPACE']]
-    assert Path(args[5]).is_dir()
-    assert not any(Path(args[5]).iterdir())
-    assert opciones == {'check':False}
-    print(json.dumps({'configuracion':str(config)}))
-    return SimpleNamespace(returncode=0)
-subprocess.run = comprobar
-`;
-    // El primer intento activa y cualquier otro recupera; ninguna variable del repositorio lo convierte en abandono:
-    // el cierre se pide desde el panel.
-    const casos = [
-      ['1', 'activar'],
-      ['2', 'recuperar'],
-      ['3', 'recuperar'],
-    ] as const;
-    for (const [intento, esperado] of casos) {
-      const propia = '11111111-1111-4111-8111-111111111111';
-      const r: SpawnSyncReturns<string> = spawnSync(
-        fileURLToPath(new URL('../../.venv/bin/python', import.meta.url)),
-        ['-c', sonda + codigo],
-        {
-          env: {
-            ...entorno(f),
-            FARO_ORIGEN_PUBLICO: 'https://web.example',
-            FARO_CLOUDFLARE_CONFIGURACION_JSON: '{"name":"fixture"}',
-            FARO_CLOUDFLARE_CURSOS_CONFIGURACION_JSON: '{"name":"fixture-cursos"}',
-            GITHUB_RUN_ATTEMPT: intento,
-            ESPERADO: esperado,
-            FARO_A_DEMANDA: 'false',
-            FARO_SOLICITUD_ID: propia,
-            FARO_ACTIVACION_ABANDONAR: propia,
-          },
-          encoding: 'utf8',
-          timeout: PLAZO_MS,
-          maxBuffer: COTA_SALIDA,
-        },
-      );
-      assert.equal(r.status, 0, r.stderr);
-      assert.equal(existsSync(texto(objeto(JSON.parse(r.stdout)).configuracion)), false);
-    }
-  } finally {
-    f.limpiar();
-  }
-});
-
 test('bootstrap Git y curl conserva los cuatro valores públicos del perfil aprobado sin algoritmo duplicado', () => {
-  for (const nombre of ['actualizar', 'calidad']) {
-    const documento = objeto(
-      parseDocument(readFileSync(new URL(`../../.github/workflows/${nombre}.yml`, import.meta.url), 'utf8')).toJS(),
-    );
-    const jobs = objeto(documento.jobs);
-    const job = objeto(Object.values(jobs)[0]);
-    if (nombre === 'calidad') {
-      assert.equal(objeto(job.env).npm_config_user_agent, IDENTIDAD_WEB['User-Agent']);
-    }
-    assert(Array.isArray(job.steps));
-    const recuperar = objeto(job.steps.map(objeto).find((p) => p.name === 'Recuperar el commit del evento'));
-    assert.equal(objeto(recuperar.env).GIT_HTTP_USER_AGENT, IDENTIDAD_WEB['User-Agent']);
-    const orden = texto(recuperar.run);
-    for (const [nombre, valor] of Object.entries(IDENTIDAD_WEB).filter(([n]) => n !== 'User-Agent')) {
-      assert(orden.includes(`${nombre}: ${valor}`));
-    }
-    assert(orden.includes('GIT_CONFIG_COUNT=4'));
+  const job = objeto(objeto(objeto(parseDocument(readFileSync(CALIDAD, 'utf8')).toJS()).jobs).calidad);
+  assert.equal(objeto(job.env).npm_config_user_agent, IDENTIDAD_WEB['User-Agent']);
+  const recuperar = objeto(pasosDeCalidad().find((p) => p.name === 'Recuperar el commit del evento'));
+  assert.equal(objeto(recuperar.env).GIT_HTTP_USER_AGENT, IDENTIDAD_WEB['User-Agent']);
+  const orden = texto(recuperar.run);
+  for (const [nombre, valor] of Object.entries(IDENTIDAD_WEB).filter(([n]) => n !== 'User-Agent')) {
+    assert(orden.includes(`${nombre}: ${valor}`));
   }
+  assert(orden.includes('GIT_CONFIG_COUNT=4'));
   const guion = readFileSync(GUION, 'utf8');
   assert(guion.includes(IDENTIDAD_WEB['User-Agent']));
   for (const [nombre, valor] of Object.entries(IDENTIDAD_WEB).filter(([n]) => n !== 'User-Agent')) {

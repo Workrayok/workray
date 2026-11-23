@@ -10,16 +10,9 @@ import {
   urlDe,
 } from './catalogo.js';
 import { bytesDe, sinPararse } from './descarga.js';
-import {
-  anotarElRecorrido,
-  anotarModoAlInstalar,
-  estadoDelRecorrido,
-  modoDeLaInstalacion,
-  PLAZO_DE_LA_CONSULTA_MS,
-} from './modo.js';
 import { COPIA_DEL_ESTADO } from './no-coincide.js';
 import { cuadraLaEntradaGuardada, sha256 } from './paquete.js';
-import { disponibilidadSecciones, HTTP_SECCIONES, seccionDeLaClave } from './secciones.js';
+import { disponibilidadSecciones, seccionDeLaClave } from './secciones.js';
 
 /**
  * Un fallo capturado: normalmente un Error, con su mensaje.
@@ -67,38 +60,16 @@ const modoDeLaCopia = (archivo) => (conHuellaEnElNombre(archivo) ? 'default' : '
 const peticionDeCopia = (archivo, modo = modoDeLaCopia(archivo)) => new Request(urlDe(archivo), { cache: modo });
 
 /**
- * Si `respuesta` es del acceso temporal al recorrido inactivo (src/plataforma/cloudflare/acceso-recorrido.ts,
- * MARCA_DEL_ACCESO): su formulario («acceso») o la página que entrega con la sesión temporal («temporal»).
- *
- * @param {Response} respuesta - Lo que ha contestado el servidor.
- * @returns {boolean}
+ * Lo que puede durar la consulta de la entrada del recorrido (consultarLaEntrada): holgado para una página de unas
+ * decenas de KB (recorrido.html) en una conexión móvil lenta, y acota lo que una red sin salida mantiene vivo el evento
+ * (waitUntil). Si vence, es como la falta de red: la copia sigue como estaba.
  */
-const marcadaPorElAcceso = (respuesta) => respuesta.headers.has('x-faro-recorrido');
-
-/**
- * Lo que demuestra una respuesta de la red a la entrada del recorrido real: si llega con el acceso temporal
- * (marcadaPorElAcceso), el recorrido real está protegido: se anota (anotarElRecorrido) y su página sale de la copia,
- * para que sin red no se abra (responderEntradaDelRecorrido). Devuelve si estaba marcada.
- *
- * @param {Response} respuesta - Lo que ha contestado el servidor a la entrada del recorrido real.
- * @returns {Promise<boolean>}
- */
-async function siEstaProtegido(respuesta) {
-  if (!marcadaPorElAcceso(respuesta)) {
-    return false;
-  }
-  await anotarElRecorrido('protegido');
-  if (await (await caches.open(COPIA)).delete(urlDe(ENTRADA_DEL_RECORRIDO))) {
-    anotarEscrituraEnLaCopia();
-  }
-  return true;
-}
+const PLAZO_DE_LA_CONSULTA_MS = 10_000;
 
 /**
  * Por qué una respuesta no sirve como copia de `direccion`, o '' si sirve: un estado fuera de 2xx, una que llega
- * tras una redirección (un portal de wifi, una sesión caducada), una página HTML en lugar de otro tipo de archivo (un
- * portal que contesta 200 con su página) o lo que entrega el acceso temporal al recorrido (marcadaPorElAcceso): sin red
- * se abriría lo protegido. Guardada, se serviría como si fuera de esta versión. La misma regla al instalar
+ * tras una redirección (un portal de wifi), o una página HTML en lugar de otro tipo de archivo (un portal de wifi que
+ * contesta 200 con su página). Guardada, se serviría como si fuera de esta versión. La misma regla al instalar
  * (respuestaParaLaCopia), al reparar y al guardar lo que trae la red después (responder, guardarLaEntradaDelRecorrido).
  *
  * @param {string} direccion - Dirección absoluta del archivo que se quiere guardar.
@@ -108,12 +79,10 @@ async function siEstaProtegido(respuesta) {
 function noSirveComoCopia(direccion, respuesta) {
   const tipo = respuesta.headers.get('content-type') ?? '';
   const paginaPorOtroArchivo = !new URL(direccion).pathname.endsWith('.html') && tipo.startsWith('text/html');
-  const marcada = marcadaPorElAcceso(respuesta);
-  if (respuesta.ok && !respuesta.redirected && !paginaPorOtroArchivo && !marcada) {
+  if (respuesta.ok && !respuesta.redirected && !paginaPorOtroArchivo) {
     return '';
   }
-  const como = `${respuesta.redirected ? ' tras una redirección' : ''}${marcada ? ' del acceso al recorrido' : ''}`;
-  return `${respuesta.status}${como} ${tipo}`;
+  return `${respuesta.status}${respuesta.redirected ? ' tras una redirección' : ''} ${tipo}`;
 }
 
 /**
@@ -168,19 +137,11 @@ function respuestaComprobada(archivo, modo, alRecibir) {
     async (signal, recibido) => {
       const respuesta = await fetch(peticionDeCopia(archivo, modo), { signal });
       recibido();
-      const entrada = archivo === ENTRADA_DEL_RECORRIDO;
-      if (entrada) {
-        await siEstaProtegido(respuesta);
-      }
       const motivo = noSirveComoCopia(urlDe(archivo), respuesta);
       if (motivo) {
         throw new Error(`${archivo}: ${motivo}`);
       }
-      const comprobada = await deEstaVersion(archivo, respuesta, recibido);
-      if (entrada) {
-        await anotarElRecorrido('activo');
-      }
-      return comprobada;
+      return deEstaVersion(archivo, respuesta, recibido);
     },
     alRecibir,
   );
@@ -333,12 +294,7 @@ async function guardarCopia() {
   let definitivaNueva = true;
   try {
     await enTandas(imprescindibles, PETICIONES_A_LA_VEZ, async (archivo) => {
-      const respuesta = await respuestaParaLaCopia(archivo);
-      if (archivo === 'inicio.html') {
-        // El modo de la instalación, con la evidencia de inicio.html recién llegada (modo.js).
-        await anotarModoAlInstalar(respuesta);
-      }
-      await enCurso.put(urlDe(archivo), respuesta);
+      await enCurso.put(urlDe(archivo), await respuestaParaLaCopia(archivo));
     });
     definitivaNueva = !(await caches.has(COPIA));
     const definitiva = await caches.open(COPIA);
@@ -404,15 +360,12 @@ async function imprescindiblesDeEstaVersion() {
 
 /**
  * Si la copia de esta versión tiene la página del recorrido real (ENTRADA_DEL_RECORRIDO) con sus bytes de esta versión
- * o no la necesita. En cada visita (responderPaquete) y en la reparación, con red, vuelve a consultar su entrada
- * (consultarLaEntrada): si contesta el acceso temporal, el recorrido real está protegido (siEstaProtegido): sale de la
- * copia, sin red no se abre y la copia no lo promete; si llega su página y la copia no la tiene, o lo último anotado es
- * «protegido», la guarda y anota «activo». Sin red, con el plazo vencido o con otra respuesta (un 5xx), no cambia nada
- * de lo anotado. Al instalar es complementaria (COMPLEMENTARIOS: detrás de un portal puede llegar el acceso en su
- * lugar), pero sin ella el recorrido no se abre sin conexión, y la copia no se da por completa (responderPaquete, la
- * reparación). No hace falta si esta versión no la guarda, si la instalación no es pública (modoDeLaInstalacion) o si
- * la entidad tiene cerrada su sección: sin red se ve que está retirada, no la copia. Sin poder comprobar la política,
- * falta. No falla.
+ * o no la necesita. En cada visita (responderPaquete) y en la reparación, si la copia no la tiene, la pide a la red
+ * (consultarLaEntrada) y la guarda si es la de esta versión. Sin red, con el plazo vencido o con otra respuesta (un 5xx),
+ * la copia sigue sin ella. Al instalar es complementaria (COMPLEMENTARIOS: si no llega, la instalación sigue), pero sin
+ * ella el recorrido no se abre sin conexión, y la copia no se da por completa (responderPaquete, la reparación). No hace
+ * falta si esta versión no la guarda o si la entidad tiene cerrada su sección: sin red se ve que está retirada, no la
+ * copia. Sin poder comprobar la política, falta. No falla.
  *
  * @param {() => void} [alRecibir] - Se llama cada vez que llegan bytes (la reparación avisa así de que sigue viva).
  * @returns {Promise<boolean>} Si la copia la tiene o no la necesita.
@@ -427,18 +380,17 @@ async function reponerLaEntradaDelRecorrido(alRecibir) {
   let respuesta;
   try {
     const copia = await caches.open(COPIA);
-    // Sin red, solo una instalación pública abre el recorrido desde la copia (responderEntradaDelRecorrido): en una
-    // privada no hace falta, y detrás de un portal la red contesta con el acceso en su lugar.
-    if ((await modoDeLaInstalacion(copia)) !== 'publica') {
-      return true;
-    }
-    respuesta = await consultarLaEntrada(clave);
-    if (await nadaQueGuardar(copia, huella, respuesta)) {
+    const guardada = await copia.match(clave);
+    if (guardada !== undefined && (await cuadraLaEntradaGuardada(guardada, huella))) {
       return true;
     }
     const necesaria = await laNecesitaSuSeccion(clave);
-    if (necesaria !== true || !respuesta) {
+    if (necesaria !== true) {
       return necesaria === false;
+    }
+    respuesta = await consultarLaEntrada(clave);
+    if (!respuesta) {
+      return false;
     }
     const motivo = noSirveComoCopia(clave, respuesta);
     if (motivo) {
@@ -446,7 +398,6 @@ async function reponerLaEntradaDelRecorrido(alRecibir) {
     }
     await copia.put(clave, await deEstaVersion(ENTRADA_DEL_RECORRIDO, respuesta, alRecibir));
     anotarEscrituraEnLaCopia();
-    await anotarElRecorrido('activo');
     return true;
   } catch (error) {
     console.warn('Lightkeeper: la copia sin conexión sigue sin la página del recorrido.', error);
@@ -456,25 +407,6 @@ async function reponerLaEntradaDelRecorrido(alRecibir) {
       await respuesta.body?.cancel().catch(() => undefined);
     }
   }
-}
-
-/**
- * Si la consulta de la entrada (consultarLaEntrada) no deja nada que guardar: ha llegado el acceso temporal
- * (siEstaProtegido); lo último anotado es «protegido» y no llega su página; o no es «protegido» y la copia ya tiene la
- * página con su huella.
- *
- * @param {Cache} copia @param {string} huella @param {Response | undefined} respuesta
- * @returns {Promise<boolean>}
- */
-async function nadaQueGuardar(copia, huella, respuesta) {
-  if (respuesta && (await siEstaProtegido(respuesta))) {
-    return true;
-  }
-  if ((await estadoDelRecorrido()) === 'protegido') {
-    return respuesta?.status !== HTTP_SECCIONES.correcto;
-  }
-  const guardada = await copia.match(urlDe(ENTRADA_DEL_RECORRIDO));
-  return guardada !== undefined && (await cuadraLaEntradaGuardada(guardada, huella));
 }
 
 /**
@@ -494,9 +426,9 @@ async function laNecesitaSuSeccion(clave) {
 }
 
 /**
- * La entrada del recorrido real por red, como la sonda de inicio.html: sin seguir redirecciones, sin la caché HTTP,
- * con la sesión (la temporal del acceso también cuenta) y con plazo (PLAZO_DE_LA_CONSULTA_MS). Quien la usa solo lee
- * el cuerpo si hay que guardarla. Sin red o con el plazo vencido, undefined.
+ * La entrada del recorrido real por red: sin seguir redirecciones, sin la caché HTTP y con plazo
+ * (PLAZO_DE_LA_CONSULTA_MS). Quien la usa solo lee el cuerpo si hay que guardarla. Sin red o con el plazo vencido,
+ * undefined.
  *
  * @param {string} clave - Dirección de la entrada (ENTRADA_DEL_RECORRIDO).
  * @returns {Promise<Response | undefined>}
@@ -547,11 +479,9 @@ export {
   guardarCopia,
   HuellaQueNoCoincide,
   imprescindiblesDeEstaVersion,
-  marcadaPorElAcceso,
   modoDeLaCopia,
   noSirveComoCopia,
   PETICIONES_A_LA_VEZ,
   reponerLaEntradaDelRecorrido,
   respuestaParaLaCopia,
-  siEstaProtegido,
 };
