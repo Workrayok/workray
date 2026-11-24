@@ -21,8 +21,8 @@ const HERRAMIENTA = fileURLToPath(new URL('../../herramientas/catalogo-cursos/fo
 const foto = fotoDelPaquete({
   catalogo: '7bc6f1d393a90aca7dd3f46156c533e32a47a46c8f216041c3e0a5a97bc8a018',
   datos: {
-    'formacion.json': '3cb696ed395bca0ea19f479dca076b3e5fa0d6af3440631e6b9935392898c231',
-    'enlaces-comprobados.json': 'b9595f8aff2f169c4280f8a49257827c3ffefaa7698c25a0aa505b111bcea598',
+    'formacion.json': '2d6824a72df11a8830f9d08f068227eaf4c36774e02ca5368f4d8f3f9f1474a8',
+    'enlaces-comprobados.json': 'a98b02c63ffb6a214b12d1ebb10492f4f353d5e2dcad4dbf349bc59f9008b855',
   },
   regenerar:
     'compara antes la foto con node herramientas/catalogo-cursos/foto-clasificacion.ts --comparar pruebas/fixtures/foto-clasificacion-20261118.utf8; si cada diferencia la explica el cambio de datos, escríbela con node herramientas/catalogo-cursos/foto-clasificacion.ts',

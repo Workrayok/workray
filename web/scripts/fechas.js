@@ -235,8 +235,8 @@ export function fechaNumericaConHora(p) {
   return `${fechaNumerica(p)}, ${horaEscrita(p)}`;
 }
 
-/** En catalán, «de» ante consonante y «d’» ante vocal: «de nov.», «d’oct.». @param {string} nombre */
-function deCatalan(nombre) {
+/** En catalán, «de» ante consonante y «d’» ante vocal: «de nov.», «d’oct.», «d’octubre». @param {string} nombre */
+export function deCatalan(nombre) {
   return APOSTROFA.test(nombre) ? `d’${nombre}` : `de ${nombre}`;
 }
 
