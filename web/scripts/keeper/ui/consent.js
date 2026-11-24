@@ -97,7 +97,8 @@ export function askCloudConsent() {
       'close',
       () => {
         const allowed = dialog.returnValue === ALLOW;
-        // Recording the permission may fail (storage blocked): then the cloud stays off and the answer is no.
+        // When the browser's storage cannot keep the permission, it lasts for this page (keeper.js); the answer is
+        // no only if the Keeper could not record it at all.
         const recorded = allowed ? setCloudAllowed(true).then(() => keeperNow()?.allowed === true) : false;
         Promise.resolve(recorded).then(resolve, () => resolve(false));
       },

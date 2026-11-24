@@ -49,7 +49,7 @@ after(() => {
   }
 });
 
-const { CHOICE_KEY, keeperCanWork, keeperChoice, keeperNow, startKeeper, useKeeper } = await import(
+const { CHOICE_KEY, keeperCanWork, keeperChoice, keeperNow, setCloudAllowed, startKeeper, useKeeper } = await import(
   '../../web/scripts/keeper/ui/core.js'
 );
 const { CONSENT_KEY } = await import('../../web/scripts/keeper/keeper.js');
@@ -270,6 +270,26 @@ test('elegir este dispositivo o seguir sin IA retira el permiso de nube que hubi
   );
   assert.equal(keeperNow()?.allowed, false);
   assert.equal(keeperChoice(), 'device');
+});
+
+test('con «este dispositivo» elegido, aceptar la nube para el resumen la hace la elección, y la elección lo dice', async () => {
+  guardado.set(CHOICE_KEY, 'device');
+  const { eleccion, estado } = await abrirRecorrido(keeperDoble({ estado: EN_EL_DISPOSITIVO }));
+  assert.equal(keeperChoice(), 'device');
+  // El diálogo del resumen completo registra el permiso así (consent.js, askCloudConsent).
+  await setCloudAllowed(true);
+  await avanzar();
+  assert.equal(guardado.has(CHOICE_KEY), false, '«device» ya no queda guardado junto al permiso');
+  assert.equal(keeperChoice(), 'cloud');
+  pulsar(estado, `Change where ${IA} works`);
+  assert.equal(opcion(eleccion, 'cloud').dataset.selected, 'true');
+  assert.equal(opcion(eleccion, 'device').dataset.selected, 'false');
+});
+
+test('un «device» guardado junto a un permiso de nube anterior no se dice: la elección es la nube', async () => {
+  guardado.set(CHOICE_KEY, 'device');
+  await abrirRecorrido(keeperDoble({ estado: { device: 'available', cloud: 'ready' }, permitida: true }));
+  assert.equal(keeperChoice(), 'cloud');
 });
 
 test('sin nada que elegir (ni modelo ni nube), la elección no se ve y el recorrido es el de siempre', async () => {

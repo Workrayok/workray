@@ -167,6 +167,31 @@ test('con el tiempo agotado, la caja muestra los cursos del motor sin explicaci�
   assert.deepEqual(explicaciones(resultado), []);
 });
 
+test('una caja que se cierra mientras busca corta la petición al Keeper y ya no le pide el consejo', async () => {
+  const doble = keeperDoble({ estado: EN_EL_DISPOSITIVO });
+  useKeeper(doble.keeper);
+  await startKeeper();
+  const vida = new AbortController();
+  const { select } = motor([NOTAS, SALUD, DIRECTO]);
+  // La hoja de ruta se deja mientras el motor selecciona (hoja-de-ruta.js, olvidarHojaDeRuta).
+  const cerrando = async (preferencias: PreferenciasSeleccion) => {
+    vida.abort();
+    return select(preferencias);
+  };
+  const caja = courseBox({ base: BASE, select: cerrando, signal: vida.signal }) as unknown as Nodo;
+  const [, campo] = caja.children as Nodo[];
+  (campo as Nodo).value = PETICION;
+  caja.dispatchEvent(new Event('submit', { cancelable: true }));
+  for (let vuelta = 0; vuelta < VUELTAS; vuelta += 1) {
+    await avanzar();
+  }
+  const tareas = doble.llamadas.map(({ tarea }) => tarea);
+  assert.deepEqual(tareas, ['buscar-cursos']);
+  const [busqueda] = doble.llamadas;
+  const senal = (busqueda?.opciones as { signal?: AbortSignal } | undefined)?.signal;
+  assert.equal(senal?.aborted, true, 'la búsqueda en curso recibe el cierre de la caja');
+});
+
 test('si nada encaja, lo dice con una frase clara y ofrece el catálogo completo, sin inventar', async () => {
   const otros = [curso('hojas', 'Hojas de cálculo', 'asincrona')];
   const sinIa = await preguntar({ estado: SIN_NADA }, otros);

@@ -2,7 +2,14 @@
 // failure is to invent, so the answer is checked against what the person wrote, not trusted.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { matchPrompt, readMatches, readStory, reportPrompt, storyPrompt } from '../../web/scripts/keeper/prompts.js';
+import {
+  figureGate,
+  matchPrompt,
+  readMatches,
+  readStory,
+  reportPrompt,
+  storyPrompt,
+} from '../../web/scripts/keeper/prompts.js';
 
 const STORY = 'Soy cocinero en un restaurante pequeño. Preparo los menús del día y hago los pedidos a proveedores.';
 const OFFICIAL = [
@@ -132,4 +139,13 @@ test('a question carries at most the last three turns before it, and the questio
   assert.doesNotMatch(prompt.user, /Q one/u);
   assert.match(prompt.user, /EARLIER IN THIS CONVERSATION\nQ: Q two\nA: A two\n/u);
   assert.match(prompt.user, /QUESTION\nWhy\?$/u);
+});
+
+test('figureGate holds a figure back until it is complete, and closes at the first one the model did not read', () => {
+  const shown: string[] = [];
+  const write = figureGate('Rate: 3.2% in 2024.', (chunk) => shown.push(chunk));
+  for (const chunk of ['The rate was 3', ',2 % in 20', '24; it is 4', '1% today.', ' Nothing more.']) {
+    write(chunk);
+  }
+  assert.deepEqual(shown, ['The rate was ', '3,2 % in ', '2024; it is ']);
 });

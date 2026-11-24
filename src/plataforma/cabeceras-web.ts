@@ -3,7 +3,7 @@
 // de la navegación y el punto que recibe los avisos técnicos del navegador. Viven con las cabeceras que las citan;
 // los módulos que las sirven las importan de aquí. Este archivo no depende de la API.
 // La política admite recursos del propio sitio, imágenes data: y el mapa de módulos en línea por su huella, y
-// conexiones solo al propio sitio y a los orígenes declarados del Keeper (ORIGENES_DEL_KEEPER).
+// conexiones solo al propio sitio, a direcciones data: para la foto y a los orígenes declarados del Keeper.
 // La activación de credenciales excluye caché, precarga e informes del navegador para proteger sus secretos. Lo que
 // lleva la huella de su contenido en el nombre se guarda un año sin volver a preguntar (conHuellaEnElNombre).
 
@@ -116,8 +116,8 @@ export const POLITICAS_DE_CONFIANZA = ['faro-guiones', 'faro-informe'] as const;
  * publicada (reCAPTCHA) está en RECAPTCHA_DEL_KEEPER.
  * - firebasevertexai: la puerta de Firebase AI Logic, que lleva el texto ya limpio de datos personales a Gemini y
  *   devuelve su respuesta.
- * - content-firebaseappcheck: App Check cambia el token de depuración por el token que esa puerta exige en cada
- *   petición, para que nadie más use el proyecto.
+ * - content-firebaseappcheck: App Check cambia el token de reCAPTCHA (en la web publicada) o el de depuración (en
+ *   local) por el token que esa puerta exige en cada petición, para que nadie más use el proyecto.
  * - firebaseremoteconfig: Remote Config da el modelo de la nube, si la nube está encendida y el tamaño que cabe en el
  *   dispositivo, sin publicar otra versión de la web.
  * - firebaseinstallations: Remote Config pide antes la identidad de instalación con la que se lee su configuración.
@@ -130,6 +130,13 @@ export const ORIGENES_DEL_KEEPER: readonly string[] = Object.freeze([
   'https://firebaseremoteconfig.googleapis.com',
   'https://firebaseinstallations.googleapis.com',
 ]);
+
+/**
+ * Lo que la foto necesita en connect-src: el SDK de Firebase AI Logic pasa la imagen a Gemini Nano pidiéndola como
+ * dirección data: (fetch) y convirtiéndola en un mapa de bits. El navegador responde esa petición con los propios
+ * bytes de la dirección, sin salir a la red; admitir data: no abre ningún origen.
+ */
+export const IMAGEN_DEL_KEEPER = 'data:';
 
 /**
  * Lo que carga App Check en la web publicada, donde su proveedor es reCAPTCHA Enterprise (Fraud Defense): solo las
@@ -156,7 +163,8 @@ export const POLITICAS_DE_RECAPTCHA = ['default', 'goog#html'] as const;
 
 /**
  * Política de seguridad de contenidos (CSP): recursos propios e imágenes data:, con el mapa de módulos en línea
- * admitido por su huella (herramientas/web/integridad.ts), conexiones al propio sitio y a los ORIGENES_DEL_KEEPER, y lo
+ * admitido por su huella (herramientas/web/integridad.ts), conexiones al propio sitio, a la foto (IMAGEN_DEL_KEEPER) y
+ * a los ORIGENES_DEL_KEEPER, y lo
  * que carga reCAPTCHA (RECAPTCHA_DEL_KEEPER). Niega objetos incrustados, etiquetas base y que Faro se cargue dentro de
  * un marco. Con Trusted Types exige las políticas de POLITICAS_DE_CONFIANZA (y las de reCAPTCHA) para HTML y guiones.
  * report-to pide avisos de bloqueo al punto propio, que conserva solo los campos técnicos definidos en
@@ -175,7 +183,12 @@ export function politicaDeContenidos(huellaDelMapa: string, conElKeeper = true):
     "style-src 'self'",
     "img-src 'self' data:",
     "font-src 'self'",
-    ['connect-src', "'self'", ...(conElKeeper ? ORIGENES_DEL_KEEPER : []), ...recaptcha.conexiones].join(' '),
+    [
+      'connect-src',
+      "'self'",
+      ...(conElKeeper ? [IMAGEN_DEL_KEEPER, ...ORIGENES_DEL_KEEPER] : []),
+      ...recaptcha.conexiones,
+    ].join(' '),
     "manifest-src 'self'",
     "worker-src 'self'",
     "object-src 'none'",

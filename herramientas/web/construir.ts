@@ -273,14 +273,13 @@ export async function construirWeb(
     const local = lstatSync(join(RUTAS.web, CONFIGURACION_DEL_KEEPER), { throwIfNoEntry: false })
       ? readFileSync(join(RUTAS.web, CONFIGURACION_DEL_KEEPER), 'utf8')
       : undefined;
-    if (opciones.soloNuevo) {
-      const nueva = exportarSalidaConstruida(destino, revisionCodigo, version, { ...contexto, alojamiento });
-      comprobarSinTokenDeDepuracion(destino, local);
-      return nueva;
-    }
+    // La salida se comprueba en el temporal: una que lleve el token no llega nunca a su destino.
     const salida = join(temporal, 'salida');
     const resumen = exportarSalidaConstruida(salida, revisionCodigo, version, { ...contexto, alojamiento });
     comprobarSinTokenDeDepuracion(salida, local);
+    if (opciones.soloNuevo && lstatSync(destino, { throwIfNoEntry: false })) {
+      throw new Error(`--solo-nuevo no sustituye una salida y ${destino} ya existe`);
+    }
     promoverSalidaConstruida(salida, destino, resumen.sha256Artefacto);
     return resumen;
   } finally {

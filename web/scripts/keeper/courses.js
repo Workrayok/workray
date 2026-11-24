@@ -32,7 +32,7 @@ const MAX_SENTENCE_CHARS = 260;
 const KEYWORD = /^[\p{L}\p{N}][\p{L}\p{N}'’-]{1,39}$/u;
 /** What the product's voice never writes: exclamation marks and Markdown. */
 const OFF_VOICE = /[!¡*#`]/u;
-/** Details a sentence may only cite if its sheet has them: figures, prices and addresses. */
+/** Details a sentence may only cite if its sheet has them (figures and prices), and one it never writes (an address). */
 const NUMBERS = /\d+(?:[.,]\d+)*/gu;
 const CURRENCIES = /[€$£]/gu;
 const ADDRESSES = /https?:|www\.|@/iu;

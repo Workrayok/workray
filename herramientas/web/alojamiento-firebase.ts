@@ -27,6 +27,7 @@ import {
   RUTA_DEL_MODO_DEL_RECORRIDO,
 } from '../../src/plataforma/cabeceras-web.ts';
 import { cabecerasDeLaPaginaNoExiste, PAGINA_NO_EXISTE } from '../../src/plataforma/pagina-no-existe.ts';
+import { filled } from '../../web/scripts/keeper/config.js';
 
 /**
  * El proyecto de Firebase, el sitio de Hosting de Workray y lo que la web publicada necesita de ellos. `rewire-2` es el
@@ -268,11 +269,6 @@ export function archivosDeHosting(archivos: readonly string[], huella: string): 
   ]);
 }
 
-/** Un texto con contenido. */
-function lleno(valor: unknown): valor is string {
-  return typeof valor === 'string' && valor.trim() !== '' && !valor.trim().startsWith('<');
-}
-
 /**
  * La configuración del Keeper que se publica: el proyecto de Firebase de la configuración local, con la clave del
  * sitio de App Check y sin el token de depuración, que solo sirve en el entorno local y no puede salir de él (la
@@ -285,7 +281,7 @@ function lleno(valor: unknown): valor is string {
 export function configuracionPublicadaDelKeeper(texto: string): string {
   const local = JSON.parse(texto) as { firebase?: Record<string, unknown> };
   const firebase = local.firebase ?? {};
-  if (!lleno(firebase.apiKey) || !lleno(firebase.appId) || firebase.projectId !== ALOJAMIENTO.proyecto) {
+  if (!filled(firebase.apiKey) || !filled(firebase.appId) || firebase.projectId !== ALOJAMIENTO.proyecto) {
     throw new Error(`${CONFIGURACION_DEL_KEEPER} no es la del proyecto ${ALOJAMIENTO.proyecto} de Firebase`);
   }
   return `${JSON.stringify({ firebase, appCheckSiteKey: ALOJAMIENTO.claveDelSitio }, null, 2)}\n`;

@@ -4,13 +4,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { KeeperConfig } from '../../web/scripts/keeper/config.js';
-import {
-  createFirebase,
-  DEFAULT_SETTINGS,
-  hybridParams,
-  REMOTE_CONFIG_DEFAULTS,
-  settingsFrom,
-} from '../../web/scripts/keeper/firebase.js';
+import { createFirebase, hybridParams } from '../../web/scripts/keeper/firebase.js';
+import { DEFAULT_SETTINGS, REMOTE_CONFIG_DEFAULTS, settingsFrom } from '../../web/scripts/keeper/settings.js';
 import { INFERENCE_MODE, INFERENCE_SOURCE, scopeDouble, sdkDouble } from './sdk-double.ts';
 
 const CONFIG: KeeperConfig = {
@@ -119,7 +114,21 @@ test('withdrawing the permission deletes the cloud app, the debug token and what
   assert.equal(callsTo('initializeApp').filter(({ args }) => args[1] === 'keeper-cloud').length, 2);
 });
 
-test('hybridParams declares the languages, gives the schema to both sides and never declares images', () => {
+test('withdrawing while the cloud SDK loads creates no cloud app and leaves no debug token behind', async () => {
+  const { firebase, callsTo, raw } = gateway();
+  // The SDK modules resolve on a later turn: the withdrawal arrives while they load.
+  const settings = firebase.remoteSettings(CONFIG);
+  await firebase.forgetCloud();
+  assert.deepEqual(await settings, DEFAULT_SETTINGS);
+  assert.deepEqual(callsTo('initializeApp'), []);
+  assert.deepEqual(callsTo('initializeAppCheck'), []);
+  assert.equal('FIREBASE_APPCHECK_DEBUG_TOKEN' in raw, false);
+  // Allowed again, the cloud app is created as usual.
+  await firebase.remoteSettings(CONFIG);
+  assert.equal(raw.FIREBASE_APPCHECK_DEBUG_TOKEN, CONFIG.appCheckDebugToken);
+});
+
+test('hybridParams declares the languages, gives the schema to both sides, and a text model never declares images', () => {
   const signal = new AbortController().signal;
   const params = hybridParams(
     { ...SPEC, schema: SCHEMA, languages: { inputs: ['en', 'ca'], output: 'ca' }, signal },
