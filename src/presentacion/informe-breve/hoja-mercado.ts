@@ -72,15 +72,24 @@ function tablaDeContratos(
   return `<div class="ib-serie-papel"><table class="ib-tabla"><thead><tr>${cabecerasImpresas}</tr></thead><tbody><tr>${cifrasImpresas}</tr></tbody></table>${rotuloCaida ? `<p>${escapar(rotuloCaida)}</p>` : ''}${reconstruidos ? `<p>* ${t(idioma, 'Cálculo de Workray')} · ${t(idioma, 'años anteriores')}</p>` : ''}</div>`;
 }
 
+/**
+ * El rango de meses del corte: en el rótulo de la serie («de octubre a septiembre», «d’octubre a setembre», «October
+ * to September») y tras la coma del título de la sección (en castellano y catalán, el mismo rango; en inglés empieza
+ * por el mes, con su mayúscula). En catalán, «de» se apostrofa ante vocal, con la misma regla que las fechas.
+ */
+function rangoDeMeses(desde: string, hasta: string, idioma: Idioma): { rotulo: string; frase: string } {
+  if (idioma === 'en') {
+    return { rotulo: t(idioma, 'de {0} a {1}', desde, hasta), frase: t(idioma, 'De {0} a {1}.', desde, hasta) };
+  }
+  const rotulo = idioma === 'ca' ? `${deCatalan(desde)} a ${hasta}` : t(idioma, 'de {0} a {1}', desde, hasta);
+  return { rotulo, frase: `${rotulo}.` };
+}
+
 function contratosPorAnio(anual: AnualBreve, idioma: Idioma): string {
   const [desde, hasta] = (anual.periodo === undefined ? CORTE_ANTERIOR : mesesDelPeriodoAnual(anual.periodo)).map(
     (mes) => mesEnIdioma(mes, idioma),
   );
-  // En catalán, «de» se apostrofa ante vocal («d’octubre a setembre»), con la misma regla que las fechas.
-  const meses =
-    idioma === 'ca'
-      ? `${deCatalan(desde ?? '')} a ${hasta ?? ''}`
-      : t(idioma, 'de {0} a {1}', desde ?? '', hasta ?? '');
+  const { rotulo: meses, frase: periodoEnFrase } = rangoDeMeses(desde ?? '', hasta ?? '', idioma);
   const maximo = Math.max(...anual.valores);
   const ultimo = anual.valores.at(-1) ?? 0;
   const caida = redondear(POR_CIEN * (1 - ultimo / maximo));
@@ -108,9 +117,6 @@ function contratosPorAnio(anual: AnualBreve, idioma: Idioma): string {
     ca: 'Total de contractes per any',
     en: 'Total contracts per year',
   }[idioma];
-  // Tras la coma, en castellano y catalán va el mismo rango de meses (`meses`, con el apóstrofo del catalán); en inglés
-  // la frase empieza por el mes, que conserva su mayúscula («October to September.»).
-  const periodoEnFrase = idioma === 'en' ? t(idioma, 'De {0} a {1}.', desde ?? '', hasta ?? '') : `${meses}.`;
   const tablaImpresa = tablaDeContratos(anual, idioma, rotuloCaida, Boolean(reconstruidos));
   return `<section aria-label="${t(idioma, 'Contratos por año')}">
     <h2 class="ib-seccion"><span>${titulo}</span><small>${t(idioma, 'Cataluña')} · ${tipos}, ${periodoEnFrase}</small></h2>
