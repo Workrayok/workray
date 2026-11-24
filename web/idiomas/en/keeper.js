@@ -140,7 +140,7 @@ export const TEXTOS_KEEPER = {
   'keeper.photo.too-large': 'This photo is larger than {mb} MB. Choose a smaller one, or a screenshot of the page.',
   'keeper.photo.reading.cv': 'Reading your CV on this device…',
   'keeper.photo.reading.offer': 'Reading the job offer on this device…',
-  'keeper.photo.reading.note': 'Nothing is uploaded. When I finish, I forget the image and keep only what you confirm.',
+  'keeper.photo.reading.note': 'Nothing is uploaded or saved. Only the text you confirm enters your journey.',
   'keeper.photo.read.title': 'What I read',
   'keeper.photo.read.left-out':
     'I tried to leave out your name, address, phone number and date of birth. Please check.',

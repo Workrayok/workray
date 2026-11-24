@@ -140,7 +140,7 @@ export const TEXTOS_KEEPER = {
   'keeper.photo.too-large': 'Aquesta foto ocupa més de {mb} MB. Tria’n una de més petita, o una captura de la pàgina.',
   'keeper.photo.reading.cv': 'Llegint el teu currículum en aquest dispositiu…',
   'keeper.photo.reading.offer': 'Llegint l’oferta en aquest dispositiu…',
-  'keeper.photo.reading.note': 'No es puja res. Quan acabi, oblido la imatge i em quedo només amb el que confirmis.',
+  'keeper.photo.reading.note': 'No es puja ni es desa res. Només entra al teu recorregut el text que confirmis.',
   'keeper.photo.read.title': 'El que he llegit',
   'keeper.photo.read.left-out':
     'He intentat deixar fora el teu nom, la teva adreça, el teu telèfon i la teva data de naixement. Comprova-ho, si us plau.',
