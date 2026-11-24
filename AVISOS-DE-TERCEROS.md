@@ -1,6 +1,6 @@
 # Avisos de terceros
 
-Workray — Equipo Faro. El código propio, derivado de Faro, se distribuye con la
+Workray — Equipo Workray. El código propio, derivado de Faro, se distribuye con la
 [licencia Apache 2.0](LICENSE) y su [aviso](NOTICE); esa licencia no se extiende a los materiales de terceros.
 Este índice reúne los avisos locales de los materiales incluidos; no los sustituye ni concede derechos
 adicionales. Las versiones identifican las copias documentadas, no todas las dependencias de npm.

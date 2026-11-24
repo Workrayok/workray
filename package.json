@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "description": "Workray: see how generative AI affects your occupation, task by task, with official data and on-device engines, plus a hybrid AI layer built on Firebase AI Logic.",
-  "author": "Equipo Faro",
+  "author": "Equipo Workray",
   "license": "Apache-2.0",
   "type": "module",
   "engines": {
