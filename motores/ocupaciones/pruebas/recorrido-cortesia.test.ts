@@ -101,8 +101,9 @@ describe('el paso de la pantalla', () => {
     assert.equal(p.tipo, 'no_encontrada');
     assert.deepEqual(paso('qui ets?', 'ca').lectura.cortesia, ['sobre_faro']);
     assert.deepEqual(paso('Good morning! Who are you?', 'en').lectura.cortesia, ['saludo', 'sobre_faro']);
-    assert.deepEqual(paso('hola Lightkeeper', 'en').lectura.cortesia, ['saludo']);
-    assert.deepEqual(paso('¿qué es Lightkeeper?').lectura.cortesia, ['sobre_faro']);
+    assert.deepEqual(paso('hola Workray', 'en').lectura.cortesia, ['saludo']);
+    assert.deepEqual(paso('¿qué es Workray?').lectura.cortesia, ['sobre_faro']);
+    assert.deepEqual(paso('What is Workray?', 'en').lectura.cortesia, ['sobre_faro']);
   });
 
   it('en inglés se busca como en castellano: lo escrito llega ya pasado al castellano', () => {
