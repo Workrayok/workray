@@ -14,10 +14,10 @@ import {
   MAX_RECURSO_ADMINISTRATIVO_BYTES,
   POLITICA_WEB_ADMINISTRATIVA,
 } from '../../src/plataforma/administracion-web.ts';
-import { POLITICA_DE_LA_API } from '../../src/plataforma/cabeceras-web.ts';
 import { montarAdministracionNode } from '../../src/plataforma/node/administracion.ts';
 import { cargarDatos } from '../../src/plataforma/node/datos.ts';
 import { crearServidor } from '../../src/plataforma/node/servidor.ts';
+import { POLITICA_DE_LA_API } from '../../src/plataforma/politica-de-contenidos.ts';
 
 const ORIGEN = 'https://panel.example';
 const RSA_BITS = 2048;

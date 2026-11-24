@@ -464,6 +464,7 @@ test('al abrir se leen las secciones de la autoridad antes de mostrar sus interr
         consultasRecorrido += 1;
       },
       actualizacion: false,
+      activacion: false,
     },
   );
   const estado = activa(f.estados.at(-1) as EstadoClientePanel);
@@ -485,6 +486,7 @@ test('la apertura no sustituye un borrador de secciones', async (t) => {
     {
       recorrido: () => undefined,
       actualizacion: false,
+      activacion: false,
     },
   );
   assert.equal(

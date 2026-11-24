@@ -13,7 +13,7 @@ export const TEXTOS_INSTALACION = {
   'doctor.rotulo': 'Comprovar Workray',
   'doctor.titulo-principal': 'Comprovar Workray en aquest dispositiu',
   'doctor.entradilla':
-    'En uns segons, Workray mira el teu navegador, la connexió, el servidor i la còpia desada per fer-lo servir sense connexió, i et diu què cal fer en cada cas.',
+    'En uns segons, Workray mira el teu navegador, la connexió i la còpia desada per fer-lo servir sense connexió, i et diu què cal fer en cada cas.',
   'doctor.privacidad.titulo': 'El que es mira i el que no',
   'doctor.privacidad.texto':
     'Només es mira com funciona Workray. Res teu: ni el que has explicat, ni les teves tasques, ni el teu informe, ni la teva ocupació. Més avall veus l’informe de la comprovació sencer, tal com sortirà; no surt d’aquest dispositiu si tu no el descarregues o l’envies.',

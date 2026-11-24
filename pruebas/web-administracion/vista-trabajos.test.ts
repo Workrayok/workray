@@ -1,3 +1,6 @@
+// «Actualizar datos» está apagada en el panel de Workray (web/administracion/acciones-del-panel.js); estas pruebas montan
+// el panel con la acción encendida para fijar cómo funciona la pieza el día que se encienda. Lo apagado se prueba en
+// acciones-apagadas.test.ts.
 import './idiomas.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
@@ -8,7 +11,7 @@ import { CLAVE_TEXTO_DE_LA_ACCION, mostrarEstadoTrabajos } from '../../web/admin
 import { TEXTOS_PANEL as TEXTOS_CA } from '../../web/idiomas/ca/panel.js';
 import { TEXTOS_PANEL as TEXTOS_ES } from '../../web/idiomas/es/panel.js';
 import { html, instalar, nodo } from '../web-informe-lectura/dom-doble.ts';
-import { prepararPanel } from './panel-dom.ts';
+import { ACCIONES_ENCENDIDAS, prepararPanel } from './panel-dom.ts';
 import { fijarReloj } from './reloj-fijo.ts';
 
 const INICIO = Date.parse('2026-10-17T12:00:00Z');
@@ -76,7 +79,7 @@ function terminado(resultado: ResultadoTrabajo['resultado']): TrabajoActualizaci
 }
 
 test('la lectura inicial y los avisos inciertos bloquean acciones; consultar permite recuperar', async (t) => {
-  const p = await prepararPanel(t);
+  const p = await prepararPanel(t, undefined, ACCIONES_ENCENDIDAS);
   assert.equal(p.campo('trabajos').hidden, true);
   p.publicar(activa());
   assert.equal(p.campo('consultar-trabajo').disabled, false);
@@ -102,7 +105,7 @@ test('la lectura inicial y los avisos inciertos bloquean acciones; consultar per
 });
 
 test('ocupación y trabajo pendiente bloquean solicitudes sin presentar éxito ni sustituir datos', async (t) => {
-  const p = await prepararPanel(t);
+  const p = await prepararPanel(t, undefined, ACCIONES_ENCENDIDAS);
   p.publicar(activa(estadoTrabajos(), { ocupado: true }));
   assert.equal(p.campo('consultar-trabajo').disabled, true);
   assert.equal(p.campo('actualizar-datos').disabled, true);
@@ -121,7 +124,7 @@ test('ocupación y trabajo pendiente bloquean solicitudes sin presentar éxito n
 
 test('candidato y sin pendientes explican sus límites; resultados rechazados conservan fechas y error', async (t) => {
   fijarReloj(t);
-  const p = await prepararPanel(t);
+  const p = await prepararPanel(t, undefined, ACCIONES_ENCENDIDAS);
   for (const resultado of [
     'validado',
     'sin-pendientes',
@@ -160,7 +163,7 @@ test('candidato y sin pendientes explican sus límites; resultados rechazados co
 });
 
 test('sondeo limitado alterna sesión y trabajo, se pausa oculto y no renueva actividad', async (t) => {
-  const p = await prepararPanel(t);
+  const p = await prepararPanel(t, undefined, ACCIONES_ENCENDIDAS);
   p.publicar(activa(estadoTrabajos(trabajo())));
   for (let i = 0; i < TICKS_AMPLIOS; i++) {
     p.tick();
@@ -182,7 +185,7 @@ test('sondeo limitado alterna sesión y trabajo, se pausa oculto y no renueva ac
 });
 
 test('sin red, sesión sustituida y retirada de pestaña retiran todos los trabajos y bloquean acciones', async (t) => {
-  const p = await prepararPanel(t);
+  const p = await prepararPanel(t, undefined, ACCIONES_ENCENDIDAS);
   p.publicar(activa(estadoTrabajos(trabajo())));
   p.ventana.dispatchEvent(new Event('offline'));
   assert.equal(p.campo('trabajos').hidden, true);
@@ -223,7 +226,7 @@ test('las fechas admitidas fuera del rango Date no rompen la vista y el texto nu
 });
 
 test('recuperar exige confirmación explícita del trabajo visto y explica los límites de cada operación', async (t) => {
-  const p = await prepararPanel(t);
+  const p = await prepararPanel(t, undefined, ACCIONES_ENCENDIDAS);
   const pendiente = estadoTrabajos(trabajo());
   p.publicar(activa(pendiente));
   assert.equal(p.campo('retirar-trabajo').disabled, false);
@@ -247,7 +250,7 @@ test('recuperar exige confirmación explícita del trabajo visto y explica los l
 });
 
 test('una confirmación nunca cambia de trabajo si llega una lectura nueva durante el diálogo', async (t) => {
-  const p = await prepararPanel(t);
+  const p = await prepararPanel(t, undefined, ACCIONES_ENCENDIDAS);
   const primero = trabajo();
   p.publicar(activa(estadoTrabajos(primero)));
   p.alConfirmar(() => {
@@ -269,7 +272,7 @@ test('una confirmación nunca cambia de trabajo si llega una lectura nueva duran
 });
 
 test('ocupación, conflicto, retirada final y sesión sustituida impiden recuperaciones y eliminan sus datos', async (t) => {
-  const p = await prepararPanel(t);
+  const p = await prepararPanel(t, undefined, ACCIONES_ENCENDIDAS);
   for (const estado of [
     activa(),
     activa(estadoTrabajos(trabajo()), { ocupado: true }),
@@ -292,7 +295,7 @@ test('ocupación, conflicto, retirada final y sesión sustituida impiden recuper
 });
 
 test('avisos de recuperación conservan el resultado auténtico sin anunciar publicación ni cancelación', async (t) => {
-  const p = await prepararPanel(t);
+  const p = await prepararPanel(t, undefined, ACCIONES_ENCENDIDAS);
   p.publicar(activa(estadoTrabajos(trabajo()), { aviso: 'trabajo_en_curso' }));
   assert.match(p.campo('estado').textContent, /sigue en marcha.*no se ha publicado nada/);
   assert.match(p.campo('estado-trabajos').textContent, /Solicitud enviada al sistema de actualización/);
@@ -312,7 +315,7 @@ test('avisos de recuperación conservan el resultado auténtico sin anunciar pub
 });
 
 test('el entorno privado deshabilita controles y oculta operaciones de actualización', async (t) => {
-  const p = await prepararPanel(t, { controles: false, actualizacion: false });
+  const p = await prepararPanel(t, { controles: false, actualizacion: false }, ACCIONES_ENCENDIDAS);
   p.publicar(activa(estadoTrabajos()));
   assert.equal(p.campo('campos').disabled, true);
   assert.equal(p.campo('guardar').disabled, true);

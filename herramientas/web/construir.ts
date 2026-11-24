@@ -49,6 +49,13 @@ import { cssPublicado, htmlPublicado, javascriptPublicado } from './recursos-pub
 import { comprobarReferencias } from './referencias.ts';
 import { exportarSalidaConstruida, promoverSalidaConstruida, type ResumenSalida } from './salida-construida.ts';
 import { DESCRIPTOR_LOCAL, huellaDeLasFuentes, WEB_LOCAL, type WebLocal, webLocalVigente } from './web-local.ts';
+import {
+  INTERRUPTOR_DE_LOS_GUIONES,
+  interruptorDeLosGuiones,
+  LA_WEB_PUBLICADA_TIENE_SERVIDOR,
+  sinLoDelServidor,
+  soloConServidor,
+} from './web-sin-servidor.ts';
 
 const PLAZO_GIT_MS = 10_000;
 const REVISION = /^[0-9a-f]{40}$/;
@@ -128,17 +135,29 @@ function escribir(web: string, archivo: string, contenido: string | Uint8Array):
   writeFileSync(destino, contenido, { flag: 'wx' });
 }
 
+/** Un recurso de la web publicable sin servidor: las páginas, sin lo marcado; el interruptor, en falso; el resto, igual. */
+function sinLoQueNecesitaElServidor(archivo: string, bytes: Buffer): Buffer {
+  if (archivo === INTERRUPTOR_DE_LOS_GUIONES) {
+    return Buffer.from(interruptorDeLosGuiones(DECODIFICADOR.decode(bytes), false));
+  }
+  return archivo.endsWith('.html') ? Buffer.from(sinLoDelServidor(DECODIFICADOR.decode(bytes))) : bytes;
+}
+
 /**
  * Captura la selección antes de generar los archivos derivados en una raíz propia vacía. La web publicable (no la
  * local) lleva la configuración del Keeper de producción, sin el token de depuración, y el modo del recorrido y las
  * secciones como archivos, porque en Firebase Hosting no hay servidor que los responda (alojamiento-firebase.ts). Van antes de los
- * manifiestos y de la copia sin conexión, que así los cuentan con sus bytes publicados.
+ * manifiestos y de la copia sin conexión, que así los cuentan con sus bytes publicados. Sin servidor
+ * (web-sin-servidor.ts), la publicable deja fuera lo que solo funciona con él, lo quita de las páginas y escribe en
+ * falso el interruptor de los guiones.
  */
 function copiarRecursos(web: string, publicable: boolean): void {
+  const sinServidor = publicable && !LA_WEB_PUBLICADA_TIENE_SERVIDOR;
   const biblioteca = archivosDeBiblioteca();
-  for (const archivo of archivosPublicados()) {
+  for (const archivo of archivosPublicados().filter((ruta) => !(sinServidor && soloConServidor(ruta)))) {
     const generado = biblioteca.get(`web/${archivo}`);
-    const bytes = generado === undefined ? leerRecurso(archivo) : Buffer.from(generado);
+    const leidos = generado === undefined ? leerRecurso(archivo) : Buffer.from(generado);
+    const bytes = sinServidor ? sinLoQueNecesitaElServidor(archivo, leidos) : leidos;
     if (publicable && archivo === CONFIGURACION_DEL_KEEPER) {
       escribir(web, archivo, configuracionPublicadaDelKeeper(DECODIFICADOR.decode(bytes)));
       continue;

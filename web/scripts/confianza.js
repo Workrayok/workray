@@ -1,4 +1,4 @@
-// Tipos de confianza (Trusted Types): la política de contenidos de la web (src/plataforma/cabeceras-web.ts) exige
+// Tipos de confianza (Trusted Types): la política de contenidos de la web (src/plataforma/politica-de-contenidos.ts) exige
 // que todo texto que el navegador vaya a convertir en HTML o en la dirección de un guion pase antes por una política
 // con nombre. Estas dos son las únicas, y cada una admite solo lo que la web necesita de verdad:
 //   faro-guiones   las direcciones de los guiones que la web arranca: el service worker, los workers del motor, del

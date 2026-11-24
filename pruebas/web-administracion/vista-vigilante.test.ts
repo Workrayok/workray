@@ -3,7 +3,11 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { textoAviso } from '../../web/administracion/avisos-panel.js';
 import { leerFilaVigilantePanel } from '../../web/administracion/vigilante-panel.js';
-import { crearVistaVigilante, pintarVigilante } from '../../web/administracion/vista-vigilante.js';
+import {
+  crearVistaVigilante,
+  pintarLecturaVigilante,
+  pintarVigilante,
+} from '../../web/administracion/vista-vigilante.js';
 import { fijarIdioma } from '../../web/scripts/textos.js';
 import { avanzar, Elemento, instalar, pulsar } from '../web-informe-lectura/dom-doble.ts';
 import { fijarReloj } from './reloj-fijo.ts';
@@ -404,9 +408,11 @@ const CON_FALLOS = {
 } as const;
 const FALLIDO = { en: Date.parse('2026-11-14T05:00:00Z'), resultado: 'fallido', motivo: 'sin-respuesta' } as const;
 type Avisos = NonNullable<Parameters<typeof pintarVigilante>[1]>['avisos'];
-/** @returns El texto pintado con el estado de avisos indicado; sin él, la respuesta no trae `avisos`. */
+/** @returns El texto pintado con el estado de avisos indicado; sin él, la respuesta no trae `avisos`. La acción «Avisos»
+ * está apagada en Workray (acciones-del-panel.js): aquí se pinta encendida, para fijar cómo funciona la pieza. */
 function pintadoCon(nodo: HTMLElement, avisos?: Avisos) {
-  pintarVigilante(nodo, avisos ? { ...CON_FALLOS, avisos } : CON_FALLOS, null, null);
+  const vigilante = avisos ? { ...CON_FALLOS, avisos } : CON_FALLOS;
+  pintarLecturaVigilante(nodo, { vigilante, historial: null, aviso: null, conAvisos: true });
   return nodo.textContent ?? '';
 }
 

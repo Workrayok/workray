@@ -18,12 +18,15 @@ import { resolver, texto as textoPanel, traducible } from '../scripts/textos.js'
 /** Vista del panel: el cliente conserva la sesión; esta capa solo muestra estados confirmados. */
 
 import { leerPoliticaSecciones, SECCIONES_WEB } from '../scripts/secciones-contrato.js';
+import { ACCIONES_DEL_PANEL, retirarAccionesApagadas } from './acciones-del-panel.js';
 import { abrirPanelYConsultar, consultarCapacidades } from './capacidades.js';
 import { crearClientePanel } from './cliente.js';
-import { mostrarEstadoActivacion } from './vista-activacion.js';
+import { crearTarjetaActivacion } from './vista-activacion.js';
 import { mostrarFuentes } from './vista-fuentes.js';
 import { detalleDeSolicitud, mostrarEstadoTrabajos, trabajoPendiente } from './vista-trabajos.js';
 
+// Las acciones apagadas salen del documento antes de que los apartados se monten y de que nada las lea.
+retirarAccionesApagadas(document, ACCIONES_DEL_PANEL);
 await import('../scripts/etapas.js');
 
 import { crearVistaVigilante } from './vista-vigilante.js';
@@ -63,18 +66,21 @@ const vista = {
   estadoDatos: elemento('estado-datos', HTMLElement),
   retenidos: elemento('retenidos-datos', HTMLElement),
   retenidosLista: elemento('retenidos-lista', HTMLElement),
-  trabajos: elemento('trabajos', HTMLElement),
-  consultarTrabajo: elemento('consultar-trabajo', HTMLButtonElement),
-  actualizarDatos: elemento('actualizar-datos', HTMLButtonElement),
-  reintentarPendientes: elemento('reintentar-pendientes', HTMLButtonElement),
-  retirarTrabajo: elemento('retirar-trabajo', HTMLButtonElement),
-  reconciliarTrabajo: elemento('reconciliar-trabajo', HTMLButtonElement),
-  estadoTrabajos: elemento('estado-trabajos', HTMLElement),
-  seguimientoTrabajo: elemento('seguimiento-trabajo', HTMLParagraphElement),
-  activacion: elemento('activacion', HTMLElement),
-  consultarActivacion: elemento('consultar-activacion', HTMLButtonElement),
-  estadoActivacion: elemento('estado-activacion', HTMLElement),
 };
+/** «Actualizar datos»: con la acción apagada sus piezas ya no están en el documento y no se buscan. */
+const vistaTrabajos = ACCIONES_DEL_PANEL.actualizacion
+  ? {
+      trabajos: elemento('trabajos', HTMLElement),
+      consultarTrabajo: elemento('consultar-trabajo', HTMLButtonElement),
+      actualizarDatos: elemento('actualizar-datos', HTMLButtonElement),
+      reintentarPendientes: elemento('reintentar-pendientes', HTMLButtonElement),
+      retirarTrabajo: elemento('retirar-trabajo', HTMLButtonElement),
+      reconciliarTrabajo: elemento('reconciliar-trabajo', HTMLButtonElement),
+      estadoTrabajos: elemento('estado-trabajos', HTMLElement),
+      seguimientoTrabajo: elemento('seguimiento-trabajo', HTMLParagraphElement),
+    }
+  : null;
+
 const vistaSecciones = {
   raiz: elemento('secciones', HTMLElement),
   consultar: elemento('consultar-secciones', HTMLButtonElement),
@@ -111,10 +117,6 @@ let trabajoMostrado = '';
 let trabajosMostrados = null;
 /** @type {import('./estado-datos.js').EstadoDatosPanel|null} */
 let datosMostrados = null;
-/** @type {import('./estado-activacion.js').EstadoActivacion|null} */
-let activacionMostrada = null;
-/** @type {import('./cliente-cierre.js').ResultadoCierre|null} */
-let resultadoCierre = null;
 /** @type {EstadoClientePanel | null} */
 let ultimoEstado = null;
 const ocultas = crearVistaOcultas((tipo, pagina) => cliente.consultarOcultas(tipo, pagina));
@@ -153,8 +155,18 @@ let recorrido = null;
 let capacidades = { controles: false, actualizacion: false, vigilante: false, recorrido: false };
 /** @type {ReturnType<typeof crearVistaVigilante>|null} */
 let vigilante = null;
+// «Publicación de los datos»: como la actualización, solo existe con su acción encendida. Se crea antes
+// que el cliente, que pinta el panel en cuanto nace.
+const activacion = ACCIONES_DEL_PANEL.activacion
+  ? crearTarjetaActivacion(
+      () => cliente,
+      () => {
+        avisoPersistente = null;
+      },
+    )
+  : null;
 let cliente = crearClientePanel({ alCambiar: mostrar });
-vigilante = crearVistaVigilante(cliente);
+vigilante = crearVistaVigilante(cliente, ACCIONES_DEL_PANEL);
 consultarCapacidades((dato) => {
   capacidades = dato;
   if (ultimoEstado) {
@@ -223,20 +235,19 @@ function retirarControles() {
   datosMostrados = null;
   mostrarFuentes(vista, null);
   vista.consultarDatos.disabled = true;
-  vista.trabajos.hidden = true;
-  vista.consultarTrabajo.disabled = true;
-  vista.actualizarDatos.disabled = true;
-  vista.reintentarPendientes.disabled = true;
-  vista.retirarTrabajo.disabled = true;
-  vista.reconciliarTrabajo.disabled = true;
   trabajosMostrados = null;
   trabajoMostrado = '';
-  vista.estadoTrabajos.replaceChildren();
-  vista.seguimientoTrabajo.textContent = '';
-  vista.activacion.hidden = true;
-  vista.consultarActivacion.disabled = true;
-  activacionMostrada = null;
-  vista.estadoActivacion.replaceChildren();
+  if (vistaTrabajos) {
+    vistaTrabajos.trabajos.hidden = true;
+    vistaTrabajos.consultarTrabajo.disabled = true;
+    vistaTrabajos.actualizarDatos.disabled = true;
+    vistaTrabajos.reintentarPendientes.disabled = true;
+    vistaTrabajos.retirarTrabajo.disabled = true;
+    vistaTrabajos.reconciliarTrabajo.disabled = true;
+    vistaTrabajos.estadoTrabajos.replaceChildren();
+    vistaTrabajos.seguimientoTrabajo.textContent = '';
+  }
+  activacion?.retirar();
 }
 /** @param {EstadoClientePanel} estado @returns {string} */
 function mensaje(estado) {
@@ -273,7 +284,7 @@ function recordarAviso(estado) {
 /** @param {EstadoClientePanel} estado */
 function mostrar(estado) {
   ultimoEstado = estado;
-  mostrarTablero(estado, sinConexion);
+  mostrarTablero(estado, sinConexion, ACCIONES_DEL_PANEL);
   encuesta.mostrar(estado, sinConexion);
   deshacer.observar(estado);
   const estabaActiva = activa;
@@ -296,7 +307,7 @@ function mostrar(estado) {
     mostrarDatos(estado);
     vigilante?.mostrar(capacidades.vigilante, estado.ocupado, estado.aviso);
     mostrarTrabajos(estado);
-    mostrarActivacion(estado);
+    activacion?.mostrar(estado);
   } else {
     retirarControles();
   }
@@ -410,55 +421,43 @@ function mostrarDatos(estado) {
 }
 /** @param {Extract<EstadoClientePanel, {estado:'activa'}>} estado */
 function mostrarTrabajos(estado) {
-  vista.trabajos.hidden = false;
-  vista.consultarTrabajo.disabled = estado.ocupado;
+  const piezas = vistaTrabajos;
+  if (!piezas) {
+    return;
+  }
+  piezas.trabajos.hidden = false;
+  piezas.consultarTrabajo.disabled = estado.ocupado;
   const bloqueado =
     !capacidades.actualizacion ||
     estado.ocupado ||
     !estado.trabajos ||
     trabajoPendiente(estado.trabajos) ||
     estado.aviso === 'revision_trabajos_conflictiva';
-  vista.actualizarDatos.hidden = !capacidades.actualizacion;
-  vista.reintentarPendientes.hidden = !capacidades.actualizacion;
-  vista.retirarTrabajo.hidden = !capacidades.actualizacion;
-  vista.reconciliarTrabajo.hidden = !capacidades.actualizacion;
-  vista.actualizarDatos.disabled = bloqueado;
-  vista.reintentarPendientes.disabled = bloqueado;
+  piezas.actualizarDatos.hidden = !capacidades.actualizacion;
+  piezas.reintentarPendientes.hidden = !capacidades.actualizacion;
+  piezas.retirarTrabajo.hidden = !capacidades.actualizacion;
+  piezas.reconciliarTrabajo.hidden = !capacidades.actualizacion;
+  piezas.actualizarDatos.disabled = bloqueado;
+  piezas.reintentarPendientes.disabled = bloqueado;
   const pendiente = trabajoPendiente(estado.trabajos);
   const recuperacionBloqueada =
     !capacidades.actualizacion || estado.ocupado || !pendiente || estado.aviso === 'revision_trabajos_conflictiva';
-  vista.retirarTrabajo.disabled = recuperacionBloqueada;
-  vista.reconciliarTrabajo.disabled = recuperacionBloqueada || !estado.trabajos?.ultimoTrabajo?.runId;
-  if (trabajosMostrados !== estado.trabajos || !vista.estadoTrabajos.childNodes.length) {
+  piezas.retirarTrabajo.disabled = recuperacionBloqueada;
+  piezas.reconciliarTrabajo.disabled = recuperacionBloqueada || !estado.trabajos?.ultimoTrabajo?.runId;
+  if (trabajosMostrados !== estado.trabajos || !piezas.estadoTrabajos.childNodes.length) {
     trabajosMostrados = estado.trabajos;
-    mostrarEstadoTrabajos(vista.estadoTrabajos, estado.trabajos);
+    mostrarEstadoTrabajos(piezas.estadoTrabajos, estado.trabajos);
   }
   const id = estado.trabajos?.ultimoTrabajo?.solicitudId ?? '';
   if (id !== trabajoMostrado) {
     trabajoMostrado = id;
     consultasRestantes = MAX_CONSULTAS_TRABAJO;
   }
-  mostrarSeguimiento(vista.seguimientoTrabajo, trabajosMostrados, consultasRestantes);
+  mostrarSeguimiento(piezas.seguimientoTrabajo, trabajosMostrados, consultasRestantes);
 }
-/** @param {Extract<EstadoClientePanel, {estado:'activa'}>} estado */
-function mostrarActivacion(estado) {
-  vista.activacion.hidden = false;
-  vista.consultarActivacion.disabled = estado.ocupado;
-  if (activacionMostrada !== estado.activacion || !vista.estadoActivacion.childNodes.length) {
-    activacionMostrada = estado.activacion;
-    mostrarEstadoActivacion(vista.estadoActivacion, estado.activacion, { cerrar: cerrarPublicacion, resultadoCierre });
-  }
-}
-/** Lo que pasó con la última petición de cierre se dice junto a la activación, que se vuelve a leer después. */
-function cerrarPublicacion() {
-  void cliente.cerrarPublicacion().then((resultado) => {
-    resultadoCierre = resultado;
-    activacionMostrada = null;
-    return cliente.consultarActivacion();
-  });
-}
-function consultarTrabajo() {
-  if (vista.consultarTrabajo.disabled || vista.trabajos.hidden) {
+/** @param {NonNullable<typeof vistaTrabajos>} piezas */
+function consultarTrabajo(piezas) {
+  if (piezas.consultarTrabajo.disabled || piezas.trabajos.hidden) {
     return;
   }
   avisoPersistente = null;
@@ -466,10 +465,10 @@ function consultarTrabajo() {
   turnoTrabajo = false;
   void cliente.consultarTrabajo();
 }
-/** @param {'actualizar-datos'|'reintentar-pendientes'} accion */
-function solicitarActualizacion(accion) {
-  const boton = accion === 'actualizar-datos' ? vista.actualizarDatos : vista.reintentarPendientes;
-  if (boton.disabled || vista.trabajos.hidden) {
+/** @param {NonNullable<typeof vistaTrabajos>} piezas @param {'actualizar-datos'|'reintentar-pendientes'} accion */
+function solicitarActualizacion(piezas, accion) {
+  const boton = accion === 'actualizar-datos' ? piezas.actualizarDatos : piezas.reintentarPendientes;
+  if (boton.disabled || piezas.trabajos.hidden) {
     return;
   }
   avisoPersistente = null;
@@ -478,11 +477,11 @@ function solicitarActualizacion(accion) {
   void cliente.actualizarDatos(accion);
 }
 /** La confirmación corresponde al trabajo visto, aunque una lectura lo sustituya durante el diálogo.
- * @param {'retirar'|'reconciliar'} accion */
-function recuperarTrabajo(accion) {
-  const boton = accion === 'retirar' ? vista.retirarTrabajo : vista.reconciliarTrabajo;
+ * @param {NonNullable<typeof vistaTrabajos>} piezas @param {'retirar'|'reconciliar'} accion */
+function recuperarTrabajo(piezas, accion) {
+  const boton = accion === 'retirar' ? piezas.retirarTrabajo : piezas.reconciliarTrabajo;
   const visto = trabajosMostrados?.ultimoTrabajo;
-  if (boton.disabled || vista.trabajos.hidden || !visto) {
+  if (boton.disabled || piezas.trabajos.hidden || !visto) {
     return;
   }
   const detalle = detalleDeSolicitud(visto);
@@ -496,7 +495,7 @@ function recuperarTrabajo(accion) {
   const actual = trabajosMostrados?.ultimoTrabajo;
   if (
     boton.disabled ||
-    vista.trabajos.hidden ||
+    piezas.trabajos.hidden ||
     actual?.solicitudId !== visto.solicitudId ||
     actual?.revisionReserva !== visto.revisionReserva
   ) {
@@ -546,10 +545,10 @@ function comprobarVisible() {
       ultimaActividad = ahora;
       huboActividad = false;
       void cliente.mantener();
-    } else if (turnoTrabajo && consultasRestantes > 0 && trabajoPendiente(trabajosMostrados)) {
+    } else if (vistaTrabajos && turnoTrabajo && consultasRestantes > 0 && trabajoPendiente(trabajosMostrados)) {
       turnoTrabajo = false;
       consultasRestantes--;
-      mostrarSeguimiento(vista.seguimientoTrabajo, trabajosMostrados, consultasRestantes);
+      mostrarSeguimiento(vistaTrabajos.seguimientoTrabajo, trabajosMostrados, consultasRestantes);
       void cliente.consultarTrabajo();
     } else {
       turnoTrabajo = true;
@@ -558,7 +557,11 @@ function comprobarVisible() {
   }
 }
 vista.abrir.addEventListener('click', () => {
-  const lecturas = { recorrido: () => recorrido?.consultar(), actualizacion: capacidades.actualizacion };
+  const lecturas = {
+    recorrido: () => recorrido?.consultar(),
+    actualizacion: vistaTrabajos !== null && capacidades.actualizacion,
+    activacion: activacion !== null && capacidades.actualizacion,
+  };
   void abrirPanelYConsultar(
     cliente,
     () => borradorSecciones,
@@ -627,18 +630,16 @@ vista.consultarDatos.addEventListener('click', () => {
   avisoPersistente = null;
   void cliente.consultarDatos();
 });
-vista.consultarTrabajo.addEventListener('click', consultarTrabajo);
-vista.retirarTrabajo.addEventListener('click', () => recuperarTrabajo('retirar'));
-vista.reconciliarTrabajo.addEventListener('click', () => recuperarTrabajo('reconciliar'));
-vista.consultarActivacion.addEventListener('click', () => {
-  if (vista.consultarActivacion.disabled || vista.activacion.hidden) {
-    return;
-  }
-  avisoPersistente = null;
-  void cliente.consultarActivacion();
-});
-vista.actualizarDatos.addEventListener('click', () => solicitarActualizacion('actualizar-datos'));
-vista.reintentarPendientes.addEventListener('click', () => solicitarActualizacion('reintentar-pendientes'));
+if (vistaTrabajos) {
+  const trabajos = vistaTrabajos;
+  trabajos.consultarTrabajo.addEventListener('click', () => consultarTrabajo(trabajos));
+  trabajos.retirarTrabajo.addEventListener('click', () => recuperarTrabajo(trabajos, 'retirar'));
+  trabajos.reconciliarTrabajo.addEventListener('click', () => recuperarTrabajo(trabajos, 'reconciliar'));
+  trabajos.actualizarDatos.addEventListener('click', () => solicitarActualizacion(trabajos, 'actualizar-datos'));
+  trabajos.reintentarPendientes.addEventListener('click', () =>
+    solicitarActualizacion(trabajos, 'reintentar-pendientes'),
+  );
+}
 document.addEventListener('pointerdown', registrarActividad);
 document.addEventListener('keydown', registrarActividad);
 document.addEventListener('visibilitychange', comprobarVisible);
@@ -689,7 +690,7 @@ alCambiarIdioma(() => {
     repintarConservando(vista.estadoDatos, () => mostrarFuentes(vista, mostrados));
   }
   trabajosMostrados = null;
-  activacionMostrada = null;
+  activacion?.traducir();
   if (ultimoEstado) {
     mostrar(ultimoEstado);
   }

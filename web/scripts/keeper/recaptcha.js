@@ -8,7 +8,7 @@
 // A browser routes such strings through the policy named "default", if there is one. This module creates it with a
 // single rule: those two addresses, and nothing else. It converts no HTML and no script text, so every other string
 // assignment to a sink still fails. The versioned script brings its own policy ("goog#html") for its frames.
-// Both names are declared in the site's CSP (POLITICAS_DE_RECAPTCHA in src/plataforma/cabeceras-web.ts).
+// Both names are declared in the site's CSP (POLITICAS_DE_RECAPTCHA in src/plataforma/politica-de-contenidos.ts).
 //
 // It runs only on the cloud route, with the person's permission, right before App Check is initialized.
 

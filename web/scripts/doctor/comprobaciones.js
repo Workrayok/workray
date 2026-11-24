@@ -3,10 +3,13 @@
 // Cada una da un semáforo (bien, atención o fallo), lo que se ha visto y qué hacer, como claves del diccionario con sus
 // valores: la página las escribe en el idioma en curso y las reescribe si cambia.
 // Nada de la persona: no lee el relato, las tareas, el informe ni la ocupación, ni nada de lo que guarda el recorrido.
-// Solo mira el navegador y pregunta al servidor lo que el servidor sabe de sí mismo.
+// Solo mira el navegador y pregunta al servidor lo que el servidor sabe de sí mismo. La salud solo la responde el
+// servidor de Node: sin él (con-servidor.js en falso, la web de Firebase Hosting) no se pide ni se enseña, y la conexión
+// se comprueba con la otra dirección, el service worker publicado.
 // Lo que toca el navegador llega en `entorno` (entornoDelNavegador): así las pruebas lo sustituyen sin navegador.
 
 import '../compatibilidad.js';
+import { CON_SERVIDOR } from '../con-servidor.js';
 import { esObjeto } from '../json.js';
 import { CABECERA_CONTRATO, CONTRATO_API } from '../protocolo-web.js';
 import { MS_POR_SEGUNDO } from '../tiempo.js';
@@ -166,17 +169,17 @@ async function leerSalud(entorno) {
   return { estado: respuesta.status, cuerpo: respuesta.ok ? cuerpo : null };
 }
 
-/** La VERSION del service worker que publica el servidor, o null si no se ha podido leer.
- * @param {Entorno} entorno @returns {Promise<string | null>}
+/** Si ha llegado la respuesta del service worker publicado, y su VERSION, o null si no se ha podido leer.
+ * @param {Entorno} entorno @returns {Promise<{ llega: boolean, version: string | null }>}
  */
-async function versionPublicada(entorno) {
+async function trabajadorPublicado(entorno) {
   const respuesta = await pedir(entorno, TRABAJADOR);
   if (!respuesta?.ok) {
-    return null;
+    return { llega: respuesta !== null, version: null };
   }
   // El plazo de la petición también corta la lectura del cuerpo: un cuerpo cortado es «sin comparar», no un fallo.
   const cuerpo = await respuesta.text().catch(nada);
-  return cuerpo === null ? null : versionDelServicio(cuerpo);
+  return { llega: true, version: cuerpo === null ? null : versionDelServicio(cuerpo) };
 }
 
 /** Las versiones de las copias de esta web que guarda el navegador (src/service-worker/catalogo.js, COPIA: «faro:<web>:<VERSION>»).
@@ -243,6 +246,19 @@ export function comprobarServidor(enLinea, salud) {
 }
 
 /**
+ * La conexión de una web sin servidor, con lo que respondió su service worker publicado: si llegó respuesta (aunque
+ * fuera un error) hay conexión con la web; si no, falta la red o la web no contesta.
+ * @param {boolean} enLinea @param {boolean} llega
+ * @returns {Resultado}
+ */
+export function comprobarConexion(enLinea, llega) {
+  if (llega) {
+    return resultado('conexion', 'bien', 'con-red');
+  }
+  return resultado('conexion', 'fallo', enLinea ? 'sin-servidor' : 'sin-red');
+}
+
+/**
  * La copia guardada para usar Faro sin conexión: si el navegador la admite, qué versiones tiene guardadas y cuál
  * publica el servidor (null si no se ha podido leer).
  * @param {{ admite: boolean, controlada: boolean, instaladas: string[], publicada: string | null }} copia
@@ -305,14 +321,15 @@ export function entornoDelNavegador() {
   };
 }
 
-/** Todas las comprobaciones, a la vez, en el orden en que se enseñan.
+/** Todas las comprobaciones, a la vez, en el orden en que se enseñan. Sin servidor, la versión es la publicada.
  * @param {Entorno} entorno @param {string} idiomaPagina
+ * @param {boolean} [conServidor] si la web tiene el servidor de Node detrás (con-servidor.js)
  * @returns {Promise<{ version: string | null, resultados: Resultado[] }>}
  */
-export async function comprobarTodo(entorno, idiomaPagina) {
-  const [salud, publicada, instaladas, estimacion] = await Promise.all([
-    leerSalud(entorno),
-    versionPublicada(entorno),
+export async function comprobarTodo(entorno, idiomaPagina, conServidor = CON_SERVIDOR) {
+  const [salud, trabajador, instaladas, estimacion] = await Promise.all([
+    conServidor ? leerSalud(entorno) : null,
+    trabajadorPublicado(entorno),
     versionesInstaladas(entorno),
     entorno.estimarEspacio().catch(nada),
   ]);
@@ -320,13 +337,15 @@ export async function comprobarTodo(entorno, idiomaPagina) {
     admite: Boolean(entorno.funciones.serviceWorker),
     controlada: entorno.controlada,
     instaladas,
-    publicada,
+    publicada: trabajador.version,
   };
   return {
-    version: textoOpcionalDe(salud?.cuerpo, 'version'),
+    version: conServidor ? textoOpcionalDe(salud?.cuerpo, 'version') : trabajador.version,
     resultados: [
       comprobarNavegador(entorno.funciones),
-      ...comprobarServidor(entorno.enLinea, salud),
+      ...(conServidor
+        ? comprobarServidor(entorno.enLinea, salud)
+        : [comprobarConexion(entorno.enLinea, trabajador.llega)]),
       comprobarCopia(copia),
       comprobarEspacio(estimacion),
       comprobarIdioma(idiomaPagina, entorno.idiomaNavegador),

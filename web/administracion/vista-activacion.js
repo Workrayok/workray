@@ -157,3 +157,62 @@ export function mostrarEstadoActivacion(destino, estado, acciones = {}) {
   mostrarCierre(destino, activacion, acciones);
   parrafo(destino, textoPanel('panel.activacion.limite'));
 }
+/** @template {HTMLElement} T @param {string} id @param {{new(...args: never[]): T}} tipo @returns {T} */
+function pieza(id, tipo) {
+  const encontrada = document.getElementById(id);
+  if (!(encontrada instanceof tipo)) {
+    throw new Error(`Falta un elemento del panel: ${id}`);
+  }
+  return encontrada;
+}
+/**
+ * La tarjeta «Publicación de los datos» montada en el panel: se enseña con la sesión activa y, tras pedir el cierre de
+ * una publicación, dice qué pasó y vuelve a leerla. El panel solo la crea con su acción encendida (acciones-del-panel.js).
+ * @param {()=>Pick<ReturnType<typeof import('./cliente.js').crearClientePanel>,'consultarActivacion'|'cerrarPublicacion'>} cliente
+ * @param {()=>void} alConsultar Lo que el panel hace antes de cada consulta pedida por la persona.
+ */
+export function crearTarjetaActivacion(cliente, alConsultar) {
+  const raiz = pieza('activacion', HTMLElement);
+  const consultar = pieza('consultar-activacion', HTMLButtonElement);
+  const contenido = pieza('estado-activacion', HTMLElement);
+  /** @type {EstadoActivacion|null} */
+  let mostrada = null;
+  /** @type {import('./cliente-cierre.js').ResultadoCierre|null} */
+  let resultadoCierre = null;
+  const cerrar = () => {
+    void cliente()
+      .cerrarPublicacion()
+      .then((resultado) => {
+        resultadoCierre = resultado;
+        mostrada = null;
+        return cliente().consultarActivacion();
+      });
+  };
+  consultar.addEventListener('click', () => {
+    if (consultar.disabled || raiz.hidden) {
+      return;
+    }
+    alConsultar();
+    void cliente().consultarActivacion();
+  });
+  return {
+    /** @param {Extract<import('./cliente.js').EstadoClientePanel, {estado:'activa'}>} estado */
+    mostrar(estado) {
+      raiz.hidden = false;
+      consultar.disabled = estado.ocupado;
+      if (mostrada !== estado.activacion || !contenido.childNodes.length) {
+        mostrada = estado.activacion;
+        mostrarEstadoActivacion(contenido, estado.activacion, { cerrar, resultadoCierre });
+      }
+    },
+    retirar() {
+      raiz.hidden = true;
+      consultar.disabled = true;
+      mostrada = null;
+      contenido.replaceChildren();
+    },
+    traducir() {
+      mostrada = null;
+    },
+  };
+}

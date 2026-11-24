@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import { ESTADO_HTTP } from '../../src/comun/estados-http.ts';
 import { MS_POR_MINUTO } from '../../src/comun/tiempo.ts';
 import { avisoMinimo, avisosDelEnvio } from '../../src/plataforma/avisos-del-navegador.ts';
-import { RUTA_DE_AVISOS, VIGENCIA_DE_LOS_AVISOS_S } from '../../src/plataforma/cabeceras-web.ts';
+import { RUTA_DE_AVISOS, VIGENCIA_DE_LOS_AVISOS_S } from '../../src/plataforma/cabeceras-de-avisos.ts';
 import {
   crearPuntoDeAvisos,
   MAX_ENVIOS_POR_MINUTO,

@@ -1,6 +1,7 @@
 // Firebase Hosting sirve la web estática con las cabeceras del servidor de Node (herramientas/web/alojamiento-firebase.ts):
 // ruta por ruta, las reglas de firebase.json dan las mismas cabeceras que responde el servidor de Node sobre la misma
-// web, cada ruta cae en una sola regla, lo que Node reserva no se publica, una dirección que no existe recibe la misma
+// web, salvo las que nombran a un servidor que Hosting no tiene (los avisos del navegador y el catálogo de las API,
+// herramientas/web/web-sin-servidor.ts), que no lleva ninguna regla; cada ruta cae en una sola regla, lo que Node reserva no se publica, una dirección que no existe recibe la misma
 // página y las mismas cabeceras que en Node, y la salida no lleva el token de depuración de App Check.
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
@@ -65,6 +66,18 @@ function configuracion(): ConfiguracionDeHosting {
   return JSON.parse(archivosDeHosting(ARCHIVOS, HUELLA).get('firebase.json') ?? '') as ConfiguracionDeHosting;
 }
 
+/** Lo que solo lleva una web con servidor: las cabeceras de los avisos del navegador y el enlace al catálogo. */
+const DEL_SERVIDOR = ['reporting-endpoints', 'report-to', 'nel', 'link'];
+/** La directiva de la CSP que pide avisos al punto del servidor. */
+const AVISOS_DE_LA_CSP = '; report-to avisos';
+
+/** Las cabeceras de Node sin lo que nombra al servidor: lo que debe dar Hosting. */
+function sinElServidor(cabeceras: Record<string, string>): Record<string, string> {
+  const sin = Object.fromEntries(Object.entries(cabeceras).filter(([nombre]) => !DEL_SERVIDOR.includes(nombre)));
+  const csp = sin['content-security-policy'];
+  return csp === undefined ? sin : { ...sin, 'content-security-policy': csp.replace(AVISOS_DE_LA_CSP, '') };
+}
+
 /** Las cabeceras que importan de una respuesta; el tipo de contenido, solo si la ruta tiene uno propio. */
 function comparables(cabeceras: Record<string, string>, conTipo: boolean): Record<string, string> {
   return Object.fromEntries(
@@ -74,7 +87,7 @@ function comparables(cabeceras: Record<string, string>, conTipo: boolean): Recor
   );
 }
 
-test('ruta por ruta, firebase.json da las mismas cabeceras que el servidor de Node sobre la misma web', async () => {
+test('ruta por ruta, firebase.json da las cabeceras del servidor de Node sobre la misma web, sin las del servidor', async () => {
   const raiz = mkdtempSync(join(tmpdir(), 'faro-hosting-'));
   const web = join(raiz, 'web');
   for (const archivo of ARCHIVOS) {
@@ -104,9 +117,13 @@ test('ruta por ruta, firebase.json da las mismas cabeceras que el servidor de No
       const conTipo = 'content-type' in hosting;
       assert.deepEqual(
         comparables(hosting, conTipo),
-        comparables(Object.fromEntries(respuesta.headers), conTipo),
+        comparables(sinElServidor(Object.fromEntries(respuesta.headers)), conTipo),
         ruta,
       );
+      for (const nombre of DEL_SERVIDOR) {
+        assert.equal(hosting[nombre], undefined, `${ruta}: ${nombre}`);
+      }
+      assert.ok(!hosting['content-security-policy']?.includes('report-to'), ruta);
       assert.equal(reglas.filter(({ regex }) => new RegExp(regex, 'u').test(ruta)).length, 1, ruta);
     }
   } finally {
@@ -209,7 +226,10 @@ test('a una dirección que no existe, Hosting da la página no-existe.html como 
     assert.equal(node.texto, pagina);
     const deNode = Object.fromEntries(Object.entries(node.cabeceras).map(([nombre, valor]) => [nombre, String(valor)]));
     // Hosting aplica a la respuesta las reglas de /404.html (superstatic, middleware/missing.js).
-    assert.deepEqual(comparables(cabecerasDeHosting(hosting.headers, ruta), false), comparables(deNode, false));
+    assert.deepEqual(
+      comparables(cabecerasDeHosting(hosting.headers, ruta), false),
+      comparables(sinElServidor(deNode), false),
+    );
     assert.equal(cabecerasDeHosting(hosting.headers, ruta)['cache-control'], 'no-store');
   } finally {
     servidor.closeAllConnections();

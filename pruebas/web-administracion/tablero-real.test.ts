@@ -8,6 +8,9 @@ import { activarIdiomaPanel } from './idiomas.ts';
 import { fijarReloj } from './reloj-fijo.ts';
 
 const CUATRO_TARJETAS = 4;
+// La publicación de los datos está apagada en Workray (acciones-del-panel.js); estas pruebas la encienden para fijar su
+// tarjeta. Que, apagada, el tablero no la ofrece se prueba en acciones-apagadas.test.ts.
+const CON_PUBLICACION = { actualizacion: false, activacion: true, avisos: false };
 function activa(): Extract<EstadoClientePanel, { estado: 'activa' }> {
   return {
     estado: 'activa',
@@ -23,7 +26,7 @@ function activa(): Extract<EstadoClientePanel, { estado: 'activa' }> {
 }
 test('cuatro tarjetas distinguen sesión, controles confirmados y lecturas aún no realizadas', () => {
   activarIdiomaPanel('es');
-  const tarjetas = resumirTablero(activa());
+  const tarjetas = resumirTablero(activa(), false, CON_PUBLICACION);
   assert.equal(tarjetas.length, CUATRO_TARJETAS);
   assert.match(tarjetas[0]?.estado ?? '', /activa/i);
   assert.match(tarjetas[1]?.estado ?? '', /2 de 3/i);
@@ -32,10 +35,10 @@ test('cuatro tarjetas distinguen sesión, controles confirmados y lecturas aún 
 });
 test('sin conexión o con controles pendientes no afirma que están confirmados', () => {
   activarIdiomaPanel('es');
-  const incierta = resumirTablero({ ...activa(), controlesPendientes: true });
+  const incierta = resumirTablero({ ...activa(), controlesPendientes: true }, false, CON_PUBLICACION);
   assert.match(incierta[1]?.estado ?? '', /confirmar/i);
   assert.doesNotMatch(incierta[1]?.estado ?? '', /2 de 3/i);
-  const offline = resumirTablero(activa(), true);
+  const offline = resumirTablero(activa(), true, CON_PUBLICACION);
   assert.match(offline[0]?.estado ?? '', /conexión/i);
   assert.doesNotMatch(offline[1]?.estado ?? '', /2 de 3/i);
 });
@@ -46,11 +49,11 @@ test('las fuentes y activación reflejan la observación sin afirmar que está d
     datos: instantaneaSalud(),
     activacion: { version: 1, revision: 0, ultimaActivacion: null },
   };
-  const tarjetas = resumirTablero(estado);
+  const tarjetas = resumirTablero(estado, false, CON_PUBLICACION);
   assert.doesNotMatch(tarjetas[2]?.estado ?? '', /sin comprobar/i);
   assert.match(tarjetas[3]?.estado ?? '', /sin registro/i);
   activarIdiomaPanel('ca');
-  assert.match(resumirTablero(estado)[0]?.estado ?? '', /sessió activa/i);
+  assert.match(resumirTablero(estado, false, CON_PUBLICACION)[0]?.estado ?? '', /sessió activa/i);
 });
 
 test('el tablero usa la sesión recibida, no consulta por su cuenta y borra datos al perder la sesión', async (t) => {
@@ -93,7 +96,7 @@ test('la fecha mostrada procede del registro y no afirma que la versión esté s
       },
     },
   };
-  const actualizacion = resumirTablero(estado)[3]?.estado ?? '';
+  const actualizacion = resumirTablero(estado, false, CON_PUBLICACION)[3]?.estado ?? '';
   // Hora de Cataluña (CEST el 17/10) y sin la UTC, que queda para el detalle técnico.
   assert.match(actualizacion, /hace 28 días, el 17 oct. 2026 a las 14:00/);
   assert.doesNotMatch(actualizacion, /UTC|T12:00/);

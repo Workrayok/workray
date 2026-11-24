@@ -2,6 +2,7 @@
 import { registerHooks } from 'node:module';
 import type { TestContext } from 'node:test';
 import { SECCIONES_WEB } from '../../src/administracion/secciones-web.js';
+import type { AccionesDelPanel } from '../../web/administracion/acciones-del-panel.js';
 import type { EstadoClientePanel } from '../../web/administracion/cliente.js';
 import { navegador } from '../web-controles/ayudas.js';
 import { Elemento } from '../web-informe-lectura/dom-doble.ts';
@@ -9,6 +10,10 @@ import { activarIdiomaPanel } from './idiomas.ts';
 import { anotarConsultaOcultas, assertCampo, Campo, ventanaDePanel } from './panel-dom-comun.ts';
 
 const PANEL = new URL('../../web/administracion/panel.js', import.meta.url);
+const ACCIONES = new URL('../../web/administracion/acciones-del-panel.js', import.meta.url);
+/** Las acciones que el panel real lleva apagadas, encendidas: solo para probar esas piezas tal como funcionarían el día
+ * que se enciendan. Sin este argumento, el panel se monta con los interruptores de verdad. */
+export const ACCIONES_ENCENDIDAS: AccionesDelPanel = { actualizacion: true, activacion: true, avisos: true };
 let instancia = 0;
 const IDS = [
   'ofertas-ocultas',
@@ -136,6 +141,7 @@ export async function prepararPanel(
     controles: true,
     actualizacion: true,
   },
+  acciones: AccionesDelPanel | null = null,
 ) {
   t.mock.method(globalThis, 'fetch', async () => Response.json({ version: 1, ...capacidades }));
   activarIdiomaPanel();
@@ -154,7 +160,7 @@ export async function prepararPanel(
   const { reloj, confirmaciones, ventana, alConfirmar, vencerPlazos } = ventanaDePanel();
   const { llamadas, registros, publicar, crear } = dobleCliente();
   instalarDom(t, { documento, ventana, crear, escuchar: (accion: () => void) => cambiosIdioma.push(accion) });
-  interceptarCliente(t, reloj);
+  interceptarCliente(t, reloj, acciones);
   await import(`${PANEL.href}?vista=${++instancia}`);
   await new Promise((resolver) => setImmediate(resolver));
   return {
@@ -181,26 +187,29 @@ export async function prepararPanel(
     reloj,
   };
 }
-function interceptarCliente(t: TestContext, reloj: Map<number, () => void>) {
+/** El módulo de las acciones del panel, con los interruptores que fija la prueba y el mismo montaje. */
+function accionesSustituidas(acciones: AccionesDelPanel) {
+  const codigo = `export { retirarAccionesApagadas } from '${ACCIONES.href}';
+export const ACCIONES_DEL_PANEL = Object.freeze(${JSON.stringify(acciones)});`;
+  return `data:text/javascript,${encodeURIComponent(codigo)}`;
+}
+function interceptarCliente(t: TestContext, reloj: Map<number, () => void>, acciones: AccionesDelPanel | null) {
+  const cliente = 'export const crearClientePanel = (opciones) => globalThis.__pruebaPanel.crear(opciones);';
+  // Lo que el panel importa y la prueba sustituye; las acciones, solo si la prueba fija sus interruptores.
+  const sustitutos = new Map<string, string>([
+    ['../scripts/etapas.js', 'data:text/javascript,'],
+    ['./sitio.js', 'data:text/javascript,'],
+    [
+      '../scripts/idioma.js',
+      'data:text/javascript,export const alCambiarIdioma = (accion) => globalThis.__pruebaPanel.escuchar(accion);',
+    ],
+    ['./cliente.js', `data:text/javascript,${encodeURIComponent(cliente)}`],
+    ...(acciones ? ([['./acciones-del-panel.js', accionesSustituidas(acciones)]] as const) : []),
+  ]);
   const hooks = registerHooks({
     resolve(especificador, contexto, siguiente) {
-      if (contexto.parentURL?.startsWith(PANEL.href) && especificador === '../scripts/etapas.js') {
-        return { url: 'data:text/javascript,', shortCircuit: true };
-      }
-      if (contexto.parentURL?.startsWith(PANEL.href) && especificador === './sitio.js') {
-        return { url: 'data:text/javascript,', shortCircuit: true };
-      }
-      if (contexto.parentURL?.startsWith(PANEL.href) && especificador === '../scripts/idioma.js') {
-        return {
-          url: 'data:text/javascript,export const alCambiarIdioma = (accion) => globalThis.__pruebaPanel.escuchar(accion);',
-          shortCircuit: true,
-        };
-      }
-      if (contexto.parentURL?.startsWith(PANEL.href) && especificador === './cliente.js') {
-        const codigo = 'export const crearClientePanel = (opciones) => globalThis.__pruebaPanel.crear(opciones);';
-        return { url: `data:text/javascript,${encodeURIComponent(codigo)}`, shortCircuit: true };
-      }
-      return siguiente(especificador, contexto);
+      const url = contexto.parentURL?.startsWith(PANEL.href) ? sustitutos.get(especificador) : undefined;
+      return url === undefined ? siguiente(especificador, contexto) : { url, shortCircuit: true };
     },
   });
   t.after(() => {

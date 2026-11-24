@@ -5,9 +5,11 @@
 // forma de un código de participante se ignora sin decir nada. El código no viaja al servidor hasta que se responde:
 // la encuesta lo recibe en el fragmento de su dirección (encuesta.html#codigo=…) y lo envía en el cuerpo del envío.
 // Mientras haya una invitación guardada, el pie de la página lleva un enlace discreto a la encuesta; la vista final del
-// recorrido la ofrece de forma destacada (recorrido/entrega-final.js).
+// recorrido la ofrece de forma destacada (recorrido/entrega-final.js). La encuesta la responde el servidor de Node: sin
+// él (con-servidor.js en falso, la web de Firebase Hosting), no hay encuesta, así que ni se recoge ni se ofrece nada.
 
 import { escucharBorrado } from './aviso-de-borrado.js';
+import { CON_SERVIDOR } from './con-servidor.js';
 import { crear } from './dom.js';
 import { FORMATO } from './encuesta-codigo.js';
 import { escribir, escribirAtributo } from './idioma.js';
@@ -40,8 +42,13 @@ export function enlaceDeLaEncuesta(codigo) {
   return `encuesta.html#codigo=${codigo}`;
 }
 
-/** El código de la invitación guardada en esta pestaña, o null. @returns {string | null} */
+/** El código de la invitación guardada en esta pestaña, o null (siempre, sin servidor). @returns {string | null} */
 export function invitacionGuardada() {
+  return CON_SERVIDOR ? invitacionDeLaPestana() : null;
+}
+
+/** El código de la invitación que guarda el almacenamiento de la pestaña, o null. @returns {string | null} */
+function invitacionDeLaPestana() {
   try {
     const valor = sessionStorage.getItem(CLAVE_INVITACION);
     return esInvitacion(valor) ? valor : null;
@@ -106,10 +113,16 @@ function descodificado(valor) {
  * Devuelve el código, o null si la dirección no traía una invitación con la forma correcta. Solo toca los fragmentos
  * cuyo valor empieza por PART-: la misma marca `#invitacion=` lleva también la invitación de socio de
  * activar-acceso.html (conectividad/fragmento.js), que se queda intacta para su página, cargue antes o después que este
- * módulo; y cualquier otro fragmento del sitio (#t-datos, #pasar=…) tampoco se toca.
+ * módulo; y cualquier otro fragmento del sitio (#t-datos, #pasar=…) tampoco se toca. Sin servidor, devuelve null sin
+ * tocar nada.
  * @returns {string | null}
  */
 export function recogerInvitacion() {
+  return CON_SERVIDOR ? recogerDelFragmento() : null;
+}
+
+/** La invitación del fragmento de la dirección, recogida como dice recogerInvitacion. @returns {string | null} */
+function recogerDelFragmento() {
   if (typeof location === 'undefined' || !location.hash.startsWith(MARCA)) {
     return null;
   }

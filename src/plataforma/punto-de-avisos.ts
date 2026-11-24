@@ -1,4 +1,4 @@
-// El punto que recibe los avisos técnicos del navegador en RUTA_DE_AVISOS (cabeceras-web.ts): solo POST con
+// El punto que recibe los avisos técnicos del navegador en RUTA_DE_AVISOS (cabeceras-de-avisos.ts): solo POST con
 // application/reports+json (Reporting API, 2.2), con tope de bytes (el de la API), de informes por envío y de envíos
 // por minuto en cada instancia, sin mirar quién los manda. El tope de envíos es de cada instancia, no del despliegue
 // entero: cada instancia del Worker lleva su propia cuenta. Las dos entradas de Cloudflare lo atienden sin sesión ni

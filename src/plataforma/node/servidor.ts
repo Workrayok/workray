@@ -37,16 +37,15 @@ import {
   esRutaApiAdministrada,
   esRutaMantenimiento,
 } from '../administracion.ts';
+import { RUTA_DE_AVISOS } from '../cabeceras-de-avisos.ts';
 import {
   CACHE_DE_LA_WEB,
   type CabecerasDeLaWeb,
   cabecerasDeArchivo,
   cabecerasDeLaWeb,
   MODO_DEL_RECORRIDO_REAL,
-  POLITICA_DE_LA_API,
   PORTADA,
   RUTA_CATALOGO_DE_APIS,
-  RUTA_DE_AVISOS,
   RUTA_DEL_MODO_DEL_RECORRIDO,
   tipoPropioDe,
 } from '../cabeceras-web.ts';
@@ -54,6 +53,7 @@ import { respuestaDelCatalogo } from '../catalogo-de-apis.ts';
 import { esDescripcionDeConectividad, respuestaDeDescripcion } from '../descripcion-conectividad.ts';
 import { PAGINA_NO_EXISTE } from '../pagina-no-existe.ts';
 import { archivoDelPaquetePublicado, CACHE_DEL_PAQUETE } from '../paquete-publicado.ts';
+import { POLITICA_DE_LA_API } from '../politica-de-contenidos.ts';
 import { crearPuntoDeAvisos } from '../punto-de-avisos.ts';
 import { type DatosDeSeguridad, datosDeSeguridad, RUTA_SECURITY_TXT, textoDeSecurityTxt } from '../seguridad-txt.ts';
 import { type CarpetaExacta, esArchivoExacto } from './archivo-exacto.ts';

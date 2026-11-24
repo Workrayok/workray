@@ -25,7 +25,7 @@
     <link rel="stylesheet" href="estilos/contenidos.css" />
     <link rel="stylesheet" href="estilos/etapas.css" />
     <link rel="stylesheet" href="estilos/que-es-faro.css" />
-    <link rel="stylesheet" href="estilos/conectividad.css" />
+    <link rel="stylesheet" href="estilos/conectividad.css" data-con-servidor />
     <script type="module" src="scripts/sitio.js"></script>
     <!-- Los textos se escriben en cuanto se ejecuta sitio.js: sus diccionarios se piden a la vez que él. -->
     <link rel="modulepreload" href="idiomas/cargar.js" />
@@ -34,7 +34,7 @@
     <link rel="modulepreload" href="scripts/version.js" />
     <script type="module" src="scripts/etapas.js"></script>
     <script type="module" src="scripts/desplegables-de-pagina.js"></script>
-    <script type="module" src="scripts/conectividad-etapa.js"></script>
+    <script type="module" src="scripts/conectividad-etapa.js" data-con-servidor></script>
   </head>
   <body>
     <a class="salto" href="#contenido" data-texto="comun.saltar">Saltar al contenido</a>
@@ -224,7 +224,7 @@
                 ><span class="etapas-nombre" data-texto="que-es-faro.etapa.3">Tu privacidad</span></a
               ></li
             >
-            <li
+            <li data-con-servidor
               ><a href="#conectividad"
                 ><span class="etapas-numero">4</span
                 ><span class="etapas-nombre" data-texto="que-es-faro.etapa.4">Conectividad</span></a
@@ -371,7 +371,7 @@
             data-texto-aria-label="comun.etapas.controles"
             data-etapas-controles
             hidden
-            ><a class="etapas-siguiente" href="#conectividad"
+            ><a class="etapas-siguiente" href="#conectividad" data-con-servidor
               ><span class="etapas-siguiente-rotulo" data-texto="comun.etapas.siguiente"
                 >Siguiente · <span>4</span> de <span>4</span></span
               ><span class="etapas-siguiente-nombre" data-texto="que-es-faro.etapa.4">Conectividad</span
@@ -386,7 +386,7 @@
             ></nav
           ></div
         >
-        <div class="etapa" id="conectividad" data-etapa
+        <div class="etapa" id="conectividad" data-etapa data-con-servidor
           ><section class="bloque" aria-labelledby="t-conectividad"
             ><h2 id="t-conectividad" data-texto="que-es-faro.nuevo.conectividad">Conectividad</h2
             ><p data-texto="que-es-faro.nuevo.conectar"

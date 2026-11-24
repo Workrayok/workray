@@ -1,5 +1,6 @@
 // Resumen de lecturas ya recibidas por el cliente; no consulta ni cambia la sesión.
 import { texto } from '../scripts/textos.js';
+import { ACCIONES_DEL_PANEL } from './acciones-del-panel.js';
 import { fechaPanel } from './fechas-panel.js';
 import { resumirSaludDatos } from './salud-datos.js';
 import { mostrarServicio } from './servicio-panel.js';
@@ -70,21 +71,24 @@ function actualizacion(estado) {
   }
   return { ...tarjeta, estado: `${t(`activacion.${registro.fase}`)} · ${fechaPanel(registro.actualizadoEn)}`, tono };
 }
-/** @param {EstadoClientePanel} estado @param {boolean} [sinConexion] @returns {Tarjeta[]} */
-export function resumirTablero(estado, sinConexion = false) {
+/** La tarjeta de la publicación solo existe si el panel muestra esa acción: lleva a ella y de ella sale su estado.
+ * @param {EstadoClientePanel} estado @param {boolean} [sinConexion]
+ * @param {Readonly<import('./acciones-del-panel.js').AccionesDelPanel>} [acciones] @returns {Tarjeta[]} */
+export function resumirTablero(estado, sinConexion = false, acciones = ACCIONES_DEL_PANEL) {
   const activa = estado.estado === 'activa' && !sinConexion;
   const sesion = sinConexion ? t('sin-conexion') : t(`sesion.${estado.estado}`);
   /** @type {Tarjeta} */
   const aplicacion = { nombre: t('aplicacion'), estado: sesion, tono: activa ? 'verde' : 'pendiente', enlace: null };
   if (estado.estado === 'activa' && !sinConexion) {
-    return [aplicacion, conexiones(estado), fuentes(estado), actualizacion(estado)];
+    const tarjetas = [aplicacion, conexiones(estado), fuentes(estado)];
+    return acciones.activacion ? [...tarjetas, actualizacion(estado)] : tarjetas;
   }
-  return [
+  const tarjetas = [
     aplicacion,
     sinComprobar('conexiones', '#panel-conectividad'),
     sinComprobar('fuentes', '#panel-fuentes'),
-    sinComprobar('actualizacion', '#panel-historial'),
   ];
+  return acciones.activacion ? [...tarjetas, sinComprobar('actualizacion', '#panel-historial')] : tarjetas;
 }
 /** @param {Tarjeta} tarjeta */
 function crearTarjeta(tarjeta) {
@@ -105,15 +109,16 @@ function crearTarjeta(tarjeta) {
   nodo.append(luz, nombre, valor);
   return nodo;
 }
-/** El resumen de cuatro tarjetas y, debajo, el estado de los datos por tema y las revisiones que tocan.
- * @param {EstadoClientePanel} estado @param {boolean} sinConexion */
-export function mostrarTablero(estado, sinConexion) {
+/** El resumen en tarjetas y, debajo, el estado de los datos por tema y las revisiones que tocan.
+ * @param {EstadoClientePanel} estado @param {boolean} sinConexion
+ * @param {Readonly<import('./acciones-del-panel.js').AccionesDelPanel>} [acciones] */
+export function mostrarTablero(estado, sinConexion, acciones = ACCIONES_DEL_PANEL) {
   mostrarServicio(estado, sinConexion);
   const tablero = document.getElementById('tablero-salud');
   if (!tablero) {
     return;
   }
-  const tarjetas = resumirTablero(estado, sinConexion);
+  const tarjetas = resumirTablero(estado, sinConexion, acciones);
   const firma = JSON.stringify(tarjetas);
   if (tablero.dataset.tablero === firma) {
     return;
