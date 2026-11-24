@@ -25,6 +25,43 @@ inicial porque no publica cambios.
 El estado muestra fechas, plazos, revisión pendiente de las fichas y última ejecución; necesita las fichas
 preparadas de formación abierta. No consulta la red ni escribe datos.
 
+### Inputs of the update
+
+The update needs `var/actualizacion/`, and `var/` is not in the repository: a fresh checkout has none of it. Each
+stage reads only what earlier stages or a person left there.
+
+| Folder | What it holds | Where it comes from |
+| --- | --- | --- |
+| `originales/<source>/` | The originals of the source and `procedencia.json`, the record of each one: official address, date, bytes and SHA-256 | The source's `descargar` stage, or saved by hand (table below) |
+| `preparados/<source>/` | What `preparar` reads from the originals; for the written sources, their hand-written content | The `preparar` stage, or written by hand (`abierta`, `textos`, `lecturas`, `hechos_informe`, `catalan`) |
+| `validados/<source>/` | The admitted set and its `validacion.json` | The `validar` stage; the course catalogue (`validados/catalogo-cursos/`) is admitted explicitly and never by the update |
+| `revisiones/` | Reviews closed by a person | The review itself |
+| `ejecuciones/` | Dated reports, attempts and the state of the update | The update |
+
+The complete way to obtain `var/` is to restore an operating generation ([Traslado de una generación
+operativa](#traslado-de-una-generación-operativa)): it carries every hand-kept input with its record. Without one,
+each hand-kept input is saved as follows and recorded with its address, date and SHA-256.
+
+| Hand-kept input | Where it comes from | Why it is not downloaded by code |
+| --- | --- | --- |
+| `originales/agencia/` | The three PDFs of the Agència FP.CAT offer, from their official address | fp.gencat.cat disallows automated reading in its robots.txt |
+| `originales/memoria-fpcat/` | The PDF of the annual report of the Agència FP.CAT | The same robots.txt |
+| `originales/sepe-necesidades/` | The pages of the training-needs search of the SEPE Observatorio de las Ocupaciones, saved whole | The SEPE offers no direct download and no API |
+| `originales/perfiles/` | The table of certificate sections of the SEPE occupational profiles | Manual policy: a person records it with its SHA-256 |
+| `originales/certificados2016/` | The PDF of the SEPE 2016 training-needs report and the JSONL cells of its Annexes III and IV | A closed report whose tables are transcribed once |
+| `originales/formacion/` | The EURES, SEPE, SOC-specialty and DigComp catalogues | Each edition is reviewed by a person; the update downloads only the SOC offer |
+| `originales/cataluna/` | The fixed 2021 Census references, next to the quarterly tables | The 2021 Census is fixed; the quarterly tables are downloaded |
+| `originales/derechos/crl-recomendaciones-ia-paginas-<date>.json` | The page-by-page text of the CRL recommendations PDF (the PDF itself is downloaded) | The extraction is kept with its SHA-256, not produced by the update |
+| `originales/metodos/` | `consenso-isco4.json`, recomputed with `python -m plataforma_datos.orquestacion.exportacion.consenso_de_metodos` from Faro's calculation | Faro's calculation includes a method that is not published (see `consenso_de_metodos.RETIRADOS`) |
+| `preparados/abierta/fichas.json` | One record per course, written by the team from each course page | The platforms' conditions do not allow extracting their content |
+| `preparados/textos/tareas-piloto.json` | The hand-written texts of the pilot case | Authored content, not a source |
+| `validados/catalogo-cursos/validacion.json` | The explicit admission of the course catalogue ([operaciones manuales](../../../docs/operacion-manual-datos.md)) | The update reads the admitted catalogue and never creates it |
+
+When an input is missing, its stage stops with one line in English that starts with `missing input:`, names the path
+and says what to do (`plataforma_datos.comun.nucleo.motivo_de_entrada_ausente`, the only text for it). The update
+prints that line as the step's cause, does not retry the download (waiting does not create the file), records the
+closed cause `entrada-ausente`, keeps the module's published version and goes on with the other modules.
+
 Las políticas evitan admitir silenciosamente una edición incompatible:
 
 | Política | Tratamiento |
@@ -45,6 +82,8 @@ Una descarga o una reconstrucción correcta no acredita por sí sola la vigencia
 
 El coordinador trabaja en serie, con una pausa de 5 segundos antes de cada fuente que descarga de
 la red, incluida la primera. Una descarga fallida se reintenta una vez tras 60 segundos.
+A download stopped by a missing input is not retried. Every failed step prints its real cause on one line,
+`fails: <cause> (retrying in 60 s)` or `red (exit code N): <cause>`, where the cause is the stage's last error line.
 Las órdenes tienen un límite de 45 minutos; `procesos.py` cierra el grupo de procesos que ha creado
 al terminar o agotar el plazo. Cada fuente puede aplicar además sus propios límites y pausas.
 No se terminan procesos ajenos por su nombre. Las órdenes reciben un entorno explícito que excluye

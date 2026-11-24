@@ -1,9 +1,9 @@
 """Consenso de métodos de exposición a la IA por ocupación, para la confianza del informe breve.
 
-Lee el cálculo de Faro guardado en `originales/metodos/consenso-isco4.json` (comprobando su huella con su procedencia),
-calculado previamente; su generador no forma parte de esta entrega:
-para cada ocupación ISCO-08 de 4 cifras con nota de la OIT, el tercio en que la sitúa la OIT y cuántos de los demás
-métodos publicados la sitúan en el mismo tercio. Solo se publica lo que lee el informe.
+Lee el cálculo guardado en `originales/metodos/consenso-isco4.json` (comprobando su huella con su procedencia), que
+consenso_de_metodos recalcula desde el de Faro solo con los métodos publicados: para cada ocupación ISCO-08 de 4 cifras
+con nota de la OIT, el tercio en que la sitúa la OIT y cuántos de los demás métodos publicados la sitúan en el mismo
+tercio. Solo se publica lo que lee el informe.
 """
 
 from pathlib import Path

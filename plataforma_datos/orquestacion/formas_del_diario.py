@@ -12,7 +12,7 @@ MOTIVOS_NO_CALCULADO = ("sin-almacen", "almacen-ilegible")
 # Única causa que una etapa de fuente puede llevar al parte; la anota el motor al terminar la etapa.
 CAUSA_DE_ETAPA = re.compile(
     r"http-[45][0-9]{2}|etapa-rechazada|certificado-no-verificable|plazo-agotado|proceso-no-disponible|"
-    r"evidencias-ediciones-incompletas|pagina-de-comprobacion"
+    r"evidencias-ediciones-incompletas|pagina-de-comprobacion|entrada-ausente"
 )
 
 

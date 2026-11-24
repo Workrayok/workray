@@ -17,7 +17,15 @@ from urllib.parse import urlsplit
 
 from plataforma_datos.comun import entrada_salida, perfil_web
 from plataforma_datos.comun.entrada_salida import guardar_json, leer_json
-from plataforma_datos.comun.nucleo import DATOS_RELATIVOS, RAIZ, Controles, Descarga, FormatoInesperado, exigir
+from plataforma_datos.comun.nucleo import (
+    DATOS_RELATIVOS,
+    RAIZ,
+    Controles,
+    Descarga,
+    FormatoInesperado,
+    exigir,
+    motivo_de_entrada_ausente,
+)
 from plataforma_datos.comun.observacion_remota import observar_original
 from plataforma_datos.cursos import (
     admision_catalogo,
@@ -129,7 +137,17 @@ def conocidos(fuente: str, raiz: Path) -> list[ObjetoJson] | ObjetoJson:
         Programas del proveedor, sin transformar su mera presencia en oferta.
     """
     area = raiz / almacen_catalogo.RUTA
-    exigir((area / "validacion.json").is_file(), "Catálogo sin inicialización admitida explícita", FormatoInesperado)
+    admision = area / "validacion.json"
+    # Sin admisión, FormatoInesperado: quien lee un conjunto admitido lo trata como admisión que no se reproduce.
+    exigir(
+        admision.is_file(),
+        motivo_de_entrada_ausente(
+            f"{entrada_salida.relativa(admision)}, the explicit admission of the course catalogue",
+            "The update reads the admitted catalogue and never creates it: restore var/ from an operating generation, "
+            "or build and admit it as docs/operacion-manual-datos.md describes.",
+        ),
+        FormatoInesperado,
+    )
     solicitud = almacen_catalogo.solicitud(area)
     sha_admision = entrada_salida.sha256(solicitud.validacion_destino)
     if fuente == "fundae":

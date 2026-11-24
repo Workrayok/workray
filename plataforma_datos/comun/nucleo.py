@@ -72,6 +72,40 @@ class ArchivoFaltante(ErrorFuente):
     """Falta un archivo necesario para una etapa."""
 
 
+# Comienzo fijo del motivo de una entrada que falta: la actualización lo reconoce en la salida de una etapa para no
+# repetirla (esperar no crea el archivo) y para anotarla con su causa cerrada, «entrada-ausente».
+MARCA_DE_ENTRADA_AUSENTE: Final = "missing input: "
+# La sección de la guía de datos que describe cada entrada de la actualización y de dónde sale.
+GUIA_DE_ENTRADAS: Final = 'plataforma_datos/orquestacion/docs/actualizacion.md, "Inputs of the update"'
+
+
+def motivo_de_entrada_ausente(que_falta: str, que_hacer: str) -> str:
+    """Compone el único mensaje de una entrada que falta: en inglés y en una línea, qué falta y qué hacer.
+
+    Lo comparten las fuentes, el catálogo de cursos y la actualización, que lo muestra en vivo tal cual.
+
+    Args:
+        que_falta: Lo que falta, con su ruta relativa a la raíz.
+        que_hacer: Qué hacer para que exista: una frase en inglés terminada en punto.
+
+    Returns:
+        El motivo, que empieza por MARCA_DE_ENTRADA_AUSENTE.
+    """
+    return f"{MARCA_DE_ENTRADA_AUSENTE}{que_falta}. {que_hacer} See {GUIA_DE_ENTRADAS}."
+
+
+class EntradaAusente(ArchivoFaltante):
+    """Falta una entrada de la actualización; su motivo es el común (motivo_de_entrada_ausente)."""
+
+    def __init__(self, que_falta: str, que_hacer: str | None = None) -> None:
+        """Compone el motivo con lo que falta y qué hacer, en inglés.
+
+        Con un solo texto, ese texto ya es el motivo: así se copia el error con otro prefijo (`type(error)(texto)`)
+        y se reconstruye desde sus `args`, como cualquier excepción.
+        """
+        super().__init__(que_falta if que_hacer is None else motivo_de_entrada_ausente(que_falta, que_hacer))
+
+
 # Lo que una orden de la cadena explica en una línea, sin traza: sus propios errores, los del disco y los de SQLite,
 # y un original dañado que no se puede abrir como .zip (un libro .xlsx también lo es) o como JSON.
 ERRORES_CON_MOTIVO = (ErrorFuente, OSError, sqlite3.Error, zipfile.BadZipFile, json.JSONDecodeError)

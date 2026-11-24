@@ -57,7 +57,8 @@ class PruebaRevision(unittest.TestCase):
         with self.assertRaises(ArchivoFaltante) as error:
             leer_admitidas(self.carpeta / "admitidas.tsv", REGLA_DE_EJEMPLO)
         self.assertIn("admitidas.tsv", str(error.exception))
-        self.assertIn("sin revisar", str(error.exception))
+        self.assertIn("missing input: ", str(error.exception))
+        self.assertIn("unreviewed", str(error.exception))
 
     def test_validar_sin_lista_falla_antes_de_escribir_nada(self) -> None:
         """La validación lee la lista lo primero: sin ella no calcula ni guarda ningún conjunto."""

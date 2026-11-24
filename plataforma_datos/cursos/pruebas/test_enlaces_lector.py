@@ -152,7 +152,7 @@ class LectorDePuntaAPunta(unittest.TestCase):
     def test_sin_un_preparado_de_la_formacion_la_orden_dice_cual_falta(self) -> None:
         """Si falta un preparado, el error nombra el archivo y no se guarda nada."""
         self.rutas_de_formacion["cursos"].unlink()
-        with self.assertRaisesRegex(ArchivoFaltante, "enlaces: .*falta .*soc-cursos.jsonl"):
+        with self.assertRaisesRegex(ArchivoFaltante, "enlaces: .*missing input: .*soc-cursos.jsonl"):
             lector.descargar()
         self.assertFalse((self.raiz / "originales" / "enlaces" / "observaciones.json").exists())
 
