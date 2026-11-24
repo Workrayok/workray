@@ -1,7 +1,7 @@
 # Workray
 
 Workray shows a worker how generative AI affects their occupation, task by task, using official data and
-engines that run in the browser. The Keeper, its generative AI layer, lets people describe their work in their own
+engines that run in the browser. Workray AI, its generative AI layer, lets people describe their work in their own
 words and explains the report in plain language, on the device with Gemini Nano when Chrome offers it and with Gemini
 in the cloud through Firebase AI Logic only when the person allows it.
 
@@ -19,15 +19,15 @@ occupation; the report lists its official tasks with their exposure, the job mar
 training and accreditation they can take next. Everything is available in English, Spanish and Catalan. The estimates
 describe exposure; they do not predict whether one person will lose their job.
 
-## The Keeper: hybrid inference with Firebase AI Logic
+## Workray AI: hybrid inference with Firebase AI Logic
 
-The Keeper does four things. It never replaces the engines: it translates between the person and the official data.
-"Keeper" is the name of the module in the code (`web/scripts/keeper/`). The interface shows the AI under its visible
-name, which lives in one dictionary key per language (`marca.ia`, cited as `{ia}` in every text that names it).
+Workray AI does four things. It never replaces the engines: it translates between the person and the official data.
+"Keeper" is only the name of its module in the code (`web/scripts/keeper/`); the name the person reads, "Workray AI",
+lives in one dictionary key per language (`marca.ia`, cited as `{ia}` in every text that names it).
 
 | Task | What it does | Where it runs |
 | --- | --- | --- |
-| Understand | Turns the person's own story, in any language, into the vocabulary of the official classifications, which the engine then uses to decide the occupation. The person sees what the Keeper understood. | Device first |
+| Understand | Turns the person's own story, in any language, into the vocabulary of the official classifications, which the engine then uses to decide the occupation. The person sees what Workray AI understood. | Device first |
 | Match tasks | Marks which official tasks of the chosen occupation the person mentioned, as a proposal they confirm. | Device first |
 | Explain and answer | Explains the report and answers questions using only the facts of that report. | Device first |
 | Brief | Writes the full summary of the report, a long document. | Cloud with permission and a connection; otherwise the device, one section at a time |
@@ -42,10 +42,13 @@ Every request goes through one pure function, `decideRoute` in
 | The same, with the cloud allowed | Device, with the cloud as a safety net | `PREFER_ON_DEVICE` |
 | Catalan output (Gemini Nano does not write Catalan), cloud allowed | Cloud | `ONLY_IN_CLOUD` |
 | Catalan output, cloud not allowed | Device, in Spanish, with a notice | `ONLY_ON_DEVICE` |
-| Full brief, or a text larger than the on-device window | Cloud if allowed; otherwise the Keeper asks | `ONLY_IN_CLOUD` |
-| Gemini Nano downloadable | The Keeper offers the download (the person's gesture starts it) | none |
+| Full brief, cloud allowed and online | Cloud: a long document reads better from the larger model | `ONLY_IN_CLOUD` |
+| Full brief, Gemini Nano available, no usable cloud (offline, not allowed, or the person chose the device) | Device, one single-turn request per section | `ONLY_ON_DEVICE` |
+| Full brief in Catalan, no usable cloud | Not written on the device: the permission is asked, or the panel says why | none |
+| A text larger than the on-device window | Cloud if allowed; otherwise Workray AI asks | `ONLY_IN_CLOUD` |
+| Gemini Nano downloadable | Workray AI offers the download (the person's gesture starts it) | none |
 | No on-device model, cloud allowed | Cloud | `ONLY_IN_CLOUD` |
-| No on-device model, cloud configured but not allowed | The Keeper asks for permission | none |
+| No on-device model, cloud configured but not allowed | Workray AI asks for permission | none |
 | No on-device model and no usable cloud (not configured, offline or switched off in Remote Config) | Off: the journey is done by hand | none |
 
 Firebase App Check protects the cloud calls, and Remote Config can change the cloud model, switch the cloud off and
@@ -56,16 +59,16 @@ tune the on-device text limit without a new release. The full design, with the r
 
 1. The engines and the data run on the device. What the person writes is not sent to any Workray server. There
    are no accounts.
-2. The Keeper uses a generative AI model. If the browser offers one (Chrome with Gemini Nano), it works on the
+2. Workray AI uses a generative AI model. If the browser offers one (Chrome with Gemini Nano), it works on the
    device and nothing leaves it.
-3. If the device cannot do the task, the Keeper stays off until the person allows the cloud. With that permission,
+3. If the device cannot do the task, Workray AI stays off until the person allows the cloud. With that permission,
    the text is sent to Gemini (Google) through Firebase AI Logic, after removing the personal data Workray
    recognizes (emails, phone numbers, identity documents and similar).
 4. Long documents (the full summary of the report) are written in the cloud, with that same permission, when there is
    a connection. Otherwise Gemini Nano writes them on the device, one section at a time, and nothing leaves it.
-5. Every answer of the Keeper says where it was made: "On this device" or "Gemini in the cloud".
-6. The Keeper can be wrong. The figures of the report come from official sources; the Keeper only explains them.
-7. Without the Keeper everything still works: the whole journey can be done by hand.
+5. Every answer of Workray AI says where it was made: "On this device" or "Gemini in the cloud".
+6. Workray AI can be wrong. The figures of the report come from official sources; Workray AI only explains them.
+7. Without Workray AI everything still works: the whole journey can be done by hand.
 
 Before the person allows the cloud, the product makes no request to Google at all: no App Check, no Remote Config, no
 Installations, no model. [`pruebas/plataforma/csp-origenes-del-keeper.test.ts`](pruebas/plataforma/csp-origenes-del-keeper.test.ts)
@@ -77,7 +80,7 @@ checks how the service worker treats requests to them.
 
 The device route works end to end in Chrome 157 with Gemini Nano. A story written in English becomes, on the device,
 a "What I understood" card with the "On this device" badge (8 to 11 seconds on the test machine, which runs the model
-on its CPU). The occupation engine proposes the official occupation, the Keeper marks the tasks the person mentioned,
+on its CPU). The occupation engine proposes the official occupation, Workray AI marks the tasks the person mentioned,
 the report comes out in English, and the question panel of the report explains it and answers questions. That whole journey
 makes no request to any other origin.
 
@@ -88,7 +91,7 @@ The cloud route is implemented and covered by tests with a stand-in SDK; this RE
 
 | Path | What it shows |
 | --- | --- |
-| [`docs/hybrid-ai.md`](docs/hybrid-ai.md) | The design of the Keeper: tasks, routing table, privacy guarantee, Gemini Nano, Firebase setup and measured limits. |
+| [`docs/hybrid-ai.md`](docs/hybrid-ai.md) | The design of Workray AI: tasks, routing table, privacy guarantee, Gemini Nano, Firebase setup and measured limits. |
 | [`web/scripts/keeper/firebase.js`](web/scripts/keeper/firebase.js) | The only module that imports the Firebase SDK: `getAI`, `getGenerativeModel` and `InferenceMode`, with the mode chosen by the router, plus App Check and Remote Config for the cloud. On-device tasks use a device-only app without a project; App Check and Remote Config start only when a task goes to the cloud with permission. The source of each answer is read from the SDK's `inferenceSource`. |
 | [`web/scripts/keeper/routing.js`](web/scripts/keeper/routing.js) | `decideRoute`, the hybrid routing table above, without side effects. |
 | [`web/scripts/keeper/runner.js`](web/scripts/keeper/runner.js) | How one task runs: device state, route, personal data scrubbing, model in the chosen inference mode, answer. |
@@ -97,24 +100,24 @@ The cloud route is implemented and covered by tests with a stand-in SDK; this RE
 | [`web/terceros/firebase/`](web/terceros/firebase/) | The four ESM modules of `firebase@13.3.0`, served from the site itself, with their license and a `procedencia.json` that records every change. [`herramientas/terceros/firebase.ts`](herramientas/terceros/firebase.ts) (`npm run terceros:firebase`) reproduces the copy from npm and checks its hashes. |
 | [`web/keeper.config.example.json`](web/keeper.config.example.json) | The shape of the Firebase configuration for the cloud route: the debug token for local development, or the reCAPTCHA Enterprise site key of the published site. |
 | [`web/scripts/keeper/recaptcha.js`](web/scripts/keeper/recaptcha.js) | The Trusted Types `default` policy for production App Check: it admits only the two reCAPTCHA Enterprise script addresses. |
-| [`pruebas/web-keeper/`](pruebas/web-keeper/) | The Keeper's tests, 87 in 10 files: routing, Firebase with a stand-in SDK, facade, privacy, prompts, fact sheet, configuration and interface. |
-| [`src/plataforma/cabeceras-web.ts`](src/plataforma/cabeceras-web.ts) | The Content Security Policy: `connect-src` admits exactly the four Firebase origins the Keeper needs. |
-| [`src/seguridad/privacidad.ts`](src/seguridad/privacidad.ts) | The personal data filter shared by the engine and the Keeper. |
+| [`pruebas/web-keeper/`](pruebas/web-keeper/) | The tests of Workray AI: routing, Firebase with a stand-in SDK, facade, privacy, prompts, fact sheet, configuration and interface. |
+| [`src/plataforma/cabeceras-web.ts`](src/plataforma/cabeceras-web.ts) | The Content Security Policy: `connect-src` admits exactly the four Firebase origins Workray AI needs. |
+| [`src/seguridad/privacidad.ts`](src/seguridad/privacidad.ts) | The personal data filter shared by the engine and Workray AI. |
 
 ## Built during the submission period
 
 The submission period of #BuildHybridAI runs from 11 to 30 November 2026. In that period this repository added:
 
-- **The Keeper**: the hybrid generative AI layer described above, with Firebase AI Logic (Gemini Nano on the device,
+- **Workray AI**: the hybrid generative AI layer described above, with Firebase AI Logic (Gemini Nano on the device,
   Gemini in the cloud), Firebase App Check and Firebase Remote Config, its interface, its tests and the security
   policy changes that allow only its origins.
-- **English** as a third language of the whole product, next to Spanish and Catalan: 16 interface dictionaries
+- **English** as a third language of the whole product, next to Spanish and Catalan: the interface dictionaries
   ([`web/idiomas/en/`](web/idiomas/en/)) and the report in English. Occupational content in English comes from official
   sources in [`datos/ingles.json`](datos/ingles.json): 3,264 ILO task statements and 436 ILO group titles, and 3,039
   ESCO labels with 30,387 alternative labels. The short task names were translated with AI and are marked as such.
   What exists only in Spanish or Catalan (official course names, legal quotations) is shown in its original language,
   marked with `lang`.
-- **English occupation search** for when the Keeper is off
+- **English occupation search** for when Workray AI is off
   ([`motores/ocupaciones/src/busqueda/ingles.ts`](motores/ocupaciones/src/busqueda/ingles.ts)): it finds the right
   occupation in 94.4% of a bank of 72 English cases.
 - **The visible name Workray** in the three languages.
@@ -138,7 +141,7 @@ is exactly the Faro 1.0.0 source. Faro brought:
 
 Requirements: Node.js 24.22.3 or a later 24.x release (`engines` in `package.json` admits `>=24.22.3 <25`; the official
 24.22.3 build bundles SQLite 3.54.1), and
-Chrome for the Keeper.
+Chrome for Workray AI.
 
 ```sh
 npm ci
@@ -155,8 +158,8 @@ the optional services.
 Chrome 148 or later exposes Gemini Nano to web pages through its Prompt API. Chrome publishes these requirements:
 Windows 10 or 11, macOS 13 or later, Linux, or ChromeOS on Chromebook Plus; at least 22 GB free on the volume that
 holds the Chrome profile; a GPU with more than 4 GB of video memory, or 16 GB of RAM and 4 CPU cores; and an unmetered
-connection for the first download. The model is downloaded once, when the Keeper offers it and you accept; after that
-it works without a network. If the Keeper says the on-device model is not available, `chrome://on-device-internals`
+connection for the first download. The model is downloaded once, when Workray AI offers it and you accept; after that
+it works without a network. If Workray AI says the on-device model is not available, `chrome://on-device-internals`
 shows the reason.
 
 ### Firebase for the cloud fallback
@@ -178,7 +181,7 @@ The device route needs no Firebase project. The cloud route does:
 
 7. Restart `npm run servir`.
 
-Without a complete `web/keeper.config.json`, the cloud counts as not configured and the Keeper works on the device
+Without a complete `web/keeper.config.json`, the cloud counts as not configured and Workray AI works on the device
 only. The file is ignored by Git. Never commit it: the App Check debug token grants access to your project. The
 [Firebase section of `docs/hybrid-ai.md`](docs/hybrid-ai.md#firebase-for-the-cloud) covers the optional Remote Config
 parameters (cloud model, cloud switch, on-device text limit);
@@ -197,11 +200,17 @@ command, run from `dist/` with a Firebase CLI session that has access to the pro
 cd dist && ../node_modules/.bin/firebase deploy --only hosting --project rewire-2
 ```
 
-[`docs/despliegue.md`](docs/despliegue.md) has the details.
+`rewire-2` is the fixed identifier of the Firebase project that hosts the `workray` site; Firebase does not let a
+project identifier be renamed. The build accepts only that project and stops if `web/keeper.config.json` names another
+one. To publish with your own project, change `proyecto` (the project identifier), `sitio` (the Hosting site, which must
+be unique in Firebase) and `claveDelSitio` (your reCAPTCHA Enterprise site key) in the `ALOJAMIENTO` object of
+[`herramientas/web/alojamiento-firebase.ts`](herramientas/web/alojamiento-firebase.ts), update the values that
+[`pruebas/web-publicacion/alojamiento-firebase.test.ts`](pruebas/web-publicacion/alojamiento-firebase.test.ts) fixes
+for them, and give your project identifier to `--project`. [`docs/despliegue.md`](docs/despliegue.md) has the details.
 
 ## Tests
 
-Single test files run with Node's test runner and no network. The Keeper's tests in `pruebas/web-keeper/` and the
+Single test files run with Node's test runner and no network. The tests of Workray AI in `pruebas/web-keeper/` and the
 security policy test `pruebas/plataforma/csp-origenes-del-keeper.test.ts` need only `npm ci`: no ESCO database, no
 Python, no browser and no build. The service worker test `pruebas/web-service-worker/keeper-otro-origen.test.ts`
 needs the local site built first (`npm run web:preparar`). Run them one file at a time:
@@ -223,7 +232,7 @@ later 3.12 release; this command creates a new `.venv` from the wheels and hashe
 python3.12 -m plataforma_datos.orquestacion.preparar_dependencias "$PWD"
 ```
 
-### Full verification and the ESCO database («Base ESCO para la verificación»)
+### Full verification and the ESCO database
 
 The first stage of `npm run verificar` and `npm test` checks the occupation engine against a local ESCO database,
 `var/actualizacion/validados/esco/biblioteca-esco.sqlite`. It is prepared from a pinned capture of the official ESCO
@@ -238,18 +247,18 @@ shasum -a 256 -c plataforma_datos/ocupaciones/fuentes/esco/captura.sha256 &&
 
 On Linux, `sha256sum -c` reads the same file. Without the database, both commands stop at that stage and say what is
 missing; they never skip the check. A new capture (`lector descargar`) is a data update and does not match the pinned
-hashes.
+hashes. When it is missing, the stage stops with the message "Base ESCO para la verificación".
 
 ## Repository layout
 
 The code inherited from Faro is written in Spanish: file names, identifiers, comments and the operation manuals. The
-Keeper module and the public documentation are in English. Internal identifiers keep the `faro` prefix (storage keys,
+module of Workray AI and the public documentation are in English. Internal identifiers keep the `faro` prefix (storage keys,
 caches, `FARO_*` variables), because renaming them would break the hashes and seals that protect the data and the
 engine.
 
 | Folder | Contents |
 | --- | --- |
-| [`web/`](web/) | The PWA: pages, styles, interface scripts (`web/scripts/`), the Keeper (`web/scripts/keeper/`), the dictionaries of the three languages (`web/idiomas/`) and bundled third-party code (`web/terceros/`). |
+| [`web/`](web/) | The PWA: pages, styles, interface scripts (`web/scripts/`), Workray AI (`web/scripts/keeper/`), the dictionaries of the three languages (`web/idiomas/`) and bundled third-party code (`web/terceros/`). |
 | [`motores/`](motores/) | The occupation engine (`ocupaciones/`) and the training engine (`cursos/`), with their own tests. |
 | [`src/`](src/) | Domain logic, reports, the service worker, security and the local Node server. |
 | [`compartido/`](compartido/) | Contracts shared between components. |
@@ -266,6 +275,13 @@ parts, the path of a query and of a data point, and a glossary), the [engines](m
 [application code](src/README.md), the [web journey](web/scripts/recorrido/README.md), the
 [data platform](plataforma_datos/README.md), and the [verification harness](scripts/README.md) and
 [tests](pruebas/README.md). These guides are in Spanish, like the code they describe.
+
+## The server mode inherited from Faro
+
+The Node server (`npm run servir`) still carries what Faro offered to institutions: an administration panel, a partner
+API and the MCP and A2A connectors for agents. They ship switched off. They are inherited from Faro and are not part of
+this submission: Workray is published as a static site on Firebase Hosting, which runs none of them. Their manuals
+stay in [`docs/`](docs/README.md), in Spanish.
 
 ## Data sources and licenses
 

@@ -11,9 +11,9 @@ export type ModoFormacionAbierta = (typeof MODOS_FORMACION_ABIERTA)[number];
 
 /** Cada modo de la formación abierta, en palabras, para el registro de arranque; el tipo exige que estén todos. */
 const DESCRIPCION_DEL_MODO: Readonly<Record<ModoFormacionAbierta, string>> = Object.freeze({
-  no: 'apagada',
-  publica: 'solo pública',
-  gratis: 'pública y gratuita de otras entidades',
+  no: 'off',
+  publica: 'public only',
+  gratis: 'public and free from other providers',
 });
 
 /** La configuración de la oferta del despliegue. */
@@ -34,9 +34,8 @@ export const OFERTA_POR_DEFECTO: OfertaDeFormacion = Object.freeze({
  * @param oferta - Configuración de la oferta del despliegue.
  * @param oferta.formacionAbierta - Modo de la formación abierta.
  * @param oferta.citilabDePago - Si se enseñan los cursos de pago de Citilab.
- * @returns La descripción, en castellano y sin datos de la persona.
+ * @returns La descripción, en inglés (es lo que lee quien arranca el servidor) y sin datos de la persona.
  */
 export function descripcionDeLaOferta({ formacionAbierta, citilabDePago }: OfertaDeFormacion): string {
-  const deCitilab = citilabDePago ? 'con' : 'sin';
-  return `formación abierta ${DESCRIPCION_DEL_MODO[formacionAbierta]} · Citilab ${deCitilab} cursos de pago`;
+  return `open training: ${DESCRIPCION_DEL_MODO[formacionAbierta]} · paid courses of the local training center: ${citilabDePago ? 'shown' : 'hidden'}`;
 }

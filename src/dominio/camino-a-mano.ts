@@ -12,5 +12,5 @@ export const CAMINO_A_MANO_POR_DEFECTO = true;
  * @returns La frase para el registro de arranque.
  */
 export function descripcionDelCaminoAMano(encendido: boolean): string {
-  return encendido ? 'selección manual disponible' : 'selección manual deshabilitada';
+  return encendido ? 'manual selection available' : 'manual selection disabled';
 }

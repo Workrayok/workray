@@ -55,7 +55,7 @@ interface Arranque {
 
 /** Lo que impide arrancar (un perfil a medias, el puerto ocupado), en una línea y sin la pila. */
 function noArranca(motivo: string): never {
-  console.error(`Faro no arranca: ${motivo}`);
+  console.error(`Workray does not start: ${motivo}`);
   process.exit(1);
 }
 
@@ -69,7 +69,7 @@ function puertoDelProceso(): number {
   if (Number.isInteger(puerto) && puerto > 0 && puerto <= PUERTO_MAXIMO) {
     return puerto;
   }
-  return noArranca(`FARO_PUERTO tiene que ser un puerto entre 1 y ${PUERTO_MAXIMO}, y es «${pedido}»`);
+  return noArranca(`FARO_PUERTO must be a port between 1 and ${PUERTO_MAXIMO}, and it is "${pedido}"`);
 }
 
 /** Configuración de servicio: perfil local y variables explícitas del proceso. */
@@ -92,19 +92,19 @@ function configuracionDelPerfil(variables: Record<string, string>): {
     if (!(error instanceof ErrorDeConfiguracion || error instanceof PlazoInvalido)) {
       throw error;
     }
-    return noArranca(`${error.message}. Revisa .dev.vars (plantilla: .dev.vars.example).`);
+    return noArranca(`${error.message}. Check .dev.vars (template: .dev.vars.example).`);
   }
 }
 
-/** La línea de arranque: dónde escucha Faro, su política de referencias, oferta y servicios. */
+/** La línea de arranque: dónde escucha Workray, su política de referencias, oferta y servicios. */
 function lineaDeArranque(puerto: number, delEntorno: DelEntorno) {
   const { oferta, caminoAMano, agentes } = delEntorno;
   return (
-    `Faro en http://${ANFITRION}:${puerto} · motor local · método «ampliada» · ` +
+    `Workray at http://${ANFITRION}:${puerto} · local engine · "extended" method · ` +
     `${descripcionDeLaOferta(oferta)} · ` +
-    `${descripcionDelCaminoAMano(caminoAMano)}${agentes.mcp ? ' · MCP de solo lectura en /mcp' : ''}` +
-    `${agentes.mcp && agentes.clavesFirmaMcp ? ', con las respuestas firmadas' : ''}` +
-    `${agentes.a2a ? ' · agente A2A en /a2a' : ''}`
+    `${descripcionDelCaminoAMano(caminoAMano)}${agentes.mcp ? ' · read-only MCP at /mcp' : ''}` +
+    `${agentes.mcp && agentes.clavesFirmaMcp ? ', with signed responses' : ''}` +
+    `${agentes.a2a ? ' · A2A agent at /a2a' : ''}`
   );
 }
 
@@ -153,7 +153,7 @@ function escuchar(
       throw error;
     }
     noArranca(
-      `el puerto ${puerto} ya está en uso (¿otro Faro abierto?). Ciérralo o usa otro: FARO_PUERTO=8790 npm run servir`,
+      `port ${puerto} is already in use (is another Workray open?). Close it or use another port: FARO_PUERTO=8790 npm run servir`,
     );
   });
   servidor.listen(puerto, ANFITRION, () => console.log(lineaDeArranque(puerto, delEntorno)));
@@ -166,8 +166,8 @@ async function iniciarServidor(arranque: Arranque, datos: Datos): Promise<void> 
 function avisarMotorDelDispositivo(web: string): void {
   if (!existsSync(join(web, MOTOR_DEL_DISPOSITIVO))) {
     console.warn(
-      `Aviso: falta el motor del dispositivo en ${web}, así que el recorrido no podrá responder. ` +
-        'Construye la web con npm run web:preparar.',
+      `Warning: the on-device engine is missing from ${web}, so the journey cannot answer. ` +
+        'Build the site with npm run web:preparar.',
     );
   }
 }
@@ -182,14 +182,14 @@ function avisarMotorDelDispositivo(web: string): void {
  */
 export function problemaDeLaPolitica(deLasPaginas: readonly string[], delServidor: string): string | undefined {
   if (!HUELLA_MAPA.test(delServidor)) {
-    return 'la huella de los mapas de .web-local/construccion.json no es una lista de huellas sha256';
+    return 'the module map fingerprints in .web-local/construccion.json are not a list of sha256 fingerprints';
   }
   const admitidas = new Set(delServidor.split(' '));
   const enLasPaginas = new Set(deLasPaginas);
   const iguales = admitidas.size === enLasPaginas.size && [...admitidas].every((huella) => enLasPaginas.has(huella));
   return iguales
     ? undefined
-    : 'la política de contenidos del servidor local no admite exactamente los mapas de módulos de .web-local/';
+    : "the local server's content security policy does not admit exactly the module maps of .web-local/";
 }
 
 /** Las huellas CSP de los mapas de módulos que llevan las páginas de una web. */
@@ -214,7 +214,7 @@ async function webQueSeSirve(): Promise<Pick<Arranque, 'web' | 'huellaMapaModulo
   const destino = process.env.FARO_WEB_LOCAL_DE_PRUEBA || WEB_LOCAL;
   let local: WebLocal | undefined = webLocalVigente(destino);
   if (!local) {
-    console.log('Construyendo la web local en .web-local/ (falta o sus fuentes han cambiado)…');
+    console.log('Building the local site in .web-local/ (it is missing or its sources changed)…');
     local = await construirWebLocal(destino);
   }
   const problema = problemaDeLaPolitica(await huellasDeLasPaginas(local.web), local.huellaMapaModulos);

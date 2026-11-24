@@ -419,7 +419,7 @@ export const TEXTOS_RECORRIDO = {
   'recorrido.local.lo-cuento.ejemplo': 'For example: “I do the payroll and the contracts.”',
   'recorrido.local.lo-cuento.etiqueta': 'Tell me what you do, in your own words',
   'recorrido.local.preparando':
-    'Workray is getting its engine ready on your device, so the engine can understand you without sending anything. This only happens the first time and may take a little while: it will continue on its own as soon as it is ready.',
+    'Workray is getting ready on your device, so that it can understand you without sending anything. This only happens the first time and may take a little while: it will continue on its own as soon as it is ready.',
   'recorrido.local.preparando.anuncio': 'Preparing Workray: {porcentaje}%.',
   'recorrido.local.preparando.anuncio-listo': 'Workray is ready.',
   'recorrido.local.preparando.archivos': '{guardados} of {archivos} files',

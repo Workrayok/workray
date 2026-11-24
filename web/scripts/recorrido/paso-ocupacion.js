@@ -1,4 +1,4 @@
-// La ocupación se reconoce en el dispositivo, con el motor local de Faro (ocupacion-local.js), y la persona decide.
+// La ocupación se reconoce en el dispositivo, con el motor local de Workray (ocupacion-local.js), y la persona decide.
 // Este módulo presenta las fases de flujo-ocupacion.js, las preguntas y las propuestas del motor. Los fallos conservan
 // la posibilidad de reintentar o explorar la clasificación oficial, salvo si el motor del dispositivo no es el de esta
 // versión: entonces solo queda «Tus datos», donde se arregla. Si la moderación para lo escrito, se muestran
@@ -60,13 +60,13 @@ const PENSANDO = traducible('recorrido.espera.pensando');
 const BUSCANDO_GRUPO = traducible('recorrido.espera.buscando-grupo');
 const BUSCANDO_CLASIFICACION = traducible('recorrido.espera.buscando-clasificacion');
 const PREPARANDO_TAREAS = traducible('recorrido.espera.preparando-tareas');
-/** Lo que dice la persona al pulsar los botones de la ocupación, y lo que ofrece Faro cuando algo falla. */
+/** Lo que dice la persona al pulsar los botones de la ocupación, y lo que ofrece Workray cuando algo falla. */
 const REINTENTAR = traducible('recorrido.reintentar');
 const OTRA_COSA = traducible('recorrido.ocupacion.otra-cosa');
 const NINGUNA_BUSCAR = traducible('recorrido.ocupacion.ninguna-buscar');
 const CONTAR_CON_PALABRAS = traducible('recorrido.explorar.contar');
 const BUSCAR_EN_LA_CLASIFICACION = traducible('recorrido.explorar.buscar');
-/** Lo que dice Faro con el motor del dispositivo. */
+/** Lo que dice Workray con el motor del dispositivo. */
 const PREPARANDO_FARO = traducible('recorrido.local.preparando');
 const NO_TE_HE_ENTENDIDO = traducible('recorrido.local.aclarar.titulo');
 const NINGUNA_DE_ESTAS = traducible('recorrido.ocupacion.ninguna-entendido');
@@ -132,7 +132,7 @@ function cambiar(evento) {
   return true;
 }
 
-/** La barra de escritura, para contestar a Faro. En una pregunta abierta, la respuesta se suma a lo ya dicho. */
+/** La barra de escritura, para contestar a Workray. En una pregunta abierta, la respuesta se suma a lo ya dicho. */
 function modoRespuesta() {
   const suma = flujo.fase === FASES.RESPONDIENDO;
   cambiarModo({
@@ -162,7 +162,7 @@ function botonQuePide() {
 }
 
 /**
- * Espera a la API con el mensaje fijo de Faro. Si falla, Faro lo cuenta y ofrece volver a intentarlo.
+ * Espera a la API con el mensaje fijo de Workray. Si falla, Workray lo cuenta y ofrece volver a intentarlo.
  * @template Resultado @param {() => Promise<Resultado>} trabajo @param {Parte} aviso
  * @param {() => void} [reintentar]
  */
@@ -221,7 +221,7 @@ function mostrarTarjeta({ nodos, alContinuar: continuar = null }) {
 }
 
 /**
- * Faro presenta la fase: su mensaje queda arriba, a la vista, y el foco va al primer control nuevo. `grupo` es el
+ * Workray presenta la fase: su mensaje queda arriba, a la vista, y el foco va al primer control nuevo. `grupo` es el
  * grupo que se confirma, ya completo.
  * @param {HTMLElement} foco @param {Grupo} [grupo]
  */
@@ -231,7 +231,7 @@ function presentar(foco, grupo = flujo.grupo ?? undefined) {
 }
 
 /**
- * Aplica la acción de un botón: la persona la dice en la conversación y Faro presenta la fase siguiente.
+ * Aplica la acción de un botón: la persona la dice en la conversación y Workray presenta la fase siguiente.
  * @param {Evento} evento @param {Parte} dicho
  */
 function accion(evento, dicho) {
@@ -244,7 +244,7 @@ function accion(evento, dicho) {
 }
 
 /**
- * «Continuar» con la ocupación marcada; sin ninguna, Faro recuerda las salidas.
+ * «Continuar» con la ocupación marcada; sin ninguna, Workray recuerda las salidas.
  * @param {Grupo} grupo
  */
 function continuarConLaOcupacion(grupo) {
@@ -296,7 +296,7 @@ async function presentarConfirmacion() {
 }
 
 /**
- * Devuelve si se ha podido presentar: sin la clasificación oficial, Faro ya ha contado el fallo y su salida. Es el
+ * Devuelve si se ha podido presentar: sin la clasificación oficial, Workray ya ha contado el fallo y su salida. Es el
  * único presentador que lo dice; los demás no devuelven nada, tampoco cuando fallan (presentarFase).
  * @returns {Promise<boolean>}
  */
@@ -319,7 +319,7 @@ async function presentarExploracion() {
   return true;
 }
 
-/** Faro espera que la persona escriba: tras «No, es otra cosa» o una pregunta abierta. La tarjeta no se ve. */
+/** Workray espera que la persona escriba: tras «No, es otra cosa» o una pregunta abierta. La tarjeta no se ve. */
 function presentarEscritura() {
   irA(PASO_RELATO);
   modoRespuesta();
@@ -365,7 +365,7 @@ function explorarLaClasificacion() {
 }
 
 /**
- * La clasificación ha fallado: Faro lo cuenta y ofrece buscar en la clasificación oficial y, si puede salir bien,
+ * La clasificación ha fallado: Workray lo cuenta y ofrece buscar en la clasificación oficial y, si puede salir bien,
  * reintentar (o lo que quede si el motor no es el de esta versión: salidasTrasElFallo).
  * @param {unknown} error @param {() => void} reintentar
  */
@@ -377,7 +377,7 @@ function contarFalloAlClasificar(error, reintentar) {
 }
 
 /**
- * La moderación ha parado lo escrito: Faro dice sus avisos y no lo vuelve a enviar. La persona puede escribir otra cosa
+ * La moderación ha parado lo escrito: Workray dice sus avisos y no lo vuelve a enviar. La persona puede escribir otra cosa
  * o buscar su ocupación en la clasificación oficial, que no usa IA: si la moderación se equivocara con un trabajo
  * legítimo, tampoco se queda sin seguir.
  * @param {Aviso[]} avisos
@@ -529,7 +529,7 @@ const DESTINOS_LOCALES = Object.freeze({
 });
 
 /**
- * Solo un saludo, un «gracias» o una pregunta sobre Faro: Faro responde y la persona vuelve a escribir desde donde
+ * Solo un saludo, un «gracias» o una pregunta sobre Workray: Workray responde y la persona vuelve a escribir desde donde
  * estaba (la máquina vuelve a la fase de antes de enviar).
  * @param {readonly string[]} tipos
  */
@@ -539,7 +539,7 @@ function responderCortesiaLocal(tipos) {
   enfocarCompositor();
 }
 
-/** El motor no ha entendido el texto: Faro lo dice y pregunta por un día normal (pregunta abierta de la máquina). */
+/** El motor no ha entendido el texto: Workray lo dice y pregunta por un día normal (pregunta abierta de la máquina). */
 function pedirAclaracion() {
   decirFaro(NO_TE_HE_ENTENDIDO, { tipo: 'nota' });
   if (cambiar({ tipo: 'clasificado', clasificacion: clasificacionAclarar(idiomaDeLasRespuestas()) })) {
@@ -602,7 +602,7 @@ function volverLocal() {
 }
 
 /**
- * Las respuestas rápidas bajo el mensaje de Faro, con «Volver» al final si hay una respuesta que deshacer. El mensaje
+ * Las respuestas rápidas bajo el mensaje de Workray, con «Volver» al final si hay una respuesta que deshacer. El mensaje
  * se lee desde arriba, con sus respuestas debajo, al pie de la conversación, y el foco va a la primera, que devuelve.
  * @param {Element} mensaje
  * @param {import('./conversacion.js').Sugerencia[]} respuestas
@@ -638,7 +638,7 @@ function retirarTarjetas(conMarca = false) {
 }
 
 /**
- * Una pregunta del motor: Faro la dice y debajo van sus opciones como respuestas rápidas; si las opciones son trabajos,
+ * Una pregunta del motor: Workray la dice y debajo van sus opciones como respuestas rápidas; si las opciones son trabajos,
  * también «Ninguna, buscar en la clasificación oficial».
  * Con el Keeper en marcha (keeper/ui/question.js), la pregunta que eligió el motor se dice con sus palabras y la persona
  * puede responder con las suyas; al motor solo le llega una de sus opciones, elegida o confirmada por la persona.
@@ -702,7 +702,7 @@ function responderLocal(pregunta, opcion, dicho) {
 }
 
 /**
- * Una propuesta del motor: Faro dice qué hacer y, en el mismo mensaje, enseña la más parecida y las alternativas como
+ * Una propuesta del motor: Workray dice qué hacer y, en el mismo mensaje, enseña la más parecida y las alternativas como
  * tarjetas que se eligen, con «Continuar» y las salidas (ocupacion-local.js, propuestaEnElChat). Debajo, como
  * respuesta rápida, solo «Volver» si hay una respuesta que deshacer. El foco va a la tarjeta elegida.
  * @param {Propuesta} paso
@@ -757,7 +757,7 @@ function decidirEnLaPantalla(paso, id) {
 
 /**
  * El motor (o la persona en la propuesta de la pantalla) ha decidido el grupo: se completa con su ficha y entra en la
- * máquina como un grupo que propuso la IA. Con la ocupación ESCO, queda elegida y se pasa a las tareas; sin ella, Faro
+ * máquina como un grupo que propuso la IA. Con la ocupación ESCO, queda elegida y se pasa a las tareas; sin ella, Workray
  * la pregunta con la tarjeta de confirmar de siempre.
  * @param {{ grupo: string, esco?: string }} decision
  */
@@ -802,7 +802,7 @@ export function volverEnOcupacion() {
 }
 
 /**
- * Empieza (o vuelve a empezar) la conversación: la máquina desde el principio, el paso 1 y el saludo de Faro.
+ * Empieza (o vuelve a empezar) la conversación: la máquina desde el principio, el paso 1 y el saludo de Workray.
  * @param {{ borrado?: boolean, motivo?: Traducible }} [opciones] @returns {void}
  */
 export function empezarConversacion({ borrado = false, motivo } = {}) {

@@ -6,7 +6,7 @@ ni siquiera por tipos; los contratos compartidos pertenecen a `compartido/contra
 
 La selección personal por etapas se ejecuta en el dispositivo mediante `src/seleccion-formacion/` y la ruta local
 `/local/formacion/seleccionar`. Usa el catálogo público admitido y su compañero de aprendizaje, con vigencia,
-requisitos y abstención. Su documento se imprime completo en tantas páginas A4 como necesite; no envía el perfil a esta API ni al Worker de Cursos.
+requisitos y abstención. Su documento se imprime completo en tantas páginas A4 como necesite; no envía el perfil a esta API.
 
 ## Consumidores factuales
 
@@ -28,18 +28,17 @@ del objeto a cada trabajador, antes de su primera consulta. La cola inicia el pl
 Un cálculo bloqueado termina el trabajador y la siguiente consulta abre otro; cerrar la puerta resuelve pendientes
 y no la vuelve a abrir. Ocupaciones sigue respondiendo sin esperar a Cursos.
 
-En Cloudflare, el Worker principal usa el binding privado `CURSOS` hacia `worker-cursos.ts`, sin rutas públicas.
-Cada petición se basta sola con el paquete de su isolate. El principal conserva su plazo de espera. La construcción
-separa los módulos Data, comprueba sus huellas, límites y exportaciones, y exige que el motor de Cursos no entre
-en el Worker principal. Ninguno incorpora el modelo del recomendador.
+El despliegue de Faro en Cloudflare, que Workray no incluye, aislaba Cursos en un Worker propio, con un binding
+privado y sin rutas públicas. Ese código ya no está en este repositorio: aquí Cursos corre solo en el trabajador de
+Node y del navegador descritos arriba.
 
 La puerta distingue `ausente`, `averiado` y `bloqueado`. Un fallo de los datos de Cursos anotado por los cargadores
 no derriba el núcleo del paquete: `/api/cursos` responde 503, las consultas de formación notifican indisponibilidad
 y el informe laboral breve sigue idéntico. Los cargadores no reparan los datos ni sustituyen archivos corruptos.
 
-`pruebas/motores/fusible-cursos*.test.ts`, `pruebas/cloudflare/cloudflare-cursos.test.ts`, `pruebas/administracion/administracion-node.test.ts` y
+`pruebas/motores/fusible-cursos*.test.ts`, `pruebas/administracion/administracion-node.test.ts` y
 `pruebas/motores/motores-independientes.test.ts` comprueban estas fronteras. Los ensayos del navegador comprueban también
-el trabajador anidado y la copia sin conexión. Una comprobación local no acredita un despliegue remoto de Cloudflare.
+el trabajador anidado y la copia sin conexión. Una comprobación local no acredita un despliegue remoto.
 
 ## Exportaciones que solo usan las pruebas
 

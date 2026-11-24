@@ -426,7 +426,7 @@ export const TEXTOS_RECORRIDO = {
   'recorrido.local.lo-cuento.ejemplo': 'Per exemple: «Faig les nòmines i els contractes».',
   'recorrido.local.lo-cuento.etiqueta': 'Explica’m què fas, amb les teves paraules',
   'recorrido.local.preparando':
-    'Workray està preparant el seu motor al teu dispositiu, perquè el motor t’entengui sense enviar res. Només passa la primera vegada i pot trigar una mica: continuarà sol quan estigui a punt.',
+    'Workray es prepara al teu dispositiu per entendre’t sense enviar res. Només passa la primera vegada i pot trigar una mica: continuarà sol quan estigui a punt.',
   'recorrido.local.preparando.anuncio': 'Preparant Workray: {porcentaje} %.',
   'recorrido.local.preparando.anuncio-listo': 'Workray està a punt.',
   'recorrido.local.preparando.archivos': '{guardados} de {archivos} arxius',

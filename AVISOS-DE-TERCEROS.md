@@ -21,6 +21,7 @@ Los avisos, las atribuciones y las condiciones originales deben acompañar a sus
 | --- | --- | --- |
 | Sora, Space Grotesk y JetBrains Mono | Archivos WOFF2 de la interfaz; SIL Open Font License 1.1. No consta una versión de publicación en estos avisos. | Licencias de [Sora](web/tipografias/LICENSE-sora.txt), [Space Grotesk](web/tipografias/LICENSE-spacegrotesk.txt) y [JetBrains Mono](web/tipografias/LICENSE-jetbrainsmono.txt). |
 | Banderas de country-flag-icons 1.6.20 | Selección de SVG, sin cambios en sus imágenes; MIT. | [Licencia](web/imagenes/banderas/LICENSE) y [procedencia y huellas](web/imagenes/banderas/procedencia.json). |
+| Fotografía de la NASA (ISS-59) | La fotografía de la portada (`primera-luz.webp`), del primer rayo de sol sobre el horizonte de la Tierra, tomada en la Expedición 59 de la Estación Espacial Internacional; dominio público (PD-USGov-NASA), como toda obra del Gobierno de Estados Unidos. | [Autoría, fuente y uso](web/creditos-fotografias.md). |
 | Fotografías de Unsplash | Fotografías y variantes redimensionadas identificadas individualmente; condiciones de Unsplash según los créditos conservados. | [Autorías, fuentes y transformaciones](web/creditos-fotografias.md). |
 | Textura NASA Blue Marble y fronteras Natural Earth 5.1.2 | Textura de julio de 2004 y geometrías cartográficas transformadas para el globo; sus condiciones se conservan separadas. | [Procedencia, condiciones, modificaciones y huellas](web/recursos/globo/procedencia.json). |
 

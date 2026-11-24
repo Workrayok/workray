@@ -1,5 +1,5 @@
-// Las vistas de la muestra del panel (panel-muestra.html), como en la maqueta v3: Inicio (también «Estado del servicio»),
-// Registro del panel y Administradores tienen contenido propio; los demás apartados comparten una vista que dice qué
+// Las vistas de la muestra del panel (panel-muestra.html): Inicio (también «Estado del servicio»), Registro del panel
+// y Administradores tienen contenido propio; los demás apartados comparten una vista que dice qué
 // enseña la muestra. Migas, título y entradilla son comunes a todas: así la página tiene un solo h1, que cambia con la
 // vista y recibe el foco, para que el lector de pantalla diga dónde se está.
 
