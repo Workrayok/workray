@@ -1,4 +1,4 @@
-"""Observación de un fallo de consulta: el intento de leer una unidad conocida que no obtuvo una respuesta válida.
+"""Clasificación y observación de fallos de consulta de unidades conocidas.
 
 El fallo solo informa del intento: no aporta cuerpo, no retira la oferta y no renueva la última comprobación válida
 de la unidad. Cada fuente valida su intento y calcula el `id` con su propio método, que no cambia, porque el
@@ -6,9 +6,44 @@ registro de vigencia deduplica por él; aquí solo se ensambla la entrada del ev
 recibo del intento como evidencia de diagnóstico.
 """
 
+from http import HTTPStatus
 from typing import Literal
 
 from plataforma_datos.cursos.tipos_json import ObjetoJson
+
+# Respuestas que no contradicen la oferta: el evaluador común las trata como fallo de consulta.
+CODIGOS_FALLO_CONSULTA = frozenset(
+    {
+        HTTPStatus.UNAUTHORIZED,
+        HTTPStatus.FORBIDDEN,
+        HTTPStatus.PROXY_AUTHENTICATION_REQUIRED,
+        HTTPStatus.REQUEST_TIMEOUT,
+        HTTPStatus.TOO_MANY_REQUESTS,
+    }
+)
+
+
+def codigo_de_fallo(http: int | None) -> bool:
+    """Indica si un código HTTP (o su ausencia) es un fallo de consulta, no un hecho de la oferta.
+
+    Returns:
+        True ante transporte sin respuesta, 3xx, 5xx o bloqueos de autenticación o ritmo.
+    """
+    return (
+        http is None
+        or http in CODIGOS_FALLO_CONSULTA
+        or http >= HTTPStatus.INTERNAL_SERVER_ERROR
+        or HTTPStatus.MULTIPLE_CHOICES <= http < HTTPStatus.BAD_REQUEST
+    )
+
+
+def fallo_de_consulta(lectura: ObjetoJson) -> bool:
+    """Clasifica una lectura de unidad como fallo de su consulta.
+
+    Returns:
+        True si no hubo respuesta, fue incompleta o su código es un fallo de consulta.
+    """
+    return "fallo" in lectura or lectura["completo"] is not True or codigo_de_fallo(lectura["http"])
 
 
 def observacion_de_fallo(  # noqa: PLR0913 - Cada dato del intento, explícito y con nombre.

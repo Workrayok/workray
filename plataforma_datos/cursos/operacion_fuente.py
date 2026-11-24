@@ -35,6 +35,8 @@ from plataforma_datos.cursos import (
     registro_vigencia,
     trozos_catalogo,
 )
+from plataforma_datos.cursos.fallo_de_consulta import CODIGOS_FALLO_CONSULTA as CODIGOS_FALLO_CONSULTA
+from plataforma_datos.cursos.fallo_de_consulta import codigo_de_fallo, fallo_de_consulta
 from plataforma_datos.cursos.fuentes.cibervoluntarios import bajas as bajas_ciber
 from plataforma_datos.cursos.fuentes.cibervoluntarios import direcciones
 from plataforma_datos.cursos.fuentes.cibervoluntarios import lector as ciber
@@ -72,39 +74,6 @@ CENSO_PROPIO = frozenset({"barcelonactiva", "cibervoluntarios", "claude_academy"
 FALLOS_POR_UNIDAD = frozenset({"hp_life", "claude_academy"})
 # Fuentes que dicen en su informe de validación qué bajas no han podido confirmar o contradice la evidencia.
 AVISOS = {"hp_life": bajas.avisos, "cibervoluntarios": bajas_ciber.avisos}
-# Respuestas que no contradicen la oferta: el evaluador común las trata como fallo de consulta.
-CODIGOS_FALLO_CONSULTA = frozenset(
-    {
-        HTTPStatus.UNAUTHORIZED,
-        HTTPStatus.FORBIDDEN,
-        HTTPStatus.PROXY_AUTHENTICATION_REQUIRED,
-        HTTPStatus.REQUEST_TIMEOUT,
-        HTTPStatus.TOO_MANY_REQUESTS,
-    }
-)
-
-
-def codigo_de_fallo(http: int | None) -> bool:
-    """Indica si un código HTTP (o su ausencia) es un fallo de consulta, no un hecho de la oferta.
-
-    Returns:
-        True ante transporte sin respuesta, 3xx, 5xx o bloqueos de autenticación o ritmo.
-    """
-    return (
-        http is None
-        or http in CODIGOS_FALLO_CONSULTA
-        or http >= HTTPStatus.INTERNAL_SERVER_ERROR
-        or HTTPStatus.MULTIPLE_CHOICES <= http < HTTPStatus.BAD_REQUEST
-    )
-
-
-def fallo_de_consulta(lectura: ObjetoJson) -> bool:
-    """Clasifica una lectura de unidad como fallo de su consulta.
-
-    Returns:
-        True si no hubo respuesta, fue incompleta o su código es un fallo de consulta.
-    """
-    return "fallo" in lectura or lectura["completo"] is not True or codigo_de_fallo(lectura["http"])
 
 
 def limite_cuerpo(fuente: str) -> int:

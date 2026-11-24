@@ -61,7 +61,7 @@ import time
 from collections.abc import Callable, Mapping, Sequence
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Literal, NamedTuple
+from typing import NamedTuple
 
 from plataforma_datos.comun.entrada_salida import temporal_hermano
 from plataforma_datos.comun.nucleo import DATOS_RELATIVOS, ERRORES_CON_MOTIVO, MARCA_DE_ENTRADA_AUSENTE, RAIZ
@@ -80,16 +80,21 @@ from plataforma_datos.orquestacion.cuarentena_del_paquete import (
 from plataforma_datos.orquestacion.ejecucion_observada import etapa_de_fuente, recepcion_de_orden
 from plataforma_datos.orquestacion.estado_de_la_actualizacion import (
     AMBAR,
+    CODIGO_DE_SALIDA,
+    CODIGO_ROJO,
     ROJO,
     VERDE,
     Intento,
     ResultadoDelModulo,
     bloquear_paquete,
+    decidir,
     hay_rojo_que_bloquea,
     leer_estado,
     pendientes,
     registrar_estado,
 )
+from plataforma_datos.orquestacion.estado_de_la_actualizacion import CODIGO_AMBAR as CODIGO_AMBAR
+from plataforma_datos.orquestacion.estado_de_la_actualizacion import Veredicto as Veredicto
 from plataforma_datos.orquestacion.informe_de_la_actualizacion import (
     Resumen,
     completar_informe,
@@ -127,8 +132,6 @@ from plataforma_datos.orquestacion.seguimiento_de_comprobaciones import (
 from plataforma_datos.orquestacion.seleccion_por_tema import acotar_plan, exigir_seleccion_admitida, modo_del_ciclo
 from plataforma_datos.orquestacion.sombra_del_ciclo import en_sombra
 
-CODIGO_AMBAR = 3  # algún módulo conserva su última versión buena; 1 queda para el rojo y para el cerrojo ocupado
-CODIGO_ROJO = 1
 # Fuentes cuyas capturas de un ciclo fallido se conservan como evidencia no admitida, fuera de lo publicado.
 FUENTES_CON_CAPTURAS_RETENIDAS = frozenset({"enlaces_lecturas", "acreditacion"})
 CAPTURAS_NO_ADMITIDAS = f"{CARPETA_DE_INFORMES}/capturas-no-admitidas"
@@ -219,13 +222,6 @@ class Resultado(NamedTuple):
 
 
 Ejecutor = Callable[[Sequence[str], Path], Resultado]
-
-
-class Veredicto(NamedTuple):
-    """El veredicto de una actualización: su estado, que decide el código de salida, y el texto del informe."""
-
-    estado: Literal["verde", "ámbar", "rojo"]
-    texto: str
 
 
 class Paso(NamedTuple):
@@ -981,34 +977,6 @@ def ejecutar_paquete(
 # ---------------------------------------------------------------------------------------------------------------------
 # Orquestación
 # ---------------------------------------------------------------------------------------------------------------------
-
-
-def decidir(
-    resultados: dict[str, ResultadoDelModulo], ensayo: bool, conservados_de_apoyo: Sequence[str] = ()
-) -> Veredicto:
-    """Decide el veredicto: rojo si un módulo quedó en rojo; ámbar si alguno conserva su versión; si no, verde.
-
-    El rojo de un módulo de apoyo no bloquea: cuenta como una versión conservada.
-
-    Args:
-        resultados: El resultado de cada módulo ejecutado.
-        ensayo: Si es un ensayo (el texto lo dice).
-        conservados_de_apoyo: Módulos de apoyo en rojo desde un ciclo anterior que este no ejecutó.
-
-    Returns:
-        El estado y su texto para el informe (con los módulos conservados, o «(ensayo)»).
-    """
-    if hay_rojo_que_bloquea(resultados):
-        return Veredicto(ROJO, ROJO)
-    # Pasado el rojo que bloquea, el que quede es de un módulo de apoyo: conserva su versión anterior.
-    conservados = [modulo for modulo, resultado in resultados.items() if resultado.veredicto in (AMBAR, ROJO)]
-    conservados += conservados_de_apoyo
-    if conservados:
-        return Veredicto(AMBAR, f"{AMBAR} (conservan su última versión buena: {', '.join(conservados)})")
-    return Veredicto(VERDE, f"{VERDE} (ensayo)" if ensayo else VERDE)
-
-
-CODIGO_DE_SALIDA = {VERDE: 0, AMBAR: CODIGO_AMBAR, ROJO: CODIGO_ROJO}
 
 
 def recuperar_todo(raiz: Path) -> list[str]:

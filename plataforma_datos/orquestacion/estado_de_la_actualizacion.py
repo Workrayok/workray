@@ -28,10 +28,10 @@ import json
 import os
 import re
 import subprocess
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Mapping, Sequence
 from datetime import datetime, timedelta
 from pathlib import Path
-from typing import NamedTuple
+from typing import Literal, NamedTuple
 
 from plataforma_datos.comun.entrada_salida import leer_json
 from plataforma_datos.comun.nucleo import FormatoInesperado, exigir
@@ -49,6 +49,8 @@ ARCHIVO_DE_AVISOS = "avisos.log"
 VARIABLE_DEL_AVISO = "FARO_AVISO"
 SEGUNDOS_DEL_AVISO = 30  # tope de la orden de aviso del despliegue
 VERDE, AMBAR, ROJO = "verde", "ámbar", "rojo"
+CODIGO_AMBAR = 3  # algún módulo conserva su última versión buena; 1 queda para el rojo y para el cerrojo ocupado
+CODIGO_ROJO = 1
 # Días de espera antes de reintentar un módulo tras 1, 2, 3 y 4 o más fallos seguidos.
 ESPERAS_EN_DIAS = (1, 2, 4, 8)
 SIN_INTENTO = {
@@ -71,6 +73,13 @@ class ResultadoDelModulo(NamedTuple):
     publicado: str | None = None
 
 
+class Veredicto(NamedTuple):
+    """El veredicto de una actualización: su estado, que decide el código de salida, y el texto del informe."""
+
+    estado: Literal["verde", "ámbar", "rojo"]
+    texto: str
+
+
 def hay_rojo_que_bloquea(resultados: Mapping[str, ResultadoDelModulo]) -> bool:
     """Si algún módulo en rojo impide exportar el paquete: todos, salvo los de apoyo, que solo avisan en el estado.
 
@@ -78,6 +87,34 @@ def hay_rojo_que_bloquea(resultados: Mapping[str, ResultadoDelModulo]) -> bool:
         True si hay un rojo que bloquea.
     """
     return any(r.veredicto == ROJO and nombre not in MODULOS_DE_APOYO for nombre, r in resultados.items())
+
+
+def decidir(
+    resultados: dict[str, ResultadoDelModulo], ensayo: bool, conservados_de_apoyo: Sequence[str] = ()
+) -> Veredicto:
+    """Decide el veredicto: rojo si un módulo quedó en rojo; ámbar si alguno conserva su versión; si no, verde.
+
+    El rojo de un módulo de apoyo no bloquea: cuenta como una versión conservada.
+
+    Args:
+        resultados: El resultado de cada módulo ejecutado.
+        ensayo: Si es un ensayo (el texto lo dice).
+        conservados_de_apoyo: Módulos de apoyo en rojo desde un ciclo anterior que este no ejecutó.
+
+    Returns:
+        El estado y su texto para el informe (con los módulos conservados, o «(ensayo)»).
+    """
+    if hay_rojo_que_bloquea(resultados):
+        return Veredicto(ROJO, ROJO)
+    # Pasado el rojo que bloquea, el que quede es de un módulo de apoyo: conserva su versión anterior.
+    conservados = [modulo for modulo, resultado in resultados.items() if resultado.veredicto in (AMBAR, ROJO)]
+    conservados += conservados_de_apoyo
+    if conservados:
+        return Veredicto(AMBAR, f"{AMBAR} (conservan su última versión buena: {', '.join(conservados)})")
+    return Veredicto(VERDE, f"{VERDE} (ensayo)" if ensayo else VERDE)
+
+
+CODIGO_DE_SALIDA = {VERDE: 0, AMBAR: CODIGO_AMBAR, ROJO: CODIGO_ROJO}
 
 
 def bloquear_paquete(raiz: Path, resultados: dict[str, ResultadoDelModulo], interrumpida: bool) -> list[str]:
