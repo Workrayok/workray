@@ -1,6 +1,6 @@
 {
   "version": "1",
-  "generado": "2026-11-15",
+  "generado": "2026-11-24",
   "indicadores": [
     {
       "id": "empresas-ia",
@@ -18265,6 +18265,137 @@
         {
           "indicador": "mujeres-isco-9",
           "valor": 43.6,
+          "anio": 2025,
+          "nota": null
+        }
+      ]
+    },
+    {
+      "codigo": "MDV",
+      "iso3": "MDV",
+      "tipo": "pais",
+      "nombre": {
+        "es": "Maldivas",
+        "ca": "Maldives"
+      },
+      "valores": [
+        {
+          "indicador": "empleo-isco-1",
+          "valor": 12.2,
+          "anio": 2025,
+          "nota": null
+        },
+        {
+          "indicador": "empleo-isco-2",
+          "valor": 15.2,
+          "anio": 2025,
+          "nota": null
+        },
+        {
+          "indicador": "empleo-isco-3",
+          "valor": 14.9,
+          "anio": 2025,
+          "nota": null
+        },
+        {
+          "indicador": "empleo-isco-4",
+          "valor": 8.3,
+          "anio": 2025,
+          "nota": null
+        },
+        {
+          "indicador": "empleo-isco-5",
+          "valor": 16.4,
+          "anio": 2025,
+          "nota": null
+        },
+        {
+          "indicador": "empleo-isco-6",
+          "valor": 0.2,
+          "anio": 2025,
+          "nota": null
+        },
+        {
+          "indicador": "empleo-isco-7",
+          "valor": 10.7,
+          "anio": 2025,
+          "nota": null
+        },
+        {
+          "indicador": "empleo-isco-8",
+          "valor": 3.1,
+          "anio": 2025,
+          "nota": null
+        },
+        {
+          "indicador": "empleo-isco-9",
+          "valor": 15.8,
+          "anio": 2025,
+          "nota": null
+        },
+        {
+          "indicador": "empleo-isco-0",
+          "valor": 2.8,
+          "anio": 2025,
+          "nota": null
+        },
+        {
+          "indicador": "mujeres-isco-1",
+          "valor": 20.2,
+          "anio": 2025,
+          "nota": null
+        },
+        {
+          "indicador": "mujeres-isco-2",
+          "valor": 51.1,
+          "anio": 2025,
+          "nota": null
+        },
+        {
+          "indicador": "mujeres-isco-3",
+          "valor": 29.5,
+          "anio": 2025,
+          "nota": null
+        },
+        {
+          "indicador": "mujeres-isco-4",
+          "valor": 49.8,
+          "anio": 2025,
+          "nota": null
+        },
+        {
+          "indicador": "mujeres-isco-5",
+          "valor": 19.7,
+          "anio": 2025,
+          "nota": null
+        },
+        {
+          "indicador": "mujeres-isco-6",
+          "valor": 45.8,
+          "anio": 2025,
+          "nota": "poco_fiable"
+        },
+        {
+          "indicador": "mujeres-isco-7",
+          "valor": 15.5,
+          "anio": 2025,
+          "nota": null
+        },
+        {
+          "indicador": "mujeres-isco-8",
+          "valor": 6.6,
+          "anio": 2025,
+          "nota": "poco_fiable"
+        },
+        {
+          "indicador": "mujeres-isco-9",
+          "valor": 16.8,
+          "anio": 2025,
+          "nota": null
+        },
+        {
+          "indicador": "mujeres-isco-0",
+          "valor": 15.8,
           "anio": 2025,
           "nota": null
         }

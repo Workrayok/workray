@@ -1,6 +1,6 @@
 {
   "fuente": "Fuente: Citilab (citilab.eu)",
-  "copia": "2026-11-15",
+  "copia": "2026-11-24",
   "listado": "https://www.citilab.eu/formacio-tecnologia-informacio-comunicacio/",
   "cursos": [
     {
@@ -382,7 +382,7 @@
       "id": 82402,
       "titulo": "Hacking ètic",
       "enlace": "https://www.citilab.eu/formacio-tecnologia-informacio-comunicacio/hacking-etic/",
-      "modificado": "2026-11-05",
+      "modificado": "2026-11-20",
       "publico": [
         "16-anys",
         "adults"

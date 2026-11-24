@@ -1939,8 +1939,8 @@
     "fuente": "Fuente: elaboración propia a partir de datos del Idescat, a partir de la TIC-H del INE (Enquesta TIC a les llars 2025, taules 3.4.1 i 3.4.2).",
     "tabla": "3.4.2",
     "url": "https://www.idescat.cat/pub/?id=ticll25&n=3.4.2&lang=es",
-    "sha256": "bdb3f8dc9eaccdd38ec46c26ffded684796d63bd7889bb56f91bc0b9a196d2f9",
-    "consultado": "2026-10-11",
+    "sha256": "900427ee66be8096b0cb13e7f5cf8de77ceaad996533454e679a9ffed8062798",
+    "consultado": "2026-11-24",
     "anio": "2025",
     "base": "Personas de 16 a 74 años que usaron internet en los tres meses anteriores y no usaron herramientas de IA generativa, por ocupación principal: manual (grandes grupos 6 a 9 de la CNO-94) o no manual (0 a 5)",
     "no_sabia_como_utilizarlas": {

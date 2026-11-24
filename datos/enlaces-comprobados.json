@@ -1886,15 +1886,9 @@
     ]
   },
   "webs": {
-    "comprobado": "2026-11-15",
-    "candidatas": 118,
+    "comprobado": "2026-11-24",
+    "candidatas": 109,
     "ocultas": [
-      {
-        "url": "https://WWW.FORMARTALENT.COM",
-        "codigo_http": null,
-        "observado_el": "2026-10-06T00:00:00+00:00",
-        "url_final": null
-      },
       {
         "url": "https://aeplaneta.es/",
         "codigo_http": null,
@@ -1954,18 +1948,12 @@
         "codigo_http": null,
         "observado_el": "2026-10-06T00:00:00+00:00",
         "url_final": null
-      },
-      {
-        "url": "https://wwww.emi-manresa.cat",
-        "codigo_http": null,
-        "observado_el": "2026-10-06T00:00:00+00:00",
-        "url_final": null
       }
     ]
   },
   "cursos": {
-    "comprobado": "2026-11-15",
-    "candidatos": 493,
+    "comprobado": "2026-11-24",
+    "candidatos": 439,
     "ocultos": []
   }
 }
