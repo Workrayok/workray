@@ -182,47 +182,66 @@ function confirmReading(result) {
 }
 
 /**
- * Reads one photo the person chose, on this device, and shows what was read.
+ * Says that the photo could not be read, and gives the choices back.
+ * @param {HTMLButtonElement[]} choices @param {boolean} slow whether the reading took too long
+ */
+function notRead(choices, slow) {
+  for (const choice of choices) {
+    choice.disabled = false;
+  }
+  decirFaro([traducible(slow ? 'keeper.photo.slow' : 'keeper.photo.failed'), traducible('keeper.photo.paste')]);
+}
+
+/**
+ * Reads one photo the person chose, on this device, and shows what was read. Whatever happens, the reading ends
+ * here: the photo can be offered again, and a reading forgotten meanwhile (the conversation started again) says
+ * nothing more.
  * @param {KeeperApi} keeper @param {File} photo @param {PhotoKind} kind @param {HTMLButtonElement[]} choices
  */
 async function readChosen(keeper, photo, kind, choices) {
   // Taken at once, before the check: a second choice meanwhile does not start a second reading.
   const controller = new AbortController();
   reading = controller;
-  const checked = await keeper.checkPhoto(photo);
-  if ('problem' in checked) {
-    reading = null;
-    const mb = keeper.MAX_PHOTO_MB;
-    decirFaro(traducible(checked.problem === 'size' ? 'keeper.photo.too-large' : 'keeper.photo.format', { mb }));
-    return;
-  }
-  for (const choice of choices) {
-    choice.disabled = true;
-  }
-  decirPersona(traducible(KIND_LABEL[kind]));
-  const card = readingCard(kind);
-  decirFaro(card);
-  const timer = setTimeout(() => controller.abort(), PHOTO_WAIT_MS);
-  const result = await keeper.readPhoto(photo, { kind, uiLanguage: idiomaActual(), signal: controller.signal });
-  clearTimeout(timer);
-  card.remove();
-  // Forgotten meanwhile (the conversation started again): nothing more is said.
-  if (reading !== controller) {
-    return;
-  }
-  reading = null;
-  if (isOff(result)) {
-    for (const choice of choices) {
-      choice.disabled = false;
+  try {
+    const checked = await keeper.checkPhoto(photo);
+    if (reading !== controller) {
+      return;
     }
-    decirFaro([
-      traducible(controller.signal.aborted ? 'keeper.photo.slow' : 'keeper.photo.failed'),
-      traducible('keeper.photo.paste'),
-    ]);
-    return;
+    if ('problem' in checked) {
+      const mb = keeper.MAX_PHOTO_MB;
+      decirFaro(traducible(checked.problem === 'size' ? 'keeper.photo.too-large' : 'keeper.photo.format', { mb }));
+      return;
+    }
+    for (const choice of choices) {
+      choice.disabled = true;
+    }
+    decirPersona(traducible(KIND_LABEL[kind]));
+    const card = readingCard(kind);
+    decirFaro(card);
+    const timer = setTimeout(() => controller.abort(), PHOTO_WAIT_MS);
+    const result = await keeper.readPhoto(photo, { kind, uiLanguage: idiomaActual(), signal: controller.signal });
+    clearTimeout(timer);
+    card.remove();
+    if (reading !== controller) {
+      return;
+    }
+    if (isOff(result)) {
+      notRead(choices, controller.signal.aborted);
+      return;
+    }
+    retire(choices);
+    confirmReading(result);
+  } catch (error) {
+    // The file could not even be opened (it was moved or deleted after it was chosen).
+    if (reading === controller) {
+      console.warn('The photo could not be read.', error);
+      notRead(choices, false);
+    }
+  } finally {
+    if (reading === controller) {
+      reading = null;
+    }
   }
-  retire(choices);
-  confirmReading(result);
 }
 
 /**

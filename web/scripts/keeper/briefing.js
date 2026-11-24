@@ -12,10 +12,13 @@
 //      without AI, and the result lists those sections, so the document is never left half written without a word.
 //   4. The interface hears of each section as it starts (`onPart`), and receives each section once it is checked
 //      (`onChunk`): the number of the part moves on only when the previous one is finished.
+//
+// The document written in the cloud is checked the same way, as a whole: it is shown as it is written only as far as
+// its figures are in the sheet, and one that fails is asked for once more (runner.js, runChecked).
 
 import { asSheet, sheetParts } from './facts.js';
 import { onlyKnownFigures, reportPrompt, reportSystem } from './prompts.js';
-import { routeTask, runRouted } from './runner.js';
+import { ATTEMPTS, routeTask, runChecked, runRouted } from './runner.js';
 
 /** @import { SheetParts } from './facts.js' */
 /** @import { Prompt } from './prompts.js' */
@@ -42,8 +45,6 @@ import { routeTask, runRouted } from './runner.js';
  * @typedef {{ source: Source, text: string, fixed?: SectionId[] }} Briefing
  */
 
-/** A section that does not pass its check is asked for once more. */
-const ATTEMPTS = 2;
 const LANGUAGES_READ = Object.freeze(['en', 'es']);
 
 /** What every section is told, so that the sections read as one document and not as five answers. */
@@ -201,7 +202,7 @@ export async function writeBriefing(context, facts, options) {
     if (routed.decision.reason === 'document-in-parts') {
       return await writeOnDevice(context, routed, options);
     }
-    const outcome = await runRouted(context, routed, languages.inputs, { signal, onChunk });
+    const outcome = await runChecked(context, routed, languages.inputs, { signal, onChunk });
     return 'off' in outcome ? outcome : { source: outcome.source, text: outcome.text.trim() };
   } catch (error) {
     if (signal?.aborted) {

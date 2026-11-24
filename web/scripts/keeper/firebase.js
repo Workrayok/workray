@@ -4,20 +4,22 @@
 //   1. Nothing is loaded until it is needed. Each SDK module is a dynamic import, so a page that never uses the
 //      Keeper downloads none of it, and a device-only session never loads App Check or Remote Config.
 //   2. Nothing reaches Google before the person allows the cloud. There are two Firebase apps for that reason:
-//        - `keeper-device` serves ONLY_ON_DEVICE models. It needs no Firebase project (see DEVICE_ONLY_OPTIONS).
+//        - `keeper-device` serves ONLY_ON_DEVICE models, for text and for the photo (`readImage`). It needs no
+//          Firebase project (see DEVICE_ONLY_OPTIONS).
 //        - `keeper-cloud` is created only by `hybridModel` and `remoteSettings`, which the Keeper calls only with
 //          the person's permission (runner.js). App Check, Remote Config and Installations exist only inside it.
 //
 // The SDK modules are the ESM builds of firebase@13.3.0 served from this site (web/terceros/firebase/): the Google
 // addresses they call live there, not in this file.
 
-import { expectedLanguages } from './device.js';
+import { expectedLanguages, expectedWithImage } from './device.js';
 import { allowRecaptchaScripts } from './recaptcha.js';
-import { DEFAULT_LIMITS } from './routing.js';
+import { DEFAULT_SETTINGS, REMOTE_CONFIG_DEFAULTS, settingsFrom } from './settings.js';
 
 /** @import { KeeperConfig } from './config.js' */
 /** @import { TaskLanguages } from './device.js' */
 /** @import { ModeName } from './routing.js' */
+/** @import { Settings } from './settings.js' */
 /** @import { FirebaseApp } from '../../terceros/firebase/firebase-app.js' */
 /** @import { AI, GenerativeModel, HybridParams, EnhancedGenerateContentResponse } from '../../terceros/firebase/firebase-ai.js' */
 
@@ -45,8 +47,12 @@ import { DEFAULT_LIMITS } from './routing.js';
  * @property {(user: string, onChunk?: (chunk: string) => void) => Promise<{ text: string, source: 'device' | 'cloud' }>} generate
  */
 /**
- * What Remote Config can tune without a new release.
- * @typedef {{ cloudModel: string, cloudEnabled: boolean, deviceMaxChars: number }} Settings
+ * One image to read on the device, with what the model is asked about it (photo.js).
+ * @typedef {Object} ImageRequest
+ * @property {string} instruction Sent in the same turn as the image.
+ * @property {{ mimeType: string, data: string }} image The image in base64, as the SDK's `inlineData`.
+ * @property {TaskLanguages} languages
+ * @property {AbortSignal} [signal]
  */
 /**
  * How a model that may use the cloud runs: its inference mode, the Firebase project, and the cloud model's name.
@@ -77,23 +83,8 @@ const DEVICE_ONLY_OPTIONS = Object.freeze({
   appId: 'on-device-only',
 });
 
-/** The Remote Config parameters and their in-code defaults: what applies until a fetch succeeds, and without consent. */
-export const REMOTE_CONFIG_DEFAULTS = Object.freeze({
-  keeper_cloud_model: 'gemini-3.5-flash-lite',
-  keeper_cloud_enabled: true,
-  keeper_device_max_chars: DEFAULT_LIMITS.deviceMaxChars,
-});
-/** @type {Readonly<Settings>} */
-export const DEFAULT_SETTINGS = Object.freeze({
-  cloudModel: REMOTE_CONFIG_DEFAULTS.keeper_cloud_model,
-  cloudEnabled: REMOTE_CONFIG_DEFAULTS.keeper_cloud_enabled,
-  deviceMaxChars: REMOTE_CONFIG_DEFAULTS.keeper_device_max_chars,
-});
 const REMOTE_CONFIG_MAX_AGE_MS = 3_600_000;
 const REMOTE_CONFIG_TIMEOUT_MS = 10_000;
-const MODEL_NAME = /^[a-z0-9][a-z0-9.-]{2,60}$/;
-const MIN_DEVICE_CHARS = 1000;
-const MAX_DEVICE_CHARS = 24_000;
 /** What the cloud SDK modules store in this browser; erased when the person withdraws the permission. */
 const SDK_DATABASES = Object.freeze([
   'firebase-app-check-database',
@@ -106,7 +97,8 @@ const SDK_DATABASES = Object.freeze([
  * The parameters of a hybrid model. The instruction and the schema are stated twice because the SDK configures each
  * side separately: the cloud model takes `systemInstruction` and `responseJsonSchema`; the on-device model takes
  * them as the session's system prompt and as the Prompt API's `responseConstraint` (the SDK does not forward
- * `systemInstruction` to the device). Only text is declared: the Keeper never sends images.
+ * `systemInstruction` to the device). Only text is declared here; the one image the Keeper reads, a photo, has its
+ * own model (readImage) and never reaches the cloud.
  * @param {ModelSpec} spec @param {HybridParams['mode']} mode
  * @param {string} [cloudModel] the cloud model's name; omitted for a device-only model
  * @returns {HybridParams}
@@ -127,25 +119,6 @@ export function hybridParams({ system, schema, languages, signal }, mode, cloudM
       },
       promptOptions,
     },
-  };
-}
-
-/**
- * The settings in a Remote Config snapshot. A value that is missing or out of range falls back to its default, so a
- * mistake in the console cannot break the Keeper or point it at an arbitrary model name.
- * @param {(key: keyof typeof REMOTE_CONFIG_DEFAULTS) => { asString(): string, asBoolean(): boolean, asNumber(): number }} value
- * @returns {Settings}
- */
-export function settingsFrom(value) {
-  const cloudModel = value('keeper_cloud_model').asString().trim();
-  const deviceMaxChars = value('keeper_device_max_chars').asNumber();
-  return {
-    cloudModel: MODEL_NAME.test(cloudModel) ? cloudModel : DEFAULT_SETTINGS.cloudModel,
-    cloudEnabled: value('keeper_cloud_enabled').asBoolean(),
-    deviceMaxChars:
-      Number.isInteger(deviceMaxChars) && deviceMaxChars >= MIN_DEVICE_CHARS && deviceMaxChars <= MAX_DEVICE_CHARS
-        ? deviceMaxChars
-        : DEFAULT_SETTINGS.deviceMaxChars,
   };
 }
 
@@ -241,20 +214,31 @@ function appCheckOptions(gateway, config, appCheckSdk) {
 
 /**
  * The cloud app, protected by App Check (appCheckOptions). Called only with the person's permission. App Check must
- * be initialized before `getAI`, which captures it.
+ * be initialized before `getAI`, which captures it. If the permission is withdrawn while the SDK loads, the app is
+ * never created and no token is written (forgetCloud has already erased what there was).
  * @param {Gateway} gateway @param {KeeperConfig} config @returns {Promise<{ app: FirebaseApp, ai: AI }>}
  */
 function cloudApp(gateway, config) {
+  if (gateway.cloud) {
+    return gateway.cloud;
+  }
   const { sdk } = gateway;
-  gateway.cloud ??= Promise.all([sdk.app(), sdk.appCheck(), sdk.ai()]).then(([appSdk, appCheckSdk, aiSdk]) => {
+  /** @type {Promise<{ app: FirebaseApp, ai: AI }>} */
+  const created = Promise.all([sdk.app(), sdk.appCheck(), sdk.ai()]).then(([appSdk, appCheckSdk, aiSdk]) => {
+    if (gateway.cloud !== created) {
+      throw new Error('The cloud permission was withdrawn.');
+    }
     const app = appSdk.initializeApp(config.firebase, CLOUD_APP);
     appCheckSdk.initializeAppCheck(app, appCheckOptions(gateway, config, appCheckSdk));
     return { app, ai: aiSdk.getAI(app, { backend: new aiSdk.GoogleAIBackend() }) };
   });
-  gateway.cloud.catch(() => {
-    gateway.cloud = null;
+  gateway.cloud = created;
+  created.catch(() => {
+    if (gateway.cloud === created) {
+      gateway.cloud = null;
+    }
   });
-  return gateway.cloud;
+  return created;
 }
 
 /**
@@ -268,6 +252,28 @@ async function deviceModel(gateway, spec) {
   ]);
   const model = getGenerativeModel(ai, hybridParams(spec, InferenceMode.ONLY_ON_DEVICE));
   return keeperModel(model, InferenceSource.ON_DEVICE, spec.signal);
+}
+
+/**
+ * Reads one image on the device, through the same device-only app and the same ONLY_ON_DEVICE mode as the text: the
+ * SDK answers with Gemini Nano or throws, and has no code path to the cloud. The session declares the image input,
+ * which Chrome requires. The SDK hands the image to Gemini Nano by fetching it as a `data:` address
+ * (toLanguageModelMessageContent in firebase-ai.js): the browser answers that fetch itself, without the network.
+ * The SDK keeps the Prompt API session it opened inside the model and has no call to close it: nothing here keeps
+ * the model once it has answered, so the session, and the image in it, go when the browser collects the model.
+ * @param {Gateway} gateway @param {ImageRequest} request
+ * @returns {Promise<string>} the model's text; rejects if the device cannot answer
+ */
+async function readImage(gateway, { instruction, image, languages, signal }) {
+  const [ai, { getGenerativeModel, InferenceMode }] = await Promise.all([deviceOnlyAi(gateway), gateway.sdk.ai()]);
+  const stop = signal ? { signal } : {};
+  const params = hybridParams({ system: '', languages, ...stop }, InferenceMode.ONLY_ON_DEVICE);
+  // The signal also stops a session still being created: the Prompt API takes it in its create options.
+  const createOptions = { ...expectedWithImage(languages), ...stop };
+  const model = getGenerativeModel(ai, { ...params, onDeviceParams: { ...params.onDeviceParams, createOptions } });
+  await model.initializeDeviceModel();
+  const { response } = await model.generateContent([instruction, { type: 'inlineData', inlineData: image }], stop);
+  return response.text();
 }
 
 /**
@@ -346,10 +352,14 @@ export function createFirebase({ sdk = SDK, scope = globalThis } = {}) {
       ),
     /** @param {ModelSpec} spec */
     deviceModel: (spec) => deviceModel(gateway, spec),
+    /** @param {ImageRequest} request */
+    readImage: (request) => readImage(gateway, request),
     /** @param {ModelSpec} spec @param {CloudRun} run */
     hybridModel: (spec, run) => hybridModel(gateway, spec, run),
     /** @param {KeeperConfig} config */
     remoteSettings: (config) => remoteSettings(gateway, config),
+    /** The settings a cloud task has fetched, or the defaults: reading them creates nothing. @returns {Promise<Settings>} */
+    knownSettings: () => gateway.settings ?? Promise.resolve(DEFAULT_SETTINGS),
     forgetCloud: () => forgetCloud(gateway),
   };
 }

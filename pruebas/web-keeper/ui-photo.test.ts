@@ -222,6 +222,37 @@ test('un PDF o una foto de más de 10 MB se rechazan con su frase, sin pedir la 
   assert.deepEqual(llamadas, []);
 });
 
+/** Un archivo que dice ser JPEG y cuyos bytes llegan cuando `abrir` lo decide: o no llegan nunca. */
+function archivoQueTarda(abrir: Promise<ArrayBuffer>): File {
+  return { type: 'image/jpeg', size: JPEG.length, slice: () => ({ arrayBuffer: () => abrir }) } as unknown as File;
+}
+
+test('un archivo que ya no se puede abrir dice que no se leyó, y la foto se puede volver a pedir', async () => {
+  const { llamadas } = await preparar({ foto: { source: 'device', text: LEIDO, language: 'en' } });
+  await offerPhoto();
+  await elegir(archivoQueTarda(Promise.reject(new Error('El archivo ya no está.'))));
+  assert.deepEqual(claves().slice(-2), ['keeper.photo.failed', 'keeper.photo.paste']);
+  assert.deepEqual(llamadas, []);
+  const antes = claves().length;
+  await offerPhoto();
+  assert.ok(claves().length > antes, 'la foto se vuelve a ofrecer');
+});
+
+test('una conversación que vuelve a empezar mientras se comprueba la foto no recibe nada de ella', async () => {
+  const { llamadas } = await preparar({ foto: { source: 'device', text: LEIDO, language: 'en' } });
+  await offerPhoto();
+  let abrir: (bytes: ArrayBuffer) => void = () => {};
+  await elegir(archivoQueTarda(new Promise((resolver) => (abrir = resolver))));
+  const antes = claves().length;
+  forgetPhoto();
+  abrir(JPEG.slice().buffer);
+  for (let vuelta = 0; vuelta < VUELTAS; vuelta += 1) {
+    await avanzar();
+  }
+  assert.equal(claves().length, antes, 'nada se dice en la conversación nueva');
+  assert.deepEqual(llamadas, []);
+});
+
 test('una lectura que pasa de su plazo propio (30 s, no los 8 s de las demás tareas) se para y ofrece pegar el texto', async () => {
   assert.equal(PHOTO_WAIT_MS, PLAZO_DE_LA_FOTO);
   await preparar({ foto: SIN_FIN });

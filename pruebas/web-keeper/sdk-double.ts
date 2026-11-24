@@ -28,6 +28,8 @@ export interface SdkScript {
   chunks: string[];
   /** Remote Config values by key; a missing key gives the in-code default. */
   remote: Record<string, string>;
+  /** What a model waits for before it answers, given the request's signal: an answer that takes its time. */
+  wait?: (signal: AbortSignal | undefined) => Promise<void>;
 }
 
 type RemoteConfigDouble = { settings: Record<string, number>; defaultConfig: Record<string, unknown> };
@@ -51,8 +53,9 @@ function modelDouble(params: { mode: string }, script: SdkScript, record: (name:
       record('initializeDeviceModel', params.mode);
       onProgress?.(1);
     },
-    generateContent: async (text: string, options?: unknown) => {
-      record('generateContent', text, params, options);
+    generateContent: async (request: unknown, options?: { signal?: AbortSignal }) => {
+      record('generateContent', request, params, options);
+      await script.wait?.(options?.signal);
       return { response: response() };
     },
     generateContentStream: async (text: string, options?: unknown) => {

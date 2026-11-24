@@ -11,6 +11,7 @@
 
 import { lineasDeLaFicha } from '../../recorrido/plan-formacion/ficha-oferta.js';
 import { textoBuscable } from '../../texto-buscable.js';
+import { MAX_CANDIDATES, MAX_PICKS } from '../courses.js';
 
 /** @import { OpcionPlan, PreferenciasSeleccion, SeleccionFormacion } from '../../../../src/seleccion-formacion/contrato.ts' */
 /** @import { CourseAdvice, CourseSearch, KeeperApi, Off } from './core.js' */
@@ -35,17 +36,13 @@ import { textoBuscable } from '../../texto-buscable.js';
  * @property {PreferenciasSeleccion} base The journey's preferences for the training engine.
  * @property {(preferences: PreferenciasSeleccion, signal: AbortSignal) => Promise<SeleccionFormacion>} select
  * @property {boolean} canWork Whether the Keeper can take a task now.
- * @property {Ask} ask
+ * @property {Ask} ask Runs a Keeper request within the time limit, cancelled also when the box closes.
  * @property {string} occupation The occupation of the report, as the person reads it.
  * @property {string[]} tasks The person's tasks in the report.
  * @property {'es' | 'ca' | 'en'} uiLanguage
  * @property {AbortSignal} signal The journey's: aborted when the roadmap is left.
  */
 
-/** At most three courses are shown, the same bound the Keeper's advice has (keeper/courses.js). */
-export const MAX_SHOWN = 3;
-/** The courses the Keeper chooses from: the first of the engine's ordered list (MAX_CANDIDATES in keeper/courses.js). */
-const MAX_CANDIDATES = 12;
 /** A keyword of the request needs this many letters: shorter words ("to", "my", "de") match almost any title. */
 const MIN_KEYWORD_LETTERS = 4;
 const WORDS = /[\p{L}\p{N}]+/gu;
@@ -126,7 +123,7 @@ export function advisedOutcome(advice, candidates) {
   const courses = [];
   for (const { id, why } of advice.picks) {
     const option = byId.get(id);
-    if (option && courses.length < MAX_SHOWN && !courses.some((shown) => shown.option === option)) {
+    if (option && courses.length < MAX_PICKS && !courses.some((shown) => shown.option === option)) {
       courses.push({ option, why: typeof why === 'string' && why.trim() ? why : null });
     }
   }
@@ -150,18 +147,22 @@ export async function findCourses({ request, base, select, canWork, ask, occupat
   if (!ranked.length) {
     return { kind: 'none' };
   }
+  // The Keeper chooses from the first of the engine's ordered list.
   const candidates = ranked.slice(0, MAX_CANDIDATES).map(({ option }) => option);
   const courses = candidates.map((option) => ({ id: option.oferta.unidad.id, sheet: sheetOf(option, uiLanguage) }));
+  // A box closed meanwhile (the roadmap was left) asks nothing more of the Keeper.
   /** @type {CourseAdvice | null} */
-  const advice = canWork
-    ? await ask('advise', (keeper, limit) =>
-        keeper.adviseCourses(request, { occupation, tasks, courses }, { uiLanguage, signal: limit }),
-      )
-    : null;
+  const advice =
+    canWork && !signal.aborted
+      ? await ask('advise', (keeper, limit) =>
+          keeper.adviseCourses(request, { occupation, tasks, courses }, { uiLanguage, signal: limit }),
+        )
+      : null;
   if (advice && !signal.aborted) {
     return advisedOutcome(advice, candidates);
   }
-  const matched = ranked.filter((course) => course.hits > 0).slice(0, MAX_SHOWN);
+  // As many as the Keeper would propose: the same short list, with or without it.
+  const matched = ranked.filter((course) => course.hits > 0).slice(0, MAX_PICKS);
   return matched.length
     ? { kind: 'found', courses: matched.map(({ option }) => ({ option, why: null })) }
     : { kind: 'none' };

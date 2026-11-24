@@ -137,7 +137,9 @@ export function courseBox({ base, select, signal }) {
     }
     send.disabled = true;
     const uiLanguage = idiomaActual();
-    const ask = /** @type {import('./course-search.js').Ask} */ ((step, work) => withinTime(NOTICES[step], work));
+    const ask = /** @type {import('./course-search.js').Ask} */ (
+      (step, work) => withinTime(NOTICES[step], work, signal)
+    );
     findCourses({ request, base, select, canWork: keeperCanWork(), ask, ...reportContext(), uiLanguage, signal })
       .then(
         (outcome) => shown(outcome),

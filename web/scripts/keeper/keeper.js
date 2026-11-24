@@ -26,7 +26,7 @@ import { createFirebase } from './firebase.js';
 import { readPhoto as readPhotoWith, photoRoute as routeOfPhoto } from './photo.js';
 import { scrubForCloud } from './privacy.js';
 import { languageNote, matchPrompt, readMatches, readStory, reportPrompt, storyPrompt } from './prompts.js';
-import { cloudState, runTask } from './runner.js';
+import { cloudState, runChecked, runTask } from './runner.js';
 
 /** @import { BriefingOptions } from './briefing.js' */
 /** @import { KeeperConfig } from './config.js' */
@@ -34,7 +34,7 @@ import { cloudState, runTask } from './runner.js';
 /** @import { CourseContext, CourseOptions } from './courses.js' */
 /** @import { TaskLanguages } from './device.js' */
 /** @import { Firebase } from './firebase.js' */
-/** @import { PhotoKind, PromptApi } from './photo.js' */
+/** @import { PhotoKind } from './photo.js' */
 /** @import { Turn } from './prompts.js' */
 /** @import { DeviceState } from './routing.js' */
 /** @import { Context, Off, Source } from './runner.js' */
@@ -67,7 +67,6 @@ import { cloudState, runTask } from './runner.js';
  * @property {(text: string) => Promise<{ text: string }>} scrub
  * @property {(languages: TaskLanguages) => Promise<DeviceState>} availability
  * @property {(languages: TaskLanguages) => Promise<DeviceState>} photoAvailability The same, for reading a photo.
- * @property {() => PromptApi | undefined} promptApi Chrome's Prompt API, which reads photos (photo.js).
  * @property {() => Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>} storage
  * @property {() => boolean} online
  * @property {Pick<EventTarget, 'addEventListener' | 'removeEventListener'> | null} events
@@ -88,7 +87,6 @@ function pageDependencies() {
     scrub: scrubForCloud,
     availability: deviceAvailability,
     photoAvailability,
-    promptApi: () => /** @type {{ LanguageModel?: PromptApi }} */ (/** @type {unknown} */ (globalThis)).LanguageModel,
     storage: () => globalThis.localStorage,
     online: () => globalThis.navigator?.onLine !== false,
     events: typeof globalThis.addEventListener === 'function' ? globalThis : null,
@@ -135,26 +133,29 @@ function createListeners(events) {
  * @param {Dependencies} dependencies @param {() => void} notify
  */
 function createConsent({ storage, firebase }, notify) {
-  /** The permission when the browser's storage cannot be used: it then lasts for this page only. */
-  let remembered = false;
+  /**
+   * Whether the permission was given on this page and the browser's storage could not keep it (blocked, or full): it
+   * then lasts for this page only. When the storage keeps it, what is stored is the permission.
+   */
+  let pageOnly = false;
   /** Cancels the cloud work in flight when the person withdraws the permission. */
   let cloudWork = new AbortController();
   return {
     /** @returns {boolean} */
     cloudAllowed() {
       try {
-        return storage().getItem(CONSENT_KEY) === CONSENT_VALUE;
+        return pageOnly || storage().getItem(CONSENT_KEY) === CONSENT_VALUE;
       } catch {
-        return remembered;
+        return pageOnly;
       }
     },
     /** @returns {void} */
     allowCloud() {
-      remembered = true;
       try {
         storage().setItem(CONSENT_KEY, CONSENT_VALUE);
+        pageOnly = false;
       } catch {
-        // Storage is blocked: the permission is remembered for this page.
+        pageOnly = true;
       }
       notify();
     },
@@ -163,7 +164,7 @@ function createConsent({ storage, firebase }, notify) {
      * @returns {Promise<void>} resolves when everything is erased
      */
     async forbidCloud() {
-      remembered = false;
+      pageOnly = false;
       try {
         storage().removeItem(CONSENT_KEY);
       } catch {
@@ -262,7 +263,8 @@ async function read(context, answer, asked, { uiLanguage, signal }) {
 }
 
 /**
- * A report task: an answer in plain language that uses only the facts sheet.
+ * A report task: an answer in plain language that uses only the facts sheet, checked like every text the person
+ * reads as it is (runner.js, runChecked).
  * @param {Context} context
  * @param {{ task: 'explain' | 'ask', facts: string, question?: string }} request
  * @param {ReportOptions} options
@@ -275,7 +277,7 @@ async function aboutReport(context, { task, facts, question }, { uiLanguage, foc
   const languages = { inputs: ['en', 'es', uiLanguage], output: uiLanguage };
   /** @param {string} language */
   const build = (language) => reportPrompt(task, facts, { language, focus, question, previous });
-  const outcome = await runTask(context, { task, build, languages }, { signal, onChunk });
+  const outcome = await runTask(context, { task, build, languages }, { signal, onChunk }, runChecked);
   if ('off' in outcome) {
     return outcome;
   }

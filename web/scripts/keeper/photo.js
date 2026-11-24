@@ -2,40 +2,31 @@
 // (routing.js, rule 5). The scrubber cleans text, not images, so no permission can make a picture safe to send: the
 // route of a photo never looks at the cloud, and this module has no way to reach it.
 //
-// The photo is read through Chrome's Prompt API directly, not through the Firebase AI Logic SDK that the text tasks
-// use. Two reasons, both about keeping the promise:
-//   - The SDK hands an image to the on-device model by turning it into a `data:` address and fetching it. The site's
-//     Content Security Policy allows no such fetch (connect-src), so the SDK cannot pass an image on this site.
-//   - A Prompt API session has no network path at all. An SDK model is a hybrid object that also knows the cloud.
+// The photo is read through Firebase AI Logic, like every other task, by the device-only app in ONLY_ON_DEVICE mode
+// (firebase.js, readImage): the mode in which the SDK answers with Gemini Nano or throws, and has no code path to the
+// cloud. The SDK hands the image to the model as a `data:` address that the browser reads itself, without the network.
 //
 // What the model writes back is scrubbed anyway (privacy.js), as an added defence: the model is asked to leave out
 // names, addresses, phone numbers and dates of birth, and the scrubber removes what it recognizes if one slips
 // through. The person then sees the text and decides: only what they confirm enters the journey, as if they had
-// written it. The image is never stored: it is held only while the session reads it, and the session is destroyed
-// as soon as it answers.
+// written it. The image is never stored: it is held in this page's memory only, by the model built for this one
+// reading, which nothing keeps once it has answered (firebase.js, readImage).
 
-import { expectedWithImage } from './device.js';
 import { LANGUAGE_NAMES } from './prompts.js';
 import { decideRoute } from './routing.js';
 
 /** @import { TaskLanguages } from './device.js' */
+/** @import { Firebase } from './firebase.js' */
 /** @import { DeviceState, OffReason } from './routing.js' */
 /** @import { Off } from './runner.js' */
 
 /** What the photo shows: the person's own CV (their tasks) or a job offer (the tasks of the post they apply for). @typedef {'cv' | 'offer'} PhotoKind */
 /** Why a file cannot be read: not a JPEG or PNG image, or larger than MAX_PHOTO_BYTES. @typedef {'format' | 'size'} PhotoProblem */
 /**
- * The part of a Prompt API session the reading uses.
- * @typedef {Object} PhotoSession
- * @property {(messages: unknown[], options?: { signal?: AbortSignal }) => Promise<string>} prompt
- * @property {() => void} destroy
- */
-/** The part of Chrome's `LanguageModel` the reading uses. @typedef {{ create: (options: Record<string, unknown>) => Promise<PhotoSession> }} PromptApi */
-/**
  * What reading a photo needs. Tests replace each piece.
  * @typedef {Object} PhotoContext
  * @property {(languages: TaskLanguages) => Promise<DeviceState>} photoAvailability
- * @property {() => PromptApi | undefined} promptApi
+ * @property {Pick<Firebase, 'readImage'>} firebase
  * @property {(text: string) => Promise<{ text: string }>} scrub
  */
 /**
@@ -45,6 +36,8 @@ import { decideRoute } from './routing.js';
 
 /** The only formats the on-device model reads: the same two the Firebase AI Logic SDK accepts for Gemini Nano. */
 export const PHOTO_FORMATS = Object.freeze(['image/jpeg', 'image/png']);
+/** How many bytes are turned into base64 at a time: an argument list of this size fits every engine's stack. */
+const BASE64_CHUNK = 32_768;
 /** The largest photo read, in MB: a phone photo of a page is 2 to 6 MB; more is not needed to read a page. */
 export const MAX_PHOTO_MB = 10;
 const BYTES_PER_MB = 1_048_576;
@@ -91,8 +84,8 @@ export async function checkPhoto(photo) {
 }
 
 /**
- * What the model is asked: the instruction travels with the image in the same turn, as in the reading tested with
- * the Gemini Nano of Chrome 157 (2 - Desarrollo/04 - Herramientas/nano/prueba-imagen.js).
+ * What the model is asked: the instruction travels with the image in the same turn, as in the readings tested with
+ * the Gemini Nano of Chrome 157.
  * @param {PhotoKind} kind @param {string} language the language the device writes
  * @returns {string}
  */
@@ -142,6 +135,19 @@ export function readPhotoText(answer) {
 }
 
 /**
+ * The bytes of a photo in base64, as the SDK takes an image (`inlineData`).
+ * @param {Blob} photo @returns {Promise<string>}
+ */
+async function base64Of(photo) {
+  const bytes = new Uint8Array(await photo.arrayBuffer());
+  let binary = '';
+  for (let start = 0; start < bytes.length; start += BASE64_CHUNK) {
+    binary += String.fromCharCode(...bytes.subarray(start, start + BASE64_CHUNK));
+  }
+  return btoa(binary);
+}
+
+/**
  * The languages of a reading: the instruction is English, and the model writes the page's language or, where the
  * device does not write it, the closest one (routing.js).
  * @param {string} uiLanguage @returns {TaskLanguages}
@@ -174,21 +180,21 @@ export async function photoRoute(context, uiLanguage) {
  * @returns {Promise<PhotoReading | Off>}
  */
 export async function readPhoto(context, photo, { kind, uiLanguage, signal }) {
-  /** @type {PhotoSession | undefined} */
-  let session;
   try {
     const route = await photoRoute(context, uiLanguage);
-    const api = context.promptApi();
-    if ('off' in route || !api || 'problem' in (await checkPhoto(photo))) {
-      return 'off' in route ? route : { off: 'failed' };
+    if ('off' in route) {
+      return route;
     }
-    const languages = { inputs: languagesFor(uiLanguage).inputs, output: route.language };
-    session = await api.create({ ...expectedWithImage(languages), ...(signal ? { signal } : {}) });
-    const content = [
-      { type: 'text', value: photoInstruction(kind, route.language) },
-      { type: 'image', value: photo },
-    ];
-    const answer = await session.prompt([{ role: 'user', content }], signal ? { signal } : {});
+    const checked = await checkPhoto(photo);
+    if ('problem' in checked) {
+      return { off: 'failed' };
+    }
+    const answer = await context.firebase.readImage({
+      instruction: photoInstruction(kind, route.language),
+      image: { mimeType: checked.format, data: await base64Of(photo) },
+      languages: { inputs: languagesFor(uiLanguage).inputs, output: route.language },
+      ...(signal ? { signal } : {}),
+    });
     const reading = readPhotoText(answer);
     if (!reading) {
       return { off: 'failed' };
@@ -202,8 +208,5 @@ export async function readPhoto(context, photo, { kind, uiLanguage, signal }) {
     }
     console.warn('The Keeper could not read the photo.', error);
     return { off: 'failed' };
-  } finally {
-    // The session holds the image: destroying it lets the browser release it now, not when the page closes.
-    session?.destroy();
   }
 }

@@ -108,7 +108,7 @@ export function mustName(options) {
 }
 
 /** Text compared without case, accents or repeated spaces. @param {string} text */
-function comparable(text) {
+function withoutCaseOrAccents(text) {
   return text.toLocaleLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replace(/\s+/gu, ' ');
 }
 
@@ -155,8 +155,8 @@ export function readPhrased(answer, read, named = []) {
   if (!phrased.endsWith('?') || phrased.indexOf('?') !== phrased.length - 1) {
     return null;
   }
-  const said = comparable(phrased);
-  if (!named.every((option) => said.includes(comparable(option)))) {
+  const said = withoutCaseOrAccents(phrased);
+  if (!named.every((option) => said.includes(withoutCaseOrAccents(option)))) {
     return null;
   }
   return onlyKnownFigures(phrased, read) ? phrased : null;

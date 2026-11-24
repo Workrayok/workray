@@ -1,4 +1,5 @@
-// La CSP abre exactamente los orígenes declarados del Keeper en connect-src y, para App Check en la web publicada, las
+// La CSP abre exactamente los orígenes declarados del Keeper en connect-src, más data: para la foto (que no sale a la
+// red) y, para App Check en la web publicada, las
 // rutas /recaptcha/ de reCAPTCHA Enterprise en script-src, frame-src y connect-src, con sus dos políticas de Trusted
 // Types: el resto de la política, el aislamiento y los permisos son los heredados, y la activación privada no admite
 // ningún origen ajeno.
@@ -10,6 +11,7 @@ import {
   cabecerasDeLaWeb,
   cabecerasParaRuta,
   conCabecerasWeb,
+  IMAGEN_DEL_KEEPER,
   ORIGENES_DEL_KEEPER,
   POLITICA_DE_CONTENIDOS,
   POLITICAS_DE_RECAPTCHA,
@@ -51,11 +53,11 @@ const RECAPTCHA = {
   conexiones: ['https://www.google.com/recaptcha/'],
 };
 
-/** La heredada con los únicos cambios admitidos: los orígenes del Keeper y lo que carga reCAPTCHA. */
+/** La heredada con los únicos cambios admitidos: data: para la foto, los orígenes del Keeper y lo que carga reCAPTCHA. */
 const CAMBIOS_DEL_KEEPER: Readonly<Record<string, string>> = {
   'script-src': ["'self'", ...RECAPTCHA.guiones].join(' '),
   'frame-src': RECAPTCHA.marcos.join(' '),
-  'connect-src': ["'self'", ...KEEPER, ...RECAPTCHA.conexiones].join(' '),
+  'connect-src': ["'self'", 'data:', ...KEEPER, ...RECAPTCHA.conexiones].join(' '),
   'trusted-types': 'faro-guiones faro-informe default goog#html',
 };
 const CON_EL_KEEPER = HEREDADA.map(([nombre, valor]): [string, string] => [
@@ -102,6 +104,19 @@ test('los orígenes del Keeper son exactamente cuatro orígenes https de Google,
     assert.equal(url.protocol, 'https:', origen);
     assert.ok(url.hostname.endsWith('.googleapis.com'), origen);
     assert.doesNotMatch(origen, /\*/, origen);
+  }
+});
+
+test('la foto abre solo el esquema data: en connect-src, que el navegador responde sin red, y ningún origen', () => {
+  assert.equal(IMAGEN_DEL_KEEPER, 'data:');
+  const conexiones = new Map(directivas(POLITICA_DE_CONTENIDOS)).get('connect-src')?.split(' ') ?? [];
+  assert.deepEqual(
+    conexiones.filter((fuente) => !fuente.startsWith('https://')),
+    ["'self'", 'data:'],
+    'fuera de los orígenes https declarados, solo el propio sitio y data:',
+  );
+  for (const directiva of ['default-src', 'script-src', 'frame-src', 'worker-src']) {
+    assert.doesNotMatch(new Map(directivas(POLITICA_DE_CONTENIDOS)).get(directiva) ?? '', /data:/u, directiva);
   }
 });
 

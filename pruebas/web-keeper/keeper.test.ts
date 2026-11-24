@@ -1,8 +1,9 @@
 // The facade of the Keeper (web/scripts/keeper/keeper.js) end to end: the real router, the real gateway over the SDK
 // double (sdk-double.ts) and the engine's real personal-data cleaner (src/seguridad/privacidad.ts). It fixes the
 // privacy invariant: before the person allows the cloud nothing that uses the network is loaded or called (no App
-// Check, no Remote Config, no cloud app); with permission, the text is scrubbed before it can leave; and if the
-// cleaner cannot be loaded, nothing is sent.
+// Check, no Remote Config, no cloud app), and reading the state never creates them; with permission, the text is
+// scrubbed before it can leave; if the cleaner cannot be loaded, nothing is sent; and a permission withdrawn while a
+// task runs sends nothing to the cloud.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { KeeperConfig } from '../../web/scripts/keeper/config.js';
@@ -144,10 +145,63 @@ test('a Catalan reader without the cloud gets a Spanish answer from the device, 
   assert.match(JSON.stringify(instruction), /Write in Spanish/u);
 });
 
-test('Remote Config can switch the cloud off: the state says "disabled" and cloud work stops', async () => {
+test('Remote Config can switch the cloud off: cloud work stops, and from then on the state says "disabled"', async () => {
   const { facade } = keeper('unavailable', { allowed: true, remote: { keeper_cloud_enabled: 'false' } });
-  assert.deepEqual(await facade.keeperState(), { device: 'unavailable', cloud: 'disabled' });
+  // Until a task goes to the cloud, the state uses the in-code defaults: reading it fetches nothing.
+  assert.deepEqual(await facade.keeperState(), { device: 'unavailable', cloud: 'ready' });
   assert.deepEqual(await facade.briefReport(FACTS, { uiLanguage: 'en' }), { off: 'disabled' });
+  assert.deepEqual(await facade.keeperState(), { device: 'unavailable', cloud: 'disabled' });
+});
+
+test('with permission, reading the state creates no cloud app, no App Check and no Remote Config', async () => {
+  const { facade, loaded, calls, raw } = keeper('available', { allowed: true });
+  assert.deepEqual(await facade.keeperState(), { device: 'available', cloud: 'ready' });
+  assert.ok(!loaded.some((module) => NETWORK_MODULES.includes(module)), loaded.join());
+  assert.deepEqual(calls, []);
+  assert.equal('FIREBASE_APPCHECK_DEBUG_TOKEN' in raw, false);
+});
+
+/** A Keeper whose cleaner withdraws the permission while it scrubs: the person changes their mind mid-task. */
+function withdrawnWhileScrubbing(device: DeviceState) {
+  let facade: ReturnType<typeof createKeeper> | undefined;
+  const cleaner = createScrubber(() => import('../../src/seguridad/privacidad.ts'));
+  const built = keeper(device, {
+    allowed: true,
+    scrub: async (text) => {
+      await facade?.forbidCloud();
+      return cleaner(text);
+    },
+  });
+  facade = built.facade;
+  return built;
+}
+
+test('a permission withdrawn while a cloud task scrubs its text sends nothing, and the cloud app is not created again', async () => {
+  const { facade, calls, callsTo, raw } = withdrawnWhileScrubbing('unavailable');
+  assert.deepEqual(await facade.explainReport(FACTS, { uiLanguage: 'en' }), { off: 'failed' });
+  assert.deepEqual(sent(calls), []);
+  assert.equal(callsTo('getGenerativeModel').length, 0);
+  // The one cloud app (created to read Remote Config before the withdrawal) was deleted, and no other was created.
+  assert.deepEqual(
+    callsTo('initializeApp').map(({ args }) => args[1]),
+    ['keeper-cloud'],
+  );
+  assert.equal(callsTo('deleteApp').length, 1);
+  assert.equal('FIREBASE_APPCHECK_DEBUG_TOKEN' in raw, false);
+});
+
+test('a permission withdrawn while a device task with the cloud as a net scrubs runs it strictly on the device', async () => {
+  const { facade, calls, callsTo } = withdrawnWhileScrubbing('available');
+  assert.deepEqual(await facade.explainReport(FACTS, { uiLanguage: 'en' }), { source: 'device', text: 'An answer.' });
+  assert.deepEqual(
+    sent(calls).map(({ mode }) => mode),
+    [INFERENCE_MODE.ONLY_ON_DEVICE],
+  );
+  assert.equal(
+    callsTo('initializeApp').filter(({ args }) => args[1] === 'keeper-cloud').length,
+    1,
+    'only the app that read Remote Config before the withdrawal',
+  );
 });
 
 test('the permission is stored under its key, and withdrawing it erases the cloud app and its token', async () => {
@@ -156,12 +210,60 @@ test('the permission is stored under its key, and withdrawing it erases the clou
   assert.equal(stored.get(CONSENT_KEY), 'allowed');
   assert.equal(facade.cloudAllowed(), true);
   await facade.keeperState();
+  assert.equal('FIREBASE_APPCHECK_DEBUG_TOKEN' in raw, false, 'reading the state creates nothing');
+  assert.equal(sourceOf(await facade.explainReport(FACTS, { uiLanguage: 'en' })), 'cloud');
   assert.equal(raw.FIREBASE_APPCHECK_DEBUG_TOKEN, CONFIG.appCheckDebugToken);
   await facade.forbidCloud();
   assert.equal(stored.has(CONSENT_KEY), false);
   assert.equal(callsTo('deleteApp').length, 1);
   assert.equal('FIREBASE_APPCHECK_DEBUG_TOKEN' in raw, false);
   assert.deepEqual(await facade.keeperState(), { device: 'unavailable', cloud: 'needs-consent' });
+});
+
+test('a permission the storage cannot keep (blocked or full) lasts for this page, and withdrawing it ends it', async () => {
+  const refuse = () => {
+    throw new DOMException('The storage cannot be used.', 'QuotaExceededError');
+  };
+  const full = { getItem: () => null, setItem: refuse, removeItem: () => {} };
+  const blocked = { getItem: refuse, setItem: refuse, removeItem: refuse };
+  for (const storage of [full, blocked]) {
+    const facade = createKeeper({
+      firebase: createFirebase({ sdk: sdkDouble().sdk, scope: scopeDouble().scope }),
+      loadConfig: async () => CONFIG,
+      storage: () => storage,
+      events: null,
+    });
+    assert.equal(facade.cloudAllowed(), false);
+    facade.allowCloud();
+    assert.equal(facade.cloudAllowed(), true);
+    await facade.forbidCloud();
+    assert.equal(facade.cloudAllowed(), false);
+  }
+});
+
+test('an answer about the report is shown only as far as its figures are known; one invented is asked for again', async () => {
+  const facts = 'Unemployment in the occupation: 3.2%.';
+  const { facade, script, callsTo } = keeper('available', { text: 'Unemployment is 99% now.' });
+  script.chunks = ['Unemployment is ', '9', '9% now.'];
+  // The second attempt is not shown while it is written: it answers with the sheet's figure.
+  script.wait = async () => {
+    script.text = 'Unemployment is 3,2 % now.';
+  };
+  const shown: string[] = [];
+  const answer = await facade.explainReport(facts, { uiLanguage: 'en', onChunk: (chunk) => shown.push(chunk) });
+  assert.deepEqual(answer, { source: 'device', text: 'Unemployment is 3,2 % now.' });
+  assert.deepEqual(shown, ['Unemployment is '], 'the invented figure never reached the person');
+  assert.equal(callsTo('generateContentStream').length + callsTo('generateContent').length, 2);
+});
+
+test('an answer that invents a figure twice is no answer, also for a question and in the cloud', async () => {
+  const facts = 'Unemployment in the occupation: 3.2%.';
+  for (const device of ['available', 'unavailable'] as const) {
+    const { facade } = keeper(device, { allowed: true, text: 'Unemployment is 99% now.' });
+    const asked = await facade.askAboutReport('How many are unemployed?', facts, { uiLanguage: 'en' });
+    assert.deepEqual(asked, { off: 'failed' }, device);
+    assert.deepEqual(await facade.briefReport(facts, { uiLanguage: 'en' }), { off: 'failed' }, device);
+  }
 });
 
 test('a story keeps only what the person said: the card in their words, the engine text in Spanish', async () => {

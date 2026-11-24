@@ -101,6 +101,7 @@ test('la web admite recursos propios, conexiones solo al Keeper y, de fuera, sol
     directivas.get('connect-src'),
     [
       "'self'",
+      'data:',
       'https://firebasevertexai.googleapis.com',
       'https://content-firebaseappcheck.googleapis.com',
       'https://firebaseremoteconfig.googleapis.com',

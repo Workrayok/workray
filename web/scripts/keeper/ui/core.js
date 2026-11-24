@@ -296,45 +296,11 @@ export async function downloadModel() {
 }
 
 /**
- * Records the person's decision about the cloud and publishes the new state.
- * @param {boolean} allowed @returns {Promise<void>}
+ * Keeps the person's choice: "device" and "none" under CHOICE_KEY; "cloud" by clearing it, because the cloud choice
+ * is the permission itself.
+ * @param {Choice} choice @returns {void}
  */
-export async function setCloudAllowed(allowed) {
-  const keeper = await loadKeeper();
-  if (!keeper) {
-    return;
-  }
-  await (allowed ? keeper.allowCloud() : keeper.forbidCloud());
-  await refreshKeeper();
-}
-
-/**
- * The person's choice, or null while they have not made one. The cloud permission is the cloud choice, also when
- * it was given before the choice existed; "device" and "none" are read from CHOICE_KEY and take precedence, because
- * a task may still ask for the cloud later (the full briefing) without changing where the person wants the AI.
- * @param {Snapshot | null} [state] @returns {Choice | null}
- */
-export function keeperChoice(state = snapshot) {
-  /** @type {string | null} */
-  let stored;
-  try {
-    stored = globalThis.localStorage.getItem(CHOICE_KEY);
-  } catch {
-    stored = rememberedChoice;
-  }
-  if (stored !== null && STORED_CHOICES.includes(stored)) {
-    return /** @type {Choice} */ (stored);
-  }
-  return state?.allowed ? 'cloud' : null;
-}
-
-/**
- * Records the person's choice and publishes it. Choosing the device or the journey by hand withdraws a cloud
- * permission given before: both promise that nothing leaves this device. The cloud choice is the permission itself,
- * so the caller asks for it first (consent.js) and here only the stored choice is cleared.
- * @param {Choice} choice @returns {Promise<void>}
- */
-export async function chooseKeeper(choice) {
+function storeChoice(choice) {
   rememberedChoice = choice === 'cloud' ? null : choice;
   try {
     if (choice === 'cloud') {
@@ -345,6 +311,55 @@ export async function chooseKeeper(choice) {
   } catch {
     // Storage is blocked: the choice is remembered for this page.
   }
+}
+
+/**
+ * Records the person's decision about the cloud and publishes the new state. The permission is the cloud choice,
+ * wherever it is given (the full briefing asks for it too): allowing the cloud makes "cloud" the choice, so the
+ * choice and the status never say that nothing leaves this device while the cloud is open.
+ * @param {boolean} allowed @returns {Promise<void>}
+ */
+export async function setCloudAllowed(allowed) {
+  const keeper = await loadKeeper();
+  if (!keeper) {
+    return;
+  }
+  if (allowed) {
+    storeChoice('cloud');
+  }
+  await (allowed ? keeper.allowCloud() : keeper.forbidCloud());
+  await refreshKeeper();
+}
+
+/**
+ * The person's choice, or null while they have not made one. The cloud permission is the cloud choice, also when
+ * it was given before the choice existed: with it, the core may use the cloud, so nothing else can be said. Without
+ * it, "device" and "none" are read from CHOICE_KEY; with "device", the core has no permission and runs every task
+ * ONLY_ON_DEVICE.
+ * @param {Snapshot | null} [state] @returns {Choice | null}
+ */
+export function keeperChoice(state = snapshot) {
+  if (state?.allowed) {
+    return 'cloud';
+  }
+  /** @type {string | null} */
+  let stored;
+  try {
+    stored = globalThis.localStorage.getItem(CHOICE_KEY);
+  } catch {
+    stored = rememberedChoice;
+  }
+  return stored !== null && STORED_CHOICES.includes(stored) ? /** @type {Choice} */ (stored) : null;
+}
+
+/**
+ * Records the person's choice and publishes it. Choosing the device or the journey by hand withdraws a cloud
+ * permission given before: both promise that nothing leaves this device. The cloud choice is the permission itself,
+ * so the caller asks for it first (consent.js) and here only the stored choice is cleared.
+ * @param {Choice} choice @returns {Promise<void>}
+ */
+export async function chooseKeeper(choice) {
+  storeChoice(choice);
   choosingAgain = false;
   if (choice !== 'cloud' && snapshot?.allowed) {
     await setCloudAllowed(false);

@@ -1,8 +1,9 @@
-// A photo of a CV or a job offer (web/scripts/keeper/photo.js), through the facade: the real router, a double of
-// Chrome's Prompt API, the SDK double and the engine's real personal-data cleaner. It fixes the promise of the step:
-// the photo is read only on the device, whatever the cloud permission; without the on-device model it is not read at
-// all and nothing reaches the SDK; only JPEG and PNG up to the maximum size are read; what the model writes is
-// scrubbed before the person sees it; and the photo is never written to any storage of the browser.
+// A photo of a CV or a job offer (web/scripts/keeper/photo.js), through the facade: the real router, the SDK double
+// and the engine's real personal-data cleaner. It fixes the promise of the step: the photo is read through Firebase
+// AI Logic by the device-only app in ONLY_ON_DEVICE mode, whatever the cloud permission, and the cloud app is never
+// created for it; without the on-device model it is not read at all and nothing reaches the SDK; only JPEG and PNG up
+// to the maximum size are read; what the model writes is scrubbed before the person sees it; a reading can be
+// stopped through its signal; and the photo is never written to any storage of the browser.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { KeeperConfig } from '../../web/scripts/keeper/config.js';
@@ -18,7 +19,7 @@ import {
 } from '../../web/scripts/keeper/photo.js';
 import { createScrubber } from '../../web/scripts/keeper/privacy.js';
 import { type DeviceState, decideRoute } from '../../web/scripts/keeper/routing.js';
-import { scopeDouble, sdkDouble } from './sdk-double.ts';
+import { INFERENCE_MODE, type SdkCall, scopeDouble, sdkDouble } from './sdk-double.ts';
 
 const CONFIG: KeeperConfig = {
   firebase: { apiKey: 'test-key', projectId: 'test-project', appId: 'test-app' },
@@ -58,30 +59,19 @@ const CLOUDS = [false, true].flatMap((configured) =>
   ),
 );
 
-/** A double of Chrome's `LanguageModel`: what each session was created with and asked, and whether it was destroyed. */
-function promptApiDouble(answer: string | (() => Promise<string>) = ANSWER) {
-  const sessions: { options: Record<string, unknown>; messages: unknown[]; destroyed: boolean }[] = [];
-  const api = {
-    create: async (options: Record<string, unknown>) => {
-      const session = { options, messages: [] as unknown[], destroyed: false };
-      sessions.push(session);
-      return {
-        prompt: async (messages: unknown[]) => {
-          session.messages.push(...messages);
-          return typeof answer === 'string' ? answer : answer();
-        },
-        destroy: () => {
-          session.destroyed = true;
-        },
-      };
-    },
-  };
-  return { api, sessions };
-}
+/** What the SDK was asked to build for a reading: its parameters, and the create options of its Prompt API session. */
+type Built = {
+  mode: string;
+  inCloudParams?: unknown;
+  onDeviceParams: { createOptions: Record<string, unknown>; promptOptions: unknown };
+};
+/** The models the SDK built, in order. */
+const built = (calls: SdkCall[]) =>
+  calls.filter((call) => call.name === 'getGenerativeModel').map((call) => call.args[1] as Built);
 
 /** A Keeper with the cloud allowed and configured, so that nothing but the photo rule keeps the photo on the device. */
-function keeper(device: DeviceState, api = promptApiDouble(), scrub?: (text: string) => Promise<{ text: string }>) {
-  const double = sdkDouble({ text: 'unused' });
+function keeper(device: DeviceState, scrub?: (text: string) => Promise<{ text: string }>) {
+  const double = sdkDouble({ text: ANSWER });
   const { scope } = scopeDouble();
   const stored = new Map<string, string>([[CONSENT_KEY, 'allowed']]);
   const writes: string[] = [];
@@ -91,7 +81,6 @@ function keeper(device: DeviceState, api = promptApiDouble(), scrub?: (text: str
     scrub: scrub ?? createScrubber(() => import('../../src/seguridad/privacidad.ts')),
     availability: async () => device,
     photoAvailability: async () => device,
-    promptApi: () => api.api,
     storage: () => ({
       getItem: (key: string) => stored.get(key) ?? null,
       setItem: (key: string, value: string) => {
@@ -103,7 +92,7 @@ function keeper(device: DeviceState, api = promptApiDouble(), scrub?: (text: str
     online: () => true,
     events: null,
   });
-  return { facade, ...double, ...api, writes };
+  return { facade, ...double, models: () => built(double.calls), writes };
 }
 
 test('rule 5: a photo is read on the device when the model is there, and the cloud is never a route for it', () => {
@@ -149,31 +138,29 @@ test('size: a photo of exactly the maximum is read, and one byte more is not', a
   assert.deepEqual(await checkPhoto(photo(JPEG, 'image/jpeg', MAX_PHOTO_BYTES + 1)), { problem: 'size' });
 });
 
-test('the reading goes to the Prompt API with the image declared and sent in one turn, never to the SDK', async () => {
-  const image = photo(PNG, 'image/png');
-  const { facade, sessions, calls, loaded } = keeper('available');
-  const result = await facade.readPhoto(image, { kind: 'cv', uiLanguage: 'en' });
+test('the reading goes through the SDK: the device-only app, ONLY_ON_DEVICE, the image declared and sent with the instruction', async () => {
+  const { facade, callsTo, loaded, models } = keeper('available');
+  const result = await facade.readPhoto(photo(PNG, 'image/png'), { kind: 'cv', uiLanguage: 'en' });
   assert.ok('text' in result, JSON.stringify(result));
   assert.equal(result.source, 'device');
-  assert.equal(sessions.length, 1);
-  const [session] = sessions;
-  assert.deepEqual(session?.options, {
+  // The cloud is allowed and configured, and still only the device-only app exists: no App Check, no Remote Config.
+  assert.deepEqual([...new Set(loaded)].sort(), ['ai', 'app']);
+  assert.deepEqual(
+    callsTo('initializeApp').map((call) => call.args[1]),
+    ['keeper-device'],
+  );
+  const [model, ...others] = models();
+  assert.deepEqual(others, []);
+  assert.equal(model?.mode, INFERENCE_MODE.ONLY_ON_DEVICE);
+  assert.equal(model?.inCloudParams, undefined, 'the model has no cloud side');
+  assert.deepEqual(model?.onDeviceParams.createOptions, {
     expectedInputs: [{ type: 'text', languages: ['en'] }, { type: 'image' }],
     expectedOutputs: [{ type: 'text', languages: ['en'] }],
   });
-  assert.deepEqual(session?.messages, [
-    {
-      role: 'user',
-      content: [
-        { type: 'text', value: photoInstruction('cv', 'en') },
-        { type: 'image', value: image },
-      ],
-    },
+  assert.deepEqual(callsTo('generateContent')[0]?.args[0], [
+    photoInstruction('cv', 'en'),
+    { type: 'inlineData', inlineData: { mimeType: 'image/png', data: btoa(String.fromCharCode(...PNG)) } },
   ]);
-  assert.equal(session?.destroyed, true, 'the session that held the image is destroyed');
-  // The cloud is allowed and configured, and still nothing of the SDK is loaded or called.
-  assert.deepEqual(loaded, []);
-  assert.deepEqual(calls, []);
 });
 
 test('what the model writes is scrubbed before the person sees it, and keeps the title and one task per line', async () => {
@@ -192,7 +179,7 @@ test('what the model writes is scrubbed before the person sees it, and keeps the
 });
 
 test('a scrubber that cannot be loaded shows nothing: the added defence fails closed', async () => {
-  const { facade, sessions } = keeper('available', promptApiDouble(), async () => {
+  const { facade, callsTo } = keeper('available', async () => {
     throw new Error('not loaded');
   });
   const warn = console.warn;
@@ -204,33 +191,32 @@ test('a scrubber that cannot be loaded shows nothing: the added defence fails cl
   } finally {
     console.warn = warn;
   }
-  assert.equal(sessions[0]?.destroyed, true);
+  assert.equal(callsTo('generateContent').length, 1, 'the model did read the photo');
 });
 
 test('without the on-device model nothing is read, nothing reaches the SDK, and the facade says why', async () => {
   for (const device of ['unavailable', 'downloadable'] as const) {
-    const { facade, sessions, calls, loaded } = keeper(device);
+    const { facade, calls, loaded } = keeper(device);
     assert.deepEqual(await facade.photoRoute('en'), { off: 'no-model' });
     assert.deepEqual(await facade.readPhoto(photo(JPEG, 'image/jpeg'), { kind: 'offer', uiLanguage: 'en' }), {
       off: 'no-model',
     });
-    assert.deepEqual(sessions, []);
     assert.deepEqual(loaded, []);
     assert.deepEqual(calls, []);
   }
 });
 
 test('in Catalan the facade says the reading is in Spanish, and the model is asked for Spanish', async () => {
-  const { facade, sessions } = keeper('available');
+  const { facade, models } = keeper('available');
   assert.deepEqual(await facade.photoRoute('ca'), { route: 'device', language: 'es' });
   const result = await facade.readPhoto(photo(JPEG, 'image/jpeg'), { kind: 'offer', uiLanguage: 'ca' });
   assert.ok('language' in result && result.language === 'es', JSON.stringify(result));
-  assert.deepEqual(sessions[0]?.options.expectedOutputs, [{ type: 'text', languages: ['es'] }]);
+  assert.deepEqual(models()[0]?.onDeviceParams.createOptions.expectedOutputs, [{ type: 'text', languages: ['es'] }]);
   assert.match(photoInstruction('offer', 'es'), /job offer[\s\S]*Write in Spanish/u);
 });
 
 test('a file that is not a JPEG or PNG is never handed to the model', async () => {
-  const { facade, sessions } = keeper('available');
+  const { facade, models } = keeper('available');
   assert.deepEqual(await facade.readPhoto(photo(PDF, 'application/pdf'), { kind: 'cv', uiLanguage: 'en' }), {
     off: 'failed',
   });
@@ -240,7 +226,7 @@ test('a file that is not a JPEG or PNG is never handed to the model', async () =
       off: 'failed',
     },
   );
-  assert.deepEqual(sessions, []);
+  assert.deepEqual(models(), []);
 });
 
 test('an image that is not a CV or an offer, or an empty answer, gives no reading', () => {
@@ -256,13 +242,11 @@ test('an image that is not a CV or an offer, or an empty answer, gives no readin
 
 test('a reading that takes too long is stopped through its signal and says so', async () => {
   const controller = new AbortController();
-  const api = promptApiDouble(
-    () =>
-      new Promise((_resolve, reject) => {
-        controller.signal.addEventListener('abort', () => reject(new DOMException('stopped', 'AbortError')));
-      }),
-  );
-  const { facade, sessions } = keeper('available', api);
+  const { facade, models, script } = keeper('available');
+  script.wait = (signal) =>
+    new Promise((_resolve, reject) => {
+      signal?.addEventListener('abort', () => reject(new DOMException('stopped', 'AbortError')));
+    });
   const reading = facade.readPhoto(photo(PNG, 'image/png'), {
     kind: 'cv',
     uiLanguage: 'en',
@@ -270,8 +254,10 @@ test('a reading that takes too long is stopped through its signal and says so', 
   });
   setTimeout(() => controller.abort(), STOP_AFTER_MS);
   assert.deepEqual(await reading, { off: 'failed', aborted: true });
-  assert.equal(sessions[0]?.destroyed, true);
-  assert.equal(sessions[0]?.options.signal, controller.signal);
+  const [model] = models();
+  // The same signal stops the session while it is created, the answer on the device, and the SDK request.
+  assert.equal(model?.onDeviceParams.createOptions.signal, controller.signal);
+  assert.deepEqual(model?.onDeviceParams.promptOptions, { signal: controller.signal });
 });
 
 test('the photo is never written to localStorage, IndexedDB or the Cache Storage', async () => {

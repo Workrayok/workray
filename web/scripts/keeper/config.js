@@ -29,10 +29,11 @@ const CONFIG_URL = new URL('../../keeper.config.json', import.meta.url);
 let loading = null;
 
 /**
- * A real value: a non-empty string that is not one of the `<placeholders>` of the example file.
+ * A real value: a non-empty string that is not one of the `<placeholders>` of the example file. The Hosting build
+ * reads the same file with the same rule (herramientas/web/alojamiento-firebase.ts).
  * @param {unknown} value @returns {value is string}
  */
-function filled(value) {
+export function filled(value) {
   return typeof value === 'string' && value.trim() !== '' && !value.trim().startsWith('<');
 }
 
