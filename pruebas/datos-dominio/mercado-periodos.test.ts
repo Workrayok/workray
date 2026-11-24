@@ -58,9 +58,10 @@ function componer(periodo: string, idioma: Idioma) {
 
 for (const idioma of ['es', 'ca'] as const) {
   const alcance = idioma === 'ca' ? 'Catalunya · Indefinits i temporals' : 'Cataluña · Indefinidos y temporales';
+  // En catalán, «de» se apostrofa ante vocal: «d’octubre a setembre».
   for (const [mes, es, ca] of [
-    ['septiembre', 'octubre a septiembre', 'octubre a setembre'],
-    ['diciembre', 'enero a diciembre', 'gener a desembre'],
+    ['septiembre', 'de octubre a septiembre', 'd’octubre a setembre'],
+    ['diciembre', 'de enero a diciembre', 'de gener a desembre'],
   ] as const) {
     test(`el corte de ${mes} conserva su serie y rotula los doce meses reales en ${idioma}`, () => {
       const periodo = `12 meses a ${mes} de 2026`;
@@ -74,8 +75,8 @@ for (const idioma of ['es', 'ca'] as const) {
       assert.deepEqual(anual.publicado, [false, false, false, false, false, true]);
       assert.equal(anual.etiquetas.at(-1), mes === 'diciembre' ? '2026' : '2025-26');
       const html = renderizarInformeBreve(breve, informe, { incrustado: true });
-      assert.ok(html.includes(`<small>${alcance}, de ${rotulo}.</small>`));
-      assert.ok(html.includes(`${idioma === 'ca' ? 'Contractes per any' : 'Contratos por año'}, de ${rotulo}:`));
+      assert.ok(html.includes(`<small>${alcance}, ${rotulo}.</small>`));
+      assert.ok(html.includes(`${idioma === 'ca' ? 'Contractes per any' : 'Contratos por año'}, ${rotulo}:`));
       assert.doesNotMatch(html, /de julio a junio/iu);
       assert.doesNotThrow(() => informeAdmitido(html));
     });

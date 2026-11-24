@@ -3,6 +3,7 @@
 // Cada bloque sale solo si hay datos para la ocupación; las frases salen de las reglas de textos.ts. «Qué vigilar» se
 // escribe en que-vigilar.ts.
 
+import { deCatalan } from '../../comun/fechas.js';
 import { mesEnIdioma, numero } from '../../comun/formato.ts';
 import { IDIOMAS, type Idioma } from '../../comun/idioma.ts';
 import { fechaEn, numeroEn, porcentajeEn } from '../../dominio/formato-en-idioma.ts';
@@ -75,7 +76,11 @@ function contratosPorAnio(anual: AnualBreve, idioma: Idioma): string {
   const [desde, hasta] = (anual.periodo === undefined ? CORTE_ANTERIOR : mesesDelPeriodoAnual(anual.periodo)).map(
     (mes) => mesEnIdioma(mes, idioma),
   );
-  const meses = t(idioma, 'de {0} a {1}', desde ?? '', hasta ?? '');
+  // En catalán, «de» se apostrofa ante vocal («d’octubre a setembre»), con la misma regla que las fechas.
+  const meses =
+    idioma === 'ca'
+      ? `${deCatalan(desde ?? '')} a ${hasta ?? ''}`
+      : t(idioma, 'de {0} a {1}', desde ?? '', hasta ?? '');
   const maximo = Math.max(...anual.valores);
   const ultimo = anual.valores.at(-1) ?? 0;
   const caida = redondear(POR_CIEN * (1 - ultimo / maximo));
@@ -103,10 +108,9 @@ function contratosPorAnio(anual: AnualBreve, idioma: Idioma): string {
     ca: 'Total de contractes per any',
     en: 'Total contracts per year',
   }[idioma];
-  const periodo = t(idioma, 'De {0} a {1}.', desde ?? '', hasta ?? '');
-  // Tras la coma, la «De» del castellano y del catalán pasa a minúscula; en inglés la frase empieza por el mes, que
-  // conserva su mayúscula («October to September.»).
-  const periodoEnFrase = idioma === 'en' ? periodo : periodo.charAt(0).toLowerCase() + periodo.slice(1);
+  // Tras la coma, en castellano y catalán va el mismo rango de meses (`meses`, con el apóstrofo del catalán); en inglés
+  // la frase empieza por el mes, que conserva su mayúscula («October to September.»).
+  const periodoEnFrase = idioma === 'en' ? t(idioma, 'De {0} a {1}.', desde ?? '', hasta ?? '') : `${meses}.`;
   const tablaImpresa = tablaDeContratos(anual, idioma, rotuloCaida, Boolean(reconstruidos));
   return `<section aria-label="${t(idioma, 'Contratos por año')}">
     <h2 class="ib-seccion"><span>${titulo}</span><small>${t(idioma, 'Cataluña')} · ${tipos}, ${periodoEnFrase}</small></h2>
