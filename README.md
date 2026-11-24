@@ -176,16 +176,15 @@ is exactly the Faro 1.0.0 source. Faro brought:
 
 ## Run it locally
 
-Requirements: Node.js 24.22.3 or a later 24.x release (`engines` in `package.json` admits `>=24.22.3 <25`; the official
-24.22.3 build bundles SQLite 3.54.1), and
-Chrome for Workray AI.
+Run these commands from the repository root with Node.js 24.22.3 or a later 24.x release. The official
+24.22.3 build bundles SQLite 3.54.1. Use Chrome for Workray AI.
 
 ```sh
 npm ci
 npm run servir
 ```
 
-`npm run servir` builds the local site into `.web-local/` the first time, then serves it. Open
+`npm run servir` builds the local site into `.web-local/` when the build is missing or its sources have changed. Open
 `http://127.0.0.1:8787` in Chrome. After editing anything in `web/`, stop the server and start it again: it checks
 its sources only when it starts. [`docs/operacion-local.md`](docs/operacion-local.md) covers the address, the port and
 the optional services.
@@ -227,11 +226,17 @@ Enterprise instead of a debug token.
 
 ### Publishing on Firebase Hosting
 
-`npm run construir` writes the publishable output to `dist/`: the static web (`dist/web/`), its Firebase Hosting
-configuration (`dist/firebase.json` and `dist/.firebaserc`, generated from the same headers the local server sends)
-and the published `keeper.config.json`, without the debug token. `npm run probar:hosting` serves `dist/` in the
-Firebase Hosting emulator, with no Node server and no network, and walks the site in Chromium. Publishing is a manual
-command, run from `dist/` with a Firebase CLI session that has access to the project:
+`npm run construir` writes the static site (`dist/web/`) and Firebase Hosting configuration (`dist/firebase.json`
+and `dist/.firebaserc`) to `dist/`. It reads the source revision from Git. For a source archive, pass the original
+40-character commit hash with `npm run construir -- --revision-codigo <sha>`.
+
+The build writes `dist/web/keeper.config.json` when `web/keeper.config.json` supplies the matching Firebase project ID,
+API key and app ID. The published file includes the reCAPTCHA site key and omits the debug token.
+`npm run probar:hosting` requires this published configuration and
+[Playwright Chromium](pruebas/navegadores/README.md). It serves `dist/` in the Firebase Hosting emulator
+and walks the site in Chromium with external requests blocked in the browser.
+
+From the repository root, run the deploy command with a Firebase CLI session that has access to the project.
 
 ```sh
 cd dist && ../node_modules/.bin/firebase deploy --only hosting --project rewire-2
@@ -256,14 +261,16 @@ needs the local site built first (`npm run web:preparar`). Run them one file at 
 node --import=./pruebas/ayudas/sin-red.ts --test pruebas/web-keeper/routing.test.ts
 ```
 
-`npm test` runs the whole battery: the Node unit tests, the browser tests in Firefox and the Python tests. It needs
-more than a clone: the local site built (`npm run web:preparar` or a first `npm run servir`), the Playwright browsers,
-a Python environment and the local ESCO database described below, which lives in `var/`, outside Git. Without the
-database it stops at its first stage and says what is missing. `npm run verificar` adds types, style, generated files and
-the production builds. The command that installs the Playwright browsers is in
-[`pruebas/navegadores/README.md`](pruebas/navegadores/README.md). The Python environment needs Python 3.12.15 or a
-later 3.12 release; this command creates a new `.venv` from the wheels and hashes pinned in
-`config/dependencias-python.lock.json`:
+`npm test` runs the Node unit tests, the browser tests in Chromium, Firefox and WebKit, and the Python tests.
+Prepare the local site with `npm run web:preparar` or `npm run servir`,
+[install the three Playwright browsers](pruebas/navegadores/README.md), and prepare the Python environment and local
+ESCO files described below. `npm run verificar` adds type, style, generated-file and production build checks.
+
+The Python environment requires Python 3.12.15 or a later final 3.12 release, linked against SQLite
+3.54.1 or later with FTS5. The dependency installer supports Linux x86_64 and macOS ARM64. It downloads the wheels
+over HTTPS, verifies the hashes in `config/dependencias-python.lock.json`, and installs them in a new `.venv`. Run it
+when `.venv` is absent. The [local operations guide](docs/operacion-local.md#intérpretes-y-sqlite) explains how to
+prepare a compatible interpreter.
 
 ```sh
 python3.12 -m plataforma_datos.orquestacion.preparar_dependencias "$PWD"
@@ -271,10 +278,12 @@ python3.12 -m plataforma_datos.orquestacion.preparar_dependencias "$PWD"
 
 ### Full verification and the ESCO database
 
-The first stage of `npm run verificar` and `npm test` checks the occupation engine against a local ESCO database,
-`var/actualizacion/validados/esco/biblioteca-esco.sqlite`. It is prepared from a pinned capture of the official ESCO
-1.2.1 API (`biblioteca-api.zip` and `procedencia.json`, 83 MB), which is not in this repository because of its size.
-With the capture placed in `var/actualizacion/originales/esco/` and the Python environment ready:
+The first stage of `npm run verificar` and `npm test` requires two files under
+`var/actualizacion/validados/esco/`: `biblioteca-esco.sqlite` and `validacion.json`. CI gets the verified pair from
+a private release. A public clone can run the focused tests above. Running the full suite requires the verified pair
+or access to the original pinned capture of the ESCO 1.2.1 API (`biblioteca-api.zip` and `procedencia.json`, 83 MB).
+To generate the pair, place the capture in `var/actualizacion/originales/esco/` and run these commands with the Python
+environment ready.
 
 ```sh
 shasum -a 256 -c plataforma_datos/ocupaciones/fuentes/esco/captura.sha256 &&
@@ -282,9 +291,9 @@ shasum -a 256 -c plataforma_datos/ocupaciones/fuentes/esco/captura.sha256 &&
   .venv/bin/python -m plataforma_datos.ocupaciones.fuentes.esco.lector validar
 ```
 
-On Linux, `sha256sum -c` reads the same file. Without the database, both commands stop at that stage and say what is
-missing; they never skip the check. A new capture (`lector descargar`) is a data update and does not match the pinned
-hashes. When it is missing, the stage stops with the message "Base ESCO para la verificación".
+On Linux, use `sha256sum -c` for the checksum step. The verifier checks both files against the pinned hashes and reports
+missing files or mismatches under "Base ESCO para la verificación". Use `lector descargar` to capture fresh data for
+an update. See the [local operations guide](docs/operacion-local.md#base-esco-en-la-integración-continua-y-en-la-verificación).
 
 ## Repository layout
 
