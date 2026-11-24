@@ -9,8 +9,9 @@
 // What the model writes back is scrubbed anyway (privacy.js), as an added defence: the model is asked to leave out
 // names, addresses, phone numbers and dates of birth, and the scrubber removes what it recognizes if one slips
 // through. The person then sees the text and decides: only what they confirm enters the journey, as if they had
-// written it. The image is never stored: it is held in this page's memory only, by the model built for this one
-// reading, which nothing keeps once it has answered (firebase.js, readImage).
+// written it. The image is never stored and never leaves the device: it lives only in this page's memory, in the
+// on-device session the SDK keeps after answering, until the next on-device request (the SDK destroys the previous
+// session when it creates a new one) or until the page is closed (firebase.js, readImage).
 
 import { LANGUAGE_NAMES } from './prompts.js';
 import { decideRoute } from './routing.js';
