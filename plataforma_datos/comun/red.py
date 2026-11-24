@@ -34,6 +34,7 @@ from plataforma_datos.comun.nucleo import (
     SEGUNDOS_DESCARGA,
     ArchivoDescargable,
     Descarga,
+    EntradaAusente,
     EntradaDeDescarga,
     FormatoInesperado,
     OriginalCambiado,
@@ -694,9 +695,19 @@ def descubrir_edicion[E](  # noqa: PLR0913 - Cada diferencia entre fuentes, expl
 
 
 def aviso_descarga_manual(fuente: str, motivo: str) -> None:
-    """Etapa `descargar` de una fuente sin descarga automática: lo explica y comprueba los originales conservados."""
+    """Etapa `descargar` de una fuente sin descarga automática: lo explica y comprueba los originales conservados.
+
+    Raises:
+        EntradaAusente: Si no está la procedencia de sus originales, con qué hacer para guardarlos.
+    """
     print(f"{fuente}: sus originales no se descargan con código. {motivo}")
     carpeta = relativa(carpetas(fuente).original)
     print(f"Cada original y su dirección oficial constan en {carpeta}/{ARCHIVO_DE_PROCEDENCIA}.")
+    if not (carpetas(fuente).original / ARCHIVO_DE_PROCEDENCIA).is_file():
+        raise EntradaAusente(
+            f"{carpeta}/{ARCHIVO_DE_PROCEDENCIA}, the record of the originals of {fuente}, which are saved by hand",
+            "Code does not download them: save each original from its official address into that folder and record "
+            "its address, date and SHA-256 in that file, or restore var/ from an operating generation.",
+        )
     for ruta in comprobar_originales(fuente):
         print(f"✓ {ruta.name} coincide con su huella registrada")

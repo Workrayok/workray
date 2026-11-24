@@ -12,7 +12,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import NamedTuple
 
-from plataforma_datos.comun.nucleo import FormatoInesperado, exigir
+from plataforma_datos.comun.nucleo import MARCA_DE_ENTRADA_AUSENTE, FormatoInesperado, exigir
 from plataforma_datos.comun.observacion_remota import (
     MAX_RECEPCION_BYTES,
     VARIABLE_RECEPCION,
@@ -97,6 +97,7 @@ def _guardar_intento(ruta: Path, documento: dict) -> None:
 
 # Frases propias que una etapa escribe en su salida y la causa cerrada que corresponde a cada una.
 MARCAS_DE_SALIDA = (
+    (MARCA_DE_ENTRADA_AUSENTE, "entrada-ausente"),
     (PAGINA_DE_COMPROBACION, "pagina-de-comprobacion"),
     ("✗ cada edición tiene la evidencia conservada", "evidencias-ediciones-incompletas"),
 )

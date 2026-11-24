@@ -7,7 +7,8 @@ from datetime import date
 from pathlib import Path
 from typing import Any, NamedTuple
 
-from plataforma_datos.comun.nucleo import RAIZ, ArchivoFaltante, ErrorFuente
+from plataforma_datos.comun.entrada_salida import relativa
+from plataforma_datos.comun.nucleo import RAIZ, EntradaAusente, ErrorFuente
 from plataforma_datos.cursos.fuentes.acreditacion.piezas.constantes import (
     ADMITIDAS,
     CABECERA_DE_LA_REVISION,
@@ -140,11 +141,14 @@ def leer_descartadas_en_la_revision(ruta: Path = DESCARTADAS_EN_LA_REVISION) -> 
         Las parejas descartadas.
 
     Raises:
-        ArchivoFaltante: Si no está la lista.
+        EntradaAusente: Si no está la lista.
         ErrorFuente: Si su cabecera o alguna fila no tienen la forma esperada, o si está vacía.
     """
     if not ruta.exists():
-        raise ArchivoFaltante(f"{FUENTE}: falta la lista de relaciones descartadas por la revisión ({ruta})")
+        raise EntradaAusente(
+            f"{relativa(ruta)}, the list of {FUENTE} relations the review discarded",
+            "Copy there the descartadas.tsv of the closed review.",
+        )
     filas = _filas_completas(ruta, CABECERA_DE_LAS_DESCARTADAS)
     if not filas:
         raise ErrorFuente(_no_se_puede_usar(ruta, "no tiene ninguna fila"))
@@ -161,14 +165,15 @@ def leer_admitidas(ruta: Path, regla: str | None) -> dict[tuple[str, str], Revis
         Cada pareja admitida con su revisión.
 
     Raises:
-        ArchivoFaltante: Si no está la lista.
+        EntradaAusente: Si no está la lista.
         ErrorFuente: Si la cabecera, la regla o alguna fila no valen.
     """
     if not ruta.exists():
-        raise ArchivoFaltante(
-            f"{FUENTE}: falta la lista de relaciones admitidas por la revisión ({ruta}); sin ella no se exporta "
-            "ninguna relación sin revisar. Copia ahí la admitidas.tsv del cierre de la revisión y fija "
-            "HUELLA_DE_LA_REGLA con la huella de la decisión que la regula."
+        raise EntradaAusente(
+            f"{relativa(ruta)}, the list of {FUENTE} relations the review admitted; without it no unreviewed "
+            "relation is exported",
+            "Copy there the admitidas.tsv of the closed review and set HUELLA_DE_LA_REGLA to the SHA-256 of the "
+            "decision that governs it.",
         )
     if not regla or not re.fullmatch(r"[0-9a-f]{64}", regla):
         motivo = "falta fijar HUELLA_DE_LA_REGLA, la huella SHA-256 de la decisión que la regula"

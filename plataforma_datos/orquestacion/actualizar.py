@@ -64,7 +64,7 @@ from pathlib import Path
 from typing import Literal, NamedTuple
 
 from plataforma_datos.comun.entrada_salida import temporal_hermano
-from plataforma_datos.comun.nucleo import DATOS_RELATIVOS, ERRORES_CON_MOTIVO, RAIZ
+from plataforma_datos.comun.nucleo import DATOS_RELATIVOS, ERRORES_CON_MOTIVO, MARCA_DE_ENTRADA_AUSENTE, RAIZ
 from plataforma_datos.comun.red import agente_de_usuario
 from plataforma_datos.cursos.fallos_almacen import codigo_en
 from plataforma_datos.orquestacion import comprobaciones_remotas, errores_de_actualizacion, ordenes, sustitucion
@@ -90,7 +90,12 @@ from plataforma_datos.orquestacion.estado_de_la_actualizacion import (
     pendientes,
     registrar_estado,
 )
-from plataforma_datos.orquestacion.informe_de_la_actualizacion import Resumen, completar_informe, escribir_informe
+from plataforma_datos.orquestacion.informe_de_la_actualizacion import (
+    Resumen,
+    completar_informe,
+    escribir_informe,
+    sanear,
+)
 from plataforma_datos.orquestacion.migrar_estado_actualizacion import ampliar_al_arrancar, aviso_del_estado
 from plataforma_datos.orquestacion.modulos import (
     CARPETA_DEL_PAQUETE,
@@ -415,11 +420,46 @@ def ordenes_de_la_fuente(nombre: str, sin_descargar: tuple[str, ...] = ()) -> li
     ]
 
 
+# Cota de la causa que se muestra en vivo: cabe entera la de una entrada ausente, con su ruta y qué hacer.
+MAX_CAUSA_EN_VIVO = 800
+# Lo que se lee del final de la salida, donde la etapa dice por qué falla.
+_COLA_LEIDA = 8 * MAX_CAUSA_EN_VIVO
+_PREFIJO_DE_ERROR = "Error: "
+
+
+def causa_en_una_linea(salida: str) -> str:
+    """La causa real de un paso que falla, en una línea y saneada: la última línea de error que escribió la etapa.
+
+    Una etapa explica su fallo en una línea que empieza por «Error: » (ordenes.con_motivo); si no la escribe, vale su
+    última línea.
+
+    Args:
+        salida: La salida conjunta de la orden.
+
+    Returns:
+        La causa, recortada a MAX_CAUSA_EN_VIVO caracteres.
+    """
+    lineas = [linea.strip() for linea in sanear(salida[-_COLA_LEIDA:]).splitlines() if linea.strip()]
+    errores = [linea.removeprefix(_PREFIJO_DE_ERROR) for linea in lineas if linea.startswith(_PREFIJO_DE_ERROR)]
+    causa = (errores or lineas or ["the stage wrote no error line"])[-1]
+    return causa if len(causa) <= MAX_CAUSA_EN_VIVO else causa[: MAX_CAUSA_EN_VIVO - 1] + "…"
+
+
+def falta_una_entrada(salida: str) -> bool:
+    """Si la orden falló porque falta una entrada (nucleo.EntradaAusente): esperar no la crea.
+
+    Returns:
+        True si su salida lleva la marca de la entrada ausente.
+    """
+    return MARCA_DE_ENTRADA_AUSENTE in salida
+
+
 def ejecutar_pasos(area: Path, ejecutor: Ejecutor, ordenes: Sequence[Orden], opciones: Opciones) -> list[Paso]:
     """Ejecuta las órdenes en serie y se detiene en la primera que falla (las siguientes dependen de ella).
 
     Una descarga que falla se repite una vez tras `opciones.reintento` segundos: un servidor oficial que responde «504»
-    un momento no debe dejar el mes en rojo. Una versión nueva vuelve a fallar igual, y entonces sí se detiene.
+    un momento no debe dejar el mes en rojo. Una versión nueva vuelve a fallar igual, y entonces sí se detiene. Una
+    descarga a la que le falta una entrada no se repite. Cada fallo dice en vivo su causa real (causa_en_una_linea).
     Las órdenes de las fuentes llegan ya comprobadas por módulo (exigir_ordenes_del_modulo).
 
     Args:
@@ -440,13 +480,14 @@ def ejecutar_pasos(area: Path, ejecutor: Ejecutor, ordenes: Sequence[Orden], opc
         print(f"== {orden.nombre}", flush=True)
         inicio = time.monotonic()
         resultado = ejecutor(orden.orden, area)
-        if resultado.codigo and descarga:
-            print(f"   falla; se repite dentro de {opciones.reintento:.0f} s", flush=True)
+        if resultado.codigo and descarga and not falta_una_entrada(resultado.salida):
+            causa = causa_en_una_linea(resultado.salida)
+            print(f"   fails: {causa} (retrying in {opciones.reintento:.0f} s)", flush=True)
             time.sleep(opciones.reintento)
             resultado = ejecutor(orden.orden, area)
         pasos.append(Paso(orden.nombre, resultado.codigo, time.monotonic() - inicio, resultado.salida))
         if resultado.codigo:
-            print(f"   rojo (código {resultado.codigo})", flush=True)
+            print(f"   red (exit code {resultado.codigo}): {causa_en_una_linea(resultado.salida)}", flush=True)
             break
     return pasos
 

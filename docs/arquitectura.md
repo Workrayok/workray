@@ -86,6 +86,9 @@ lee las fuentes cuya cadencia ha vencido, prepara y valida módulo a módulo
 (`var/actualizacion/ejecuciones/`) cuenta los pasos, la comparación con lo vigente, el parte de salud de la base y el
 resumen del catálogo de cursos ([comprobaciones periódicas](comprobaciones-periodicas.md#parte-de-salud-del-informe)).
 `npm run datos:exportar` deja el paquete en `datos/`, y la web lo publica con la construcción siguiente.
+It needs `var/actualizacion/`, which is not in the repository: what it holds, where each hand-kept input comes from
+and what happens when one is missing are in the
+[inputs of the update](../plataforma_datos/orquestacion/docs/actualizacion.md#inputs-of-the-update).
 
 ## Cómo se protege la calidad
 

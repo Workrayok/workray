@@ -187,6 +187,8 @@ ciclo y en su resumen archivado (`diarios-resumen/…`), siempre con palabras de
 - Una fuente en ámbar: cada etapa se anota como `etapa-fuente` con su `causa` (por ejemplo `http-503`,
   `plazo-agotado` o `pagina-de-comprobacion`, la de una web que responde con una página HTML de comprobación en lugar
   de datos). En el resumen está en `fuentes`.
+- A stage stopped by a missing input: its cause is `entrada-ausente`, and its `missing input: …` line says what is
+  missing and what to do (see the [inputs of the update](../plataforma_datos/orquestacion/docs/actualizacion.md#inputs-of-the-update)).
 - Una generación que no se pudo conservar: `fase: generacion`, `estado: no-conservada`, con `clase` (la clase del
   error), `comprobacion` (la función de `generacion_operativa` que lo rechazó) y `causa` (por ejemplo
   `paquete-cita-otros-originales`). En el resumen está en `retenciones.generacion`.

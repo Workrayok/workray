@@ -13,6 +13,7 @@ from typing import Any
 
 from plataforma_datos.comun.nucleo import (
     ARCHIVO_DE_PROCEDENCIA,
+    DATOS_RELATIVOS,
     ORIGINALES,
     PREPARADOS,
     RAIZ,
@@ -20,6 +21,7 @@ from plataforma_datos.comun.nucleo import (
     ArchivoFaltante,
     Carpetas,
     Controles,
+    EntradaAusente,
     FormatoInesperado,
     HuellaIncorrecta,
 )
@@ -99,17 +101,36 @@ def relativa(ruta: Path) -> str:
         return absoluta.as_posix()
 
 
+def que_hacer_si_falta(ruta: str) -> str:
+    """Qué hacer cuando falta una ruta, según dónde vive: `var/` no está en el repositorio y se restaura o se guarda.
+
+    Args:
+        ruta: La ruta, como la escribe `relativa`.
+
+    Returns:
+        Una frase en inglés para `EntradaAusente`.
+    """
+    if f"{DATOS_RELATIVOS.as_posix()}/" in ruta:
+        return (
+            "var/ is not in the repository: run this source's earlier stages, restore var/ from an operating "
+            "generation (python -m plataforma_datos.orquestacion.generacion_operativa restaurar), or save this "
+            "hand-kept input as the guide lists."
+        )
+    return "Check the path, or restore the file from the repository checkout."
+
+
 def requerir(ruta: Path) -> Path:
-    """Devuelve la ruta si existe; si no, lanza `ArchivoFaltante` con la ruta relativa.
+    """Devuelve la ruta si existe; si no, lanza la entrada ausente con su ruta relativa y qué hacer.
 
     Returns:
         La misma ruta.
 
     Raises:
-        ArchivoFaltante: Si la ruta no existe.
+        EntradaAusente: Si la ruta no existe.
     """
     if not Path(ruta).exists():
-        raise ArchivoFaltante(f"falta {relativa(ruta)}")
+        texto = relativa(ruta)
+        raise EntradaAusente(texto, que_hacer_si_falta(texto))
     return Path(ruta)
 
 
@@ -417,12 +438,16 @@ def ultimo_original(fuente: str, patron: str) -> Path:
         La ruta del original más reciente, comprobado con su huella.
 
     Raises:
-        ArchivoFaltante: Si ningún original registrado encaja con `patron`.
+        EntradaAusente: Si ningún original registrado encaja con `patron`.
     """
     registrados = [entrada["archivo"] for entrada in entradas_procedencia(procedencia(fuente))]
     nombres = [nombre for nombre in registrados if re.fullmatch(patron, nombre)]
     if not nombres:
-        raise ArchivoFaltante(f"ningún original de {fuente} encaja con {patron}")
+        carpeta = relativa(carpetas(fuente).original)
+        raise EntradaAusente(
+            f"an original of {fuente} registered in {carpeta}/{ARCHIVO_DE_PROCEDENCIA} whose name matches {patron}",
+            que_hacer_si_falta(carpeta + "/"),
+        )
     return original(fuente, max(nombres))
 
 
