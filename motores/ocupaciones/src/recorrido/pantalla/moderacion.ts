@@ -1,7 +1,7 @@
 // La moderación del recorrido en el dispositivo, sin proveedor de IA: un moderador de reglas marca las mismas
 // categorías que seguridad/moderacion.ts (moderarAntesDelModelo) y la MISMA política decide: «self-harm/intent» o
 // «/instructions» → aviso del 024 y no se sigue; amenazas de violencia y contenido sexual con menores → no se sigue,
-// con el aviso de que Lightkeeper solo ayuda con el trabajo. Igual que la política, no se para por hablar de violencia o de
+// con el aviso de que Workray solo ayuda con el trabajo. Igual que la política, no se para por hablar de violencia o de
 // suicidio en el trabajo («atiendo intentos de suicidio», «investigo abusos a menores»): solo por la intención o las
 // instrucciones en primera persona.
 //

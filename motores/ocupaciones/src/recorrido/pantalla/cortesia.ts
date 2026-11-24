@@ -1,5 +1,5 @@
-// Saludos, cortesía y preguntas sobre Lightkeeper en lo que escribe la persona, con reglas fijas y sin modelo de lenguaje:
-// Faro no es un chat abierto. Antes de buscar el oficio se quita la parte de cortesía («hola, ¿cómo estás? corto
+// Saludos, cortesía y preguntas sobre Workray en lo que escribe la persona, con reglas fijas y sin modelo de lenguaje:
+// Workray no es un chat abierto. Antes de buscar el oficio se quita la parte de cortesía («hola, ¿cómo estás? corto
 // verdura» → «corto verdura»): «hola», «como» y «estas» ensuciaban la búsqueda y los vectores (proponían astrólogos y
 // actividades culturales). Si no queda nada más, la pantalla responde con amabilidad en la
 // misma entrada y no gasta la aclaración.
@@ -92,7 +92,7 @@ const LIBRES: Readonly<Record<TipoDeCortesia, readonly string[]>> = {
     'que eres',
     'que haces',
     'que es faro',
-    'que es lightkeeper',
+    'que es workray',
     'como funciona',
     'como funcionas',
     'para que sirves',
@@ -118,7 +118,7 @@ const LIBRES: Readonly<Record<TipoDeCortesia, readonly string[]>> = {
     // En inglés, las preguntas evidentes sobre el producto (lo escrito en inglés suele llegar ya en castellano).
     'who are you',
     'what are you',
-    'what is lightkeeper',
+    'what is workray',
     'how does it work',
     'are you a robot',
     'are you an ai',
@@ -132,7 +132,7 @@ const LIGADAS: Readonly<Record<TipoDeCortesia, readonly string[]>> = {
   // «hi» es también el «hi» catalán («hi treballo»); «ola», «bones», palabras corrientes.
   saludo: [
     'faro',
-    'lightkeeper',
+    'workray',
     'de nuevo',
     'otra vez',
     'a todos',
