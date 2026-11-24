@@ -23,8 +23,8 @@ import { type Browser, chromium, firefox, type Page, webkit } from 'playwright-c
 import { huellasDeLosMapas } from '../../../herramientas/web/integridad.ts';
 import { entornoParaLanzar } from '../../../scripts/entorno-firefox.ts';
 import { ARCHIVOS_EXTRA_DEL_PAQUETE } from '../../../src/plataforma/archivos-del-paquete.ts';
-import { POLITICAS_DE_CONFIANZA } from '../../../src/plataforma/cabeceras-web.ts';
 import { crearServidor } from '../../../src/plataforma/node/servidor.ts';
+import { POLITICAS_DE_CONFIANZA } from '../../../src/plataforma/politica-de-contenidos.ts';
 import { identidadAlArrancar } from '../../navegadores/identidad-al-arrancar.ts';
 import { cerrarSinSustituir, conPlazo, lanzarConPlazo, recursosDelCaso } from '../../navegadores/recursos-del-caso.mjs';
 import { RAIZ } from './medicion.ts';

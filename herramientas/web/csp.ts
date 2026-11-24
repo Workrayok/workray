@@ -1,10 +1,10 @@
-// Lo que la política de seguridad de contenidos (CSP, src/plataforma/cabeceras-web.ts) no deja hacer a la web,
+// Lo que la política de seguridad de contenidos (CSP, src/plataforma/politica-de-contenidos.ts) no deja hacer a la web,
 // para que falle aquí y no en el navegador de quien la usa: en las páginas, scripts y estilos en línea, manejadores,
 // documentos incrustados, javascript: y recursos de otro origen; en los scripts (también el service worker), insertar
 // HTML fuera del punto documentado, evaluar código, escribir un atributo style y pedir algo a otro origen.
 
-import { RECAPTCHA_DEL_KEEPER } from '../../src/plataforma/cabeceras-web.ts';
 import { EXTENSIONES } from '../../src/plataforma/extensiones.ts';
+import { RECAPTCHA_DEL_KEEPER } from '../../src/plataforma/politica-de-contenidos.ts';
 import { sinComentariosJs } from './comentarios-js.ts';
 import { aperturas, type Etiqueta, etiquetasDe, sinComentariosHtml } from './etiquetas.ts';
 import { CLASICOS_DE_LA_CABECERA, copiaConHuellaAdmitida } from './guiones-con-huella.ts';

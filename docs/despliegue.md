@@ -47,9 +47,11 @@ The local site (`npm run web:preparar`, in `.web-local/`) comes out of the same 
 ## Headers
 
 The site's security depends on its headers: a CSP with the fingerprints of the module maps, Trusted Types, cross-origin
-isolation (COOP and COEP), the browser notices, script integrity in report mode and the cache. Their only source is
-`src/plataforma/cabeceras-web.ts`: the Node server puts them on every response, and the build writes with them the rules
-of `dist/firebase.json`, file by file. Each file falls under a single rule, so what Hosting serves does not depend on
+isolation (COOP and COEP), script integrity in report mode and the cache. Their only source is
+`src/plataforma/cabeceras-web.ts`, with the CSP in `src/plataforma/politica-de-contenidos.ts`: Workray AI's origins and
+reCAPTCHA only on the journey, the page that mounts it. The Node server puts them on every response, and the build
+writes with them the rules of `dist/firebase.json`, file by file, without what names a server Hosting does not have:
+the browser notices (Reporting-Endpoints, Report-To, NEL and the CSP's report-to) and the API catalog link. Each file falls under a single rule, so what Hosting serves does not depend on
 the order in which it applies the rules, and the build checks, route by route, that they match those of the Node server
 (`pruebas/web-publicacion/alojamiento-firebase.test.ts` fixes this).
 

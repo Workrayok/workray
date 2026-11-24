@@ -13,7 +13,7 @@ export const TEXTOS_INSTALACION = {
   'doctor.rotulo': 'Comprobar Workray',
   'doctor.titulo-principal': 'Comprobar Workray en este dispositivo',
   'doctor.entradilla':
-    'En unos segundos, Workray mira tu navegador, la conexión, el servidor y la copia guardada para usarlo sin conexión, y te dice qué hacer en cada caso.',
+    'En unos segundos, Workray mira tu navegador, la conexión y la copia guardada para usarlo sin conexión, y te dice qué hacer en cada caso.',
   'doctor.privacidad.titulo': 'Lo que se mira y lo que no',
   'doctor.privacidad.texto':
     'Solo se mira cómo funciona Workray. Nada tuyo: ni lo que has contado, ni tus tareas, ni tu informe, ni tu ocupación. Más abajo ves el informe de la comprobación entero, tal como saldrá; no sale de este dispositivo si tú no lo descargas o lo envías.',

@@ -28,11 +28,11 @@ export function consultarCapacidades(recibir) {
 }
 
 /** Al abrir, consulta las dos políticas sin reemplazar un borrador que ya se esté editando y, después, las lecturas del
- * apartado Servicio (datos y, si la instalación actualiza datos, trabajo y publicación), para que la entidad vea el
+ * apartado Servicio (datos y, si el panel muestra esas acciones, trabajo y publicación), para que la entidad vea el
  * estado sin tener que pedirlo. Cada lectura espera a la anterior y se omite si la sesión ya no está activa.
  * @param {Pick<ReturnType<typeof import('./cliente.js').crearClientePanel>, 'abrir'|'consultarSecciones'|'consultarDatos'|'consultarTrabajo'|'consultarActivacion'>} cliente
  * @param {()=>boolean} tieneBorrador @param {()=>import('./cliente.js').EstadoClientePanel|null} ultimo
- * @param {{recorrido:()=>Promise<void>|undefined,actualizacion:boolean}} lecturas */
+ * @param {{recorrido:()=>Promise<void>|undefined,actualizacion:boolean,activacion:boolean}} lecturas */
 export async function abrirPanelYConsultar(cliente, tieneBorrador, ultimo, lecturas) {
   const estado = await cliente.abrir();
   if (estado?.estado === 'activa' && !estado.secciones && !tieneBorrador()) {
@@ -51,7 +51,7 @@ export async function abrirPanelYConsultar(cliente, tieneBorrador, ultimo, lectu
   if (lecturas.actualizacion && disponible()) {
     await cliente.consultarTrabajo();
   }
-  if (lecturas.actualizacion && disponible()) {
+  if (lecturas.activacion && disponible()) {
     await cliente.consultarActivacion();
   }
 }

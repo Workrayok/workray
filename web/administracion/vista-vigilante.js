@@ -1,5 +1,6 @@
 // La vista conserva solo lo recibido en esta sesión y diferencia la observación de la evaluación.
 import { texto } from '../scripts/textos.js';
+import { ACCIONES_DEL_PANEL } from './acciones-del-panel.js';
 import { diaUtc, fechaPanel } from './fechas-panel.js';
 import { crearVistaAvisos } from './vista-avisos.js';
 import { CLAVE_TEXTO_DE_LA_ACCION } from './vista-trabajos.js';
@@ -164,8 +165,9 @@ function pintarAvisos(destino, avisos) {
     }
   }
 }
-/** @param {HTMLElement} destino @param {Vigilante} vigilante */
-function pintarEvaluacion(destino, vigilante) {
+/** Los canales de avisos solo se cuentan si el panel tiene la tarjeta «Avisos», a la que remiten sus frases.
+ * @param {HTMLElement} destino @param {Vigilante} vigilante @param {boolean} conAvisos */
+function pintarEvaluacion(destino, vigilante, conAvisos) {
   parrafo(destino, texto('panel.vigilante.evaluado', { fecha: fecha(vigilante.evaluadoEn) }));
   parrafo(destino, texto('panel.vigilante.limite'));
   pintarAreas(destino, vigilante.areas);
@@ -192,16 +194,24 @@ function pintarEvaluacion(destino, vigilante) {
   }
   pintarTrabajo(destino, vigilante.ultimoTrabajo);
   pintarEventosProgramados(destino, vigilante.eventosProgramados);
-  pintarAvisos(destino, vigilante.avisos);
+  if (conAvisos) {
+    pintarAvisos(destino, vigilante.avisos);
+  }
 }
 /** @param {HTMLElement} destino @param {Vigilante|null} vigilante @param {Historial|null} historial @param {string|null} aviso */
 export function pintarVigilante(destino, vigilante, historial, aviso) {
+  pintarLecturaVigilante(destino, { vigilante, historial, aviso, conAvisos: ACCIONES_DEL_PANEL.avisos });
+}
+/** Como pintarVigilante, con `conAvisos` explícito: si el panel muestra la acción «Avisos».
+ * @param {HTMLElement} destino
+ * @param {{vigilante:Vigilante|null,historial:Historial|null,aviso:string|null,conAvisos:boolean}} lectura */
+export function pintarLecturaVigilante(destino, { vigilante, historial, aviso, conAvisos }) {
   destino.replaceChildren();
   if (aviso) {
     parrafo(destino, texto(aviso));
   }
   if (vigilante) {
-    pintarEvaluacion(destino, vigilante);
+    pintarEvaluacion(destino, vigilante, conAvisos);
   } else if (!aviso) {
     parrafo(destino, texto('panel.vigilante.sin-comprobar'));
   }
@@ -212,9 +222,10 @@ export function pintarVigilante(destino, vigilante, historial, aviso) {
 }
 /** @typedef {{comprobarVigilante:()=>Promise<Vigilante|Historial|null>,historialVigilante:(pagina:{despuesDe:number,revisionEsperada:number}|null)=>Promise<Vigilante|Historial|null>}} Cliente */
 class VistaVigilante {
-  /** @param {Cliente} cliente */
-  constructor(cliente) {
+  /** @param {Cliente} cliente @param {boolean} conAvisos */
+  constructor(cliente, conAvisos) {
     this.cliente = cliente;
+    this.conAvisos = conAvisos;
     this.raiz = /** @type {HTMLElement} */ (document.getElementById('vigilante'));
     this.contenido = /** @type {HTMLElement} */ (document.getElementById('estado-vigilante'));
     this.comprobar = /** @type {HTMLButtonElement} */ (document.getElementById('comprobar-vigilante'));
@@ -246,7 +257,8 @@ class VistaVigilante {
     this.siguiente.disabled = this.comprobar.disabled || !this.historial?.siguiente;
     this.siguiente.hidden = !this.historial?.siguiente;
     const aviso = this.activa && !this.habilitado ? 'panel.vigilante.no-disponible' : this.aviso;
-    pintarVigilante(this.contenido, this.vigilante, this.historial, aviso);
+    const { vigilante, historial, conAvisos } = this;
+    pintarLecturaVigilante(this.contenido, { vigilante, historial, aviso, conAvisos });
   }
   /** @param {'comprobar'|'historial'|'siguiente'} tipo */
   async pedir(tipo) {
@@ -324,25 +336,27 @@ class VistaVigilante {
   }
 }
 /**
- * La tarjeta «Avisos» va con el vigilante: se enseña y se retira con la sesión, igual que él.
+ * La tarjeta «Avisos» va con el vigilante: se enseña y se retira con la sesión, igual que él. Con la acción apagada no
+ * se crea: ni busca sus elementos, ni registra manejadores, ni lee la dirección al abrir la sesión.
  * @param {Cliente & import('./vista-avisos.js').ClienteAvisos} cliente
+ * @param {Readonly<Pick<import('./acciones-del-panel.js').AccionesDelPanel,'avisos'>>} [acciones]
  */
-export function crearVistaVigilante(cliente) {
-  const vigilante = new VistaVigilante(cliente);
-  const avisos = crearVistaAvisos(cliente);
+export function crearVistaVigilante(cliente, acciones = ACCIONES_DEL_PANEL) {
+  const vigilante = new VistaVigilante(cliente, acciones.avisos);
+  const avisos = acciones.avisos ? crearVistaAvisos(cliente) : null;
   return {
     /** @param {boolean} disponible @param {boolean} enCurso @param {string|null} [aviso] */
     mostrar(disponible, enCurso, aviso = null) {
       vigilante.mostrar(disponible, enCurso, aviso);
-      avisos.mostrar(enCurso, aviso);
+      avisos?.mostrar(enCurso, aviso);
     },
     retirar() {
       vigilante.retirar();
-      avisos.retirar();
+      avisos?.retirar();
     },
     traducir() {
       vigilante.traducir();
-      avisos.traducir();
+      avisos?.traducir();
     },
   };
 }

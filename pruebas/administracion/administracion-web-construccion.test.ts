@@ -48,6 +48,7 @@ const MODULOS = [
   'cliente-cierre.js',
   'cliente-vigilante.js',
   'capacidades.js',
+  'acciones-del-panel.js',
   'limites-respuesta.js',
   'vigilante-panel.js',
   'vista-vigilante.js',

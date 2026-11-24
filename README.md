@@ -134,7 +134,7 @@ The cloud route is implemented and covered by tests with a stand-in SDK; this RE
 | [`web/keeper.config.example.json`](web/keeper.config.example.json) | The shape of the Firebase configuration for the cloud route: the debug token for local development, or the reCAPTCHA Enterprise site key of the published site. |
 | [`web/scripts/keeper/recaptcha.js`](web/scripts/keeper/recaptcha.js) | The Trusted Types `default` policy for production App Check: it admits only the two reCAPTCHA Enterprise script addresses. |
 | [`pruebas/web-keeper/`](pruebas/web-keeper/) | The tests of Workray AI: routing, Firebase with a stand-in SDK, facade, privacy, prompts, fact sheet, configuration and interface. |
-| [`src/plataforma/cabeceras-web.ts`](src/plataforma/cabeceras-web.ts) | The Content Security Policy: `connect-src` admits exactly the four Firebase origins Workray AI needs. |
+| [`src/plataforma/politica-de-contenidos.ts`](src/plataforma/politica-de-contenidos.ts) | The Content Security Policy: only the journey, the one page that mounts Workray AI, admits the four Firebase origins it needs and reCAPTCHA; every other page admits no outside origin. |
 | [`src/seguridad/privacidad.ts`](src/seguridad/privacidad.ts) | The personal data filter shared by the engine and Workray AI. |
 
 ## Built during the submission period

@@ -12,7 +12,7 @@ export const TEXTOS_INSTALACION = {
   'doctor.rotulo': 'Check Workray',
   'doctor.titulo-principal': 'Check Workray on this device',
   'doctor.entradilla':
-    'In a few seconds, Workray looks at your browser, the connection, the server and the copy saved for offline use, and tells you what to do in each case.',
+    'In a few seconds, Workray looks at your browser, the connection and the copy saved for offline use, and tells you what to do in each case.',
   'doctor.privacidad.titulo': 'What is checked and what is not',
   'doctor.privacidad.texto':
     'Only how Workray works is checked. Nothing of yours: not what you have described, your tasks, your report or your occupation. Further down you can see the full check report exactly as it will come out; it does not leave this device unless you download it or send it.',

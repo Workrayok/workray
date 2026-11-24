@@ -1,3 +1,6 @@
+// «Publicación de los datos» está apagada en el panel de Workray (web/administracion/acciones-del-panel.js); las pruebas
+// que montan el panel la encienden para fijar cómo funciona la pieza el día que se encienda. Lo apagado se prueba en
+// acciones-apagadas.test.ts.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { EstadoClientePanel } from '../../web/administracion/cliente.js';
@@ -13,7 +16,7 @@ import ca from '../../web/idiomas/ca.js';
 import es from '../../web/idiomas/es.js';
 import { html, instalar, nodo } from '../web-informe-lectura/dom-doble.ts';
 import { activarIdiomaPanel } from './idiomas.ts';
-import { prepararPanel } from './panel-dom.ts';
+import { ACCIONES_ENCENDIDAS, prepararPanel } from './panel-dom.ts';
 import { fijarReloj } from './reloj-fijo.ts';
 
 const INICIO = Date.parse('2026-10-17T12:00:00Z');
@@ -72,7 +75,7 @@ function activa(activacion: EstadoActivacion | null = null, ocupado = false): Es
 }
 
 test('activación solo se consulta con el control explícito; ocupación y sesión retirada bloquean la lectura', async (t) => {
-  const p = await prepararPanel(t);
+  const p = await prepararPanel(t, undefined, ACCIONES_ENCENDIDAS);
   assert.equal(p.campo('activacion').hidden, true);
   p.publicar(activa());
   assert.equal(p.campo('consultar-activacion').disabled, false);
@@ -96,7 +99,7 @@ test('activación solo se consulta con el control explícito; ocupación y sesi�
 });
 
 test('registro vacío y lectura fallida se distinguen sin conservar una activación como actual', async (t) => {
-  const p = await prepararPanel(t);
+  const p = await prepararPanel(t, undefined, ACCIONES_ENCENDIDAS);
   p.publicar(activa({ version: 1, revision: 0, ultimaActivacion: null }));
   assert.match(p.campo('estado-activacion').textContent, /Todavía no consta ninguna publicación/);
   p.publicar(activa(registro('confirmada')));

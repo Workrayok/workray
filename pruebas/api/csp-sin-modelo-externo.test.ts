@@ -6,8 +6,9 @@ import { Socket } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { POLITICA_DE_CONTENIDOS, PORTADA } from '../../src/plataforma/cabeceras-web.ts';
+import { PORTADA } from '../../src/plataforma/cabeceras-web.ts';
 import { crearServidor } from '../../src/plataforma/node/servidor.ts';
+import { POLITICA_DE_CONTENIDOS } from '../../src/plataforma/politica-de-contenidos.ts';
 
 const PUERTO_SINTETICO = 80;
 

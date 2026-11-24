@@ -6,7 +6,7 @@
 
 import { esObjeto } from '../comun/json.ts';
 import { MS_POR_MINUTO, MS_POR_SEGUNDO } from '../comun/tiempo.ts';
-import { VIGENCIA_DE_LOS_AVISOS_S } from './cabeceras-web.ts';
+import { VIGENCIA_DE_LOS_AVISOS_S } from './cabeceras-de-avisos.ts';
 
 /** Los tipos de informe que piden las cabeceras de Faro: la CSP (CSP3, 6.4) y NEL (NEL, 3.3). */
 const TIPOS_DE_AVISO = ['csp-violation', 'network-error'] as const;

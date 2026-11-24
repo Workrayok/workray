@@ -1,18 +1,17 @@
-// Cabeceras de seguridad de la web que sirve el servidor de Node, y las direcciones propias que
-// nombran: la portada a la que redirige la raíz del sitio, el catálogo de las API, las reglas de preprocesado
-// de la navegación y el punto que recibe los avisos técnicos del navegador. Viven con las cabeceras que las citan;
-// los módulos que las sirven las importan de aquí. Este archivo no depende de la API.
-// La política admite recursos del propio sitio, imágenes data: y el mapa de módulos en línea por su huella, y
-// conexiones solo al propio sitio, a direcciones data: para la foto y a los orígenes declarados del Keeper.
-// La activación de credenciales excluye caché, precarga e informes del navegador para proteger sus secretos. Lo que
-// lleva la huella de su contenido en el nombre se guarda un año sin volver a preguntar (conHuellaEnElNombre).
+// Cabeceras de seguridad de la web, las mismas en el servidor de Node, en el Worker y en Firebase Hosting, y las
+// direcciones propias que nombran: la portada a la que redirige la raíz del sitio, el catálogo de las API y las reglas
+// de preprocesado de la navegación. Viven con las cabeceras que las citan; los módulos que las sirven las importan de
+// aquí. La CSP de cada página está en politica-de-contenidos.ts, y las cabeceras de los avisos del navegador, en
+// cabeceras-de-avisos.ts. Este archivo no depende de la API. La activación de credenciales excluye caché, precarga e
+// informes del navegador para proteger sus secretos. Lo que lleva la huella de su contenido en el nombre se guarda un
+// año sin volver a preguntar (conHuellaEnElNombre).
 
 import { SEGUNDOS_POR_DIA } from '../comun/tiempo.ts';
+import { CABECERAS_DE_AVISOS } from './cabeceras-de-avisos.ts';
 import { HUELLA_DEL_MAPA_DE_MODULOS } from './mapa-de-modulos.ts';
 import { archivoDelPaquetePublicado, CACHE_DEL_PAQUETE } from './paquete-publicado.ts';
+import { montaLaIa, POLITICA_DE_CONTENIDOS, politicaDeContenidos } from './politica-de-contenidos.ts';
 
-/** Días de una semana. */
-const DIAS_DE_UNA_SEMANA = 7;
 /** Días de un año. */
 const DIAS_DE_UN_ANO = 365;
 /** Segundos que el navegador recuerda que la web solo se sirve por https: un año. */
@@ -90,121 +89,6 @@ export const RUTA_REGLAS_DE_ESPECULACION = '/reglas-de-especulacion.json';
 export const TIPO_REGLAS_DE_ESPECULACION = 'application/speculationrules+json';
 
 /**
- * Dónde avisa el navegador de lo que bloquea la CSP (Reporting API) y de lo que no consigue cargar de Faro (Network
- * Error Logging): un punto del propio sitio (plataforma/punto-de-avisos.ts), con un mismo nombre en las cuatro
- * cabeceras que lo citan. avisos-del-navegador.ts reduce los informes a campos técnicos y descarta sus rutas y textos.
- */
-export const RUTA_DE_AVISOS = '/avisos-del-navegador';
-/** El nombre del punto de avisos en Reporting-Endpoints, en la directiva report-to de la CSP, en Report-To y en NEL. */
-export const PUNTO_DE_AVISOS = 'avisos';
-/**
- * Segundos que el navegador recuerda a dónde avisar de un fallo de red: una semana, el tiempo entre dos sesiones de
- * quien vuelve a Faro, sin dejar la política guardada meses en su navegador.
- */
-export const VIGENCIA_DE_LOS_AVISOS_S: number = DIAS_DE_UNA_SEMANA * SEGUNDOS_POR_DIA;
-
-/**
- * Las políticas de Trusted Types de la web (web/scripts/confianza.js): las únicas que pueden convertir texto en HTML o
- * en la dirección de un guion. Una con otro nombre no se puede crear.
- */
-export const POLITICAS_DE_CONFIANZA = ['faro-guiones', 'faro-informe'] as const;
-
-/**
- * Los orígenes de las API del Keeper a los que la web puede conectarse (connect-src), todos de Google: el SDK de
- * Firebase (web/terceros/firebase/) solo los llama cuando la persona ha permitido la nube; sin ese permiso, la web no
- * pide nada a otro origen. Son conexiones (fetch con CORS), no guiones ni marcos; lo que App Check carga en la web
- * publicada (reCAPTCHA) está en RECAPTCHA_DEL_KEEPER.
- * - firebasevertexai: la puerta de Firebase AI Logic, que lleva el texto ya limpio de datos personales a Gemini y
- *   devuelve su respuesta.
- * - content-firebaseappcheck: App Check cambia el token de reCAPTCHA (en la web publicada) o el de depuración (en
- *   local) por el token que esa puerta exige en cada petición, para que nadie más use el proyecto.
- * - firebaseremoteconfig: Remote Config da el modelo de la nube, si la nube está encendida y el tamaño que cabe en el
- *   dispositivo, sin publicar otra versión de la web.
- * - firebaseinstallations: Remote Config pide antes la identidad de instalación con la que se lee su configuración.
- * No entra firebaseremoteconfigrealtime: solo lo usa la escucha de cambios en directo (onConfigUpdate), que la web no
- * emplea.
- */
-export const ORIGENES_DEL_KEEPER: readonly string[] = Object.freeze([
-  'https://firebasevertexai.googleapis.com',
-  'https://content-firebaseappcheck.googleapis.com',
-  'https://firebaseremoteconfig.googleapis.com',
-  'https://firebaseinstallations.googleapis.com',
-]);
-
-/**
- * Lo que la foto necesita en connect-src: el SDK de Firebase AI Logic pasa la imagen a Gemini Nano pidiéndola como
- * dirección data: (fetch) y convirtiéndola en un mapa de bits. El navegador responde esa petición con los propios
- * bytes de la dirección, sin salir a la red; admitir data: no abre ningún origen.
- */
-export const IMAGEN_DEL_KEEPER = 'data:';
-
-/**
- * Lo que carga App Check en la web publicada, donde su proveedor es reCAPTCHA Enterprise (Fraud Defense): solo las
- * rutas /recaptcha/ que da la documentación de reCAPTCHA para una CSP sin nonce
- * (https://docs.cloud.google.com/recaptcha/docs/faq, «Content Security Policy»). Su guion se carga de www.google.com y
- * su versión de www.gstatic.com; su marco invisible es de www.google.com o recaptcha.google.com; y sus peticiones van a
- * www.google.com. Los tres sirven CORP cross-origin y el marco, COEP require-corp: el aislamiento de origen no cambia.
- * La web solo lo carga cuando la persona ha permitido la nube (web/scripts/keeper/firebase.js).
- */
-export const RECAPTCHA_DEL_KEEPER = Object.freeze({
-  guiones: Object.freeze(['https://www.google.com/recaptcha/', 'https://www.gstatic.com/recaptcha/']),
-  marcos: Object.freeze(['https://www.google.com/recaptcha/', 'https://recaptcha.google.com/recaptcha/']),
-  conexiones: Object.freeze(['https://www.google.com/recaptcha/']),
-});
-
-/**
- * Las políticas de Trusted Types que necesita reCAPTCHA, que no se pueden cambiar porque son código de Google:
- * - goog#html: la que crea su propio guion (recaptcha__<idioma>.js) para su HTML y las direcciones de sus marcos;
- * - default: su cargador (enterprise.js) y el SDK de App Check asignan la dirección del guion como texto, y el
- *   navegador solo lo admite a través de la política default. La crea web/scripts/keeper/recaptcha.js, que admite
- *   únicamente esas dos direcciones de guion y nada de HTML.
- */
-export const POLITICAS_DE_RECAPTCHA = ['default', 'goog#html'] as const;
-
-/**
- * Política de seguridad de contenidos (CSP): recursos propios e imágenes data:, con el mapa de módulos en línea
- * admitido por su huella (herramientas/web/integridad.ts), conexiones al propio sitio, a la foto (IMAGEN_DEL_KEEPER) y
- * a los ORIGENES_DEL_KEEPER, y lo
- * que carga reCAPTCHA (RECAPTCHA_DEL_KEEPER). Niega objetos incrustados, etiquetas base y que Faro se cargue dentro de
- * un marco. Con Trusted Types exige las políticas de POLITICAS_DE_CONFIANZA (y las de reCAPTCHA) para HTML y guiones.
- * report-to pide avisos de bloqueo al punto propio, que conserva solo los campos técnicos definidos en
- * avisos-del-navegador.ts.
- *
- * @param huellaDelMapa - Las huellas SHA-256 de los mapas de módulos en línea, separadas por espacios.
- * @param conElKeeper - Si la página puede usar la nube del Keeper; no en la activación privada, que no admite nada ajeno.
- * @returns La política de contenidos.
- */
-export function politicaDeContenidos(huellaDelMapa: string, conElKeeper = true): string {
-  const recaptcha = conElKeeper ? RECAPTCHA_DEL_KEEPER : { guiones: [], marcos: [], conexiones: [] };
-  return [
-    "default-src 'self'",
-    ['script-src', "'self'", huellaDelMapa, ...recaptcha.guiones].filter((parte) => parte !== '').join(' '),
-    recaptcha.marcos.length ? `frame-src ${recaptcha.marcos.join(' ')}` : "frame-src 'none'",
-    "style-src 'self'",
-    "img-src 'self' data:",
-    "font-src 'self'",
-    [
-      'connect-src',
-      "'self'",
-      ...(conElKeeper ? [IMAGEN_DEL_KEEPER, ...ORIGENES_DEL_KEEPER] : []),
-      ...recaptcha.conexiones,
-    ].join(' '),
-    "manifest-src 'self'",
-    "worker-src 'self'",
-    "object-src 'none'",
-    "frame-ancestors 'none'",
-    "base-uri 'none'",
-    "form-action 'self'",
-    "require-trusted-types-for 'script'",
-    `trusted-types ${[...POLITICAS_DE_CONFIANZA, ...(conElKeeper ? POLITICAS_DE_RECAPTCHA : [])].join(' ')}`,
-    `report-to ${PUNTO_DE_AVISOS}`,
-  ].join('; ');
-}
-
-/** La CSP con la huella vigente del mapa de módulos de las páginas. */
-export const POLITICA_DE_CONTENIDOS = politicaDeContenidos(HUELLA_DEL_MAPA_DE_MODULOS);
-
-/**
  * Cross-Origin-Embedder-Policy: la página solo carga de otro origen lo que ese origen declara que se puede incrustar
  * (CORP o CORS). Con COOP same-origin, la página queda aislada de otros orígenes (`crossOriginIsolated`): el navegador
  * la protege de los ataques de canal lateral tipo Spectre y le daría SharedArrayBuffer, que hoy no usa ninguna pieza
@@ -212,42 +96,7 @@ export const POLITICA_DE_CONTENIDOS = politicaDeContenidos(HUELLA_DEL_MAPA_DE_MO
  */
 const AISLAMIENTO_DE_ORIGEN = 'require-corp';
 
-/**
- * Reporting-Endpoints (Reporting API, W3C, 3.2): el punto al que el navegador manda los avisos del documento, hoy los
- * de la CSP. Un diccionario de campos estructurados (RFC 9651) con una dirección relativa, que el navegador resuelve
- * contra la de la respuesta.
- */
-const PUNTOS_DE_AVISO = `${PUNTO_DE_AVISOS}="${RUTA_DE_AVISOS}"`;
-
-/**
- * Network Error Logging (W3C, 4.1): el navegador avisa cuando no consigue cargar algo de Faro (DNS, conexión, TLS,
- * respuestas fallidas) y nunca de lo que carga bien (success_fraction 0), que contaría las visitas. Solo Chromium lo
- * tiene; Firefox y Safari ignoran la cabecera y no cambia nada.
- */
-const REGISTRO_DE_ERRORES_DE_RED = JSON.stringify({
-  report_to: PUNTO_DE_AVISOS,
-  max_age: VIGENCIA_DE_LOS_AVISOS_S,
-  success_fraction: 0,
-  failure_fraction: 1,
-});
-
-/**
- * Report-To: el grupo de puntos de la primera versión de la Reporting API, el único que lee NEL (su report_to nombra un
- * grupo de esta cabecera, no de Reporting-Endpoints). Va solo para eso, con el mismo punto. Chromium admite la
- * dirección relativa a la raíz y la resuelve contra el origen de la respuesta.
- */
-const GRUPO_DE_AVISOS = JSON.stringify({
-  group: PUNTO_DE_AVISOS,
-  max_age: VIGENCIA_DE_LOS_AVISOS_S,
-  endpoints: [{ url: RUTA_DE_AVISOS }],
-});
-
-/**
- * Cabeceras para una CSP dada; el constructor puede pasar la del mapa de módulos que está preparando.
- *
- * @param politica - La política de contenidos.
- * @returns Las cabeceras de seguridad de toda respuesta de la web.
- */
+/** Las cabeceras de aislamiento y de permisos, comunes a toda respuesta de la web. */
 export function cabecerasAislamiento(): Readonly<Record<string, string>> {
   return {
     'x-content-type-options': 'nosniff',
@@ -261,24 +110,20 @@ export function cabecerasAislamiento(): Readonly<Record<string, string>> {
   };
 }
 
-/** La CSP y los informes dependen de la página; el aislamiento es común. */
-export function cabecerasWeb(politica: string): Readonly<Record<string, string>> {
-  return {
-    ...cabecerasAislamiento(),
-    'content-security-policy': politica,
-    'reporting-endpoints': PUNTOS_DE_AVISO,
-    'report-to': GRUPO_DE_AVISOS,
-    nel: REGISTRO_DE_ERRORES_DE_RED,
-  };
+/**
+ * Cabeceras de seguridad de toda respuesta para una CSP dada (el constructor puede pasar la del mapa de módulos que
+ * está preparando): el aislamiento, la CSP y, si la web tiene quien los reciba, los avisos del navegador. Van en toda
+ * respuesta porque la CSP, que cita el punto de avisos, también rige los Workers que arranca la web.
+ *
+ * @param politica - La política de contenidos.
+ * @param conAvisos - Si la web tiene el punto de avisos (cabeceras-de-avisos.ts).
+ * @returns Las cabeceras.
+ */
+export function cabecerasWeb(politica: string, conAvisos = true): Readonly<Record<string, string>> {
+  return { ...cabecerasAislamiento(), 'content-security-policy': politica, ...(conAvisos ? CABECERAS_DE_AVISOS : {}) };
 }
 
-/**
- * Cabeceras de seguridad de toda página y archivo de la web: la CSP, sin adivinar tipos, sin enmarcar, sin rastreo de
- * origen, sin cámara ni micrófono, con la ventana aislada de otras webs, sin que otra web pueda incrustar sus archivos
- * y sin incrustar nada de otra web que no lo permita (aislamiento de origen, AISLAMIENTO_DE_ORIGEN), y a dónde avisar
- * de lo que se bloquea o no carga. Van en toda respuesta porque la CSP, que cita el punto de avisos, también rige los
- * Workers que arranca la web.
- */
+/** Las de toda respuesta de la web publicada que no es una página con la IA, con los avisos. */
 export const CABECERAS_WEB = cabecerasWeb(POLITICA_DE_CONTENIDOS);
 
 /**
@@ -308,19 +153,21 @@ function cabeceraDeIntegridad(ruta: string): Readonly<Record<string, string>> {
 
 /**
  * Las cabeceras que solo lee un documento, en las páginas .html: la de integridad, las reglas de preprocesado de la
- * navegación (una lista de cadenas de campos estructurados, HTML 7.6.3) y el enlace al catálogo de las API.
+ * navegación (una lista de cadenas de campos estructurados, HTML 7.6.3) y, si hay servidor, el enlace al catálogo de
+ * las API, que sirve él.
  *
  * @param ruta - La ruta de la página.
+ * @param conServidor - Si la web tiene el servidor que sirve el catálogo; por omisión, sí.
  * @returns Sus cabeceras de documento.
  */
-export function cabecerasDePagina(ruta: string): Readonly<Record<string, string>> {
+export function cabecerasDePagina(ruta: string, conServidor = true): Readonly<Record<string, string>> {
   if (!ruta.endsWith('.html')) {
     return {};
   }
   return {
     ...cabeceraDeIntegridad(ruta),
     'speculation-rules': `"${RUTA_REGLAS_DE_ESPECULACION}"`,
-    link: ENLACE_AL_CATALOGO,
+    ...(conServidor ? { link: ENLACE_AL_CATALOGO } : {}),
   };
 }
 
@@ -354,27 +201,57 @@ export interface CabecerasDeLaWeb {
   readonly paraRuta: (ruta: string) => Readonly<Record<string, string>>;
 }
 
+/** Lo que cambia entre las webs que se sirven. */
+export interface OpcionesDeLaWeb {
+  /**
+   * Si la web tiene un servidor detrás, con el punto que recibe los avisos del navegador (cabeceras-de-avisos.ts) y el
+   * catálogo de las API: el servidor de Node y el Worker, sí; Firebase Hosting, no (herramientas/web/web-sin-servidor.ts).
+   * Sin él, ninguna cabecera los nombra.
+   */
+  readonly conServidor: boolean;
+}
+
+/** La ruta de la activación de credenciales, la única que no admite nada ajeno ni avisos ni caché. */
+const ACTIVACION_DE_CREDENCIALES = '/activar-acceso.html';
+/** Lo que la activación de credenciales no lleva: precarga, avisos e integridad. */
+const SIN_EN_LA_ACTIVACION: readonly string[] = Object.freeze([
+  'speculation-rules',
+  ...Object.keys(CABECERAS_DE_AVISOS),
+  'integrity-policy-report-only',
+]);
+
 /**
  * Las cabeceras de la web cuyas páginas llevan los mapas de estas huellas: la publicada (las de mapa-de-modulos.ts, que
- * la construcción del Worker sustituye por las de la web construida) o la que sirva el servidor local.
+ * la construcción del Worker sustituye por las de la web construida) o la que sirva el servidor local. Las páginas que
+ * montan la IA (PAGINAS_CON_LA_IA) llevan su CSP; el resto de la web, la que no admite ningún origen ajeno.
  *
  * @param huellaDelMapa - Las huellas CSP de los mapas de módulos de sus páginas.
+ * @param opciones - Si la web tiene un servidor detrás; por omisión, sí.
  * @returns Las cabeceras de toda respuesta y las de cada ruta.
  */
-export function cabecerasDeLaWeb(huellaDelMapa: string): CabecerasDeLaWeb {
-  const web =
-    huellaDelMapa === HUELLA_DEL_MAPA_DE_MODULOS ? CABECERAS_WEB : cabecerasWeb(politicaDeContenidos(huellaDelMapa));
-  // La activación de credenciales no carga el Keeper: su CSP no admite ningún origen ajeno ni el punto de avisos.
-  const privada = politicaDeContenidos(huellaDelMapa, false).replace(`; report-to ${PUNTO_DE_AVISOS}`, '');
+export function cabecerasDeLaWeb(
+  huellaDelMapa: string,
+  { conServidor }: OpcionesDeLaWeb = { conServidor: true },
+): CabecerasDeLaWeb {
+  const conAvisos = conServidor;
+  const web = cabecerasWeb(politicaDeContenidos(huellaDelMapa, { conLaIa: false, conAvisos }), conAvisos);
+  const conLaIa = politicaDeContenidos(huellaDelMapa, { conLaIa: true, conAvisos });
+  // La activación de credenciales no carga la IA: su CSP no admite ningún origen ajeno ni el punto de avisos.
+  const privada = politicaDeContenidos(huellaDelMapa, { conLaIa: false, conAvisos: false });
   // Lo que lleva cada página .html y lo que lleva un guion con la huella de su contenido en el nombre (inmutable).
-  const deLaPagina: Readonly<Record<string, string>> = { ...web, ...cabecerasDePagina('.html') };
+  const deLaPagina: Readonly<Record<string, string>> = { ...web, ...cabecerasDePagina('.html', conServidor) };
+  const deLaPaginaConLaIa: Readonly<Record<string, string>> = { ...deLaPagina, 'content-security-policy': conLaIa };
   const conHuella: Readonly<Record<string, string>> = { ...web, 'cache-control': CACHE_DEL_PAQUETE };
-  return { web, paraRuta: (ruta) => cabecerasDeRuta(ruta, { privada, web, deLaPagina, conHuella }) };
+  return {
+    web,
+    paraRuta: (ruta) => cabecerasDeRuta(ruta, { privada, web, deLaPagina, deLaPaginaConLaIa, conHuella }),
+  };
 }
 
 /**
- * Las cabeceras de una ruta de la web. Las páginas de credenciales no se precargan ni se guardan en caché; lo que lleva
- * la huella de su contenido en el nombre se guarda sin volver a preguntar; el resto deja la caché al alojamiento.
+ * Las cabeceras de una ruta de la web. Las páginas con la IA llevan su CSP; las de credenciales no se precargan ni se
+ * guardan en caché; lo que lleva la huella de su contenido en el nombre se guarda sin volver a preguntar; el resto deja
+ * la caché al alojamiento.
  */
 function cabecerasDeRuta(
   ruta: string,
@@ -382,28 +259,25 @@ function cabecerasDeRuta(
     readonly privada: string;
     readonly web: Readonly<Record<string, string>>;
     readonly deLaPagina: Readonly<Record<string, string>>;
+    readonly deLaPaginaConLaIa: Readonly<Record<string, string>>;
     readonly conHuella: Readonly<Record<string, string>>;
   },
 ): Readonly<Record<string, string>> {
-  const { privada, web, deLaPagina, conHuella } = de;
   if (conHuellaEnElNombre(ruta)) {
-    return conHuella;
+    return de.conHuella;
   }
-  const cabeceras = ruta.endsWith('.html') ? deLaPagina : web;
-  if (ruta !== '/activar-acceso.html') {
+  if (montaLaIa(ruta)) {
+    return de.deLaPaginaConLaIa;
+  }
+  const cabeceras = ruta.endsWith('.html') ? de.deLaPagina : de.web;
+  if (ruta !== ACTIVACION_DE_CREDENCIALES) {
     return cabeceras;
   }
   const privadas: Record<string, string> = { ...cabeceras, 'cache-control': 'no-store', pragma: 'no-cache' };
-  for (const nombre of [
-    'speculation-rules',
-    'reporting-endpoints',
-    'report-to',
-    'nel',
-    'integrity-policy-report-only',
-  ]) {
+  for (const nombre of SIN_EN_LA_ACTIVACION) {
     delete privadas[nombre];
   }
-  privadas['content-security-policy'] = privada;
+  privadas['content-security-policy'] = de.privada;
   return privadas;
 }
 
@@ -464,12 +338,6 @@ export function tipoPropioDe(ruta: string): string | null {
 export const VALOR_HSTS = `max-age=${VIGENCIA_DEL_HSTS_S}`;
 
 /**
- * CSP de las respuestas JSON de la API (y de MCP), en el Worker y en el servidor local: no cargan nada ni se dejan
- * enmarcar.
- */
-export const POLITICA_DE_LA_API = "default-src 'none'; frame-ancestors 'none'";
-
-/**
  * Añade las cabeceras de seguridad a una respuesta del Worker (archivos estáticos y redirecciones), con HSTS y, si es
  * una página (`ruta`), con las de las páginas.
  *
@@ -479,14 +347,8 @@ export const POLITICA_DE_LA_API = "default-src 'none'; frame-ancestors 'none'";
  */
 export function conCabecerasWeb(respuesta: Response, ruta = ''): Response {
   const cabeceras = new Headers(respuesta.headers);
-  if (ruta === '/activar-acceso.html') {
-    for (const nombre of [
-      'speculation-rules',
-      'reporting-endpoints',
-      'report-to',
-      'nel',
-      'integrity-policy-report-only',
-    ]) {
+  if (ruta === ACTIVACION_DE_CREDENCIALES) {
+    for (const nombre of SIN_EN_LA_ACTIVACION) {
       cabeceras.delete(nombre);
     }
   }

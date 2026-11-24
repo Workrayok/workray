@@ -45,7 +45,7 @@ oficial coincida con su manifiesto y no contenga archivos adicionales.
 El recorrido utiliza los motores locales y los servicios factuales habilitados.
 
 `catalogo-de-apis.ts` publica los enlaces de descubrimiento de los servicios habilitados.
-`cabeceras-web.ts` define las políticas de seguridad y caché de los recursos; `mapa-de-modulos.ts` conserva
+`cabeceras-web.ts` define las cabeceras de seguridad y caché de los recursos, con la CSP de cada página en `politica-de-contenidos.ts` y los avisos del navegador en `cabeceras-de-avisos.ts`; `mapa-de-modulos.ts` conserva
 la huella del mapa de importaciones utilizado por esas políticas. Al cambiar ese mapa hay que reconstruir y
 comprobar juntos los recursos y su política.
 `avisos-del-navegador.ts` limita y minimiza los avisos técnicos; `punto-de-avisos.ts` valida su recepción.

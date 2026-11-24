@@ -1,10 +1,10 @@
 // Firebase Hosting de la web estática: la configuración que acompaña a la salida publicable (dist/firebase.json y
 // dist/.firebaserc) y lo que solo lleva la web publicada (la configuración del Keeper sin su token de depuración y el
 // modo del recorrido). Las cabeceras no se escriben a mano: salen, archivo por archivo, de cabecerasDeArchivo
-// (src/plataforma/cabeceras-web.ts), las mismas del servidor de Node. Cada archivo de la web cae en un único grupo de
-// cabeceras y cada grupo es una regla; las reglas no se solapan, así que lo servido no depende del orden en que
-// Hosting las aplica, y ninguna ruta necesita quitar una cabecera que otra regla haya puesto (activar-acceso.html no
-// lleva las de los avisos). Al generarla se comprueba ruta por ruta (comprobarHosting). Lo que el servidor de Node
+// (src/plataforma/cabeceras-web.ts), las mismas del servidor de Node salvo las que nombran a un servidor que Hosting no
+// tiene: los avisos del navegador y el catálogo de las API (web-sin-servidor.ts). Cada archivo de la web cae en un
+// único grupo de cabeceras y cada grupo es una regla; las reglas no se solapan, así que lo servido no depende del
+// orden en que Hosting las aplica, y ninguna ruta necesita quitar una cabecera que otra regla haya puesto. Al generarla se comprueba ruta por ruta (comprobarHosting). Lo que el servidor de Node
 // nunca sirve como archivo (el panel real, el mantenimiento y las rutas de la API) Hosting tampoco lo publica. A una
 // dirección que no existe, Hosting responde con la misma página que Node, no-existe.html, publicada también como su
 // 404.html (PAGINA_DE_ERROR_DE_HOSTING).
@@ -28,6 +28,7 @@ import {
 } from '../../src/plataforma/cabeceras-web.ts';
 import { cabecerasDeLaPaginaNoExiste, PAGINA_NO_EXISTE } from '../../src/plataforma/pagina-no-existe.ts';
 import { filled } from '../../web/scripts/keeper/config.js';
+import { LA_WEB_PUBLICADA_TIENE_SERVIDOR } from './web-sin-servidor.ts';
 
 /**
  * El proyecto de Firebase, el sitio de Hosting de Workray y lo que la web publicada necesita de ellos. `rewire-2` es el
@@ -104,6 +105,16 @@ function claveDe(cabeceras: Cabeceras): string {
  * su regla lleva las cabeceras con que Node responde la página no-existe.html.
  */
 export const PAGINA_DE_ERROR_DE_HOSTING = '404.html';
+
+/**
+ * Las cabeceras de la web que sirve Hosting: las del servidor de Node para esos mapas de módulos, salvo lo que nombra a
+ * un servidor que Hosting no tiene (web-sin-servidor.ts): los avisos del navegador y el catálogo de las API.
+ *
+ * @param huella - Las huellas CSP de los mapas de módulos de sus páginas.
+ */
+export function cabecerasDeHostingParaLaWeb(huella: string): CabecerasDeLaWeb {
+  return cabecerasDeLaWeb(huella, { conServidor: LA_WEB_PUBLICADA_TIENE_SERVIDOR });
+}
 
 /** Las cabeceras de un archivo: las del servidor de Node para esa ruta, o las de su 404 para la página de error. */
 function esperadas(cabeceras: CabecerasDeLaWeb, ruta: string): Cabeceras {
@@ -207,12 +218,13 @@ export function cabecerasDeHosting(reglas: readonly ReglaDeCabeceras[], ruta: st
 }
 
 /**
- * Comprueba que cada archivo de la web cae en una sola regla y recibe las cabeceras del servidor de Node.
+ * Comprueba que cada archivo de la web cae en una sola regla y recibe las cabeceras del servidor de Node, sin las que
+ * nombran al servidor (cabecerasDeHostingParaLaWeb).
  *
  * @throws {Error} Con la primera ruta que no coincide.
  */
 export function comprobarHosting(reglas: readonly ReglaDeCabeceras[], archivos: readonly string[], huella: string) {
-  const cabeceras = cabecerasDeLaWeb(huella);
+  const cabeceras = cabecerasDeHostingParaLaWeb(huella);
   for (const ruta of archivos.map((archivo) => `/${archivo}`)) {
     const coinciden = reglas.filter(({ regex }) => new RegExp(regex, 'u').test(ruta)).length;
     if (coinciden !== 1 || claveDe(cabecerasDeHosting(reglas, ruta)) !== claveDe(esperadas(cabeceras, ruta))) {
@@ -250,7 +262,7 @@ function noPublicados(archivos: readonly string[]): string[] {
 export function archivosDeHosting(archivos: readonly string[], huella: string): ReadonlyMap<string, string> {
   const ignore = noPublicados(archivos);
   const servidos = archivos.filter((archivo) => !reservada(archivo));
-  const reglas = reglasDeCabeceras(servidos, cabecerasDeLaWeb(huella));
+  const reglas = reglasDeCabeceras(servidos, cabecerasDeHostingParaLaWeb(huella));
   comprobarHosting(reglas, servidos, huella);
   const configuracion: ConfiguracionDeHosting = {
     hosting: {

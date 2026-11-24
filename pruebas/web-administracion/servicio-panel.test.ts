@@ -198,11 +198,12 @@ test('al abrir se leen también datos, trabajo y publicación, en orden y solo c
   const llamadas: string[] = [];
   let estado: EstadoClientePanel = activa();
   const cliente = clienteQueAnota(llamadas, () => estado);
-  const lecturas = (actualizacion: boolean) => ({
+  const lecturas = (actualizacion: boolean, activacion = actualizacion) => ({
     recorrido: async () => {
       llamadas.push('recorrido');
     },
     actualizacion,
+    activacion,
   });
   await abrirPanelYConsultar(
     cliente,
@@ -219,6 +220,14 @@ test('al abrir se leen también datos, trabajo y publicación, en orden y solo c
     lecturas(false),
   );
   assert.deepEqual(llamadas, ['abrir', 'secciones', 'recorrido', 'datos'], 'sin actualización no se lee el trabajo');
+  llamadas.length = 0;
+  await abrirPanelYConsultar(
+    cliente,
+    () => false,
+    () => estado,
+    lecturas(true, false),
+  );
+  assert.deepEqual(llamadas, ['abrir', 'secciones', 'recorrido', 'datos', 'trabajo'], 'sin publicación no se lee');
   llamadas.length = 0;
   estado = { estado: 'error', aviso: 'no_disponible' };
   await abrirPanelYConsultar(

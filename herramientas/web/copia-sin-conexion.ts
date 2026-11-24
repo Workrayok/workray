@@ -23,11 +23,12 @@ import { existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join, posix } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import { seccionDeLaRuta } from '../../src/administracion/secciones-web.js';
-import { cabecerasWeb, politicaDeContenidos } from '../../src/plataforma/cabeceras-web.ts';
+import { cabecerasWeb } from '../../src/plataforma/cabeceras-web.ts';
 import { paqueteParaPublicar } from '../../src/plataforma/node/paquete-publicado.ts';
 import { RUTAS } from '../../src/plataforma/node/rutas.ts';
 import { PAGINA_NO_EXISTE } from '../../src/plataforma/pagina-no-existe.ts';
 import { rutaFueraDeLaCopia } from '../../src/plataforma/politica-cache-web.ts';
+import { politicaDeContenidos } from '../../src/plataforma/politica-de-contenidos.ts';
 import { PUBLICACIONES_CATALOGO } from './catalogo-cursos.ts';
 import { PUBLICACIONES_COMUNES } from './comunes.ts';
 import type { ContextoWeb } from './contexto.ts';
@@ -562,7 +563,7 @@ export async function comprobarServiceWorker(
   if (listas.length) {
     return [...paquete, ...listas];
   }
-  const cabeceras = cabecerasWeb(politicaDeContenidos(huellaDelMapa));
+  const cabeceras = cabecerasWeb(politicaDeContenidos(huellaDelMapa, { conLaIa: true, conAvisos: true }));
   const neutro = await servicioConValores();
   const calculada = versionDeLoEscrito(escritas, publicados, { cabeceras, neutro }, contexto);
   const problemas = [
@@ -608,7 +609,7 @@ export async function generarCatalogos(
   if (problemasDeListas.length) {
     throw new Error(problemasDeListas.join('\n'));
   }
-  const cabeceras = cabecerasWeb(politicaDeContenidos(huellaDelMapa));
+  const cabeceras = cabecerasWeb(politicaDeContenidos(huellaDelMapa, { conLaIa: true, conAvisos: true }));
   const calculada = await versionDeLaWeb({ ...listas, secciones: rutasDeSecciones(publicados) }, cabeceras, contexto);
   const servicio = await servicioConValores(valoresCalculados(listas, calculada, contexto.paquete));
   for (const pagina of PAGINAS_CON_VERSION) {

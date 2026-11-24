@@ -33,17 +33,18 @@ export const PRESUPUESTOS = Object.freeze({
   vacios: 0,
   /** Archivos del paquete con los mismos bytes que otro de su zona: el mismo código se publica una sola vez. */
   duplicados: 0,
-  // Los techos de forma (módulos al abrir y archivos por carpeta) son lo medido sobre la construcción publicable de
-  // esta versión, sin margen. Al cambiar, se mide de nuevo y se anota aquí qué páginas o archivos dan la cifra.
+  // Los techos de forma (módulos al abrir y archivos por carpeta) son lo medido sobre la construcción local de esta
+  // versión, sin margen: es la que lleva todas las páginas. La publicable deja fuera las que solo funcionan con el
+  // servidor (herramientas/web/web-sin-servidor.ts) y no puede pasar de ellos. Al cambiar, se mide de nuevo y se anota aquí qué páginas o archivos dan la cifra.
   /**
    * Módulos que carga una página al abrirse (su entrada y sus trozos estáticos): 15, en que-es-faro, con trozos
    * compartidos.
    */
   modulosAlAbrir: 15,
   /**
-   * Archivos por carpeta, con lo que haya debajo. js/, la de las páginas públicas: 56, medidos en la construcción, que
-   * son 19 entradas para 22 páginas (la del panel de muestra, panel-muestra.html, es la entrada 19; la de cursos lleva la tabla de clasificación del lector del catálogo, que solo usa
-   * ella), 30 trozos (uno, la vigencia del lector, que comparten cursos y paso-informe; otro, las cifras comunes de
+   * Archivos por carpeta, con lo que haya debajo. js/, la de las páginas públicas: 57, medidos en la construcción local,
+   * que son 19 entradas para 22 páginas (la del panel de muestra, panel-muestra.html, es la entrada 19; la de cursos
+   * lleva la tabla de clasificación del lector del catálogo, que solo usa ella), 31 trozos (uno, la vigencia del lector, que comparten cursos y paso-informe; otro, las cifras comunes de
    * cifras.js, que comparten el recorrido, el catálogo y el panel; otro, protocolo-web.js, que comparten el recorrido,
    * la conectividad, el doctor y el paso a otro dispositivo; otro, texto-buscable.js, que comparten el selector del
    * globo y la caja de cursos de la IA en paso-informe), la entrada estable de paso-informe, la de etapas,
@@ -51,7 +52,7 @@ export const PRESUPUESTOS = Object.freeze({
    * SDK de Firebase (app, app-check, ai y remote-config), que solo se descargan cuando la IA trabaja. motor/: 19, sus
    * 8 entradas y 11 trozos. El de la carpeta del paquete de cada extensión lo declara ella (techosDeLasExtensiones).
    */
-  archivosPorCarpeta: Object.freeze({ 'js/': 56, 'motor/': 19 }),
+  archivosPorCarpeta: Object.freeze({ 'js/': 57, 'motor/': 19 }),
 });
 
 /**

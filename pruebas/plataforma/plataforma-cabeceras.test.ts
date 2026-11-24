@@ -2,34 +2,37 @@
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { PUNTO_DE_AVISOS, RUTA_DE_AVISOS, VIGENCIA_DE_LOS_AVISOS_S } from '../../src/plataforma/cabeceras-de-avisos.ts';
 import {
   CABECERAS_WEB,
   cabecerasDePagina,
   cabecerasParaRuta,
   conCabecerasWeb,
   ENLACE_AL_CATALOGO,
-  POLITICA_DE_CONTENIDOS,
   POLITICA_DE_INTEGRIDAD,
-  PUNTO_DE_AVISOS,
-  RUTA_DE_AVISOS,
   RUTA_REGLAS_DE_ESPECULACION,
   TIPO_REGLAS_DE_ESPECULACION,
   tipoPropioDe,
   VALOR_HSTS,
-  VIGENCIA_DE_LOS_AVISOS_S,
 } from '../../src/plataforma/cabeceras-web.ts';
 import { HUELLA_DEL_MAPA_DE_MODULOS } from '../../src/plataforma/mapa-de-modulos.ts';
+import {
+  POLITICA_DE_CONTENIDOS,
+  POLITICA_DE_CONTENIDOS_CON_LA_IA,
+} from '../../src/plataforma/politica-de-contenidos.ts';
 
 test('la CSP solo admite el mapa actual por huella y mantiene aislamiento y permisos denegados', () => {
-  assert.doesNotMatch(POLITICA_DE_CONTENIDOS, /unsafe-inline|unsafe-eval|unsafe-hashes|\*/);
+  for (const politica of [POLITICA_DE_CONTENIDOS, POLITICA_DE_CONTENIDOS_CON_LA_IA]) {
+    assert.doesNotMatch(politica, /unsafe-inline|unsafe-eval|unsafe-hashes|\*/);
+  }
   assert.equal(HUELLA_DEL_MAPA_DE_MODULOS, '', 'la plantilla neutra no admite guiones en línea');
   // Sin guiones en línea: los únicos ajenos son los de reCAPTCHA (App Check de la web publicada).
   assert.ok(
-    POLITICA_DE_CONTENIDOS.includes(
+    POLITICA_DE_CONTENIDOS_CON_LA_IA.includes(
       "script-src 'self' https://www.google.com/recaptcha/ https://www.gstatic.com/recaptcha/;",
     ),
   );
-  assert.ok(POLITICA_DE_CONTENIDOS.endsWith(`report-to ${PUNTO_DE_AVISOS}`));
+  assert.ok(POLITICA_DE_CONTENIDOS_CON_LA_IA.endsWith(`report-to ${PUNTO_DE_AVISOS}`));
   assert.equal(CABECERAS_WEB['cross-origin-embedder-policy'], 'require-corp');
   assert.equal(CABECERAS_WEB['cross-origin-opener-policy'], 'same-origin');
   assert.equal(CABECERAS_WEB['cross-origin-resource-policy'], 'same-origin');
@@ -86,9 +89,9 @@ test('añadir cabeceras conserva estado, texto y cuerpo y añade HSTS sin mutar 
   assert.equal(original.headers.get('strict-transport-security'), null);
 });
 
-test('la web admite recursos propios, conexiones solo al Keeper y, de fuera, solo los guiones y marcos de reCAPTCHA', () => {
+test('las páginas de la IA admiten recursos propios, conexiones solo al Keeper y, de fuera, solo los guiones y marcos de reCAPTCHA', () => {
   const directivas = new Map(
-    POLITICA_DE_CONTENIDOS.split('; ').map((linea) => {
+    POLITICA_DE_CONTENIDOS_CON_LA_IA.split('; ').map((linea) => {
       const [nombre, ...valores] = linea.split(' ');
       return [nombre, valores.join(' ')];
     }),

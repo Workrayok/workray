@@ -2,7 +2,7 @@
 // guarda y no sirve nada de la copia en su lugar, aunque la copia tuviera algo con esa dirección.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { ORIGENES_DEL_KEEPER } from '../../src/plataforma/cabeceras-web.ts';
+import { ORIGENES_DEL_KEEPER } from '../../src/plataforma/politica-de-contenidos.ts';
 import { BASES, pedir, servicio } from './ayudas.ts';
 
 const PETICIONES = [
