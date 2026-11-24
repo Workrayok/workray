@@ -17,7 +17,7 @@ import {
   textoDelLimite,
   tituloDelCurso,
 } from './ficha-oferta.js';
-import { nivelDeOpcion } from './metadatos.js';
+import { nivelDeOpcionConRotulo } from './metadatos.js';
 import { bloqueMientrasTanto } from './mientras-tanto.js';
 import { elector, fechaDelPlan, fechaEnBarcelona, NOTA_ORIGINAL_EN, textoDocumento } from './textos-documento.js';
 import { vistaAgendaInicial, vistaCronograma } from './vista-cronograma.js';
@@ -174,7 +174,7 @@ function fichaCompacta(opcion, idioma, indice) {
   const nodos = [
     crear('h4', {}, `${indice + 1} · `, tituloDelCurso(opcion)),
     ...(etiqueta ? [con('p', etiqueta, 'pe-idioma-curso')] : []),
-    con('p', `${l('Nivel', 'Nivell', 'Level')}: ${nivelDeOpcion(opcion, idioma)}`, 'pe-nivel-curso'),
+    con('p', nivelDeOpcionConRotulo(opcion, idioma), 'pe-nivel-curso'),
     con('p', opcion.motivo[idioma], 'pe-motivo'),
     ...lineasDeLaFicha(opcion, idioma).map((linea) => con('p', linea, 'pe-nota')),
     ...avisosPorConfirmar(opcion, idioma).map((aviso) => con('p', aviso, 'pe-nota')),

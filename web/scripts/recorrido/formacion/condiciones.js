@@ -28,10 +28,10 @@ function periodo(hecho, tipo) {
     return null;
   }
   const { inicio, fin } = valor;
-  /** @param {'es'|'ca'} idioma */
+  /** @param {import('../plan-formacion/contrato.js').IdiomaPlan} idioma */
   const escrito = (idioma) =>
     inicio && fin ? periodoDeCurso(inicio, fin, idioma) : fechaDeCurso(String(inicio ?? fin), idioma);
-  return conVersiones({ es: escrito('es'), ca: escrito('ca') });
+  return conVersiones({ es: escrito('es'), ca: escrito('ca'), en: escrito('en') });
 }
 /** Una condición revisada se lee en el idioma de la persona; lo demás, tal como lo publica la ficha y en su idioma.
  * @param {RequisitoRevisado} requisito @returns {import('../../textos.js').Parte} */
@@ -75,12 +75,21 @@ export function condicionesDeOpcion(opcion) {
     lista.push(parrafo(registro.valor ? 'registro-si' : 'registro-no'));
   }
   const catalan = avisosPorConfirmar(opcion, 'ca');
+  const ingles = avisosPorConfirmar(opcion, 'en');
   for (const [indice, es] of avisosPorConfirmar(opcion, 'es').entries()) {
-    lista.push(escribir(crear('p'), conVersiones({ es, ca: catalan[indice] ?? es })));
+    lista.push(escribir(crear('p'), conVersiones({ es, ca: catalan[indice] ?? null, en: ingles[indice] ?? null })));
   }
-  const limite = { es: textoDelLimite(opcion, 'es'), ca: textoDelLimite(opcion, 'ca') };
-  if (limite.es && limite.ca) {
-    lista.push(escribir(crear('p'), conVersiones({ es: limite.es, ca: limite.ca })));
+  if (oferta.cierra_el) {
+    lista.push(
+      escribir(
+        crear('p'),
+        conVersiones({
+          es: textoDelLimite(opcion, 'es'),
+          ca: textoDelLimite(opcion, 'ca'),
+          en: textoDelLimite(opcion, 'en'),
+        }),
+      ),
+    );
   }
   const aula = periodo(hechos.calendario_aula, 'ventana-acceso');
   lista.push(aula ? linea('aula', aula) : parrafo('sin-aula'));

@@ -53,3 +53,9 @@ export function nivelDeOpcion(opcion, idioma) {
   }
   return `${valores[idioma][nivel.valor]} · ${origen}`;
 }
+/** El mismo rótulo en la propuesta y en la hoja.
+ * @param {OpcionPlan} opcion @param {IdiomaPlan} idioma */
+export function nivelDeOpcionConRotulo(opcion, idioma) {
+  const l = elector(idioma);
+  return `${l('Nivel', 'Nivell', 'Level')}: ${nivelDeOpcion(opcion, idioma)}`;
+}

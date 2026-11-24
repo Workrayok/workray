@@ -14,6 +14,7 @@ import { opcionSintetica as opcion } from './opcion-sintetica.ts';
 
 await cargarDiccionario('es');
 await cargarDiccionario('ca');
+await cargarDiccionario('en');
 const sinAcciones = { alRevisar: () => {}, alExcluir: () => {} };
 function entrada(vista: HTMLElement, nombre: string, valor: string) {
   const elegida = [...vista.querySelectorAll('input')].find((x) => x.name.endsWith(nombre) && x.value === valor);
@@ -115,21 +116,51 @@ test('sin ofertas en ningún grupo propone recursos abiertos de Faro en lugar de
   }
 });
 
-test('la fila es compacta y legible: datos clave a la vista, lo demás en «Ver detalles», y lo que no consta se dice', () => {
-  prepararDom();
-  fijarIdioma('es');
-  const conDatos = opcion('ia', 'a', {
+function comprobarFichaEnIngles(primera: Element, segunda: Element, detalles: Element) {
+  fijarIdioma('en');
+  reescribirTextos();
+  assert.equal(
+    primera.querySelector('.rc-curso-resumen')?.textContent,
+    'Proveedor · Length: 4 h published · Format: Online · Language: Catalan',
+  );
+  assert.equal(primera.querySelector('label span')?.getAttribute('lang'), 'ca');
+  assert.match(detalles.querySelector('summary')?.textContent ?? '', /See details/u);
+  const fichaEnIngles = detalles.textContent ?? '';
+  assert.match(fichaEnIngles, /Taught by: Proveedor/u);
+  assert.match(fichaEnIngles, /Format: Online · Pace: At your own pace/u);
+  assert.match(fichaEnIngles, /Certificate: Free according to the published course page/u);
+  assert.match(fichaEnIngles, /The provider says the offer is published until December 31, 2026\./u);
+  assert.match(fichaEnIngles, /Classroom access: from December 1 to December 31, 2026/u);
+  assert.match(fichaEnIngles, /Enrollment: November 30, 2026/u);
+  assert.match(
+    segunda.querySelector('.rc-curso-resumen')?.textContent ?? '',
+    /Length: Not stated.*Language: to be confirmed/u,
+  );
+  assert.match(segunda.querySelector('details')?.textContent ?? '', /It is not stated which language/u);
+}
+
+function propuestaConFechasYDatosParciales() {
+  const base = opcion('ia', 'a', {
     horas_publicadas: 4,
     modalidad: 'en-linea',
     idiomas_declarados: ['ca'],
     sincronia: 'asincrona',
     certificado_gratuito: true,
+    calendario_aula: { tipo: 'ventana-acceso', inicio: '2026-12-01', fin: '2026-12-31' },
+    calendario_matricula: { tipo: 'matricula', inicio: null, fin: '2026-11-30' },
   });
+  const conDatos = { ...base, oferta: { ...base.oferta, cierra_el: '2026-12-31T22:59:00Z' } };
   const sinDatos = opcion('digital', 'b');
-  const vista = crearPropuesta({ opciones: { ia: [conDatos], digital: [sinDatos] } } as unknown as SeleccionFormacion, {
+  return crearPropuesta({ opciones: { ia: [conDatos], digital: [sinDatos] } } as unknown as SeleccionFormacion, {
     ...sinAcciones,
     alConfirmar: () => {},
   });
+}
+
+test('la fila es compacta y legible: datos clave a la vista, lo demás en «Ver detalles», y lo que no consta se dice', () => {
+  prepararDom();
+  fijarIdioma('es');
+  const vista = propuestaConFechasYDatosParciales();
   document.body.append(vista);
   const [primera, segunda] = [...vista.querySelectorAll('.rc-hoja-curso')];
   assert.ok(primera && segunda);
@@ -156,10 +187,12 @@ test('la fila es compacta y legible: datos clave a la vista, lo demás en «Ver 
     primera.querySelector('.rc-curso-resumen')?.textContent,
     'Proveedor · Durada: 4 h publicades · Modalitat: En línia · Idioma: català',
   );
+  assert.match(detalles.textContent ?? '', /L’imparteix: Proveedor/u);
+
+  comprobarFichaEnIngles(primera, segunda, detalles);
 });
 
-test('la elección muestra el nivel y su origen fuera de detalles en ambos idiomas', () => {
-  prepararDom();
+function ofertaConNivelConocido(): OfertaCatalogo {
   const catalogo = JSON.parse(
     readFileSync(new URL('../fixtures/catalogo-clasificacion-20261025.utf8', import.meta.url), 'utf8'),
   );
@@ -167,6 +200,12 @@ test('la elección muestra el nivel y su origen fuera de detalles en ambos idiom
     (oferta) => metadatosClasificados(oferta).nivel.valor !== null,
   );
   assert.ok(conocida);
+  return conocida;
+}
+
+test('la elección muestra el nivel y su origen fuera de detalles en los tres idiomas', () => {
+  prepararDom();
+  const conocida = ofertaConNivelConocido();
   fijarIdioma('es');
   const vista = crearPropuesta(
     {
@@ -195,6 +234,16 @@ test('la elección muestra el nivel y su origen fuera de detalles en ambos idiom
   assert.match(
     conNivel.querySelector('.rc-curso-nivel')?.textContent ?? '',
     /Nivell: (Inicial|Intermedi|Avançat) · (publicat|orientació|extracte)/u,
+  );
+  fijarIdioma('en');
+  reescribirTextos();
+  assert.match(
+    sinNivel.querySelector('.rc-curso-nivel')?.textContent ?? '',
+    /The level is still to be confirmed\. Check the requirements before you choose this course\./u,
+  );
+  assert.match(
+    conNivel.querySelector('.rc-curso-nivel')?.textContent ?? '',
+    /Level: (Beginner|Intermediate|Advanced) · (published|guidance|archived)/u,
   );
 });
 

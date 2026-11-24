@@ -6,7 +6,7 @@ import { condicionesDeOpcion } from './formacion/condiciones.js';
 import { detalleDeFicha } from './formacion/ficha-curso.js';
 import { paginarCursos } from './formacion/lista-paginada.js';
 import { lineasDeLaFicha, resumenDeOferta, tituloDelCurso } from './plan-formacion/ficha-oferta.js';
-import { nivelDeOpcion } from './plan-formacion/metadatos.js';
+import { nivelDeOpcionConRotulo } from './plan-formacion/metadatos.js';
 import { bloqueMientrasTanto } from './plan-formacion/mientras-tanto.js';
 
 let siguientePropuesta = 0;
@@ -20,19 +20,20 @@ function con(etiqueta, clave, clase = '') {
   elemento.className = clase;
   return escribir(elemento, t(clave));
 }
-/** Los datos de la oferta en los dos idiomas: la fila sigue al idioma de la página si la persona lo cambia.
- * @param {(idioma:'es'|'ca')=>string} texto */
-const enLosDosIdiomas = (texto) => conVersiones({ es: texto('es'), ca: texto('ca') });
+/** Los datos de la oferta siguen el idioma de la página si la persona lo cambia.
+ * @param {(idioma:import('./plan-formacion/contrato.js').IdiomaPlan)=>string} texto */
+const enLosTresIdiomas = (texto) => conVersiones({ es: texto('es'), ca: texto('ca'), en: texto('en') });
 /** @param {import('../../../src/seleccion-formacion/contrato.ts').OpcionPlan} opcion */
 function detallesDelCurso(opcion) {
   const objetivos = detalleDeFicha(opcion.aprendizaje);
   const catalan = lineasDeLaFicha(opcion, 'ca');
+  const ingles = lineasDeLaFicha(opcion, 'en');
   return crear(
     'details',
     { className: 'rc-ficha-curso' },
     escribir(crear('summary'), t('dos.detalles')),
     ...lineasDeLaFicha(opcion, 'es').map((linea, indice) =>
-      escribir(crear('p'), conVersiones({ es: linea, ca: catalan[indice] ?? linea })),
+      escribir(crear('p'), conVersiones({ es: linea, ca: catalan[indice] ?? null, en: ingles[indice] ?? null })),
     ),
     ...condicionesDeOpcion(opcion),
     ...(objetivos ? [objetivos] : []),
@@ -52,7 +53,7 @@ function filaCurso(opcion, { bloque, numero }, indice, alExcluir) {
   const titulo = crear('label', { htmlFor: id }, tituloDelCurso(opcion));
   const resumen = escribir(
     crear('p', { className: 'rc-curso-resumen' }),
-    enLosDosIdiomas((idioma) => resumenDeOferta(opcion, idioma)),
+    enLosTresIdiomas((idioma) => resumenDeOferta(opcion, idioma)),
   );
   const enlace = escribir(
     crear('a', { href: opcion.oferta.url, target: '_blank', rel: 'noopener noreferrer' }),
@@ -61,7 +62,7 @@ function filaCurso(opcion, { bloque, numero }, indice, alExcluir) {
   const motivo = escribir(crear('p'), conVersiones(opcion.motivo));
   const nivel = escribir(
     crear('p', { className: 'rc-curso-nivel' }),
-    enLosDosIdiomas((idioma) => `${idioma === 'es' ? 'Nivel' : 'Nivell'}: ${nivelDeOpcion(opcion, idioma)}`),
+    enLosTresIdiomas((idioma) => nivelDeOpcionConRotulo(opcion, idioma)),
   );
   const excluir = con('button', 'quitar-programa', 'rc-boton-secundario');
   excluir.type = 'button';
