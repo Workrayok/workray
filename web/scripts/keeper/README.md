@@ -1,7 +1,7 @@
-# The Keeper module
+# The Keeper module (Workray AI)
 
-Workray's hybrid generative-AI layer: Gemini Nano on the device through Firebase AI Logic, Gemini in the cloud
-only with the person's permission. The design, the routing table, the privacy guarantee and the setup are in
+Workray AI, Workray's hybrid generative-AI layer: Gemini Nano on the device through Firebase AI Logic, Gemini in the
+cloud only with the person's permission. The design, the routing table, the privacy guarantee and the setup are in
 [`docs/hybrid-ai.md`](../../../docs/hybrid-ai.md).
 
 ## Files
@@ -9,10 +9,11 @@ only with the person's permission. The design, the routing table, the privacy gu
 | File | Role |
 | --- | --- |
 | `keeper.js` | The facade. The only file the interface imports (through `ui/core.js`). |
-| `runner.js` | One task end to end: cloud conditions, route, scrubbing, model, generation. |
+| `runner.js` | One task end to end: cloud conditions, route, scrubbing, model, generation, with the permission read again before anything is sent and the check that no figure is invented. |
 | `briefing.js` | The full briefing: one request in the cloud, or on the device one single-turn request per section, each checked, asked for once more and otherwise replaced by its fixed text. |
 | `routing.js` | `decideRoute`: where a task runs and with which `InferenceMode`. Pure. |
 | `firebase.js` | The only file that imports the Firebase SDK (`../../terceros/firebase/`). Every module is loaded on first use. |
+| `settings.js` | The Remote Config parameters (cloud model, cloud switch, on-device text limit), their defaults in the code and the bounds that keep a value that is missing or out of range at its default. Pure: it does not touch the SDK. |
 | `device.js` | Availability of Gemini Nano for a task's languages, and its download. |
 | `prompts.js` | Instructions, JSON schemas and the checks on each answer. |
 | `conversation.js` | The same for the conversation with the engine: saying its question like a person, and mapping a free answer to one of its options. |
@@ -20,7 +21,7 @@ only with the person's permission. The design, the routing table, the privacy gu
 | `facts.js` | The facts sheet a report task may use. |
 | `labels.js` | The English labels of the report's coded values. |
 | `wording.js` | Dates, periods and official names written for the person's language. |
-| `photo.js` | A photo of a CV or a job offer, read only on the device through the Prompt API (no SDK, no network path), and the scrubbing of what was read. |
+| `photo.js` | A photo of a CV or a job offer: its format and size checked by its bytes, its route (the device only, never the cloud), the instruction, and the scrubbing of what was read. The reading goes through the Firebase AI Logic SDK like every task, by the device-only app in `ONLY_ON_DEVICE` mode (`readImage` in `firebase.js`), which has no path to the network. |
 | `privacy.js` | Personal-data scrubbing before the cloud; fails closed. |
 | `config.js` | Reads `keeper.config.json` (shape: `web/keeper.config.example.json`): App Check with the debug token (local development) or with the reCAPTCHA Enterprise site key (published site). |
 | `recaptcha.js` | The Trusted Types `default` policy for reCAPTCHA Enterprise, created only on the cloud route: it admits the two reCAPTCHA script addresses and nothing else. |

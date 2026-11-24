@@ -1,5 +1,30 @@
 # Workray
 
+## How to judge this in 60 seconds
+
+1. Open the demo in Chrome on a desktop: <https://workray.web.app>. (The address is fixed; the site is not published
+   yet.)
+2. Press **Start**, then **Try an example** in the journey. You do not need to write anything.
+3. Look at three things:
+   - **The source badge and its "why here".** Every answer of Workray AI says where it was produced, "On this device"
+     or "Gemini in the cloud", and a sentence under it says why it was produced there.
+   - **The cloud permission dialog.** Nothing is sent to Google until you allow it. The dialog appears when a task
+     needs the cloud, for example in a browser without Gemini Nano, and says what is sent, to whom and what is
+     removed first.
+   - **The routing table.** Each task is routed by one function to a Firebase AI Logic `InferenceMode`
+     (`ONLY_ON_DEVICE`, `PREFER_ON_DEVICE` or `ONLY_IN_CLOUD`). The table is
+     [below](#workray-ai-hybrid-inference-with-firebase-ai-logic) and, with the reasons, in
+     [`docs/hybrid-ai.md`](docs/hybrid-ai.md#the-routing-table).
+4. To see the device route, use Chrome on a desktop with Gemini Nano, which has the requirements listed in
+   [Gemini Nano on the device](#gemini-nano-on-the-device). Without it, the cloud answers with your permission, or you
+   do the journey by hand.
+5. The SDK in the code: [`firebase.js`](web/scripts/keeper/firebase.js) (`getAI`, `getGenerativeModel`, `InferenceMode`
+   and the `inferenceSource` of each answer), [`routing.js`](web/scripts/keeper/routing.js) (`decideRoute`) and
+   [`photo.js`](web/scripts/keeper/photo.js) (a photo of a CV is read through the same SDK, always `ONLY_ON_DEVICE`).
+
+The Node server also carries a server mode inherited from Faro; it is not part of this submission
+([details](#the-server-mode-inherited-from-faro)).
+
 Workray shows a worker how generative AI affects their occupation, task by task, using official data and
 engines that run in the browser. Workray AI, its generative AI layer, lets people describe their work in their own
 words and explains the report in plain language, on the device with Gemini Nano when Chrome offers it and with Gemini
@@ -21,7 +46,9 @@ describe exposure; they do not predict whether one person will lose their job.
 
 ## Workray AI: hybrid inference with Firebase AI Logic
 
-Workray AI does four things. It never replaces the engines: it translates between the person and the official data.
+Workray AI never replaces the engines: it translates between the person and the official data. These are its main
+tasks; [`docs/hybrid-ai.md`](docs/hybrid-ai.md) lists them all, with the conversation, the course advice and the
+photo.
 "Keeper" is only the name of its module in the code (`web/scripts/keeper/`); the name the person reads, "Workray AI",
 lives in one dictionary key per language (`marca.ia`, cited as `{ia}` in every text that names it).
 
@@ -69,6 +96,9 @@ tune the on-device text limit without a new release. The full design, with the r
 5. Every answer of Workray AI says where it was made: "On this device" or "Gemini in the cloud".
 6. Workray AI can be wrong. The figures of the report come from official sources; Workray AI only explains them.
 7. Without Workray AI everything still works: the whole journey can be done by hand.
+8. A photo of a CV or of a job offer is read only on the device, never in the cloud, not even with the permission:
+   nothing can remove a name or a face from a picture. The image is not stored, and only the text the person confirms
+   enters the journey.
 
 Before the person allows the cloud, the product makes no request to Google at all: no App Check, no Remote Config, no
 Installations, no model. [`pruebas/plataforma/csp-origenes-del-keeper.test.ts`](pruebas/plataforma/csp-origenes-del-keeper.test.ts)
@@ -84,6 +114,9 @@ on its CPU). The occupation engine proposes the official occupation, Workray AI 
 the report comes out in English, and the question panel of the report explains it and answers questions. That whole journey
 makes no request to any other origin.
 
+A photo of a CV (an invented one, in PNG and in JPEG) is read on the device through Firebase AI Logic in
+`ONLY_ON_DEVICE` mode in about 7 seconds on the same machine, with no request to any other origin.
+
 The cloud route is implemented and covered by tests with a stand-in SDK; this README does not report results from it.
 [Firebase for the cloud fallback](#firebase-for-the-cloud-fallback) explains how to set it up with your own project.
 
@@ -95,7 +128,7 @@ The cloud route is implemented and covered by tests with a stand-in SDK; this RE
 | [`web/scripts/keeper/firebase.js`](web/scripts/keeper/firebase.js) | The only module that imports the Firebase SDK: `getAI`, `getGenerativeModel` and `InferenceMode`, with the mode chosen by the router, plus App Check and Remote Config for the cloud. On-device tasks use a device-only app without a project; App Check and Remote Config start only when a task goes to the cloud with permission. The source of each answer is read from the SDK's `inferenceSource`. |
 | [`web/scripts/keeper/routing.js`](web/scripts/keeper/routing.js) | `decideRoute`, the hybrid routing table above, without side effects. |
 | [`web/scripts/keeper/runner.js`](web/scripts/keeper/runner.js) | How one task runs: device state, route, personal data scrubbing, model in the chosen inference mode, answer. |
-| [`web/scripts/keeper/keeper.js`](web/scripts/keeper/keeper.js) | The facade the interface uses: state, download of the on-device model, consent and the four tasks. |
+| [`web/scripts/keeper/keeper.js`](web/scripts/keeper/keeper.js) | The facade the interface uses: state, download of the on-device model, consent and every task. |
 | [`web/scripts/keeper/`](web/scripts/keeper/README.md) | The rest of the module, described in its README: prompts and JSON schemas (`prompts.js`), the fact sheet built from a report (`facts.js`), the scrubbing before the cloud (`privacy.js`), on-device availability (`device.js`) and the interface (`ui/`). |
 | [`web/terceros/firebase/`](web/terceros/firebase/) | The four ESM modules of `firebase@13.3.0`, served from the site itself, with their license and a `procedencia.json` that records every change. [`herramientas/terceros/firebase.ts`](herramientas/terceros/firebase.ts) (`npm run terceros:firebase`) reproduces the copy from npm and checks its hashes. |
 | [`web/keeper.config.example.json`](web/keeper.config.example.json) | The shape of the Firebase configuration for the cloud route: the debug token for local development, or the reCAPTCHA Enterprise site key of the published site. |
