@@ -1,32 +1,42 @@
-# Hybrid AI in Workray: the Keeper
+# Hybrid AI in Workray
 
-The Keeper is Workray's generative-AI layer. It runs Gemini Nano on the device through Firebase AI Logic and
+Workray AI is Workray's generative-AI layer. It runs Gemini Nano on the device through Firebase AI Logic and
 uses Gemini in the cloud, through the same SDK, only when the person allows it. Everything else in Workray (the
-occupation engine, the exposure figures, the job-market data, the report) works without it: the Keeper reads and
+occupation engine, the exposure figures, the job-market data, the report) works without it: Workray AI reads and
 explains, and the official figures stay the authority.
 
-"Keeper" is the module's name in the code; the interface shows the AI under its visible name, one dictionary key per
-language (`marca.ia`, resolved for every `{ia}` marker by `web/scripts/textos.js`).
+"Keeper" is only the name of its module in the code (`web/scripts/keeper/`). The interface shows the AI under its
+visible name, "Workray AI", one dictionary key per language (`marca.ia`, resolved for every `{ia}` marker by
+`web/scripts/textos.js`).
 
-This document covers what the Keeper does, how it decides where each task runs, the privacy guarantee and how it is
+This document covers what Workray AI does, how it decides where each task runs, the privacy guarantee and how it is
 tested, where each piece lives in the code, and how to set up Chrome and Firebase to run it.
 
-## What the Keeper does
+## What Workray AI does
 
 | Task | Facade function | What it does | Where it runs |
 | --- | --- | --- | --- |
-| Understand | `interpretStory` | Turns the person's own description of their work, in any language, into the Spanish vocabulary of the official classifications. The occupation engine then decides; the person first sees a "What I understood" card in their own words. Every task the Keeper extracts must be backed by a quote that is really in the story; the others are dropped. | Device first |
-| Ask like a person | `phraseQuestion` | When the occupation engine is unsure, it chooses the question with the most expected information; the Keeper says that same question like a person, with what the person already told. The options do not change. A wording that adds a figure, asks a second question or breaks the product's voice is rejected, and the engine's own question is shown. | Device first; in Catalan, cloud with permission or the engine's own words |
-| Hear a free answer | `readAnswer` | Maps the person's own words to exactly one option of that question, a number bounded by the schema and checked against the closed list. If the Keeper is not sure, it does not decide: the person picks an option. Under the answer, a line says how it was taken, where, and offers "Change". The engine only ever receives the chosen option. | Device first |
+| Understand | `interpretStory` | Turns the person's own description of their work, in any language, into the Spanish vocabulary of the official classifications. The occupation engine then decides; the person first sees a "What I understood" card in their own words. Every task Workray AI extracts must be backed by a quote that is really in the story; the others are dropped. | Device first |
+| Ask like a person | `phraseQuestion` | When the occupation engine is unsure, it chooses the question with the most expected information; Workray AI says that same question like a person, with what the person already told. The options do not change. A wording that adds a figure, asks a second question or breaks the product's voice is rejected, and the engine's own question is shown. | Device first; in Catalan, cloud with permission or the engine's own words |
+| Hear a free answer | `readAnswer` | Maps the person's own words to exactly one option of that question, a number bounded by the schema and checked against the closed list. If Workray AI is not sure, it does not decide: the person picks an option. Under the answer, a line says how it was taken, where, and offers "Change". The engine only ever receives the chosen option. | Device first |
 | Match tasks | `matchTasks` | With the occupation chosen, marks the official tasks the person mentioned, as a proposal they keep or untick. Proposals are recorded as AI contributions, so the report's provenance stays true. | Device first |
-| Search the catalog | `searchCourses` | Turns what the person would like to learn, in their own words, into the parameters the training engine already takes: a few keywords, the format and the pace. Only admitted values are kept; without the Keeper, the request's own words are the keywords. | Device first |
-| Advise on courses | `adviseCourses` | The training engine searches the real catalog on the device; the Keeper chooses at most three of the courses it found and says in one sentence why each fits, after a first sentence with the conclusion. Only numbers of that list count, once each. A reason that cites a figure or a price its course's official sheet does not have is dropped, and the course is shown without it. Title, hours, format, price and link come from the catalog. Without the Keeper, the engine's matches are shown without reasons. | Device first; in Catalan, cloud with permission or the bare list |
+| Search the catalog | `searchCourses` | Turns what the person would like to learn, in their own words, into the parameters the training engine already takes: a few keywords, the format and the pace. Only admitted values are kept; without Workray AI, the request's own words are the keywords. | Device first |
+| Advise on courses | `adviseCourses` | The training engine searches the real catalog on the device; Workray AI chooses at most three of the courses it found and says in one sentence why each fits, after a first sentence with the conclusion. Only numbers of that list count, once each. A reason that cites a figure or a price its course's official sheet does not have is dropped, and so is one that contains an address (a link or an email), which a reason never carries; the course is shown without it. Title, hours, format, price and link come from the catalog. Without Workray AI, the engine's matches are shown without reasons. | Device first; in Catalan, cloud with permission or the bare list |
 | Explain and answer | `explainReport`, `askAboutReport` | Explains the report in plain language and answers questions about it, using only a facts sheet built from the report. | Device first |
 | Brief | `briefReport`, `briefingRoute` | Writes the full summary of the report, a long document of 350 to 500 words. With the cloud allowed and a connection, it is one request to Gemini in the cloud. Otherwise Gemini Nano writes it on the device one section at a time (occupation and exposure, tasks, job market, AI at work today, and a closing with one recommendation): each section is a single-turn request that carries only its own facts and is checked for figures that are not in them; one that fails is asked for once more and then replaced by a fixed text that says where the report shows it. "Writing part 2 of 5 on this device" moves on only when a part is finished. Before the person asks, the panel says where it would be written, or why it cannot be. | Cloud with permission and a connection; otherwise the device by sections; in Catalan, only the cloud |
-| Read a photo | `photoRoute`, `readPhoto` | Reads a photo of the person's CV (their tasks) or of a job offer (the tasks of the post they apply for), JPEG or PNG up to 10 MB, checked by its bytes. Gemini Nano writes the job title and its tasks, one per line, without personal data; the engine's cleaner scrubs that answer anyway, and the person sees it as text they can correct, with "I left out your name, address, phone and dates of birth. Is this right?". Only what they confirm enters the journey, by the same path as anything they write. The reading has its own 30-second limit. Without the on-device model, the person is offered to paste the text, which follows the usual path. | Device only, always; in Catalan, written in Spanish |
+| Read a photo | `photoRoute`, `readPhoto` | Reads a photo of the person's CV (their tasks) or of a job offer (the tasks of the post they apply for), JPEG or PNG up to 10 MB, checked by its bytes. Gemini Nano, through Firebase AI Logic in `ONLY_ON_DEVICE` mode, writes the job title and its tasks, one per line, without personal data; the engine's cleaner scrubs that answer anyway, and the person sees it as text they can correct, with "I left out your name, address, phone and dates of birth. Is this right?". Only what they confirm enters the journey, by the same path as anything they write. The reading has its own 30-second limit. Without the on-device model, the person is offered to paste the text, which follows the usual path. | Device only, always; in Catalan, written in Spanish |
 
 Every result says where it was produced: "On this device" or "Gemini in the cloud". That label comes from the SDK's
-`response.inferenceSource` (`ON_DEVICE` or `IN_CLOUD`), not from the Keeper's own expectation.
+`response.inferenceSource` (`ON_DEVICE` or `IN_CLOUD`), not from Workray AI's own expectation. Under each answer, a
+"why here" line says in one sentence why it was produced there.
+
+Every text the person reads as it is (the explanation, the answer to a question and the full briefing) is also checked
+for figures: no number may appear that was not in what the model read, which is the facts sheet. The check is the same
+on the device and in the cloud, and it runs while the text is written (`figureGate` in
+[`prompts.js`](../web/scripts/keeper/prompts.js)) and again on the finished text (`onlyKnownFigures`): a figure that is
+not yet complete waits, the first figure the model did not read closes the gate so that nothing more of that attempt
+is shown, and the request is made once more without showing it (`runChecked` in [`runner.js`](../web/scripts/keeper/runner.js); on the device, each section of the briefing
+has its own check). If the second attempt fails too, there is no answer, and nothing invented reaches the person.
 
 ## The routing table
 
@@ -49,13 +59,13 @@ person, online, and enabled in Remote Config.
 | Full brief in Catalan, no usable cloud | Not written on the device: the permission is asked, or the panel says why (`language`) | none |
 | A photo, Gemini Nano available, whatever the cloud (`image-on-device`) | Device; in Catalan, written in Spanish | `ONLY_ON_DEVICE` |
 | A photo, no on-device model, whatever the cloud | Not read: the download is offered if it is possible, and the person can paste the text instead | none |
-| A prompt larger than the on-device window | Cloud if allowed; otherwise the Keeper asks for permission | `ONLY_IN_CLOUD` |
-| Gemini Nano downloadable | The Keeper offers the download (the person's click starts it) | none |
+| A prompt larger than the on-device window | Cloud if allowed; otherwise Workray AI asks for permission | `ONLY_IN_CLOUD` |
+| Gemini Nano downloadable | Workray AI offers the download (the person's click starts it) | none |
 | No on-device model, cloud allowed | Cloud | `ONLY_IN_CLOUD` |
-| No on-device model, cloud configured but not allowed | The Keeper asks for permission | none |
+| No on-device model, cloud configured but not allowed | Workray AI asks for permission | none |
 | No on-device model and no usable cloud (not configured, offline, or switched off in Remote Config) | Off: the journey is done by hand | none |
 
-A prompt larger than anything the Keeper sends (60,000 characters) is refused in every case. The order of the rules
+A prompt larger than anything Workray AI sends (60,000 characters) is refused in every case. The order of the rules
 is the privacy policy: the device comes first, and without the person's permission the only inference mode the router
 can return is `ONLY_ON_DEVICE`.
 
@@ -65,22 +75,37 @@ can return is `ONLY_ON_DEVICE`.
    Firebase Installations, no model call. On-device tasks use a separate Firebase app (`keeper-device`) built with
    placeholder options that identify no project; in `ONLY_ON_DEVICE` mode the SDK has no code path to the network.
    The cloud app (`keeper-cloud`), App Check and Remote Config are created only by a task that goes to the cloud with
-   permission.
+   permission. Reading the state of the cloud, which the status line does all the time, contacts nothing: it uses the
+   Remote Config values a cloud task has already fetched, or the defaults in the code until the first one
+   (`knownSettings` in [`firebase.js`](../web/scripts/keeper/firebase.js)).
 2. The permission is stored in `localStorage` under `faro-keeper-nube`. The `faro-` prefix is the product's storage
    namespace, so "Erase everything" erases it. Withdrawing the permission cancels any cloud task in flight, deletes the
-   cloud app and the debug token from the page, and deletes the databases the SDK created in the browser.
+   cloud app and the debug token from the page, and deletes the databases the SDK created in the browser. If the
+   browser cannot store the permission (storage blocked or full), it lasts for the page only; if it can, the stored
+   value decides.
+   The permission is also the "cloud" choice of where the AI works: allowing it, from the choice or from the full
+   briefing, clears a stored "device" choice, and with "device" the core holds no permission, so the only mode the
+   router can return is `ONLY_ON_DEVICE`.
+   The permission is read again before anything leaves the device: when the task is routed, before its model is built
+   and after the cloud SDK has loaded. A task that withdrawal catches on its way keeps its route if it was a device task, and
+   then runs strictly in `ONLY_ON_DEVICE`; a cloud task sends nothing.
 3. Before any text can leave the device, it goes through `limpiarDatosPersonales`, the same personal-data cleaner the
    engine applies to every story (`src/seguridad/privacidad.ts`, loaded from the engine build). It removes emails,
    phone numbers, identity documents, bank accounts and similar data. If the cleaner cannot be loaded, nothing is
    sent: a cloud task stops, and a device task with the cloud as a safety net runs strictly on the device.
 4. Report tasks see only the facts sheet built from the report (below), never the person's story.
 5. A photo never leaves the device, not even with the cloud permission: the cleaner works on text, and nothing can
-   remove a name, a face or an address from a picture before it is sent. The photo is read through Chrome's Prompt API
-   directly (`LanguageModel.create` with `{ type: 'image' }` among the expected inputs), which has no network path;
-   it does not go through the Firebase SDK, whose on-device adapter would fetch the image as a `data:` address that
-   the site's `connect-src` does not allow. The photo is never stored: the file picker lets go of it at once, the
-   session that read it is destroyed as soon as it answers, and nothing is written to `localStorage`, IndexedDB or the
-   Cache Storage. Without Gemini Nano the person pastes the text, which is scrubbed and goes to the cloud only with
+   remove a name, a face or an address from a picture before it is sent. The photo goes through Firebase AI Logic like
+   every other task, by the device-only app in `ONLY_ON_DEVICE` mode, which answers with Gemini Nano or throws and has
+   no code path to the network; the image input is declared in the on-device model's expected inputs
+   (`expectedWithImage`) and sent as inline data (`readImage` in `firebase.js`). The SDK hands the image to Chrome as
+   a `data:` address that the browser answers with the address's own bytes, without the network; that is the only
+   reason the site's `connect-src` admits the `data:` scheme, on the pages that have Workray AI and nowhere else, and
+   it opens no origin. The photo is never stored: nothing is written to `localStorage`, IndexedDB or the Cache
+   Storage, and the file picker lets go of the file at once. While it is read, the image lives in the memory of the
+   page, inside the on-device session that the SDK keeps after answering and offers no call to close; that session is
+   destroyed when the next on-device request creates its own, or when the page is closed, and never goes to disk or to
+   the network. Without Gemini Nano the person pastes the text, which is scrubbed and goes to the cloud only with
    their permission.
 
 ### How it is tested
@@ -97,11 +122,11 @@ node --import=./pruebas/ayudas/sin-red.ts --test pruebas/web-keeper/routing.test
 | `pruebas/web-keeper/routing.test.ts` | Every row of the routing table, and an exhaustive walk through 540 situations without permission in which no decision reaches the cloud. |
 | `pruebas/web-keeper/briefing.test.ts` | The full briefing over a real report: where it is written (device offline, cloud with permission and a connection, not offered without the model offline or in Catalan offline), one single-turn request per section with only its facts, one more attempt and then the fixed text, and the part number moving on only when a part is finished. |
 | `pruebas/web-keeper/keeper.test.ts` | The facade end to end, with the real router, the real gateway over a double of the Firebase SDK, and the engine's real cleaner: no App Check, Remote Config or cloud app before permission; scrubbed text in the cloud; nothing sent without the cleaner; `source` as the SDK reports it; the Catalan fallback note; Remote Config switching the cloud off; withdrawal. |
-| `pruebas/web-keeper/firebase.test.ts` | The gateway with the SDK double (`sdk-double.ts`): what each kind of model loads, App Check in debug mode before `getAI`, `inferenceSource`, streaming, Remote Config bounds, the hybrid parameters (declared languages, the schema on both sides, no image inputs). |
+| `pruebas/web-keeper/firebase.test.ts` | The gateway with the SDK double (`sdk-double.ts`): what each kind of model loads, App Check in debug mode before `getAI`, `inferenceSource`, streaming, Remote Config bounds, withdrawal of the permission while the SDK loads, the hybrid parameters (declared languages, the schema on both sides, no image inputs in a text model). |
 | `pruebas/web-keeper/privacy.test.ts` | The scrubber with the real cleaner, and its fail-closed behavior. |
-| `pruebas/web-keeper/photo.test.ts` | The photo: never a cloud route in any of the 16 cloud situations, Spanish for Catalan, JPEG and PNG checked by their bytes (a PDF, a GIF or a renamed file are refused), the 10 MB limit, the Prompt API request as tested with Chrome 157 (image declared and sent in one turn), nothing of the Firebase SDK loaded or called, the real cleaner on the answer and failing closed, the session destroyed, cancellation, and nothing written to any storage. |
+| `pruebas/web-keeper/photo.test.ts` | The photo: never a cloud route in any of the 16 cloud situations, Spanish for Catalan, JPEG and PNG checked by their bytes (a PDF, a GIF or a renamed file are refused), the 10 MB limit, the reading through the SDK (the device-only app, `ONLY_ON_DEVICE`, the image declared and sent with the instruction in one turn), the real cleaner on the answer and failing closed, cancellation, and nothing written to any storage. |
 | `pruebas/web-keeper/conversation.test.ts` | The conversation tasks: only an option of the closed list counts (good, ambiguous, empty and invented answers), the checks on a wording, the route (device, cloud only with permission and scrubbed, never a Catalan question in Spanish). |
-| `pruebas/web-keeper/courses.test.ts` | The course-advice tasks: only courses of the list the engine found, at most three and without repeats; a reason with a figure, a price or an address its sheet does not have is dropped; only admitted search values; the route (device, cloud only with permission and scrubbed, never a Catalan reason in Spanish). |
+| `pruebas/web-keeper/courses.test.ts` | The course-advice tasks: only courses of the list the engine found, at most three and without repeats; a reason with a figure or a price its sheet does not have, or with any address, is dropped; only admitted search values; the route (device, cloud only with permission and scrubbed, never a Catalan reason in Spanish). |
 | `pruebas/web-keeper/prompts.test.ts` | How answers are checked: invented tasks and reused quotes are dropped, malformed answers give nothing, task numbers that do not exist are ignored; the report instructions. |
 | `pruebas/web-keeper/facts.test.ts` | The facts sheet over a real report: dates and periods in the person's language, official names quoted, no Spanish keyword without its English label. |
 | `pruebas/web-keeper/config.test.ts` | The example configuration has the shape the loader reads, its placeholders never count as a configuration, and App Check is in exactly one of its two modes (debug token or site key). |
@@ -117,18 +142,19 @@ other destination.
 | Path | Role |
 | --- | --- |
 | [`web/scripts/keeper/keeper.js`](../web/scripts/keeper/keeper.js) | The facade the interface uses: state, download, consent and every task in the table above. |
-| [`web/scripts/keeper/runner.js`](../web/scripts/keeper/runner.js) | How one task runs: cloud conditions, route, scrubbing, model, generation. |
+| [`web/scripts/keeper/runner.js`](../web/scripts/keeper/runner.js) | How one task runs: cloud conditions, route, scrubbing, model, generation, the permission read again before anything is sent, and the check of figures. |
 | [`web/scripts/keeper/briefing.js`](../web/scripts/keeper/briefing.js) | The full briefing: in the cloud, or on the device by sections, each checked, retried once and otherwise fixed. |
 | [`web/scripts/keeper/routing.js`](../web/scripts/keeper/routing.js) | `decideRoute`, the table above, without side effects. |
-| [`web/scripts/keeper/firebase.js`](../web/scripts/keeper/firebase.js) | The only module that imports the Firebase SDK: `initializeApp`, App Check, Remote Config, `getAI` with `GoogleAIBackend`, `getGenerativeModel` with the chosen `InferenceMode`, `initializeDeviceModel`, `generateContent` and `generateContentStream`. |
+| [`web/scripts/keeper/firebase.js`](../web/scripts/keeper/firebase.js) | The only module that imports the Firebase SDK: `initializeApp`, App Check, Remote Config, `getAI` with `GoogleAIBackend`, `getGenerativeModel` with the chosen `InferenceMode`, `initializeDeviceModel`, `generateContent` and `generateContentStream`, and `readImage` for a photo. |
+| [`web/scripts/keeper/settings.js`](../web/scripts/keeper/settings.js) | The Remote Config parameters, their defaults in the code and the bounds that keep a mistake in the console from breaking anything. Pure: no SDK. |
 | [`web/scripts/keeper/device.js`](../web/scripts/keeper/device.js) | `LanguageModel.availability()` with the task's languages (and the image input, for a photo), and the model download. |
-| [`web/scripts/keeper/photo.js`](../web/scripts/keeper/photo.js) | A photo of a CV or a job offer: its format and size, its route (device only), the reading through the Prompt API, and the scrubbing of what was read. |
+| [`web/scripts/keeper/photo.js`](../web/scripts/keeper/photo.js) | A photo of a CV or a job offer: its format and size, its route (device only), the instruction, and the scrubbing of what was read. The reading itself is `readImage` in `firebase.js`. |
 | [`web/scripts/keeper/prompts.js`](../web/scripts/keeper/prompts.js), [`conversation.js`](../web/scripts/keeper/conversation.js), [`courses.js`](../web/scripts/keeper/courses.js) | Every instruction and JSON schema, and the checks on each answer; the conversation tasks and the course-advice tasks in their own files. |
 | [`web/scripts/keeper/facts.js`](../web/scripts/keeper/facts.js), [`labels.js`](../web/scripts/keeper/labels.js), [`wording.js`](../web/scripts/keeper/wording.js) | The facts sheet a report task may use, the English labels of the report's coded values, and the dates and official names written for the person's language. |
 | [`web/scripts/keeper/privacy.js`](../web/scripts/keeper/privacy.js) | The scrubbing before the cloud. |
 | [`web/scripts/keeper/config.js`](../web/scripts/keeper/config.js) | Reads `keeper.config.json` from the site's own origin, with App Check in debug mode (local) or with the reCAPTCHA Enterprise site key (published site). |
 | [`web/scripts/keeper/recaptcha.js`](../web/scripts/keeper/recaptcha.js) | The Trusted Types `default` policy for reCAPTCHA Enterprise: it admits only the two reCAPTCHA script addresses. |
-| [`web/scripts/keeper/ui/`](../web/scripts/keeper/ui/) | The interface. `core.js` is its only door to the Keeper core and `start.js` mounts it in the journey. `choice.js` offers where the AI works, `status.js` is the status line, `consent.js` the cloud permission dialog and `badge.js` the source badge. Step 1 of the journey has `intake.js` (what the occupation step needs from it), `photo.js` (the photo of a CV or a job offer) and `understood.js` (the "What I understood" card); `question.js` puts the engine's questions as a conversation, and `tasks.js` and `provenance.js` handle the task proposals and their AI provenance. The roadmap has the "What would you like to learn?" course box (`courses.js`, with its logic in `course-search.js`). The report panel (`panel.js`, titled by the `keeper.panel.title` key, "Ask {ia}") writes its answers with `answer.js` and the full briefing with `briefing.js`. |
+| [`web/scripts/keeper/ui/`](../web/scripts/keeper/ui/) | The interface. `core.js` is its only door to the core of the module and `start.js` mounts it in the journey. `choice.js` offers where the AI works, `status.js` is the status line, `consent.js` the cloud permission dialog and `badge.js` the source badge. Step 1 of the journey has `intake.js` (what the occupation step needs from it), `photo.js` (the photo of a CV or a job offer) and `understood.js` (the "What I understood" card); `question.js` puts the engine's questions as a conversation, and `tasks.js` and `provenance.js` handle the task proposals and their AI provenance. The roadmap has the "What would you like to learn?" course box (`courses.js`, with its logic in `course-search.js`). The report panel (`panel.js`, titled by the `keeper.panel.title` key, "Ask {ia}") writes its answers with `answer.js` and the full briefing with `briefing.js`. |
 | [`web/terceros/firebase/`](../web/terceros/firebase/) | The ESM builds of `firebase@13.3.0`, served from this site, with their license and provenance. |
 
 The facts sheet deserves a word. The brief report carries some fields as Spanish text (periods such as "12 meses a
@@ -147,12 +173,12 @@ profile; a GPU with more than 4 GB of video memory, or 16 GB of RAM and 4 CPU co
 the first download. If free space falls below 10 GB after the download, Chrome removes the model.
 
 1. Open Workray in Chrome on `http://localhost` or `http://127.0.0.1` (`npm run servir`), or on its HTTPS address.
-2. If the Keeper's status line offers "Get the on-device model", click it. Chrome downloads the model once; the
+2. If Workray AI's status line offers "Get the on-device model", click it. Chrome downloads the model once; the
    status line shows the real progress. Afterwards the model works without a network.
-3. If the Keeper says the on-device model is not available, open `chrome://on-device-internals`: it shows the model's
+3. If Workray AI says the on-device model is not available, open `chrome://on-device-internals`: it shows the model's
    state and why Chrome declined it.
 
-The Keeper sends text only, so it does not need the multimodal flag that Firebase mentions for image input.
+Everything except a photo sends text only. Reading a photo needs a model that accepts image input: Workray AI asks Chrome with `LanguageModel.availability()`, declaring the image input, and without a positive answer it offers the download when that is possible or to paste the text instead.
 
 ## Firebase for the cloud
 
@@ -192,7 +218,7 @@ The device route needs no Firebase project. The cloud route does:
 | Parameter | Type | Default | Effect |
 | --- | --- | --- | --- |
 | `keeper_cloud_model` | String | `gemini-3.5-flash-lite` | The cloud model. A value that is not a plain model name keeps the default. |
-| `keeper_cloud_enabled` | Boolean | `true` | `false` switches the cloud off for everyone: the Keeper then works on the device only. |
+| `keeper_cloud_enabled` | Boolean | `true` | `false` switches the cloud off for everyone: Workray AI then works on the device only. |
 | `keeper_device_max_chars` | Number | `12000` | The largest prompt, in characters, sent to the on-device model; larger ones need the cloud. Values outside 1,000 to 24,000 keep the default. |
 
 Remote Config is fetched at most once an hour, with a 10-second timeout; a failed fetch keeps the last values or the
@@ -200,11 +226,12 @@ defaults.
 
 ### Content Security Policy
 
-The site's `connect-src` admits exactly the origins the Keeper's cloud route uses, and only these:
+The site's `connect-src` admits exactly the origins the cloud route of Workray AI uses, and only these:
 `https://firebasevertexai.googleapis.com` (the model), `https://content-firebaseappcheck.googleapis.com` (App Check),
 `https://firebaseremoteconfig.googleapis.com` and `https://firebaseinstallations.googleapis.com` (Remote Config). The
 SDK modules are served from the site itself. The only other origins are the `/recaptcha/` paths of reCAPTCHA
-Enterprise, for production App Check.
+Enterprise, for production App Check. Besides origins, it admits the `data:` scheme, for the photo
+([privacy guarantee](#the-privacy-guarantee), point 5): it opens no origin.
 
 ### Production App Check
 
@@ -260,5 +287,5 @@ Measured in Chrome 157 on desktop with Gemini Nano, November 2026:
   answers inside the prompt.
 - A session starts and gives its first answer in about 2 seconds; a JSON answer constrained by a schema takes about
   6 seconds; a streamed answer shows its first words after about 0.7 seconds.
-- The Prompt API is not available in Web Workers, so the Keeper runs on the page.
+- The Prompt API is not available in Web Workers, so Workray AI runs on the page.
 - Firebase's AI monitoring does not show on-device requests.
