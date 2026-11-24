@@ -206,6 +206,23 @@ test('la nube abre el diálogo de permiso de siempre y solo queda elegida con «
   assert.match(estado.textContent, new RegExp(`${IA} ready · Gemini in the cloud`));
 });
 
+test('sin modelo aquí, la tarjeta dice dónde sí lo hay, y el permiso enlaza a «Your data» (nivel gratuito)', async () => {
+  const { eleccion } = await abrirRecorrido(keeperDoble({ estado: SOLO_NUBE_SIN_PERMISO }));
+  // Los requisitos que publica Chrome, sin prometer que este equipo los cumpla.
+  assert.match(opcion(eleccion, 'device').textContent, /Available in Chrome on a computer, not yet on phones\./);
+  assert.match(opcion(eleccion, 'device').textContent, /Chrome needs Windows 10 or 11, macOS 13 or later/);
+  pulsar(opcion(eleccion, 'cloud'), 'Use the cloud');
+  const [dialogo] = dialogos();
+  assert.ok(dialogo?.open);
+  // B27: «Your data» cuenta el nivel gratuito de la API de Gemini; se abre aparte para no perder el recorrido.
+  const datos = dialogo.querySelector('.kp-consent-data a') as unknown as { href: string; target: string } | null;
+  assert.equal(datos?.href, 'informacion-y-creditos.html#t-keeper');
+  assert.equal(datos?.target, '_blank');
+  assert.match(dialogo.textContent, new RegExp(`Read “Your data”: ${IA} and the cloud`));
+  dialogo.returnValue = 'decline';
+  dialogo.close();
+});
+
 test('«Continue without AI» deja el recorrido a mano aunque el modelo esté listo', async () => {
   const { eleccion, estado } = await abrirRecorrido(keeperDoble({ estado: EN_EL_DISPOSITIVO }));
   pulsar(eleccion, 'Continue without AI');

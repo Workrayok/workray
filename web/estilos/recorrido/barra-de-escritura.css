@@ -100,7 +100,11 @@
 }
 
 .rc-caja-herramientas {
+  /* Con «Probar un ejemplo» y la foto a la vez, en un móvil, los controles pasan a otra línea antes que salirse de la
+     caja; el envío sigue a la derecha. */
+  flex-wrap: wrap;
   gap: 2px;
+  min-width: 0;
   margin-left: -8px;
 }
 
@@ -137,6 +141,11 @@
 .rc-compositor[data-ampliado="true"] #ampliar {
   color: var(--rc-tinta);
   background: var(--rc-lateral);
+}
+
+/* «Probar un ejemplo» solo se ofrece en el paso 1, donde la persona cuenta su trabajo (scripts/recorrido/ejemplo.js). */
+body:not([data-paso="1"]) .rc-ejemplo {
+  display: none;
 }
 
 /* Mientras se elige en una tarjeta de la ocupación no hay comienzos de frase que ofrecer

@@ -208,7 +208,7 @@ test('without the on-device model nothing is read, nothing reaches the SDK, and 
 
 test('in Catalan the facade says the reading is in Spanish, and the model is asked for Spanish', async () => {
   const { facade, models } = keeper('available');
-  assert.deepEqual(await facade.photoRoute('ca'), { route: 'device', language: 'es' });
+  assert.deepEqual(await facade.photoRoute('ca'), { route: 'device', reason: 'image-on-device', language: 'es' });
   const result = await facade.readPhoto(photo(JPEG, 'image/jpeg'), { kind: 'offer', uiLanguage: 'ca' });
   assert.ok('language' in result && result.language === 'es', JSON.stringify(result));
   assert.deepEqual(models()[0]?.onDeviceParams.createOptions.expectedOutputs, [{ type: 'text', languages: ['es'] }]);

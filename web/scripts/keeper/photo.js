@@ -18,7 +18,7 @@ import { decideRoute } from './routing.js';
 
 /** @import { TaskLanguages } from './device.js' */
 /** @import { Firebase } from './firebase.js' */
-/** @import { DeviceState, OffReason } from './routing.js' */
+/** @import { DeviceState, OffReason, RunReason } from './routing.js' */
 /** @import { Off } from './runner.js' */
 
 /** What the photo shows: the person's own CV (their tasks) or a job offer (the tasks of the post they apply for). @typedef {'cv' | 'offer'} PhotoKind */
@@ -32,7 +32,7 @@ import { decideRoute } from './routing.js';
  */
 /**
  * What was read: the text the person checks, in the language the device wrote it in (Spanish for a Catalan page).
- * @typedef {{ source: 'device', text: string, language: string }} PhotoReading
+ * @typedef {{ source: 'device', reason: RunReason, text: string, language: string }} PhotoReading
  */
 
 /** The only formats the on-device model reads: the same two the Firebase AI Logic SDK accepts for Gemini Nano. */
@@ -160,14 +160,14 @@ function languagesFor(uiLanguage) {
 /**
  * Where a photo would be read now: on this device, in the language it gives, or not at all.
  * @param {PhotoContext} context @param {string} uiLanguage
- * @returns {Promise<{ route: 'device', language: string } | { off: OffReason }>}
+ * @returns {Promise<{ route: 'device', reason: RunReason, language: string } | { off: OffReason }>}
  */
 export async function photoRoute(context, uiLanguage) {
   try {
     const device = await context.photoAvailability(languagesFor(uiLanguage));
     const decision = decideRoute({ task: 'photo', outputLanguage: uiLanguage, chars: 0, device, cloud: NO_CLOUD });
     return decision.mode === 'ONLY_ON_DEVICE'
-      ? { route: 'device', language: decision.outputLanguage }
+      ? { route: 'device', reason: decision.reason, language: decision.outputLanguage }
       : { off: decision.mode === null ? decision.reason : 'no-model' };
   } catch {
     return { off: 'no-model' };
@@ -202,7 +202,8 @@ export async function readPhoto(context, photo, { kind, uiLanguage, signal }) {
     }
     // The added defence fails closed, like every use of the scrubber: a reading that cannot be scrubbed is not shown.
     const { text } = await context.scrub(reading);
-    return text.trim() ? { source: 'device', text: text.trim(), language: route.language } : { off: 'failed' };
+    const read = { source: /** @type {const} */ ('device'), reason: route.reason, language: route.language };
+    return text.trim() ? { ...read, text: text.trim() } : { off: 'failed' };
   } catch (error) {
     if (signal?.aborted) {
       return { off: 'failed', aborted: true };

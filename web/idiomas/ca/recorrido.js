@@ -1,5 +1,6 @@
 // Textos del recorrido, la conversación y la hoja de ruta en catalán. Se incorporan al diccionario de ca.js.
 
+import { AYUDAS_RECORRIDO } from './ayudas-recorrido.js';
 import { ERRORES_RECORRIDO } from './errores-recorrido.js';
 
 /**
@@ -17,20 +18,7 @@ export const TEXTOS_RECORRIDO = {
     'Només et puc ajudar amb la descripció de la teva feina. Explica’m quines tasques fas.',
   'recorrido.ayuda.024':
     "Si estàs passant per un moment difícil, truca al {0}, el telèfon d'atenció a la conducta suïcida: és gratuït, confidencial i està disponible les 24 hores del dia, els 365 dies de l'any. En cas d'emergència vital imminent, truca al {1}.",
-  'recorrido.ayudas.boton': '{0}Ajuda',
-  'recorrido.ayudas.cerrar': 'Tancar l’ajuda',
-  'recorrido.ayudas.nota': 'S’afegeix al que ja has escrit. Tu decideixes quan l’envies.',
-  'recorrido.ayudas.relato.1': 'Treballo de…',
-  'recorrido.ayudas.relato.2': 'M’ocupo de…',
-  'recorrido.ayudas.relato.3': 'En un dia normal…',
-  'recorrido.ayudas.relato.4': 'El que em porta més temps és…',
-  'recorrido.ayudas.relato.descripcion': 'Tria un inici i acaba’l amb les teves paraules.',
-  'recorrido.ayudas.tareas.1': 'M’encarrego de…',
-  'recorrido.ayudas.tareas.2': 'Cada dia…',
-  'recorrido.ayudas.tareas.3': 'Cada setmana…',
-  'recorrido.ayudas.tareas.4': 'De vegades també…',
-  'recorrido.ayudas.tareas.descripcion': 'Una tasca s’entén millor si diu què fas. Tria un inici i acaba’l.',
-  'recorrido.ayudas.titulo': 'Ajuda per començar',
+  ...AYUDAS_RECORRIDO,
   'recorrido.compositor.ampliar': 'Ampliar',
   'recorrido.compositor.aviso-ia': 'Workray fa servir IA i es pot equivocar.',
   'recorrido.marca.ia': 'IA',

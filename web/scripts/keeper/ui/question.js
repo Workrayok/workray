@@ -21,7 +21,7 @@ import { cambiarModo, mostrarCompositor } from '../../recorrido/compositor.js';
 import { decirFaro, decirPersona } from '../../recorrido/conversacion.js';
 import { enEspera, hayPeticionEnCurso } from '../../recorrido/pagina.js';
 import { enIdioma, idiomaActual, resolver, traducible } from '../../textos.js';
-import { sourceBadge } from './badge.js';
+import { sourceBadge, sourceWhy } from './badge.js';
 import { isOff, keeperCanWork, loadKeeper } from './core.js';
 
 /** @import { Parte } from '../../textos.js' */
@@ -122,7 +122,7 @@ export async function withinTime(notice, work, closed) {
  */
 function phrasedStatement(phrased, original) {
   return [
-    crear('p', { className: 'kp-asked-source' }, sourceBadge(phrased.source)),
+    crear('p', { className: 'kp-asked-source' }, sourceBadge(phrased.source), ...sourceWhy(phrased)),
     enIdioma(phrased.text, idiomaActual()),
     crear(
       'details',

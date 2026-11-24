@@ -375,13 +375,3 @@ export function figureGate(read, show) {
     }
   };
 }
-
-/**
- * The note shown with an answer written in another language than the person's, in the person's language.
- * @param {string} uiLanguage @returns {string}
- */
-export function languageNote(uiLanguage) {
-  return uiLanguage === 'ca'
-    ? "He respost en castellà perquè el model d'aquest dispositiu no escriu en català."
-    : 'I answered in English because the model on this device does not write your language.';
-}

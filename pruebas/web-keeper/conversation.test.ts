@@ -170,6 +170,7 @@ test('on the device, without permission: the question is phrased and the answer 
   const phrasing = keeper('available', { text: JSON.stringify({ question: PHRASED }) });
   assert.deepEqual(await phrasing.facade.phraseQuestion(ASKED, { uiLanguage: 'en' }), {
     source: 'device',
+    reason: 'on-device',
     text: PHRASED,
   });
   assert.deepEqual(
@@ -181,6 +182,7 @@ test('on the device, without permission: the question is phrased and the answer 
     await reading.facade.readAnswer('Sometimes, when the supervisor is off.', ASKED, { uiLanguage: 'en' }),
     {
       source: 'device',
+      reason: 'on-device',
       option: 'a_veces',
     },
   );
@@ -194,7 +196,11 @@ test('in the cloud, with permission: the free answer is scrubbed before it is se
     source: INFERENCE_SOURCE.IN_CLOUD,
   });
   const answer = 'Yes. Write to me at ana.puig@example.com or call 612 345 678.';
-  assert.deepEqual(await facade.readAnswer(answer, ASKED, { uiLanguage: 'en' }), { source: 'cloud', option: 'si' });
+  assert.deepEqual(await facade.readAnswer(answer, ASKED, { uiLanguage: 'en' }), {
+    source: 'cloud',
+    reason: 'no-device-model',
+    option: 'si',
+  });
   const [request] = sent();
   assert.equal(request?.mode, 'only_in_cloud');
   assert.ok(!request?.text.includes('ana.puig@example.com'), request?.text);
@@ -220,6 +226,7 @@ test('an invented option, a wording that fails its checks or an empty answer is 
   const unsure = keeper('available', { text: '{"choice": 0}' });
   assert.deepEqual(await unsure.facade.readAnswer('Hmm', ASKED, { uiLanguage: 'en' }), {
     source: 'device',
+    reason: 'on-device',
     option: null,
   });
   const offVoice = keeper('available', { text: JSON.stringify({ question: 'Great! Do you lead the team?' }) });

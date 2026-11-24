@@ -25,7 +25,7 @@ import { factsFromReport } from './facts.js';
 import { createFirebase } from './firebase.js';
 import { readPhoto as readPhotoWith, photoRoute as routeOfPhoto } from './photo.js';
 import { scrubForCloud } from './privacy.js';
-import { languageNote, matchPrompt, readMatches, readStory, reportPrompt, storyPrompt } from './prompts.js';
+import { matchPrompt, readMatches, readStory, reportPrompt, storyPrompt } from './prompts.js';
 import { cloudState, runChecked, runTask } from './runner.js';
 
 /** @import { BriefingOptions } from './briefing.js' */
@@ -36,20 +36,25 @@ import { cloudState, runChecked, runTask } from './runner.js';
 /** @import { Firebase } from './firebase.js' */
 /** @import { PhotoKind } from './photo.js' */
 /** @import { Turn } from './prompts.js' */
-/** @import { DeviceState } from './routing.js' */
+/** @import { DeviceState, RunReason } from './routing.js' */
 /** @import { Context, Off, Source } from './runner.js' */
 
 /**
  * @typedef {{ device: DeviceState, cloud: 'ready' | 'needs-consent' | 'not-configured' | 'offline' | 'disabled' }} KeeperState
  */
 /**
- * @typedef {{ source: Source, language: string, occupation: string, workplace: string, tasks: string[],
- *   engineText: string }} StoryResult
+ * @typedef {{ source: Source, reason: RunReason, language: string, occupation: string, workplace: string,
+ *   tasks: string[], engineText: string }} StoryResult
  */
-/** @typedef {{ source: Source, ids: string[] }} MatchResult */
-/** @typedef {{ source: Source, text: string, note?: string }} TextResult */
-/** @typedef {{ source: Source, text: string }} PhrasedResult */
-/** The option the person's answer means, or null when the Keeper is not sure. @typedef {{ source: Source, option: string | null }} ChoiceResult */
+// Every result carries `reason`, the routing decision that sent the task where it ran (routing.js): the interface
+// says it beside the source, in the person's language (ui/badge.js).
+/** @typedef {{ source: Source, reason: RunReason, ids: string[] }} MatchResult */
+/** @typedef {{ source: Source, reason: RunReason, text: string }} TextResult */
+/** @typedef {{ source: Source, reason: RunReason, text: string }} PhrasedResult */
+/**
+ * The option the person's answer means, or null when the Keeper is not sure.
+ * @typedef {{ source: Source, reason: RunReason, option: string | null }} ChoiceResult
+ */
 /** @typedef {{ uiLanguage: string, signal?: AbortSignal }} ConversationOptions */
 /**
  * @typedef {Object} ReportOptions
@@ -197,7 +202,7 @@ async function interpret(context, text, { uiLanguage, signal }) {
   }
   // The quotes are checked against the text the model actually read (scrubbed, if it could reach the cloud).
   const understood = readStory(outcome.text, outcome.sent, uiLanguage);
-  return understood ? { source: outcome.source, ...understood } : { off: 'failed' };
+  return understood ? { source: outcome.source, reason: outcome.decision.reason, ...understood } : { off: 'failed' };
 }
 
 /**
@@ -217,7 +222,7 @@ async function match(context, mentioned, official, { signal } = {}) {
     return outcome;
   }
   const ids = readMatches(outcome.text, official);
-  return ids ? { source: outcome.source, ids } : { off: 'failed' };
+  return ids ? { source: outcome.source, reason: outcome.decision.reason, ids } : { off: 'failed' };
 }
 
 /**
@@ -239,7 +244,7 @@ async function phrase(context, asked, { uiLanguage, signal }) {
   }
   // Figures are checked against what the model actually read: scrubbed, if it could reach the cloud.
   const text = readPhrased(outcome.text, outcome.sent, mustName(asked.options));
-  return text ? { source: outcome.source, text } : { off: 'failed' };
+  return text ? { source: outcome.source, reason: outcome.decision.reason, text } : { off: 'failed' };
 }
 
 /**
@@ -259,7 +264,7 @@ async function read(context, answer, asked, { uiLanguage, signal }) {
     return outcome;
   }
   const option = readChoice(outcome.text, asked.options);
-  return option === undefined ? { off: 'failed' } : { source: outcome.source, option };
+  return option === undefined ? { off: 'failed' } : { source: outcome.source, reason: outcome.decision.reason, option };
 }
 
 /**
@@ -281,9 +286,9 @@ async function aboutReport(context, { task, facts, question }, { uiLanguage, foc
   if ('off' in outcome) {
     return outcome;
   }
-  const { source, text, decision } = outcome;
-  const fellBack = decision.reason === 'language-fallback';
-  return { source, text: text.trim(), ...(fellBack ? { note: languageNote(uiLanguage) } : {}) };
+  // An answer in another language than the person's carries the reason `language-fallback`, which the interface
+  // says beside the source.
+  return { source: outcome.source, reason: outcome.decision.reason, text: outcome.text.trim() };
 }
 
 /**

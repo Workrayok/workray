@@ -1,5 +1,6 @@
 // Journey, conversation and roadmap texts in English. They are added to the en.js dictionary.
 
+import { AYUDAS_RECORRIDO } from './ayudas-recorrido.js';
 import { ERRORES_RECORRIDO } from './errores-recorrido.js';
 
 /**
@@ -18,21 +19,7 @@ export const TEXTOS_RECORRIDO = {
     'I can only help you with the description of your work. Tell me what tasks you do.',
   'recorrido.ayuda.024':
     'If you are going through a difficult time, call {0}, the suicide crisis helpline: it is free, confidential, and available 24 hours a day, 365 days a year. In a life-threatening emergency, call {1}.',
-  'recorrido.ayudas.boton': '{0}Help',
-  'recorrido.ayudas.cerrar': 'Close help',
-  'recorrido.ayudas.nota': 'It is added to what you have written. You decide when to send it.',
-  'recorrido.ayudas.relato.1': 'I work as…',
-  'recorrido.ayudas.relato.2': 'I take care of…',
-  'recorrido.ayudas.relato.3': 'On a normal day…',
-  'recorrido.ayudas.relato.4': 'What takes up most of my time is…',
-  'recorrido.ayudas.relato.descripcion': 'Choose a beginning and finish it in your own words.',
-  'recorrido.ayudas.tareas.1': 'I am in charge of…',
-  'recorrido.ayudas.tareas.2': 'Every day…',
-  'recorrido.ayudas.tareas.3': 'Every week…',
-  'recorrido.ayudas.tareas.4': 'Sometimes I also…',
-  'recorrido.ayudas.tareas.descripcion':
-    'A task is clearer when it says what you do. Choose a beginning and finish it.',
-  'recorrido.ayudas.titulo': 'Help getting started',
+  ...AYUDAS_RECORRIDO,
   'recorrido.borrado-en-otra-pestana': 'You erased your Workray data in another tab, so I have started over here too.',
   'recorrido.compositor.ampliar': 'Expand',
   'recorrido.compositor.aviso-ia': 'Workray uses AI and can make mistakes.',

@@ -22,8 +22,9 @@ import { MAX_CANDIDATES, MAX_PICKS } from '../courses.js';
  */
 /**
  * What the box shows: the Keeper's advice, the engine's matches without explanations, or nothing that fits.
- * @typedef {{ kind: 'advised', source: import('./core.js').Source, lead: string | null, courses: ShownCourse[] }
- *   | { kind: 'found', courses: ShownCourse[] } | { kind: 'none' }} CourseOutcome
+ * @typedef {{ kind: 'advised', source: import('./core.js').Source, reason?: import('./core.js').Reason,
+ *   lead: string | null, courses: ShownCourse[] } | { kind: 'found', courses: ShownCourse[] } | { kind: 'none' }}
+ *   CourseOutcome
  */
 /**
  * Runs one Keeper request within the journey's time limit; null when it was declined, failed or took too long.
@@ -127,7 +128,11 @@ export function advisedOutcome(advice, candidates) {
       courses.push({ option, why: typeof why === 'string' && why.trim() ? why : null });
     }
   }
-  return courses.length ? { kind: 'advised', source: advice.source, lead: advice.lead, courses } : { kind: 'none' };
+  if (!courses.length) {
+    return { kind: 'none' };
+  }
+  const { source, reason, lead } = advice;
+  return { kind: 'advised', source, ...(reason ? { reason } : {}), lead, courses };
 }
 
 /**

@@ -31,6 +31,7 @@ import { iniciarAyudas } from './recorrido/ayudas.js';
 import { enfocarCompositor, iniciarCompositor, textoEnLaBarra, vaciarBarra } from './recorrido/compositor.js';
 import { decirFaro, vaciarConversacion } from './recorrido/conversacion.js';
 import { olvidarTraducciones } from './recorrido/datos-traducidos.js';
+import { iniciarEjemplo, ofrecerEjemplo } from './recorrido/ejemplo.js';
 import { abrirFueraSinPerderLaConversacion } from './recorrido/enlaces-de-salida.js';
 import { hayAlgoQuePerder, reiniciarEstado } from './recorrido/estado.js';
 import { iniciarGuia } from './recorrido/guia.js';
@@ -204,6 +205,7 @@ function borrarTodo(motivo) {
   window.scrollTo(0, 0);
   // Faro dice que lo ha borrado en su primer mensaje, que ya se anuncia: no hace falta otro aviso.
   empezarConversacion({ borrado: true, ...(motivo ? { motivo } : {}) });
+  ofrecerEjemplo();
   enfocarCompositor();
 }
 
@@ -353,6 +355,7 @@ function iniciarRecorrido(codigoDeOtroDispositivo) {
   iniciarGuia();
   iniciarCompositor();
   iniciarAyudas();
+  iniciarEjemplo();
   iniciarPasoOcupacion();
   iniciarPasoTareas();
   // El estado del Keeper, junto a la barra de escritura (keeper/ui/status.js); apagado, el recorrido es el de siempre.
@@ -360,6 +363,7 @@ function iniciarRecorrido(codigoDeOtroDispositivo) {
   porId('form-tareas').addEventListener('submit', verMiInforme);
   iniciarIdiomaDeLosDatos();
   empezarConversacion();
+  ofrecerEjemplo();
   // Sin await, como al cambiar el fragmento: el recorrido arranca entero mientras llega el paso 4.
   if (typeof codigoDeOtroDispositivo === 'string') {
     void abrirResultadoRecibido(codigoDeOtroDispositivo);

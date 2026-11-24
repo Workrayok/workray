@@ -89,7 +89,11 @@ test('on the device, each section is one single-turn request with only its own f
     briefingSections(nurse(), 'en').map(({ id }) => id),
     SECTIONS,
   );
-  assert.deepEqual(result, { source: 'device', text: Array(SECTIONS.length).fill(GOOD).join('\n\n') });
+  assert.deepEqual(result, {
+    source: 'device',
+    reason: 'document-in-parts',
+    text: Array(SECTIONS.length).fill(GOOD).join('\n\n'),
+  });
   const sent = requests();
   assert.equal(sent.length, SECTIONS.length, 'one request per section, no conversation');
   assert.ok(sent.every(({ text, mode }) => typeof text === 'string' && mode === INFERENCE_MODE.ONLY_ON_DEVICE));
@@ -113,6 +117,7 @@ test('a section that fails its check is asked for once more, then written with i
   assert.equal(requests().length, SECTIONS.length + 1, 'the failing section is asked for twice, no more');
   assert.deepEqual(result, {
     source: 'device',
+    reason: 'document-in-parts',
     text: ['[fixed occupation]', ...Array(SECTIONS.length - 1).fill(GOOD)].join('\n\n'),
     fixed: ['occupation'],
   });
@@ -145,7 +150,7 @@ test('the part number moves on only when the previous part is finished, and each
 test('with permission and a connection, the briefing is one request in the cloud, as before', async () => {
   const { facade, requests } = keeper('available', { allowed: true, online: true });
   const result = await facade.briefReport(factsFromReport(nurse(), 'en'), options());
-  assert.deepEqual(result, { source: 'cloud', text: GOOD });
+  assert.deepEqual(result, { source: 'cloud', reason: 'long-document', text: GOOD });
   assert.equal(requests().length, 1);
   // A report received from another device has no sheet to split: on the device it is too long.
   const offline = keeper('available');
