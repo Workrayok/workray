@@ -19,7 +19,7 @@ export const TEXTOS_KEEPER = {
   'keeper.consent.clean':
     'Before anything is sent, Workray removes the personal data it recognizes: email addresses, phone numbers, identity documents and similar.',
   'keeper.consent.rest':
-    'Nothing is sent to Google until you allow it, and nothing is sent to a Workray server. You can withdraw this permission whenever you want, with “Withdraw cloud permission” next to {ia}’s status. Without {ia}, the whole journey still works by hand.',
+    'Nothing is sent to Google until you allow it, and nothing is sent to a Workray server. On the free tier of the Gemini Developer API, the one Firebase AI Logic offers at no cost, Google states that what is sent may be used to improve its products; the page “Your data” explains it. You can withdraw this permission whenever you want, with “Withdraw cloud permission” next to {ia}’s status. Without {ia}, the whole journey still works by hand.',
   'keeper.consent.allow': 'Allow the cloud',
   'keeper.consent.decline': 'Not now',
   'keeper.consent.recaptcha.before': 'This site is protected by reCAPTCHA and the Google ',
@@ -54,12 +54,12 @@ export const TEXTOS_KEEPER = {
   'keeper.understood.occupation': 'Occupation',
   'keeper.understood.workplace': 'Workplace',
   'keeper.understood.tasks': 'Tasks',
-  'keeper.understood.engine': 'See the official Spanish terms passed to the engine',
+  'keeper.understood.engine': 'See the official terms Workray used',
   'keeper.understood.confirm': 'That’s right',
   'keeper.understood.rephrase': 'Let me rephrase',
   'keeper.understood.rephrase-reply': 'Tell me again, in your own words.',
   'keeper.question.phrasing': '{ia} is writing the question…',
-  'keeper.question.original': 'See the engine’s question',
+  'keeper.question.original': 'See the original question',
   'keeper.question.answer.label': 'Your answer',
   'keeper.question.answer.placeholder': 'Answer in your own words, or pick an option above.',
   'keeper.question.reading': '{ia} is reading your answer…',
@@ -129,7 +129,7 @@ export const TEXTOS_KEEPER = {
   // A photo of a CV or a job offer, read on this device only (scripts/keeper/ui/photo.js).
   'keeper.photo.button': 'Photo of your CV or a job offer',
   'keeper.photo.ask':
-    'Do you want to show me instead of telling me? Choose a photo of your CV or of a job offer you are thinking about. I read it on this device: the image never leaves your computer.',
+    'Do you want to show me instead of telling me? Choose a photo of your CV or of a job offer you are thinking about. I read it on this device, and the image never leaves it.',
   'keeper.photo.formats': 'I read JPEG and PNG photos of up to {mb} MB.',
   'keeper.photo.language':
     'The model on this device does not write your language, so I will write what I read in Spanish.',
@@ -142,7 +142,8 @@ export const TEXTOS_KEEPER = {
   'keeper.photo.reading.offer': 'Reading the job offer on this device…',
   'keeper.photo.reading.note': 'Nothing is uploaded. When I finish, I forget the image and keep only what you confirm.',
   'keeper.photo.read.title': 'What I read',
-  'keeper.photo.read.left-out': 'I left out your name, address, phone and dates of birth. Is this right?',
+  'keeper.photo.read.left-out':
+    'I tried to leave out your name, address, phone number and date of birth. Please check.',
   'keeper.photo.confirm': 'That’s right',
   'keeper.photo.correct': 'Let me correct it',
   'keeper.photo.discard': 'Discard it',

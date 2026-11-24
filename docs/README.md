@@ -1,8 +1,10 @@
 # Workray documentation
 
-[`hybrid-ai.md`](hybrid-ai.md) describes the Keeper, the hybrid AI layer added for #BuildHybridAI, and is written in
-English. The other manuals were written for Faro 1.0.0, the app Workray derives from, and are in Spanish, like the
-code they document; they still apply to Workray. Each entry below says what the manual covers.
+[`hybrid-ai.md`](hybrid-ai.md), which describes Workray AI (the Keeper module), the hybrid AI layer added for
+#BuildHybridAI, and [`despliegue.md`](despliegue.md), the deployment guide for Firebase Hosting, are written in English,
+because both are new for Workray. The other manuals were written for Faro 1.0.0, the app Workray derives from, and are
+in Spanish, like the code they document; they still apply to Workray, except where they say they describe Faro's own
+deployment on Cloudflare, which Workray does not include. Each entry below says what the manual covers.
 
 ## First time here
 
@@ -10,12 +12,12 @@ Read in this order: the [README](../README.md) (what Workray is, the folder map 
 serve it); [Arquitectura](arquitectura.md) (principles, parts, the path of a query and of a data point, quality and a
 glossary); the [engines](../motores/README.md) and the [application code](../src/README.md); the
 [web journey](../web/scripts/recorrido/README.md); the [data platform](../plataforma_datos/README.md) and the
-[official package](../datos/README.md); [Construcción web](construccion-web.md) and [Despliegue](despliegue.md); and
+[official package](../datos/README.md); [Construcción web](construccion-web.md) and [Deployment](despliegue.md); and
 the [verification harness](../scripts/README.md) and the [tests](../pruebas/README.md).
 
-## The Keeper
+## Workray AI
 
-- [Hybrid AI](hybrid-ai.md): how the Keeper uses Firebase AI Logic, the routing between Gemini Nano and the cloud,
+- [Hybrid AI](hybrid-ai.md): how Workray AI uses Firebase AI Logic, the routing between Gemini Nano and the cloud,
   consent, App Check and Remote Config.
 
 ## Install, configure and run
@@ -27,7 +29,7 @@ the [verification harness](../scripts/README.md) and the [tests](../pruebas/READ
 - [Construcción web](construccion-web.md): how the site and the browser engine are built and checked.
 - [Portabilidad](portabilidad.md): what a clone of the code contains, which operational inputs travel apart, and how
   to set up an independent installation.
-- [Despliegue](despliegue.md): building the static web that Firebase Hosting serves, and the headers it needs.
+- [Deployment](despliegue.md): building the static web that Firebase Hosting serves, and the headers it needs.
 - [Comprobaciones de navegador](../pruebas/navegadores/README.md): the browser journeys in Chromium, Firefox and
   WebKit, their output and their limits.
 - [Presupuesto de rendimiento](presupuesto-rendimiento.md): JavaScript size, times and traffic measured per scenario.
@@ -72,7 +74,7 @@ them from new judgments is not part of the delivered data chain; the
 ## Where the code lives
 
 `src/` holds the application domain, the services and the platform adapters; `motores/`, the occupation and training
-engines with their contracts and tests. `web/` holds the interface, including the Keeper in `web/scripts/keeper/`.
+engines with their contracts and tests. `web/` holds the interface, including Workray AI in `web/scripts/keeper/`.
 `scripts/` gathers the general checks and `herramientas/`, the build and operation commands. `plataforma_datos/`
 organizes sources, contracts and updates by topic; `datos/` is the package the app reads. Node tests are in
 `pruebas/` and `motores/<engine>/pruebas/`; Python tests sit next to each topic in `plataforma_datos/<topic>/pruebas/`.

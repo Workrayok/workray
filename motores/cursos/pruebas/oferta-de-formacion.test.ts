@@ -23,20 +23,20 @@ test('los valores compartidos están congelados y rechazan modificaciones en eje
 });
 
 for (const [modo, descripcion] of [
-  ['no', 'apagada'],
-  ['publica', 'solo pública'],
-  ['gratis', 'pública y gratuita de otras entidades'],
+  ['no', 'off'],
+  ['publica', 'public only'],
+  ['gratis', 'public and free from other providers'],
 ] as const) {
   for (const [pago, deCitilab] of [
-    [false, 'sin'],
-    [true, 'con'],
+    [false, 'hidden'],
+    [true, 'shown'],
   ] as const) {
-    test(`la descripción del modo ${modo} ${deCitilab} pago conserva el texto y la oferta recibida`, () => {
+    test(`la descripción del modo ${modo} con los cursos de pago ${deCitilab} conserva el texto y la oferta recibida`, () => {
       const oferta: OfertaDeFormacion = { formacionAbierta: modo, citilabDePago: pago };
       const antes = { ...oferta };
       assert.equal(
         descripcionDeLaOferta(oferta),
-        `formación abierta ${descripcion} · Citilab ${deCitilab} cursos de pago`,
+        `open training: ${descripcion} · paid courses of the local training center: ${deCitilab}`,
       );
       assert.deepEqual(oferta, antes);
     });

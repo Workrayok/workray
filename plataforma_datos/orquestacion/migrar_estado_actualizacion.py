@@ -134,7 +134,7 @@ IDS_V5_CON_CURSOS = IDS_REGISTRO_V3_V4 | IDS_CURSOS
 IDS_V5_CON_EDITORIALES = IDS_V5_CON_CURSOS | IDS_EDITORIALES
 IDS_V5_CON_MERCADO = IDS_V5_CON_EDITORIALES | IDS_PRODUCTORES_MERCADO
 IDS_V5_CON_ENLACES = IDS_V5_CON_MERCADO | IDS_ENLACES
-# Módulos retirados del registro: la tabla privada de la Cambra, cuyos datos el producto ya no usa.
+# Módulos retirados del registro: un estado anterior que aún los nombre los pierde al migrar.
 IDS_BAJAS = frozenset({"cambra"})
 # Los inventarios v5 revisados que una ampliación pone al día sin inventar intentos: solo les faltan altas o les
 # sobran bajas.

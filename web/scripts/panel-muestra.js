@@ -1,4 +1,4 @@
-// La muestra del panel de control (panel-muestra.html): el panel v3 con datos de ejemplo, de solo lectura y sin
+// La muestra del panel de control (panel-muestra.html): el panel de control con datos de ejemplo, de solo lectura y sin
 // servidor. Conecta la navegación lateral (apartados, grupos plegables y plegar el lateral), la búsqueda de la barra
 // y las acciones que en el panel de verdad cambiarían algo: aquí se ven y se pueden pulsar, pero solo dicen, con una
 // frase, que la demostración no guarda ni cambia nada. Nada de esta página usa la red ni el almacenamiento.

@@ -28,7 +28,11 @@ import {
 } from '../../src/plataforma/cabeceras-web.ts';
 import { cabecerasDeLaPaginaNoExiste, PAGINA_NO_EXISTE } from '../../src/plataforma/pagina-no-existe.ts';
 
-/** El proyecto de Firebase, el sitio de Hosting de Workray y lo que la web publicada necesita de ellos. */
+/**
+ * El proyecto de Firebase, el sitio de Hosting de Workray y lo que la web publicada necesita de ellos. `rewire-2` es el
+ * identificador fijo del proyecto de Firebase que aloja el sitio `workray`: Firebase no permite renombrar un proyecto.
+ * Para publicar con otro, se cambian aquí `proyecto`, `sitio` y `claveDelSitio` (README, «Publishing on Firebase Hosting»).
+ */
 export const ALOJAMIENTO = Object.freeze({
   proyecto: 'rewire-2',
   sitio: 'workray',

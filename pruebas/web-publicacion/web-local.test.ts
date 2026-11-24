@@ -104,12 +104,12 @@ test('la CSP del servidor tiene que admitir el mapa real de cada página', () =>
   const c = sha256EnLaCsp('c');
   assert.equal(problemaDeLaPolitica([a, b], `${b} ${a}`), undefined);
   assert.equal(problemaDeLaPolitica([a, a], a), undefined);
-  assert.match(problemaDeLaPolitica([a, a], `${a} ${c}`) ?? '', /no admite exactamente/);
-  assert.match(problemaDeLaPolitica([], a) ?? '', /no admite exactamente/);
-  assert.match(problemaDeLaPolitica([a], b) ?? '', /no admite exactamente/);
-  assert.match(problemaDeLaPolitica([a, b], a) ?? '', /no admite exactamente/);
-  assert.match(problemaDeLaPolitica([a], `${a} 'unsafe-inline'`) ?? '', /no es una lista de huellas sha256/);
-  assert.match(problemaDeLaPolitica([], '') ?? '', /no es una lista de huellas sha256/);
+  assert.match(problemaDeLaPolitica([a, a], `${a} ${c}`) ?? '', /does not admit exactly/);
+  assert.match(problemaDeLaPolitica([], a) ?? '', /does not admit exactly/);
+  assert.match(problemaDeLaPolitica([a], b) ?? '', /does not admit exactly/);
+  assert.match(problemaDeLaPolitica([a, b], a) ?? '', /does not admit exactly/);
+  assert.match(problemaDeLaPolitica([a], `${a} 'unsafe-inline'`) ?? '', /not a list of sha256 fingerprints/);
+  assert.match(problemaDeLaPolitica([], '') ?? '', /not a list of sha256 fingerprints/);
 });
 
 /** Lo que admite la directiva script-src de una CSP, sin «'self'». */
@@ -168,7 +168,7 @@ async function arrancarServir(t: TestContext, destino: string, webDePrueba?: str
     texto += trozo;
   });
   const limite = Date.now() + ESPERA_MS;
-  while (!texto.includes('Faro en http://')) {
+  while (!texto.includes('Workray at http://')) {
     assert.ok(hijo.exitCode === null && Date.now() < limite, texto);
     await new Promise((resolver) => setTimeout(resolver, PAUSA_MS));
   }

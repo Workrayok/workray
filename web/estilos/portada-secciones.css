@@ -1,6 +1,6 @@
 /* Debajo de la apertura (inicio.html), lo que hace falta para entender Workray de un vistazo: «How it works» en tres
    pasos, «Hybrid by design» con sus dos lados (el sol cálido es el dispositivo y el azul, la nube: los colores de las
-   insignias de origen, estilos/insignia-origen.css) e «Inside Workray» con sus cuatro motores. */
+   insignias de origen, estilos/insignia-origen.css) e «Inside Workray» con sus motores y la IA. */
 
 .portada-bloque {
   padding: 72px 7vw;
@@ -136,7 +136,7 @@
   border-radius: 14px;
 }
 
-/* Los cuatro motores, en tarjetas. */
+/* Los motores y la IA, en tarjetas. */
 .portada-motores {
   display: grid;
   grid-template-columns: repeat(4, 1fr);

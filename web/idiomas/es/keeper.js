@@ -20,7 +20,7 @@ export const TEXTOS_KEEPER = {
   'keeper.consent.clean':
     'Antes de enviar nada, Workray quita los datos personales que reconoce: correos, teléfonos, documentos de identidad y similares.',
   'keeper.consent.rest':
-    'No se envía nada a Google hasta que lo permites, y nada se envía a ningún servidor de Workray. Puedes retirar este permiso cuando quieras, con «Retirar el permiso de nube», junto al estado de {ia}. Sin {ia}, el recorrido completo se puede hacer a mano.',
+    'No se envía nada a Google hasta que lo permites, y nada se envía a ningún servidor de Workray. En el nivel gratuito de la API para desarrolladores de Gemini, el que Firebase AI Logic ofrece sin coste, Google indica que lo enviado puede usarse para mejorar sus productos; la página «Tus datos» lo explica. Puedes retirar este permiso cuando quieras, con «Retirar el permiso de nube», junto al estado de {ia}. Sin {ia}, el recorrido completo se puede hacer a mano.',
   'keeper.consent.allow': 'Permitir la nube',
   'keeper.consent.decline': 'Ahora no',
   'keeper.consent.recaptcha.before': 'Este sitio está protegido por reCAPTCHA y se aplican la ',
@@ -55,12 +55,12 @@ export const TEXTOS_KEEPER = {
   'keeper.understood.occupation': 'Ocupación',
   'keeper.understood.workplace': 'Lugar de trabajo',
   'keeper.understood.tasks': 'Tareas',
-  'keeper.understood.engine': 'Ver los términos oficiales en castellano que recibe el motor',
+  'keeper.understood.engine': 'Ver los términos oficiales que ha usado Workray',
   'keeper.understood.confirm': 'Es correcto',
   'keeper.understood.rephrase': 'Lo cuento de otra manera',
   'keeper.understood.rephrase-reply': 'Cuéntamelo otra vez, con tus palabras.',
   'keeper.question.phrasing': '{ia} está escribiendo la pregunta…',
-  'keeper.question.original': 'Ver la pregunta del motor',
+  'keeper.question.original': 'Ver la pregunta original',
   'keeper.question.answer.label': 'Tu respuesta',
   'keeper.question.answer.placeholder': 'Responde con tus palabras o elige una opción de arriba.',
   'keeper.question.reading': '{ia} está leyendo tu respuesta…',
@@ -130,7 +130,7 @@ export const TEXTOS_KEEPER = {
   // A photo of a CV or a job offer, read on this device only (scripts/keeper/ui/photo.js).
   'keeper.photo.button': 'Foto de tu currículum o de una oferta',
   'keeper.photo.ask':
-    '¿Prefieres enseñármelo en vez de contármelo? Elige una foto de tu currículum o de una oferta de empleo que estés mirando. La leo en este dispositivo: la imagen nunca sale de tu ordenador.',
+    '¿Prefieres enseñármelo en vez de contármelo? Elige una foto de tu currículum o de una oferta de empleo que estés mirando. La leo en este dispositivo y la imagen nunca sale de él.',
   'keeper.photo.formats': 'Leo fotos JPEG y PNG de hasta {mb} MB.',
   'keeper.photo.language':
     'El modelo de este dispositivo no escribe en tu idioma, así que escribiré en castellano lo que lea.',
@@ -145,7 +145,7 @@ export const TEXTOS_KEEPER = {
     'No se sube nada. Cuando termine, olvido la imagen y me quedo solo con lo que confirmes.',
   'keeper.photo.read.title': 'Lo que he leído',
   'keeper.photo.read.left-out':
-    'He dejado fuera tu nombre, tu dirección, tu teléfono y tu fecha de nacimiento. ¿Es correcto?',
+    'He intentado dejar fuera tu nombre, tu dirección, tu teléfono y tu fecha de nacimiento. Compruébalo, por favor.',
   'keeper.photo.confirm': 'Es correcto',
   'keeper.photo.correct': 'Lo corrijo',
   'keeper.photo.discard': 'Descartarlo',

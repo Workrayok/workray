@@ -1,5 +1,9 @@
 # Administración del servicio
 
+Esta guía viene de Faro. Lo que dice de Cloudflare (Access, Workers, Durable Objects, Cron Trigger) describe el
+despliegue de Faro en Cloudflare, que Workray no incluye: su código no está en este repositorio. Workray se publica
+como web estática en Firebase Hosting y el único servidor es el de Node, con la administración apagada por defecto.
+
 ## Alcance y criterios de presentación
 
 El panel reúne la operación de la plataforma de datos y de sus consumidores web/PWA.
@@ -323,7 +327,7 @@ sustituir la sesión se retira esta información de la página, sin guardarla en
 
 ## Configuración de acceso
 
-La administración está apagada por defecto. La entidad configura una aplicación de Cloudflare Access exclusiva para
+La administración está apagada por defecto. En el despliegue de Faro, que Workray no incluye, la entidad configura una aplicación de Cloudflare Access exclusiva para
 `/administracion` y sus subrutas, con acceso por código de un solo uso al correo de las personas administradoras
 permitidas. Esa audiencia debe ser distinta de la usada para proteger el recorrido público. No habilitar acceso anónimo
 ni reutilizar credenciales de máquinas como identidad administrativa. Faro verifica el JWT firmado en cada operación,
@@ -450,7 +454,7 @@ el mismo documento sin `correo`. Toda dirección guardada queda `pendiente`, tam
 revisión antigua no sobrescribe el cambio de otra pestaña. Sin el almacén de avisos montado, las rutas responden
 `503` con `no_disponible` a una sesión activa.
 
-En Cloudflare, el destino vive en la tabla `administracion_avisos_destino` del Durable Object con SQLite: una sola
+En el despliegue de Faro en Cloudflare, que Workray no incluye, el destino vive en la tabla `administracion_avisos_destino` del Durable Object con SQLite: una sola
 fila (`id = 1`) con `version`, `correo`, `revision`, `cambiado_en` y `verificacion`, y restricciones que impiden una
 fila incoherente, por ejemplo una dirección con el estado `sin_destino`. La tabla no existe hasta el primer cambio,
 que la crea en su misma transacción; mientras tanto, la lectura es el destino inicial sin dirección. La sesión y la

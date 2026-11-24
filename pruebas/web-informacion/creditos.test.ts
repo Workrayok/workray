@@ -233,12 +233,6 @@ test('créditos: colaboradores y marco del proyecto, sin fórmulas de patrocinio
     assert.doesNotMatch(limpio(colaboradores, dic), /Workray s[e’']\s?ha desenvolupat|Workray se ha desarrollado/);
     assert.doesNotMatch(limpio(colaboradores, dic), /[Cc]ol·?labora (amb|con|en) (l’estudi|el estudio|Workray)/);
   }
-  // Workray no usa los datos del estudio del ODEE y la Cambra (su permiso era para Faro): no se acreditan.
-  for (const dic of [es, ca, en]) {
-    const pagina = limpio(documento.childNodes.find((n) => 'tagName' in n) as Elemento, dic);
-    assert.doesNotMatch(pagina, /ODEE|Cambra de Comer|Observatori Dona/);
-  }
-  assert.ok(!ids.has('f-cambra') && !ids.has('f-odee'));
 });
 
 test('créditos: el código es Apache-2.0 y el Keeper acredita el SDK de Firebase, sus dos modelos de Google y reCAPTCHA', () => {

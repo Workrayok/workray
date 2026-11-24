@@ -96,7 +96,7 @@ function lanzar(raiz: string, variables: Record<string, string>, args: string[] 
 async function hastaEscuchar(proceso: Proceso): Promise<void> {
   const senal = AbortSignal.timeout(ESPERA_MS);
   assert.ok(proceso.hijo.stdout);
-  while (!proceso.salida().includes('Faro en http://')) {
+  while (!proceso.salida().includes('Workray at http://')) {
     if (proceso.hijo.exitCode !== null || proceso.hijo.signalCode !== null) {
       assert.fail(proceso.salida());
     }
@@ -191,8 +191,8 @@ test('un campo de registro retirado impide arrancar con el contrato cerrado', as
     const plazo = setTimeout(() => proceso.hijo.kill('SIGKILL'), ESPERA_MS);
     const [codigo] = await proceso.termina.finally(() => clearTimeout(plazo));
     assert.equal(codigo, SALIDA_FALLO, proceso.salida());
-    assert.doesNotMatch(proceso.salida(), /Faro en http:\/\//);
-    assert.match(proceso.salida(), /Faro no arranca|Error/);
+    assert.doesNotMatch(proceso.salida(), /Workray at http:\/\//);
+    assert.match(proceso.salida(), /Workray does not start|Error/);
   } finally {
     await parar(proceso);
   }

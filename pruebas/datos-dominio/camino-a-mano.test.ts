@@ -9,9 +9,9 @@ test('por defecto la persona puede seguir por el camino a mano', () => {
 });
 
 test('el registro de un camino a mano encendido conserva su descripción', () => {
-  assert.equal(descripcionDelCaminoAMano(true), 'selección manual disponible');
+  assert.equal(descripcionDelCaminoAMano(true), 'manual selection available');
 });
 
 test('el registro de un camino a mano apagado conserva su descripción', () => {
-  assert.equal(descripcionDelCaminoAMano(false), 'selección manual deshabilitada');
+  assert.equal(descripcionDelCaminoAMano(false), 'manual selection disabled');
 });
