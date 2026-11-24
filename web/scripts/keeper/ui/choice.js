@@ -174,7 +174,13 @@ function deviceOffers(view) {
     case 'downloading':
       return downloadingLines(view.progress);
     default:
-      return [note(traducible('keeper.choice.device.unavailable'))];
+      // Where the model does exist, with Chrome's own published requirements: what this page cannot check, it does
+      // not promise, so it says what Chrome asks for, not that it will work.
+      return [
+        note(traducible('keeper.choice.device.unavailable')),
+        note(traducible('keeper.choice.device.where')),
+        note(traducible('keeper.choice.device.needs')),
+      ];
   }
 }
 

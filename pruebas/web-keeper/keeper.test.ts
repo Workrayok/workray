@@ -71,7 +71,7 @@ test('without permission, a task on the device loads nothing that uses the netwo
   const { facade, loaded, callsTo, raw } = keeper('available');
   assert.deepEqual(await facade.keeperState(), { device: 'available', cloud: 'needs-consent' });
   const answer = await facade.explainReport(FACTS, { uiLanguage: 'en' });
-  assert.deepEqual(answer, { source: 'device', text: 'An answer.' });
+  assert.deepEqual(answer, { source: 'device', reason: 'on-device', text: 'An answer.' });
   assert.ok(!loaded.some((module) => NETWORK_MODULES.includes(module)), loaded.join());
   assert.deepEqual(
     callsTo('initializeApp').map(({ args }) => args[1]),
@@ -133,13 +133,13 @@ test('with permission and the model on the device, the cloud is a safety net and
   assert.equal(sourceOf(answer), 'cloud');
 });
 
-test('a Catalan reader without the cloud gets a Spanish answer from the device, with the note saying why', async () => {
+test('a Catalan reader without the cloud gets a Spanish answer from the device, with the reason saying why', async () => {
   const { facade, calls } = keeper('available');
   const answer = await facade.explainReport(FACTS, { uiLanguage: 'ca' });
   assert.deepEqual(answer, {
     source: 'device',
+    reason: 'language-fallback',
     text: 'An answer.',
-    note: "He respost en castellà perquè el model d'aquest dispositiu no escriu en català.",
   });
   const instruction = calls.find(({ name }) => name === 'getGenerativeModel')?.args[1];
   assert.match(JSON.stringify(instruction), /Write in Spanish/u);
@@ -192,7 +192,11 @@ test('a permission withdrawn while a cloud task scrubs its text sends nothing, a
 
 test('a permission withdrawn while a device task with the cloud as a net scrubs runs it strictly on the device', async () => {
   const { facade, calls, callsTo } = withdrawnWhileScrubbing('available');
-  assert.deepEqual(await facade.explainReport(FACTS, { uiLanguage: 'en' }), { source: 'device', text: 'An answer.' });
+  assert.deepEqual(await facade.explainReport(FACTS, { uiLanguage: 'en' }), {
+    source: 'device',
+    reason: 'on-device-with-cloud-net',
+    text: 'An answer.',
+  });
   assert.deepEqual(
     sent(calls).map(({ mode }) => mode),
     [INFERENCE_MODE.ONLY_ON_DEVICE],
@@ -251,7 +255,7 @@ test('an answer about the report is shown only as far as its figures are known; 
   };
   const shown: string[] = [];
   const answer = await facade.explainReport(facts, { uiLanguage: 'en', onChunk: (chunk) => shown.push(chunk) });
-  assert.deepEqual(answer, { source: 'device', text: 'Unemployment is 3,2 % now.' });
+  assert.deepEqual(answer, { source: 'device', reason: 'on-device', text: 'Unemployment is 3,2 % now.' });
   assert.deepEqual(shown, ['Unemployment is '], 'the invented figure never reached the person');
   assert.equal(callsTo('generateContentStream').length + callsTo('generateContent').length, 2);
 });
@@ -282,6 +286,7 @@ test('a story keeps only what the person said: the card in their words, the engi
   const story = 'I am a nurse in a hospital and I give patients their medication.';
   assert.deepEqual(await facade.interpretStory(story, { uiLanguage: 'en' }), {
     source: 'device',
+    reason: 'on-device',
     language: 'en',
     occupation: 'Nurse',
     workplace: 'a hospital',
@@ -297,6 +302,10 @@ test('the marked tasks come back as the official identifiers, in the official or
     { id: 'b', text: 'Sell tickets' },
     { id: 'c', text: 'Check the vehicle' },
   ];
-  assert.deepEqual(await facade.matchTasks(['I drive'], official), { source: 'device', ids: ['a', 'c'] });
+  assert.deepEqual(await facade.matchTasks(['I drive'], official), {
+    source: 'device',
+    reason: 'on-device',
+    ids: ['a', 'c'],
+  });
   assert.deepEqual(await facade.matchTasks([], official), { off: 'failed' });
 });

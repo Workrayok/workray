@@ -1,5 +1,6 @@
 // Textos del recorrido, la conversación y la hoja de ruta en castellano. Se incorporan al diccionario de es.js.
 
+import { AYUDAS_RECORRIDO } from './ayudas-recorrido.js';
 import { ERRORES_RECORRIDO } from './errores-recorrido.js';
 
 /**
@@ -18,21 +19,7 @@ export const TEXTOS_RECORRIDO = {
     'Solo puedo ayudarte con la descripción de tu trabajo. Cuéntame qué tareas haces.',
   'recorrido.ayuda.024':
     'Si estás pasando por un momento difícil, llama al {0}, la línea de atención a la conducta suicida: es gratuita, confidencial y está disponible las 24 horas del día, los 365 días del año. En caso de emergencia vital inminente, llama al {1}.',
-  'recorrido.ayudas.boton': '{0}Ayuda',
-  'recorrido.ayudas.cerrar': 'Cerrar la ayuda',
-  'recorrido.ayudas.nota': 'Se añade a lo que llevas escrito. Tú decides cuándo enviarlo.',
-  'recorrido.ayudas.relato.1': 'Trabajo como…',
-  'recorrido.ayudas.relato.2': 'Me ocupo de…',
-  'recorrido.ayudas.relato.3': 'En un día normal…',
-  'recorrido.ayudas.relato.4': 'Lo que más tiempo me lleva es…',
-  'recorrido.ayudas.relato.descripcion': 'Elige un comienzo y termínalo con tus palabras.',
-  'recorrido.ayudas.tareas.1': 'Me encargo de…',
-  'recorrido.ayudas.tareas.2': 'Cada día…',
-  'recorrido.ayudas.tareas.3': 'Cada semana…',
-  'recorrido.ayudas.tareas.4': 'A veces también…',
-  'recorrido.ayudas.tareas.descripcion':
-    'Una tarea se entiende mejor si dice qué haces. Elige un comienzo y termínalo.',
-  'recorrido.ayudas.titulo': 'Ayuda para empezar',
+  ...AYUDAS_RECORRIDO,
   'recorrido.borrado-en-otra-pestana':
     'Has borrado tus datos de Workray en otra pestaña, así que aquí también he empezado de nuevo.',
   'recorrido.compositor.ampliar': 'Ampliar',

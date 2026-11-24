@@ -6,8 +6,8 @@
 
 @media (width <= 700px) {
   /* --marca-holgura es lo que ocupa la cabecera fuera de la marca: sus márgenes (28 px), el menú (48), los botones de
-     idioma y tema (96) y los dos huecos (16). La portada, con tres botones de idioma, lo amplía en
-     portada-adaptaciones.css. */
+     idioma y tema (96) y los dos huecos (16). La portada, con el acceso a la muestra del panel, lo amplía en
+     acceso-muestra.css. */
   .cabecera {
     --marca-holgura: 188px;
     gap: 8px;

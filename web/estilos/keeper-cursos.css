@@ -61,6 +61,11 @@
   line-height: 1.5;
 }
 
+/* Por qué se eligieron donde se eligieron (badge.js, sourceWhy), bajo la frase de entrada. */
+.kp-courses-why {
+  margin: 0;
+}
+
 .kp-courses-source {
   display: flex;
   align-items: center;

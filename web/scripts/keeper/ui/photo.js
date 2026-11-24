@@ -18,7 +18,7 @@ import { escribir } from '../../idioma.js';
 import { enfocarCompositor, enviarComoEscrito, MAX_LETRAS_MENSAJE } from '../../recorrido/compositor.js';
 import { decirFaro, decirPersona, llevarALaVista } from '../../recorrido/conversacion.js';
 import { idiomaActual, traducible } from '../../textos.js';
-import { sourceBadge } from './badge.js';
+import { sourceBadge, sourceWhy } from './badge.js';
 import { isOff, keeperChoice, keeperNow, loadKeeper, watchKeeper } from './core.js';
 
 /** @import { KeeperApi, PhotoKind, PhotoReading } from './core.js' */
@@ -128,12 +128,14 @@ function resultCard(result) {
     crear('label', { className: 'kp-card-title', htmlFor: fieldId }),
     traducible('keeper.photo.read.title'),
   );
+  const why = sourceWhy(result);
   const card = crear(
     'div',
     { className: 'kp-card kp-photo-result' },
     crear('div', { className: 'kp-photo-head' }, label, sourceBadge(result.source)),
     text,
     escribir(crear('p', { className: 'kp-photo-note' }), traducible('keeper.photo.read.left-out')),
+    ...(why.length ? [crear('p', { className: 'kp-foot' }, ...why)] : []),
     crear('div', { className: 'kp-card-actions' }, confirm, correct, discard),
   );
   // Nothing empty can be confirmed: an empty text would not be what the photo says.

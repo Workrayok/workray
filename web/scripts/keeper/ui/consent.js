@@ -18,6 +18,12 @@ const ALLOW = 'allow';
 /** The paragraphs of the dialog, in order: what is sent and to whom, what is removed, and what stays the same. */
 const PARAGRAPHS = Object.freeze(['keeper.consent.what', 'keeper.consent.clean', 'keeper.consent.rest']);
 
+/**
+ * The section of the page "Your data" about the AI and the cloud, which tells what the free tier of the Gemini
+ * Developer API means for what is sent. It opens apart, so that the journey stays where it was.
+ */
+const DATA_PAGE = 'informacion-y-creditos.html#t-keeper';
+
 /** Google's privacy policy and terms of service, which the reCAPTCHA notice links to. */
 const GOOGLE_PRIVACY = 'https://policies.google.com/privacy';
 const GOOGLE_TERMS = 'https://policies.google.com/terms';
@@ -63,6 +69,11 @@ function consentDialog() {
     { method: 'dialog' },
     escribir(crear('h2', { id: TITLE_ID }), traducible('keeper.consent.title')),
     ...PARAGRAPHS.map((key) => escribir(crear('p'), traducible(key))),
+    crear(
+      'p',
+      { className: 'kp-consent-data' },
+      escribir(crear('a', { href: DATA_PAGE, target: '_blank', rel: 'noopener' }), traducible('keeper.consent.data')),
+    ),
     recaptchaNotice(),
     crear(
       'div',

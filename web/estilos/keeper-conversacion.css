@@ -11,6 +11,7 @@
 /* La insignia va arriba, junto a quien habla, como la línea «quien» de la maqueta. */
 .rc-texto .kp-asked-source {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
   margin: 0 0 4px;

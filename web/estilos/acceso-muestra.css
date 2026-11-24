@@ -30,8 +30,14 @@
   stroke-linejoin: round;
 }
 
-/* En el móvil queda el icono; la palabra sigue siendo el nombre del enlace para los lectores de pantalla. */
-@media (max-width: 520px) {
+/* En la cabecera móvil (hasta 700 px, como base-adaptaciones.css) queda el icono, de 48 px como el idioma y el tema;
+   la palabra sigue siendo el nombre del enlace para los lectores de pantalla. La holgura de la marca suma ese botón a
+   la de la base (188 px), para que la palabra WORKRAY se mida con el ancho que de verdad le queda. */
+@media (width <= 700px) {
+  .cabecera:has(.acceso-muestra) {
+    --marca-holgura: 236px;
+  }
+
   .acceso-muestra {
     width: 48px;
     padding: 0;

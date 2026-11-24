@@ -269,6 +269,8 @@ export const abrirFueraSinPerderLaConversacion = () => {};
 export const seguirAlturaVisible = () => {};
 export const llevarLaOpcionEnfocadaALaVista = () => {};
 export const iniciarAyudas = () => {};
+export const iniciarEjemplo = () => {};
+export const ofrecerEjemplo = () => {};
 export const enfocarCompositor = () => {};
 export const iniciarCompositor = () => {};
 export const vaciarBarra = () => {};

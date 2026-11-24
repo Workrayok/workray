@@ -2,13 +2,14 @@
    cielo de la foto de la portada: redefine aquí las variables comunes para que el menú, el idioma, el tema y el foco
    se pinten con sus colores sin repetir reglas. */
 
-/* Las columnas de los lados miden lo mismo mientras caben, para que la marca quede en el centro; en pantallas
-   estrechas, la de la derecha conserva el ancho de sus dos botones (idioma y tema). */
+/* Las columnas de los lados miden lo mismo mientras caben, para que la marca quede en el centro. Ninguna baja del
+   ancho de lo que lleva (max-content): las herramientas se alinean al final, y en una columna más estrecha que sus
+   botones desbordarían por la izquierda, encima de la última letra de la marca. */
 .cabecera {
   position: relative;
   z-index: 20;
   display: grid;
-  grid-template-columns: minmax(48px, 1fr) auto minmax(96px, 1fr);
+  grid-template-columns: minmax(max-content, 1fr) auto minmax(max-content, 1fr);
   align-items: center;
   gap: 12px;
   /* Menú, idioma y tema, cerca de los bordes de la ventana en cualquier ancho. */

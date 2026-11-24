@@ -92,7 +92,7 @@
   transform-origin: left center;
 }
 
-/* ---------- Pie de cada respuesta: su insignia de origen (estilos/insignia-origen.css) y la nota ---------- */
+/* ---------- Pie de cada respuesta: su insignia de origen (estilos/insignia-origen.css), por qué y la nota ---------- */
 
 .kp-foot {
   display: flex;
@@ -102,7 +102,9 @@
   margin: 12px 0 0;
 }
 
-.kp-note {
+/* Por qué se hizo donde se hizo (badge.js, sourceWhy): junto a la insignia, tenue y menor, como la nota. */
+.kp-note,
+.kp-why {
   color: var(--rc-tenue);
   font-size: var(--texto-minimo);
   line-height: 1.5;
@@ -382,6 +384,11 @@
 
 .kp-consent-recaptcha a {
   color: inherit;
+  text-decoration: underline;
+}
+
+/* El enlace a «Your data», donde se cuenta el nivel gratuito de la API de Gemini (consent.js). */
+.kp-consent-data a {
   text-decoration: underline;
 }
 

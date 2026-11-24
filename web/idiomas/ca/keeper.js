@@ -27,8 +27,25 @@ export const TEXTOS_KEEPER = {
   'keeper.consent.recaptcha.between': ' i les ',
   'keeper.consent.recaptcha.terms': 'Condicions del servei',
   'keeper.consent.recaptcha.after': ' de Google.',
+  'keeper.consent.data': 'Llegir «Les teves dades»: {ia} i el núvol',
   'keeper.source.device': 'En aquest dispositiu',
   'keeper.source.cloud': 'Gemini al núvol',
+  'keeper.why.on-device': 'Gemini Nano és a punt en aquest navegador, així que això no ha sortit d’aquest dispositiu.',
+  'keeper.why.on-device-with-cloud-net': 'Gemini Nano és a punt en aquest navegador, així que no ha calgut el núvol.',
+  'keeper.why.device-to-cloud':
+    'El model d’aquest dispositiu no ha pogut respondre aquesta vegada, així que ho ha fet Gemini al núvol, amb el teu permís.',
+  'keeper.why.language-fallback':
+    'Gemini Nano encara no escriu en català, així que això s’ha escrit en castellà en aquest dispositiu.',
+  'keeper.why.language-needs-cloud':
+    'Gemini Nano encara no escriu en català, així que ho ha escrit Gemini al núvol, amb el teu permís.',
+  'keeper.why.long-document':
+    'Un document llarg queda millor escrit al núvol, així que s’hi ha escrit, amb el teu permís.',
+  'keeper.why.document-in-parts': 'Sense el núvol, aquest dispositiu ha escrit el document part per part.',
+  'keeper.why.exceeds-device-window':
+    'Era massa llarg per al model d’aquest dispositiu, així que l’ha llegit Gemini al núvol, amb el teu permís.',
+  'keeper.why.no-device-model':
+    'Aquest navegador no ofereix cap model en aquest dispositiu, així que ha respost Gemini al núvol, amb el teu permís.',
+  'keeper.why.image-on-device': 'La teva foto no surt mai d’aquest dispositiu.',
   'keeper.choice.title': 'On vols que treballi {ia}?',
   'keeper.choice.lead': 'Ho pots canviar quan vulguis des de l’estat de {ia}.',
   'keeper.choice.device.who': 'Gemini Nano a Chrome · a través de Firebase AI Logic',
@@ -37,6 +54,9 @@ export const TEXTOS_KEEPER = {
   'keeper.choice.device.downloadable': 'Chrome pot baixar el model en aquest dispositiu.',
   'keeper.choice.device.coming': 'Chrome està baixant el model per a aquest dispositiu.',
   'keeper.choice.device.unavailable': 'Aquest navegador no ofereix cap model en aquest dispositiu.',
+  'keeper.choice.device.where': 'Disponible a Chrome en un ordinador; al mòbil, encara no.',
+  'keeper.choice.device.needs':
+    'Chrome demana Windows 10 o 11, macOS 13 o posterior, Linux o un Chromebook Plus, amb 22 GB lliures i 16 GB de memòria o una targeta gràfica de més de 4 GB.',
   'keeper.choice.cloud.who': 'Gemini, de Google · a través de Firebase AI Logic',
   'keeper.choice.cloud.text':
     'El que escrius sobre la teva feina només s’envia a Gemini amb el teu permís, després que Workray tregui les dades personals que reconeix.',

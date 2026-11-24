@@ -11,7 +11,7 @@ import { escribir, escribirAtributo } from '../../idioma.js';
 import { estado } from '../../recorrido/estado.js';
 import { resumenDeOferta, tituloDelCurso } from '../../recorrido/plan-formacion/ficha-oferta.js';
 import { enIdioma, idiomaActual, traducible } from '../../textos.js';
-import { sourceBadge } from './badge.js';
+import { sourceBadge, sourceWhy } from './badge.js';
 import { keeperCanWork } from './core.js';
 import { findCourses } from './course-search.js';
 import { withinTime } from './question.js';
@@ -94,7 +94,9 @@ function shown(outcome) {
     crear('span', { className: 'kp-courses-source' }, sourceBadge(outcome.source)),
     escribir(crear('span'), outcome.lead ? enIdioma(outcome.lead, idiomaActual()) : t('lead')),
   );
-  return [lead, ...cards, line('kp-courses-note', t('note'))];
+  const why = sourceWhy(outcome);
+  const said = why.length ? [crear('p', { className: 'kp-courses-why' }, ...why)] : [];
+  return [lead, ...said, ...cards, line('kp-courses-note', t('note'))];
 }
 
 /**

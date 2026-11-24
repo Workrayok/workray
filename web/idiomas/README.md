@@ -7,8 +7,8 @@ ortografía americana.
 
 - `es.js`, `ca.js` y `en.js` reúnen las veintiuna partes de cada lengua en un objeto plano, conservando su orden.
 - `es/`, `ca/` y `en/` agrupan esas partes (páginas, la guía «Qué es la IA», créditos, datos globales, instalación,
-  recorrido, lecturas, formación, panel, la muestra del panel y las demás) y dos más que importan otras partes: `panel-recorrido.js`
-  (desde `panel.js`) y `errores-recorrido.js` (desde `recorrido.js`).
+  recorrido, lecturas, formación, panel, la muestra del panel y las demás) y tres más que importan otras partes: `panel-recorrido.js`
+  (desde `panel.js`), y `errores-recorrido.js` y `ayudas-recorrido.js` (desde `recorrido.js`).
 - `cargar.js` importa el idioma solicitado y lo registra en [textos.js](../scripts/textos.js).
 
 ## Carga y cambio

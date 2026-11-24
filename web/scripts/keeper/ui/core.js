@@ -7,6 +7,8 @@
  * Where a Keeper result was produced.
  * @typedef {'device' | 'cloud'} Source
  */
+// Why a result was produced where it was: the router's own reason, said beside its source (badge.js).
+/** @typedef {import('../routing.js').RunReason} Reason */
 /**
  * Why the Keeper did not answer. `language`: the on-device model does not write the page's language and the cloud
  * cannot be used.
@@ -27,6 +29,7 @@
  * What the Keeper understood from the person's story.
  * @typedef {Object} Story
  * @property {Source} source
+ * @property {Reason} [reason]
  * @property {string} [language]
  * @property {string} occupation
  * @property {string} workplace
@@ -35,7 +38,7 @@
  */
 /**
  * The official tasks the person mentioned.
- * @typedef {{ source: Source, ids: string[] }} TaskMatch
+ * @typedef {{ source: Source, reason?: Reason, ids: string[] }} TaskMatch
  */
 /**
  * An engine question as the conversation tasks receive it: its text and options as the person reads them, and the
@@ -44,15 +47,15 @@
  */
 /**
  * An engine question said like a person.
- * @typedef {{ source: Source, text: string }} Phrased
+ * @typedef {{ source: Source, reason?: Reason, text: string }} Phrased
  */
 /**
  * The option a free answer means, or null when the Keeper is not sure.
- * @typedef {{ source: Source, option: string | null }} AnswerChoice
+ * @typedef {{ source: Source, reason?: Reason, option: string | null }} AnswerChoice
  */
 /**
  * What the person wants to learn, turned into the parameters of the training engine's search.
- * @typedef {{ source: Source, words: string[], mode: string, pace: string }} CourseSearch
+ * @typedef {{ source: Source, reason?: Reason, words: string[], mode: string, pace: string }} CourseSearch
  */
 /**
  * The courses the engine found, as the advice task reads them: identifier and official sheet; with the person's
@@ -62,11 +65,12 @@
 /**
  * At most three of those courses, each with why it fits (null when the sentence did not pass the checks), and a
  * first sentence with the conclusion (null likewise).
- * @typedef {{ source: Source, lead: string | null, picks: { id: string, why: string | null }[] }} CourseAdvice
+ * @typedef {{ source: Source, reason?: Reason, lead: string | null, picks: { id: string, why: string | null }[] }}
+ *   CourseAdvice
  */
 /**
  * A written answer, with an optional note about how it was produced.
- * @typedef {{ source: Source, text: string, note?: string }} Answer
+ * @typedef {{ source: Source, reason?: Reason, text: string, note?: string }} Answer
  */
 /**
  * Options of the report tasks.
@@ -93,7 +97,7 @@
  */
 /**
  * What the Keeper read in a photo, on this device, in `language` (Spanish for a Catalan page).
- * @typedef {{ source: 'device', text: string, language: string }} PhotoReading
+ * @typedef {{ source: 'device', reason?: Reason, text: string, language: string }} PhotoReading
  */
 /**
  * Where a photo would be read now: only ever on this device.

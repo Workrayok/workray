@@ -172,6 +172,7 @@ test('on the device, without permission: the request is read and the courses cho
   const searching = keeper('available', { text: '{"words": ["notas"], "mode": "online", "pace": "self-paced"}' });
   assert.deepEqual(await searching.facade.searchCourses(REQUEST, { uiLanguage: 'en' }), {
     source: 'device',
+    reason: 'on-device',
     words: ['notas'],
     mode: 'online',
     pace: 'self-paced',
@@ -183,6 +184,7 @@ test('on the device, without permission: the request is read and the courses cho
   const advising = keeper('available', { text: JSON.stringify(ADVICE) });
   assert.deepEqual(await advising.facade.adviseCourses(REQUEST, FOUND, { uiLanguage: 'en' }), {
     source: 'device',
+    reason: 'on-device',
     lead: 'I found two free courses that fit your evenings and your notes.',
     picks: [
       { id: 'a', why: 'It teaches the drafting of notes and you can do its 6 h at night.' },

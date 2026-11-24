@@ -22,6 +22,7 @@ import { ATTEMPTS, routeTask, runChecked, runRouted } from './runner.js';
 
 /** @import { SheetParts } from './facts.js' */
 /** @import { Prompt } from './prompts.js' */
+/** @import { RunReason } from './routing.js' */
 /** @import { Context, Off, Routed, Source } from './runner.js' */
 
 /** @typedef {'occupation' | 'tasks' | 'market' | 'ai-at-work' | 'closing'} SectionId */
@@ -41,8 +42,9 @@ import { ATTEMPTS, routeTask, runChecked, runRouted } from './runner.js';
  * @property {(section: SectionId) => string} [fixedPart] The text, without AI, of a section that could not be written.
  */
 /**
- * The briefing. `fixed` lists the sections written with their fixed text.
- * @typedef {{ source: Source, text: string, fixed?: SectionId[] }} Briefing
+ * The briefing, with the routing reason that decided where it was written. `fixed` lists the sections written with
+ * their fixed text.
+ * @typedef {{ source: Source, reason: RunReason, text: string, fixed?: SectionId[] }} Briefing
  */
 
 const LANGUAGES_READ = Object.freeze(['en', 'es']);
@@ -178,7 +180,8 @@ async function writeOnDevice(context, routed, { uiLanguage, report, signal, onCh
     onChunk?.(`${written.length ? '\n\n' : ''}${paragraph}`);
     written.push(paragraph);
   }
-  return { source: 'device', text: written.join('\n\n'), ...(fixed.length ? { fixed } : {}) };
+  const done = { source: /** @type {const} */ ('device'), reason: routed.decision.reason, text: written.join('\n\n') };
+  return fixed.length ? { ...done, fixed } : done;
 }
 
 /**
@@ -203,7 +206,9 @@ export async function writeBriefing(context, facts, options) {
       return await writeOnDevice(context, routed, options);
     }
     const outcome = await runChecked(context, routed, languages.inputs, { signal, onChunk });
-    return 'off' in outcome ? outcome : { source: outcome.source, text: outcome.text.trim() };
+    return 'off' in outcome
+      ? outcome
+      : { source: outcome.source, reason: outcome.decision.reason, text: outcome.text.trim() };
   } catch (error) {
     if (signal?.aborted) {
       return { off: 'failed', aborted: true };

@@ -13,6 +13,7 @@
 import { DATA_NOT_INSTRUCTIONS, jsonObject, LANGUAGE_NAMES, oneLine } from './prompts.js';
 import { runTask } from './runner.js';
 
+/** @import { RunReason } from './routing.js' */
 /** @import { Context, Off, Source } from './runner.js' */
 
 /** The search parameters the engine admits. Anything else is read as "any". */
@@ -221,7 +222,7 @@ export function readAdvice(answer, courses) {
  * Turns a request into search parameters. The answer is a few keywords for the engine, so no output language can
  * force it to the cloud.
  * @param {Context} context @param {string} request @param {CourseOptions} options
- * @returns {Promise<({ source: Source } & SearchParameters) | Off>}
+ * @returns {Promise<({ source: Source, reason: RunReason } & SearchParameters) | Off>}
  */
 export async function searchCourses(context, request, { uiLanguage, signal }) {
   const said = String(request ?? '').trim();
@@ -234,13 +235,13 @@ export async function searchCourses(context, request, { uiLanguage, signal }) {
     return outcome;
   }
   const parameters = readSearch(outcome.text);
-  return parameters ? { source: outcome.source, ...parameters } : { off: 'failed' };
+  return parameters ? { source: outcome.source, reason: outcome.decision.reason, ...parameters } : { off: 'failed' };
 }
 
 /**
  * Chooses at most three of the courses the engine found and says why each fits, in the person's language.
  * @param {Context} context @param {string} request @param {CourseContext} found @param {CourseOptions} options
- * @returns {Promise<({ source: Source } & Advice) | Off>}
+ * @returns {Promise<({ source: Source, reason: RunReason } & Advice) | Off>}
  */
 export async function adviseCourses(context, request, found, { uiLanguage, signal }) {
   const said = String(request ?? '').trim();
@@ -256,5 +257,5 @@ export async function adviseCourses(context, request, found, { uiLanguage, signa
     return outcome;
   }
   const advice = readAdvice(outcome.text, found.courses);
-  return advice ? { source: outcome.source, ...advice } : { off: 'failed' };
+  return advice ? { source: outcome.source, reason: outcome.decision.reason, ...advice } : { off: 'failed' };
 }

@@ -110,6 +110,7 @@
     <template data-faro-carga><link rel="modulepreload" href="scripts/recorrido/compositor.js" /></template>
     <template data-faro-carga><link rel="modulepreload" href="scripts/recorrido/conversacion.js" /></template>
     <template data-faro-carga><link rel="modulepreload" href="scripts/recorrido/datos-traducidos.js" /></template>
+    <template data-faro-carga><link rel="modulepreload" href="scripts/recorrido/ejemplo.js" /></template>
     <template data-faro-carga><link rel="modulepreload" href="scripts/recorrido/enlaces-de-salida.js" /></template>
     <template data-faro-carga><link rel="modulepreload" href="scripts/recorrido/estado.js" /></template>
     <template data-faro-carga><link rel="modulepreload" href="scripts/recorrido/fila-tarea.js" /></template>
@@ -595,6 +596,18 @@
                       ><svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"
                         ><path d="M7 12c0-2-2.5-2.5-2.5-5a5.5 5.5 0 0 1 11 0c0 2.5-2.5 3-2.5 5M7 15h6M8 18h4" /></svg
                       >Ayuda</button
+                    >
+                    <!-- «Probar un ejemplo» (scripts/recorrido/ejemplo.js): solo en el paso 1 y con la caja vacía; deja un
+                         relato en la caja y no envía nada. Oculto sin JavaScript. -->
+                    <button
+                      type="button"
+                      class="rc-control rc-ejemplo"
+                      id="probar-ejemplo"
+                      hidden
+                      data-texto="recorrido.ejemplo.boton"
+                      ><svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"
+                        ><path d="M4 5.5h12M4 10h12M4 14.5h7" /></svg
+                      >Probar un ejemplo</button
                     >
                     <button type="button" class="rc-control" id="ampliar"
                       ><svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"
