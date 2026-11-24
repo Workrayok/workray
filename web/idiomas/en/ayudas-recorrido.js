@@ -1,5 +1,6 @@
 // Getting-started help of the journey in English: the sentence beginnings of «Help» and the example story of «Try an
-// example». They are added to the journey texts (recorrido.js).
+// example», with its short sentence (the one it leaves without AI: recorrido/ejemplo.js). They are added to the
+// journey texts (recorrido.js).
 
 /** @type {Readonly<Record<string, string>>} */
 export const AYUDAS_RECORRIDO = {
@@ -19,6 +20,7 @@ export const AYUDAS_RECORRIDO = {
     'A task is clearer when it says what you do. Choose a beginning and finish it.',
   'recorrido.ayudas.titulo': 'Help getting started',
   'recorrido.ejemplo.boton': '{0}Try an example',
+  'recorrido.ejemplo.corto': 'I work as a nurse at the hospital',
   'recorrido.ejemplo.relato':
     'I work nights as a nurse on a hospital ward. I give patients their medication, check their vital signs, write up their charts and talk to families when something changes.',
 };

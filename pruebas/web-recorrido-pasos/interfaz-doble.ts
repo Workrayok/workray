@@ -4,6 +4,8 @@ import { Nodo } from './dom.ts';
 interface Modo {
   alEnviar: (texto: string) => void | Promise<void>;
   limite: number;
+  /** El texto de ejemplo de la barra, traducible (los pasos lo dan; una prueba puede omitirlo). */
+  marcador?: Parte;
 }
 /** Una respuesta rápida de Faro, como la recibe conversacion.js. */
 export interface Sugerencia {
