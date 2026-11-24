@@ -16,7 +16,7 @@ export const MEDIDAS = Object.freeze({
   idaYVuelta: 'faro:pagina:ida-y-vuelta',
   /** Página: un paso del recorrido entero, con la espera de la copia y los títulos de sus opciones. */
   paso: 'faro:pagina:paso',
-  /** Página: el pensamiento de Faro, de empezar a enseñarlo a dejar ver la respuesta; detalle `pasos`. */
+  /** Página: el pensamiento de Workray, de empezar a enseñarlo a dejar ver la respuesta; detalle `pasos`. */
   pensamiento: 'faro:pagina:pensamiento',
   /** Worker: la sonda del service worker. */
   sonda: 'faro:worker:sonda',

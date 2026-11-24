@@ -1,5 +1,5 @@
 // La forma breve de los títulos de ocupación. Muchos títulos de ESCO tienen formas masculina y femenina separadas
-// por una barra: «bombero de brigada acuática/bombera de brigada acuática». Para leerlo de un vistazo, Faro escribe la
+// por una barra: «bombero de brigada acuática/bombera de brigada acuática». Para leerlo de un vistazo, Workray escribe la
 // forma que va delante entera y, tras la barra, solo lo que cambia en la otra: «bombero/a de brigada acuática», con la
 // masculina delante, como las guías oficiales: es una decisión del proyecto.
 //
