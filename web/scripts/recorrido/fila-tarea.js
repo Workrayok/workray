@@ -25,7 +25,7 @@ export { MAX_TAREA as MAX_LETRAS_TAREA } from '../protocolo-web.js';
 
 /** Lo que se enseña, en caracteres, de una tarea que la OIT solo publica en inglés, recortada. */
 const LETRAS_TAREA_EN_INGLES = 90;
-/** El idioma en que la OIT publica las tareas que Faro no tiene en castellano (WCAG 3.1.2). */
+/** El idioma en que la OIT publica las tareas que Workray no tiene en castellano (WCAG 3.1.2). */
 const IDIOMA_DE_LA_OIT = 'en';
 /**
  * Los tiempos que se pueden dedicar a una tarea, con su rótulo en los diccionarios (recorrido.tiempo.<tiempo>).
@@ -40,7 +40,7 @@ const ROTULO_DEL_TIEMPO = Object.freeze({
 });
 /** Lo que dice la fila de una tarea cuando sus grupos no tienen tareas oficiales de la OIT. */
 const SIN_TAREAS_DE_LA_OIT = traducible('recorrido.tarea.sin-oit');
-/** Lo que dice la fila cuando Faro no tiene tareas de referencia con que estimar una tarea sin tarea oficial. */
+/** Lo que dice la fila cuando Workray no tiene tareas de referencia con que estimar una tarea sin tarea oficial. */
 const TEXTO_SIN_REFERENCIAS = traducible('recorrido.tarea.sin-referencias');
 
 /**
@@ -86,7 +86,7 @@ function nombreEnIngles(tareaOficial) {
 
 /**
  * Escribe en `elemento` el nombre de una tarea oficial: el corto o el texto entero (un dato oficial, en el idioma de
- * la página si tiene su traducción de Faro) o, si solo hay inglés, recortado y avisado, con el inglés en un elemento
+ * la página si tiene su traducción de Workray) o, si solo hay inglés, recortado y avisado, con el inglés en un elemento
  * propio marcado con su idioma, para que un lector de pantalla lo lea en inglés (WCAG 3.1.2).
  * @template {HTMLElement} Elemento @param {Elemento} elemento @param {TareaOficial} tareaOficial
  * @returns {Elemento} el mismo elemento
@@ -267,7 +267,7 @@ function crearCampoDeTarea(tarea) {
 }
 
 /**
- * «Quitar», con el número de la tarea en su nombre; mientras Faro responde, no quita nada.
+ * «Quitar», con el número de la tarea en su nombre; mientras Workray responde, no quita nada.
  * @param {number} orden @param {() => void} alQuitar
  */
 function crearBotonQuitar(orden, alQuitar) {
@@ -303,7 +303,7 @@ function nombreEditable(tarea, campoTexto) {
 /**
  * La fila de la tarea número `orden`. `oficiales` son las tareas oficiales de sus grupos (con `conGrupo`, cada una dice
  * de qué grupo es); `alQuitar`, lo que hace su botón «Quitar»; `alElegirOficial`, lo que se hace tras elegir su tarea
- * oficial. Sin tareas oficiales, la fila dice cómo tendrá nota: `sinReferencias` si Faro no tiene con qué estimarla.
+ * oficial. Sin tareas oficiales, la fila dice cómo tendrá nota: `sinReferencias` si Workray no tiene con qué estimarla.
  * @param {Tarea} tarea @param {number} orden @param {OpcionesDeLaFila} opciones
  * @returns {HTMLLIElement}
  */

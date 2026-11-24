@@ -1,6 +1,6 @@
-// El saludo de Faro al abrir el recorrido (y al empezar de nuevo): directo a lo que importa, «Hola, soy Faro. ¿A qué
+// El saludo de Workray al abrir el recorrido (y al empezar de nuevo): directo a lo que importa, «Hola, soy Workray. ¿A qué
 // te dedicas?». Sin presentación larga ni ejemplos de ocupaciones, que empujarían a la persona hacia una respuesta.
-// La identificación de Faro y la información sobre el tratamiento local están en la interfaz del recorrido.
+// La identificación de Workray y la información sobre el tratamiento local están en la interfaz del recorrido.
 // Este módulo conserva el mismo saludo al abrir una sesión y al reiniciarla.
 
 import { traducible } from '../textos.js';
@@ -14,7 +14,7 @@ const SALUDO = Object.freeze([traducible('recorrido.saludo.hola'), traducible('r
 const TRAS_BORRAR = traducible('recorrido.saludo.tras-borrar');
 
 /**
- * Faro saluda y pregunta por el trabajo. Tras borrar el recorrido, lo dice primero, en una línea: «He borrado…» o,
+ * Workray saluda y pregunta por el trabajo. Tras borrar el recorrido, lo dice primero, en una línea: «He borrado…» o,
  * si se dio, el motivo (lo borró otra pestaña), que ya dice que ha empezado de nuevo; nunca las dos. Ninguno de los dos
  * desplaza la página, que está al principio: así el primer Tab llega a «Saltar al contenido» y no a la barra de
  * escritura.

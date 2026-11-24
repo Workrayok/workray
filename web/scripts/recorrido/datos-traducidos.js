@@ -1,6 +1,6 @@
-// Las traducciones de Faro de los datos oficiales (títulos de la CIUO-08 y de ESCO, tareas de la OIT) que ya han
+// Las traducciones de Workray de los datos oficiales (títulos de la CIUO-08 y de ESCO, tareas de la OIT) que ya han
 // llegado del motor en esta página. Un dato oficial está en castellano; pedido en catalán, el motor lo acompaña de su
-// traducción de Faro, hecha con IA, o de null si aún no la tiene. Aquí se apunta cada dato
+// traducción de Workray, hecha con IA, o de null si aún no la tiene. Aquí se apunta cada dato
 // por su texto en castellano, con sus versiones y con las lecturas de las que sale (sus orígenes, traduccion-api.js):
 //
 // - lo que se pinta con `datoOficial` se escribe en el idioma de la página si su versión ha llegado y, si no, en
@@ -106,7 +106,7 @@ export function origenesSinTraduccion(idioma) {
 }
 
 /**
- * Si algún dato apuntado tiene ya su traducción de Faro en `idioma` (el castellano es el de los datos: nunca).
+ * Si algún dato apuntado tiene ya su traducción de Workray en `idioma` (el castellano es el de los datos: nunca).
  * @param {Idioma} idioma @returns {boolean}
  */
 export function hayTraduccionEn(idioma) {

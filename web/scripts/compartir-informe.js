@@ -1,7 +1,7 @@
 // «Compartir mi informe»: abre el menú de compartir del propio dispositivo (Web Share API del W3C, navigator.share)
 // con el resumen del informe en texto (su portada) y, si el navegador admite compartir archivos (navigator.canShare),
 // el informe entero en un archivo de texto hecho en el dispositivo (lectura-del-informe.js). Solo a petición: nada se
-// comparte sin pulsar el botón, y Faro no envía nada a ningún sitio; es el sistema el que lo pasa a la aplicación que
+// comparte sin pulsar el botón, y Workray no envía nada a ningún sitio; es el sistema el que lo pasa a la aplicación que
 // elige la persona. Donde el navegador no ofrece Web Share, el botón no aparece y el informe sigue igual. Lo compartido
 // empieza por el título del PDF (data-titulo-pdf), que dice si el informe contiene texto generado con IA.
 

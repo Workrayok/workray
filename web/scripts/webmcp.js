@@ -1,8 +1,8 @@
 // Ofrece al asistente de IA del propio navegador, con WebMCP, las herramientas de solo lectura del
-// servidor MCP de Faro (docs/mcp.md). Las resuelve el motor del dispositivo (motor-local/cliente.js), que lleva ese
+// servidor MCP de Workray (docs/mcp.md). Las resuelve el motor del dispositivo (motor-local/cliente.js), que lleva ese
 // servidor: nombres, títulos, descripciones y esquemas son los de su `tools/list`, y no se copia ninguno aquí.
 // Ninguna consulta sale del dispositivo y ninguna herramienta lee la página: devuelven datos
-// públicos de ocupaciones, tareas y formación, nunca lo que la persona ha escrito en Faro.
+// públicos de ocupaciones, tareas y formación, nunca lo que la persona ha escrito en Workray.
 // WebMCP es un borrador de un grupo comunitario del W3C, a prueba en Chrome y Edge: sin document.modelContext este
 // módulo no hace nada y la página funciona igual. Solo se registra lo que el servidor marca como de solo lectura.
 // Si el motor no puede responder (la copia del paquete no está completa), no se registra ninguna herramienta y no se
@@ -13,7 +13,7 @@ import { pedirAlMotorLocal } from './motor-local/cliente.js';
 import { antesDeQueNoCoincida } from './recorrido/instalacion-que-no-coincide.js';
 
 /**
- * La revisión del Model Context Protocol que habla este cliente: la vigente del servidor MCP de Faro
+ * La revisión del Model Context Protocol que habla este cliente: la vigente del servidor MCP de Workray
  * (VERSION_MODERNA, src/api/mcp/protocolo.ts). La web no importa el motor; pruebas/web-recorrido-integral/webmcp.test.ts
  * comprueba que cada petición lleva la del motor, así que una revisión nueva no pasa las pruebas sin cambiar esta.
  */
@@ -23,7 +23,7 @@ const RUTA_MCP = '/mcp';
 /**
  * El `_meta` que esa revisión exige en cada petición: su versión y las capacidades del cliente, que no declara
  * ninguna. Sin `clientInfo`, que es opcional y solo sirve para enseñarlo o anotarlo: cliente y servidor son el mismo
- * Faro, en el mismo dispositivo.
+ * Workray, en el mismo dispositivo.
  */
 const META = Object.freeze({
   'io.modelcontextprotocol/protocolVersion': REVISION_MCP,

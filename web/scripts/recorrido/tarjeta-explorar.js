@@ -2,7 +2,7 @@
 // enseña los grupos de un nivel en orden alfabético, con cuántas ocupaciones tiene cada uno. Siempre con la salida
 // «Prefiero contártelo con mis palabras», que lleva al relato libre.
 // Volver al nivel anterior lo hace el botón «Volver» de la tarjeta (paso-ocupacion.js). Los títulos se ven en el
-// idioma de la página si tienen su traducción de Faro y, si no, en castellano, marcados (datos-traducidos.js).
+// idioma de la página si tienen su traducción de Workray y, si no, en castellano, marcados (datos-traducidos.js).
 
 import { crear } from '../dom.js';
 import { escribir, escribirAtributo } from '../idioma.js';

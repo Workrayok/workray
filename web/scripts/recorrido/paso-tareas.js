@@ -55,14 +55,14 @@ import { IDIOMA_DEL_MOTOR } from './traduccion-api.js';
 /** @import { GruposCargados } from './grupos-elegidos.js' */
 /** @import { Aviso, FichaDeGrupo, TareaOficial } from './traduccion-api.js' */
 
-/** Con menos tareas, el informe es muy limitado y Faro lo avisa (sin bloquear). */
+/** Con menos tareas, el informe es muy limitado y Workray lo avisa (sin bloquear). */
 const TAREAS_SUFICIENTES = 3;
 /**
  * Las cantidades pequeñas se dicen en letra (recorrido.tareas.cuantas.0 a .2: «una sola tarea»); las demás, en cifra.
  * No depende de TAREAS_SUFICIENTES.
  */
 const MAXIMO_EN_LETRA = 2;
-/** Lo que dice Faro mientras lee lo escrito en «¿Haces algo más?». */
+/** Lo que dice Workray mientras lee lo escrito en «¿Haces algo más?». */
 const LEYENDO = traducible('recorrido.espera.leyendo-tareas');
 
 /** Cuántas tareas, dicho para la persona. @param {number} numero @returns {Traducible} */
@@ -88,7 +88,7 @@ function barraSegunLoQueToca() {
   mostrarCompositor(!hayTareasOficiales());
 }
 /**
- * Los valores de plantilla (`{ titulo }`) con el título de un grupo elegido, para los mensajes de Faro.
+ * Los valores de plantilla (`{ titulo }`) con el título de un grupo elegido, para los mensajes de Workray.
  * @param {FichaDeGrupo} grupo
  */
 function valoresDeTitulo(grupo) {
@@ -147,7 +147,7 @@ function hayHuecoParaOtraTarea() {
   return estado.tareas.length < MAX_TAREAS_INFORME;
 }
 
-/** Faro dice que no cabe otra tarea en el informe. @returns {void} */
+/** Workray dice que no cabe otra tarea en el informe. @returns {void} */
 function avisarLimiteDeTareas() {
   mostrarError(traducible('recorrido.tareas.maximo', { numero: formatearNumero(MAX_TAREAS_INFORME) }));
 }
@@ -181,7 +181,7 @@ function pintarLoQueFalta() {
 
 /**
  * «Confirmar» pasa a «✓ Confirmado» mientras se prepara el informe, y vuelve a «Confirmar» si no sale o al volver a
- * las tareas. Sigue siendo el botón de envío: si se pulsa otra vez, no hace nada mientras Faro trabaja.
+ * las tareas. Sigue siendo el botón de envío: si se pulsa otra vez, no hace nada mientras Workray trabaja.
  * @param {boolean} confirmadas @returns {void}
  */
 export function marcarConfirmadas(confirmadas) {
@@ -362,7 +362,7 @@ function enfocarTiempoDe(tarea) {
 }
 
 /**
- * Lo que Faro dice tras añadir las tareas: cuáles ha entendido y qué falta.
+ * Lo que Workray dice tras añadir las tareas: cuáles ha entendido y qué falta.
  * @param {Tarea[]} tareas
  */
 function contarAnadidas(tareas) {
@@ -372,7 +372,7 @@ function contarAnadidas(tareas) {
 }
 
 /**
- * La moderación ha visto riesgo de autolesión en lo escrito, o no ha salido ninguna tarea: Faro dice los avisos (el del
+ * La moderación ha visto riesgo de autolesión en lo escrito, o no ha salido ninguna tarea: Workray dice los avisos (el del
  * 024 en el idioma de la página) y la lista se queda como estaba. Lo escrito no se convierte en una tarea.
  * @param {Aviso[]} avisos
  */
@@ -383,7 +383,7 @@ function noAnadirNada(avisos) {
 }
 
 /**
- * «¿Haces algo más?»: lo escrito en la barra se convierte en tareas. Mientras Faro lo lee, el recorrido está ocupado:
+ * «¿Haces algo más?»: lo escrito en la barra se convierte en tareas. Mientras Workray lo lee, el recorrido está ocupado:
  * ni Enter ni «Ver mi informe» hacen nada, así que nada se duplica. Si falla, lo escrito vuelve a la barra; si la
  * persona vuelve atrás mientras tanto, se guarda y vuelve a la barra cuando regrese a las tareas (modoTarea): en otro
  * paso se enviaría como otra cosa.
@@ -430,7 +430,7 @@ async function anadirTareasLibres(texto) {
 }
 
 /**
- * «Añadir otra tarea» de la tarjeta: vuelve la barra de escribir, Faro pregunta cuál y el foco va a la barra. La barra
+ * «Añadir otra tarea» de la tarjeta: vuelve la barra de escribir, Workray pregunta cuál y el foco va a la barra. La barra
  * aparece antes del mensaje, para que este quede a la vista.
  */
 function pedirTareaNueva() {
@@ -442,7 +442,7 @@ function pedirTareaNueva() {
   enfocarCompositor();
 }
 
-/** La barra, para escribir tareas; con lo que no se llegó a leer si la persona volvió atrás mientras Faro lo leía. */
+/** La barra, para escribir tareas; con lo que no se llegó a leer si la persona volvió atrás mientras Workray lo leía. */
 function modoTarea() {
   cambiarModo({
     etiqueta: traducible('recorrido.tareas.algo-mas'),
@@ -460,7 +460,7 @@ function modoTarea() {
 // ---------- Entrar en el paso ----------
 
 /**
- * Lo que Faro dice de las tareas que ya había contado la persona al volver a esta tarjeta con otra ocupación: si alguna
+ * Lo que Workray dice de las tareas que ya había contado la persona al volver a esta tarjeta con otra ocupación: si alguna
  * tiene ya su tarea oficial, que puede cambiarla; si no, puede elegirla o conservar el texto sin nota.
  */
 function apuntadas() {
@@ -486,7 +486,7 @@ function retiradasAlCambiar({ cuantas, de }) {
 }
 
 /**
- * Lo que dice Faro al enseñar la tarjeta, según haya tareas oficiales, grupo secundario, tareas ya contadas o
+ * Lo que dice Workray al enseñar la tarjeta, según haya tareas oficiales, grupo secundario, tareas ya contadas o
  * tareas marcadas que se han retirado al cambiar de ocupación.
  * @param {GruposCargados['retiradas']} retiradas @returns {Parte[]}
  */
@@ -512,7 +512,7 @@ function presentacion(retiradas) {
 const BUSCAR_LAS_TAREAS = traducible('recorrido.pensamiento.paso.tareas-buscar');
 
 /**
- * Lo que ha hecho Faro para presentar las tareas, en pasos cortos: traer las tareas oficiales de la ocupación, sumar las
+ * Lo que ha hecho Workray para presentar las tareas, en pasos cortos: traer las tareas oficiales de la ocupación, sumar las
  * del grupo cercano si las hay y reunirlas con su número real.
  * @returns {Parte[]}
  */
@@ -530,7 +530,7 @@ function pasosDeLasTareas() {
 }
 
 /**
- * Faro presenta la tarjeta; el foco va a lo primero que hay que hacer: marcar, elegir un tiempo o escribir. La barra se
+ * Workray presenta la tarjeta; el foco va a lo primero que hay que hacer: marcar, elegir un tiempo o escribir. La barra se
  * esconde antes de desplazar si toca elegir, para que la tarjeta se coloque con el sitio que tendrá.
  * @param {HTMLElement} mensaje
  */

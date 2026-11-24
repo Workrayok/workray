@@ -3,7 +3,7 @@
 // mundo», las del juego country-flag-icons (imagenes/banderas/, licencia MIT; versión, huellas y texto de la licencia en
 // imagenes/banderas/procedencia.json). Lógica pura.
 
-/** Las banderas propias de Faro, por el código del territorio. */
+/** Las banderas propias de Workray, por el código del territorio. */
 const PROPIAS = new Map([
   ['ES51', 'identidad/bandera-catalunya.svg'],
   ['ESP', 'identidad/bandera-espana.svg'],
@@ -61,7 +61,7 @@ const DEL_JUEGO = new Set([
 ]);
 
 /**
- * La dirección de la bandera de un territorio, desde la raíz de la web, o null si no tiene: la propia de Faro y, con
+ * La dirección de la bandera de un territorio, desde la raíz de la web, o null si no tiene: la propia de Workray y, con
  * `delJuego` (el selector y la ficha de «El mundo»), también la del juego.
  * @param {string | null} codigo @param {{ delJuego?: boolean }} [opciones] @returns {string | null}
  */

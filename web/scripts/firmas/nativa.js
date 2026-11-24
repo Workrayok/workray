@@ -7,7 +7,7 @@
 // Con qué se decide: `SubtleCrypto.supports` (la consulta que define esa especificación) si existe; si no, probando a
 // importar la clave pública, que en una plataforma sin el algoritmo falla con NotSupportedError. La decisión de cada
 // algoritmo se toma una vez por verificador y se recuerda. Lo usan el Worker del motor (motor-local/worker.js), que
-// comprueba el manifiesto antes de cargar nada, la página «Faro verificable» (verificable/comprobacion.js) y, en las
+// comprueba el manifiesto antes de cargar nada, la página «Workray verificable» (verificable/comprobacion.js) y, en las
 // pruebas, la comprobación de las respuestas firmadas del servidor MCP.
 
 import { ALGORITMOS, FirmaRechazada, firmasDelSobre, verificarConNoble } from './firmas.js';

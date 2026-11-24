@@ -1,12 +1,12 @@
-// Lo que comprueba «Faro verificable» (verificable.html), sin pantalla: que los archivos que el dispositivo descarga
-// para usar Faro sin IA (el motor compilado y el paquete de datos) son, byte a byte, los que nombra el manifiesto de
+// Lo que comprueba «Workray verificable» (verificable.html), sin pantalla: que los archivos que el dispositivo descarga
+// para usar Workray sin IA (el motor compilado y el paquete de datos) son, byte a byte, los que nombra el manifiesto de
 // esta versión (herramientas/web/manifiesto-del-dispositivo.ts). Cada archivo se pide sin la caché HTTP y se compara con
 // cuadraConElManifiesto: la misma huella SHA-256 y la misma comparación que hace el Worker del motor antes de usarlo.
 // - Con la raíz de las firmas en la web (CLAVES_RAIZ), antes se comprueba la firma del manifiesto con la misma cadena
 //   que el Worker (comprobarManifiestoNativo). Si no vale, no se compara nada: un manifiesto cuya firma no vale no dice
 //   nada de los archivos.
 // - Sin raíz, la firma está sin activar y no se pide: lo único que se puede decir es que las huellas coinciden con el
-//   manifiesto, que llega del mismo servidor que los archivos. Nunca que Faro está verificado.
+//   manifiesto, que llega del mismo servidor que los archivos. Nunca que Workray está verificado.
 // - La versión del paquete es la que nombra el manifiesto: esta página no sabe cuál espera el service worker. Con
 //   firma, la declaración firmada tiene que ser de esa misma versión; que sea la que espera esta web lo exige el Worker
 //   del motor antes de usar nada.
@@ -226,7 +226,7 @@ export function entornoDelNavegador() {
 }
 
 /**
- * Comprueba lo que sirve Faro al dispositivo contra el manifiesto de esta versión (y su firma, si la web lleva la
+ * Comprueba lo que sirve Workray al dispositivo contra el manifiesto de esta versión (y su firma, si la web lleva la
  * raíz) y devuelve el resultado. No lanza por lo esperable (sin red, sin manifiesto, una firma o una huella que no
  * valen): lo dice el resultado.
  * @param {Entorno} entorno @returns {Promise<Resultado>}

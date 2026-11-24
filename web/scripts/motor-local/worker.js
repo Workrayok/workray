@@ -1,4 +1,4 @@
-// El motor de Faro en un Worker dedicado. La página le manda cada petición a la
+// El motor de Workray en un Worker dedicado. La página le manda cada petición a la
 // API como datos (cliente.js) y él la responde con el mismo motor que el servidor
 // (src/plataforma/navegador/motor.ts): mismas rutas, mismos errores, mismo informe.
 // Un Worker dedicado y no el service worker: el service worker se detiene a los pocos segundos sin actividad, y con él
@@ -150,7 +150,7 @@ function rutaEnLaWeb(url) {
 }
 
 /**
- * Envuelve el fetch de este Worker, que es de Faro y solo ejecuta el motor, una sola vez: es la única forma de ver lo
+ * Envuelve el fetch de este Worker, que es de Workray y solo ejecuta el motor, una sola vez: es la única forma de ver lo
  * que lee el motor compilado sin cambiarlo. Con un manifiesto comprobado (protegerLecturasDelPaquete), toda lectura del
  * paquete se compara con él antes de entregarse, con el último. Y cuando se acaba de leer un archivo extra del paquete,
  * se cuenta su fase (FASE_DE_CADA_ARCHIVO). Sin manifiesto, la respuesta se entrega como llega.

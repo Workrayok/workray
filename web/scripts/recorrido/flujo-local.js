@@ -62,7 +62,7 @@ export function anadirTexto(estado, nuevo) {
 }
 
 /**
- * Lo escrito era solo un saludo, un «gracias» o una pregunta sobre Faro (el motor lo dice en `lectura.cortesia`): se
+ * Lo escrito era solo un saludo, un «gracias» o una pregunta sobre Workray (el motor lo dice en `lectura.cortesia`): se
  * vuelve a la entrada con la caja vacía y sin gastar la aclaración, que es para cuando no se entiende un trabajo.
  * @param {Estado} estado @returns {Estado}
  */
@@ -99,11 +99,11 @@ function esRepeticion(texto, nuevo) {
   return nuevas.length > 0 && nuevas.every((p) => ya.has(p));
 }
 
-/** Veces que Faro pide que se cuente un día normal antes de pasar a «No encuentro la mía». */
+/** Veces que Workray pide que se cuente un día normal antes de pasar a «No encuentro la mía». */
 const MAX_ACLARACIONES = 1;
 
 /**
- * Faro no ha entendido el texto y la persona cuenta su día con otras palabras: se busca con las dos cosas juntas.
+ * Workray no ha entendido el texto y la persona cuenta su día con otras palabras: se busca con las dos cosas juntas.
  * @param {Estado} estado @param {string} nuevo @returns {Estado}
  */
 export function aclarar(estado, nuevo) {
@@ -155,7 +155,7 @@ export function huellaDelPaso(u) {
 }
 
 /**
- * Textos libres seguidos que no hacen avanzar (solo cortesía o algo que Faro no entiende) antes de dejar de pedir otro
+ * Textos libres seguidos que no hacen avanzar (solo cortesía o algo que Workray no entiende) antes de dejar de pedir otro
  * texto y pasar a los botones de las familias. Con dos, «hola» y otra vez «hola» ya no vuelven a la caja vacía.
  */
 const TOPE_SIN_AVANCE = 2;

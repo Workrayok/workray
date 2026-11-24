@@ -1,5 +1,5 @@
 // La barra de escritura del recorrido, al pie de la conversación: un campo que crece con el texto, «Ayuda» (en
-// ayudas.js), «Ampliar», el botón de enviar y, debajo, el recordatorio de que Faro es una IA y puede equivocarse, con
+// ayudas.js), «Ampliar», el botón de enviar y, debajo, el recordatorio de que Workray es una IA y puede equivocarse, con
 // el aviso completo de privacidad desplegable.
 //
 // Cada paso la usa a su manera con un «modo»: en la ocupación, lo que se escribe es la respuesta a «¿A qué te dedicas?»
@@ -125,7 +125,7 @@ function alEscribir() {
 }
 
 /**
- * Envía lo escrito al modo actual. Mientras Faro responde, no envía nada y el texto se queda en el campo.
+ * Envía lo escrito al modo actual. Mientras Workray responde, no envía nada y el texto se queda en el campo.
  * @param {SubmitEvent} evento
  */
 function enviar(evento) {
@@ -142,7 +142,7 @@ function enviar(evento) {
   if (hayPeticionEnCurso()) {
     return;
   }
-  // Mientras Faro piensa, tampoco: lo escrito se queda en el campo y se dice por qué no sale.
+  // Mientras Workray piensa, tampoco: lo escrito se queda en el campo y se dice por qué no sale.
   if (faroEstaPensando()) {
     anunciar(traducible('recorrido.pensamiento.barra'));
     return;
@@ -160,8 +160,8 @@ function teclasDeEnvio() {
 }
 
 /**
- * Mientras Faro piensa, la barra no envía: el botón se ve bloqueado (aria-disabled, para que el foco se quede donde
- * está) y su nombre y la línea de las teclas dicen «Faro está pensando…». Lo escrito se queda. Al aparecer la
+ * Mientras Workray piensa, la barra no envía: el botón se ve bloqueado (aria-disabled, para que el foco se quede donde
+ * está) y su nombre y la línea de las teclas dicen «Workray está pensando…». Lo escrito se queda. Al aparecer la
  * respuesta, todo vuelve (conversacion.js avisa con EVENTO_PENSANDO).
  */
 function aplicarPensando() {
@@ -338,7 +338,7 @@ export function ponerTexto(texto) {
  * permiso de la nube y el limpiador). Lo hace la lectura de una foto que la persona ha confirmado (keeper/ui/photo.js).
  * Lo que la persona tuviera escrito vuelve a la barra después, sin enviarse: no lo ha pedido. Devuelve false si no se
  * ha enviado, porque no cabe en lo que admite la barra ahora o porque la barra no envía en este momento (llena, con una
- * petición en curso o mientras Faro piensa); entonces tampoco se pierde nada.
+ * petición en curso o mientras Workray piensa); entonces tampoco se pierde nada.
  * @param {string} texto @returns {boolean}
  */
 export function enviarComoEscrito(texto) {
@@ -385,8 +385,8 @@ export function anadirAlBorrador(texto) {
 }
 
 /**
- * Lleva el foco al campo: es lo que toca cada vez que Faro pide a la persona que escriba. Si la barra estaba escondida
- * porque tocaba elegir, vuelve a verse. Sin desplazar nada: la barra queda al pie de la conversación, y lo que Faro
+ * Lleva el foco al campo: es lo que toca cada vez que Workray pide a la persona que escriba. Si la barra estaba escondida
+ * porque tocaba elegir, vuelve a verse. Sin desplazar nada: la barra queda al pie de la conversación, y lo que Workray
  * acaba de decir no debe moverse.
  *
  */

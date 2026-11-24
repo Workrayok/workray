@@ -1,4 +1,4 @@
-// Las llamadas del recorrido a la API de Faro. Cada ruta tiene aquí su función, con su cuerpo, lo que devuelve y sus
+// Las llamadas del recorrido a la API de Workray. Cada ruta tiene aquí su función, con su cuerpo, lo que devuelve y sus
 // errores propios escritos al lado, y ningún otro módulo pide nada a la API: el contrato de la web con el motor se lee
 // en este archivo, y los nombres de los campos, en traduccion-api.js.
 //
@@ -8,7 +8,7 @@
 //
 // Cómo viaja cada petición (credencial, transporte de su modo, plazo y cancelación) está en api/transporte.js; qué
 // significa cada fallo, en api/errores.js. Las lecturas de la clasificación oficial (grupos) se piden una sola vez por
-// página y por idioma (memoria-llamadas.js) y su respuesta pasa por traduccion-api.js. Las traducciones de Faro de los
+// página y por idioma (memoria-llamadas.js) y su respuesta pasa por traduccion-api.js. Las traducciones de Workray de los
 // datos oficiales que traen se apuntan en datos-traducidos.js; `completarTraducciones` pide, en el idioma de la página,
 // las lecturas de los datos que aún no la tienen.
 // GET /api/salud no es una llamada del recorrido: la leen los clientes de diagnóstico, cada uno con la petición que

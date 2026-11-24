@@ -1,6 +1,6 @@
 // La encuesta del piloto (encuesta.html). Toma el código de la invitación del fragmento de la dirección (lo recoge y lo
 // quita scripts/encuesta-fragmento.js) o del campo donde se teclea, enseña las preguntas de su tipo (PART, las personas
-// que han usado Faro; PROF, las profesionales de orientación) y envía las respuestas cerradas al servidor, que las
+// que han usado Workray; PROF, las profesionales de orientación) y envía las respuestas cerradas al servidor, que las
 // suma al agregado y gasta el código (src/encuesta/punto-publico.ts). Las preguntas son las de
 // src/encuesta/cuestionario.ts. No guarda nada en el dispositivo y no envía nada
 // más que el código y las respuestas. Sin JavaScript se lee la página, pero no se puede responder.

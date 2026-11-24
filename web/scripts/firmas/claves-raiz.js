@@ -1,5 +1,5 @@
 // Las claves públicas de la raíz de las firmas del manifiesto: van en
-// el código de la web, así que solo cambian con una versión nueva de Faro. La raíz firma una vez al año la clave
+// el código de la web, así que solo cambian con una versión nueva de Workray. La raíz firma una vez al año la clave
 // diaria, y la clave diaria firma cada manifiesto; el dispositivo no usa nada que no llegue hasta aquí.
 // Mientras la lista esté vacía, ni la construcción firma ni el dispositivo exige firma (motor-local/worker.js): el
 // motor y el paquete se usan comprobados solo contra sus huellas sin firmar (las del service worker y la del manifiesto

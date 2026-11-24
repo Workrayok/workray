@@ -1,7 +1,7 @@
-// La página «Faro verificable» (verificable.html): al abrirla comprueba que lo que el dispositivo descarga para usar
-// Faro sin IA es lo que nombra el manifiesto de esta versión, y su firma si la web lleva la raíz
+// La página «Workray verificable» (verificable.html): al abrirla comprueba que lo que el dispositivo descarga para usar
+// Workray sin IA es lo que nombra el manifiesto de esta versión, y su firma si la web lleva la raíz
 // (verificable/comprobacion.js), y lo enseña: el veredicto, la firma, la versión del paquete, cuántos archivos
-// coinciden y cada archivo con su resultado, los que no coinciden primero. Las filas son las de «Comprobar Faro»
+// coinciden y cada archivo con su resultado, los que no coinciden primero. Las filas son las de «Comprobar Workray»
 // (estilos/doctor.css): una marca de color y siempre su palabra. El veredicto se anuncia (role="status") y, si la
 // persona pide repetir, el foco va al resultado; al abrir la página no se mueve. Al cambiar de idioma se reescribe sin
 // volver a comprobar. Empieza importando sitio.js: no escribe ningún texto antes de que su diccionario esté listo.
@@ -15,7 +15,7 @@ import { comprobarLoServido, entornoDelNavegador } from './verificable/comprobac
 
 /** @import { ArchivoComprobado, EstadoDelArchivo, Resultado } from './verificable/comprobacion.js' */
 
-/** La clase de la fila de «Comprobar Faro» que da su color a cada resultado de un archivo. */
+/** La clase de la fila de «Comprobar Workray» que da su color a cada resultado de un archivo. */
 const SEMAFORO = Object.freeze({
   coincide: 'doctor-bien',
   'no-coincide': 'doctor-fallo',

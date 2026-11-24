@@ -1,5 +1,5 @@
-// Un aviso de Faro fuera de la conversación: una franja al pie de la pantalla con su texto y sus botones (una versión
-// nueva de Faro, un idioma que no ha cargado). La franja es una región con nombre, así que nada queda fuera de las
+// Un aviso de Workray fuera de la conversación: una franja al pie de la pantalla con su texto y sus botones (una versión
+// nueva de Workray, un idioma que no ha cargado). La franja es una región con nombre, así que nada queda fuera de las
 // regiones de la página. Lo que dice se anuncia aparte, en una región viva que está en la página desde que se crea el
 // aviso: un lector de pantalla no siempre anuncia una región que aparece de golpe con su texto ya dentro. Por eso hay
 // que crear el aviso al cargar la página, antes de mostrarlo; y crearlo una sola vez por página (ver crearAviso).

@@ -1,14 +1,14 @@
-// La página «Instalar Faro» (instalar.html): dos pestañas, una para Brave, Chrome y Edge y otra para Safari y Firefox
+// La página «Instalar Workray» (instalar.html): dos pestañas, una para Brave, Chrome y Edge y otra para Safari y Firefox
 // (scripts/etapas.js, variante «segmentos»). Al abrirla se ve la del navegador de quien la abre, según lo que el
 // navegador ofrece y no según su nombre en el user agent: la familia Chromium expone navigator.userAgentData (Brave
 // también, aunque no conozca beforeinstallprompt) o el evento beforeinstallprompt; Safari y Firefox, ninguno de los
 // dos. Un fragmento en la dirección (#chromium, #safari-firefox) manda sobre esa elección. Para que etapas.js abra la
 // pestaña elegida, la página la apunta en data-etapas-inicial antes de cargarlo.
 //
-// En un navegador Chromium, la pestaña de Brave, Chrome y Edge lleva siempre el botón «Descargar e instalar Faro»,
-// salvo con Faro ya instalado («Faro ya está instalado» si se usa como aplicación, «Faro está instalado» cuando el
+// En un navegador Chromium, la pestaña de Brave, Chrome y Edge lleva siempre el botón «Descargar e instalar Workray»,
+// salvo con Workray ya instalado («Workray ya está instalado» si se usa como aplicación, «Workray está instalado» cuando el
 // navegador lo acaba de instalar). Si el navegador ofrece su ventana de instalación (scripts/instalacion.js, la única
-// fuente del estado), el botón la abre; si no (Brave no la ofrece desde la página, ni ningún Chromium con Faro ya
+// fuente del estado), el botón la abre; si no (Brave no la ofrece desde la página, ni ningún Chromium con Workray ya
 // instalado), el botón despliega en el sitio los pasos de ese navegador, con el foco en ellos. Cuál es (Brave, Chrome o
 // Edge) se sabe por navigator.brave, la interfaz propia de Brave, o por las marcas de userAgentData, y solo sirve para
 // enseñar sus pasos; si no se sabe, se enseñan los de los tres. En Safari o Firefox esa pestaña no lleva botón: enseña

@@ -1,18 +1,18 @@
-// «Reparar Faro»: cuando la copia de la aplicación guardada en este dispositivo no es la de esta versión (el service
+// «Reparar Workray»: cuando la copia de la aplicación guardada en este dispositivo no es la de esta versión (el service
 // worker ha rechazado un archivo del motor que tenía guardado, o le falta: recorrido.error.motor-no-coincide), se
-// vuelve a descargar sin tocar lo que Faro guarda de la persona. La página pide al service worker activo que rehaga su
+// vuelve a descargar sin tocar lo que Workray guarda de la persona. La página pide al service worker activo que rehaga su
 // copia (src/service-worker/reparar.js, «Reparar la copia»: si falla la descarga, la copia no cambia; si falla al
 // copiar, lo copiado es de esta versión y lo comprobado que siga estropeado se vuelve a detectar; la copia del paquete
-// de datos no se toca) y, mientras tanto, Faro dice que se está reparando. Con éxito, lo dice y recarga la página, que
+// de datos no se toca) y, mientras tanto, Workray dice que se está reparando. Con éxito, lo dice y recarga la página, que
 // vuelve a empezar la conversación; el navegador no pregunta antes de salir, porque la persona ya sabe que la
-// conversación vuelve a empezar (data-actualizando, como al actualizar Faro). Cada petición lleva su número y solo
+// conversación vuelve a empezar (data-actualizando, como al actualizar Workray). Cada petición lleva su número y solo
 // cuenta la respuesta con ese número: la de un intento anterior que llega tarde no se toma por la del actual. La página
 // sigue la reparación como la copia del paquete (paquete-sin-conexion.js, seguirAlServiceWorker): desde su primer aviso
 // de progreso le repite la petición, con el mismo número, para que el navegador no lo detenga a mitad (Firefox lo para
 // tras un minuto sin eventos), y solo deja de esperar tras un rato sin avisos, no tras un plazo fijo: por una red
 // lenta, la reparación dura lo que tarde en bajar. Si el navegador lo había detenido, la petición lo vuelve a poner en
 // marcha y la reparación sigue con lo que ya había bajado (src/service-worker/reparar.js). Si falla (la red se ha
-// cortado, o lo que llega del servidor tampoco es de esta versión), Faro lo cuenta y ofrece volver a intentarlo, sin
+// cortado, o lo que llega del servidor tampoco es de esta versión), Workray lo cuenta y ofrece volver a intentarlo, sin
 // recargar ni dar de baja nada. Sin service worker que controle la página no hay copia que reparar: se recarga, y la
 // página vuelve a quedar controlada. Se conservan siempre localStorage, sessionStorage e IndexedDB. «Borrar todo», en
 // «Tus datos», queda como último recurso.
@@ -31,13 +31,13 @@ import { avisarDelFallo, enfocar } from './pagina.js';
 
 /** @import { Sugerencia } from './conversacion.js' */
 
-/** El botón de la reparación, el de volver a intentarla y lo que dice Faro mientras tanto y al terminar. */
+/** El botón de la reparación, el de volver a intentarla y lo que dice Workray mientras tanto y al terminar. */
 const REPARAR = traducible('recorrido.reparar');
 const REINTENTAR = traducible('recorrido.reintentar');
 const RECARGAR = traducible('recorrido.sin-textos.recargar');
 const REPARANDO = traducible('recorrido.reparando');
 const REPARADO = traducible('recorrido.reparado');
-/** Lo que dice Faro si la reparación no sale: por la red o sin respuesta, o porque lo que llega no es de la versión. */
+/** Lo que dice Workray si la reparación no sale: por la red o sin respuesta, o porque lo que llega no es de la versión. */
 export const ERROR_REPARAR_SIN_COMPLETAR = 'recorrido.error.reparar-sin-completar';
 export const ERROR_REPARAR_NO_COINCIDE = 'recorrido.error.reparar-no-coincide';
 /**
@@ -61,7 +61,7 @@ let ultimaPeticion = 0;
  *   raiz?: { dataset: DOMStringMap } }} Entorno
  */
 
-/** Lo que dice Faro en la conversación del recorrido mientras repara, al terminar y si falla. @type {Conversacion} */
+/** Lo que dice Workray en la conversación del recorrido mientras repara, al terminar y si falla. @type {Conversacion} */
 const EN_LA_CONVERSACION = {
   reparando: () => mostrarEspera(REPARANDO),
   reparado: () => actualizarEspera(REPARADO),
@@ -105,7 +105,7 @@ async function pedirLaReparacion(contenedor, controlador) {
 }
 
 /**
- * Repara la copia de la aplicación (ver la cabecera): Faro dice que se está reparando; con éxito, que ya está, y
+ * Repara la copia de la aplicación (ver la cabecera): Workray dice que se está reparando; con éxito, que ya está, y
  * recarga; si falla, lo cuenta y ofrece volver a intentarlo.
  * @param {Entorno} [entorno] Lo que usa del navegador y de la conversación; las pruebas lo sustituyen.
  * @returns {Promise<void>}
@@ -125,7 +125,7 @@ export async function repararLaCopia({
   const { ok, motivo } = await pedirLaReparacion(contenedor, controlador);
   if (ok) {
     conversacion.reparado();
-    // Sin la marca, si la persona cancelara la pregunta del navegador, se quedaría con «Faro ya está reparado.» en
+    // Sin la marca, si la persona cancelara la pregunta del navegador, se quedaría con «Workray ya está reparado.» en
     // espera y sin nada que hacer (recorrido.js, avisarAlSalir).
     raiz.dataset.actualizando = '';
     recargar();

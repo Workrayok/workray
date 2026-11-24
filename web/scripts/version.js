@@ -1,4 +1,4 @@
-// La versión de Faro con que se abrió esta página: la del service worker que la controlaba al cargarla. Si después toma
+// La versión de Workray con que se abrió esta página: la del service worker que la controlaba al cargarla. Si después toma
 // el control otro (se ha activado una versión nueva, desde esta pestaña o desde otra), lo que la página pida a partir
 // de entonces llegaría de la copia de la versión nueva. Mezclar archivos de dos versiones no da error: da una pantalla
 // descolocada o un script que falla. Por eso lo que se carga tarde (el paso 4 del recorrido, el diccionario del otro
@@ -13,7 +13,7 @@ function controlActual() {
 const controlAlAbrir = controlActual();
 
 /**
- * Desde que se abrió la página se ha activado otra versión de Faro. Sin service worker al abrirla no hay versión que
+ * Desde que se abrió la página se ha activado otra versión de Workray. Sin service worker al abrirla no hay versión que
  * comparar: el primero que toma el control guarda la copia de lo mismo que se acaba de cargar. Si la página pierde el
  * control (se desregistró el service worker), también devuelve `true`: ya no es la versión con que se abrió.
  * @returns {boolean}

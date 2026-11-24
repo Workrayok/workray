@@ -1,4 +1,4 @@
-// Lo que dice Faro al presentar cada fase de la ocupación, según cómo se ha llegado a ella (el motivo que deja la
+// Lo que dice Workray al presentar cada fase de la ocupación, según cómo se ha llegado a ella (el motivo que deja la
 // máquina de flujo-ocupacion.js). Lógica pura, sin DOM: devuelve los párrafos del mensaje, cada uno un traducible
 // (textos.js, claves recorrido.ocupacion.* y recorrido.explorar.*), un dato oficial (en el idioma de la página si
 // tiene su traducción) o un texto del motor con el idioma en que llegó.
@@ -12,7 +12,7 @@ import { textoDelMotor } from './traduccion-api.js';
 /** @import { EstadoOcupacion, Fase, Grupo, Motivo } from './flujo-ocupacion.js' */
 
 /**
- * Lo que dice Faro al explorar, según el motivo por el que se ha llegado; sin motivo propio, el inicio (alExplorar).
+ * Lo que dice Workray al explorar, según el motivo por el que se ha llegado; sin motivo propio, el inicio (alExplorar).
  * @type {Readonly<Partial<Record<Motivo, (flujo: EstadoOcupacion) => Parte[]>>>}
  */
 const AL_EXPLORAR = Object.freeze({
@@ -105,7 +105,7 @@ const POR_FASE = Object.freeze({
 });
 
 /**
- * Los párrafos con los que Faro presenta la fase de `flujo`. `grupo` es el grupo que se confirma, ya con su título y
+ * Los párrafos con los que Workray presenta la fase de `flujo`. `grupo` es el grupo que se confirma, ya con su título y
  * sus ocupaciones. Las fases sin mensaje propio (relatando, elegida) devuelven una lista vacía.
  * @param {EstadoOcupacion} flujo @param {Grupo} [grupo] @returns {Parte[]}
  */

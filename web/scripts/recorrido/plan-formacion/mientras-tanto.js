@@ -1,4 +1,4 @@
-/** Recursos abiertos de Faro para una hoja sin cursos. Son los mismos para todas las personas: se eligen por tema,
+/** Recursos abiertos de Workray para una hoja sin cursos. Son los mismos para todas las personas: se eligen por tema,
  * no por quién las lee, y no prometen nada. */
 import { crear } from '../../dom.js';
 

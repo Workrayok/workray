@@ -57,7 +57,7 @@ export const TEXTOS_VIGILANTE = {
   'panel.vigilante.decidido': 'Decisió: {fecha}.',
   'panel.vigilante.areas': 'Àrees avaluades en aquesta comprovació:',
   'panel.vigilante.titulo': 'Comprovar estat',
-  'panel.vigilante.intro': 'Avalua les proves disponibles sense iniciar una actualització de dades.',
+  'panel.vigilante.intro': 'Consulta el darrer estat i les comprovacions que el sustenten.',
   'panel.vigilante.comprobar': 'Comprovar estat',
   'panel.vigilante.historial': 'Consultar historial',
   'panel.vigilante.siguiente': 'Pàgina següent',

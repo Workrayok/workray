@@ -57,7 +57,7 @@ export const MIN_LETRAS_TAREA = 3;
  * @property {Tarea[]} tareas las de la persona, marcadas en la lista oficial de su grupo o contadas con sus palabras
  * @property {number} siguienteId el identificador de la próxima tarea (nuevaTarea lo consume)
  * @property {string | null} textoSinLeer lo que la persona escribió en «¿Haces algo más?» y no se llegó a leer porque
- *   volvió atrás mientras Faro lo leía: vuelve a la barra cuando vuelve a las tareas (paso-tareas.js)
+ *   volvió atrás mientras Workray lo leía: vuelve a la barra cuando vuelve a las tareas (paso-tareas.js)
  * @property {HojaConfirmada | null} hojaDeRuta la hoja de ruta de formación que la persona ha confirmado en el chat
  *   (hoja-de-ruta.js), con lo que respondió y los cursos que quitó; null mientras no ha confirmado ninguna
  */
@@ -110,7 +110,7 @@ export function hayAlgoQuePerder({ haHablado, escrito }) {
 }
 
 /**
- * Una tarea: { id, texto, tiempo, oficial (id de la tarea OIT elegida o null), propuesta (la que propuso Faro),
+ * Una tarea: { id, texto, tiempo, oficial (id de la tarea OIT elegida o null), propuesta (la que propuso Workray),
  * emparejadaPara (el texto para el que se hizo el emparejamiento), estimacion, estimadaPara, marcada,
  * sinEstimacion ({ para, motivo } cuando una tarea se queda sin nota) }. `marcada` dice que la persona la marcó en la
  * lista oficial de su grupo; las demás las contó con sus palabras. Consume un identificador del estado (`siguienteId`).

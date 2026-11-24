@@ -79,7 +79,7 @@
   };
 
   /**
-   * El manifiesto de cada idioma: el nombre y la descripción con que se instala Faro están en él, no en el HTML, y un
+   * El manifiesto de cada idioma: el nombre y la descripción con que se instala Workray están en él, no en el HTML, y un
    * manifiesto solo puede declarar un idioma (`lang`). Todos tienen el mismo `id` y el mismo `start_url`, así que
    * para el sistema son la misma aplicación. Se apunta aquí, antes del primer pintado, porque el navegador lee el
    * manifiesto una sola vez por página; al cambiar de idioma lo reapunta scripts/idioma.js.

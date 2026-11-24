@@ -1,14 +1,14 @@
-// Prepara el paquete de datos del motor para usar Faro sin conexión: pide al service worker que guarde su copia
+// Prepara el paquete de datos del motor para usar Workray sin conexión: pide al service worker que guarde su copia
 // (src/service-worker/paquete.js, «Paquete de datos»); que el navegador no borre lo guardado cuando le falte espacio se
-// pide al pulsar «Instalar Faro» (instalacion.js), no en cada visita. La copia se pide solo donde se usan los datos,
+// pide al pulsar «Instalar Workray» (instalacion.js), no en cada visita. La copia se pide solo donde se usan los datos,
 // porque pesan mucho más que el resto de la web y quien solo mira una página no los necesita: el recorrido al cargarse
-// (recorrido/preparacion.js), verificable.html antes de comprobarlos y, con Faro instalado, cualquier página
+// (recorrido/preparacion.js), verificable.html antes de comprobarlos y, con Workray instalado, cualquier página
 // (instalacion.js). Con la copia completa no se baja nada, y si un intento anterior se cortó, sigue donde lo dejó: los
 // archivos ya guardados no se vuelven a bajar (reanudación por archivos; src/service-worker/paquete.js). Pedirla varias
 // veces no repite descargas: el service worker reúne las peticiones en el intento en curso. Mientras la página esté
 // abierta, la sigue
 // hasta que el service worker dice cómo ha quedado (seguirLaCopia), con el mismo latido y el mismo plazo sin avisos que
-// «Reparar Faro» (seguirAlServiceWorker). El motor del dispositivo (motor-local/cliente.js) le pregunta además qué
+// «Reparar Workray» (seguirAlServiceWorker). El motor del dispositivo (motor-local/cliente.js) le pregunta además qué
 // versión del paquete leer.
 
 /**
@@ -181,7 +181,7 @@ function esEstado(datos) {
 /**
  * Pide almacenamiento persistente, si aún no lo es: sin él, el navegador puede borrar la copia cuando le falte
  * espacio. Cada navegador decide a su manera (algunos lo conceden sin preguntar, otros preguntan una vez); si lo
- * niega, Faro funciona igual y la copia se vuelve a bajar si se borra. No falla.
+ * niega, Workray funciona igual y la copia se vuelve a bajar si se borra. No falla.
  * @returns {Promise<void>} Se cumple al terminar de pedirlo, se conceda o no.
  */
 export async function pedirAlmacenPersistente() {
@@ -205,7 +205,7 @@ export async function pedirAlmacenPersistente() {
 
 /**
  * Pide al service worker un trabajo largo con `pedir` y lo sigue hasta su respuesta (el mensaje con que `esFinal`): es
- * la única forma de seguirlo, la de la copia del paquete (seguirLaCopia) y la de «Reparar Faro» (recorrido/reparar.js).
+ * la única forma de seguirlo, la de la copia del paquete (seguirLaCopia) y la de «Reparar Workray» (recorrido/reparar.js).
  * - Desde su primer aviso (el mensaje con que `esAviso`), le repite la petición cada LATIDO_DE_LA_PAGINA_MS, para que
  *   el navegador no lo detenga a mitad del trabajo. Él reúne las peticiones repetidas en el intento en curso.
  * - Si pasa PLAZO_SIN_AVANCE_MS sin ningún aviso después de haber contestado, se lo vuelve a pedir y espera otro plazo;

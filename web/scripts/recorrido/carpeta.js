@@ -1,4 +1,4 @@
-// Vista del chat mientras se prepara el informe en segundo plano y cuando se entrega: el pensamiento de Faro (sus
+// Vista del chat mientras se prepara el informe en segundo plano y cuando se entrega: el pensamiento de Workray (sus
 // pasos, con su ✓), la tarjeta del agente («La IA y tu trabajo», «Agente trabajando · calcula y cruza los datos»,
 // y al terminar «✓ Terminado · N hojas», con N contado del HTML del informe) y «Tu carpeta», con los documentos como
 // tarjetas. La tarjeta del agente está quieta mientras trabaja; al terminar, su estado cambia con un fundido corto.
@@ -37,9 +37,9 @@ function soloVisible(elemento) {
 }
 
 /**
- * El pensamiento de Faro en el paso 4: sus pasos, cortos y con su ✓, plegado en cuanto está puesto
+ * El pensamiento de Workray en el paso 4: sus pasos, cortos y con su ✓, plegado en cuanto está puesto
  * (crearPensamientoEnCurso, conversacion.js). Lo que viene detrás aparece cuando termina. Los detalles largos no se
- * dicen: el pensamiento enseña solo lo que hace Faro, en pocas palabras. Si empezó con el trabajo (`empezado`, de
+ * dicen: el pensamiento enseña solo lo que hace Workray, en pocas palabras. Si empezó con el trabajo (`empezado`, de
  * empezarAPensar), se termina ese mismo.
  * @param {{ texto: Parte, detalle?: Parte }[]} pasos @param {{ empezado?: HTMLElement | null }} [opciones]
  * @returns {HTMLElement}
@@ -81,8 +81,8 @@ export function crearTarjetaDelAgente() {
 }
 
 /**
- * La frase de Faro sobre el informe, encima de su tarjeta: mientras se prepara, que lo prepara un agente de IA de
- * Faro; terminado, que ya está listo; con un fallo, que no se ha podido terminar.
+ * La frase de Workray sobre el informe, encima de su tarjeta: mientras se prepara, que lo prepara un agente de IA de
+ * Workray; terminado, que ya está listo; con un fallo, que no se ha podido terminar.
  * @returns {HTMLElement}
  */
 export function crearFraseDelAgente() {
@@ -168,7 +168,7 @@ function accionesDeLaHoja() {
 
 /**
  * La tarjeta de la hoja de ruta: su lugar, el plan y sus cursos y, con su documento pintado (`lista`), «Leer» y
- * «Guardar en PDF o imprimir». Sin documento, dice que no se ha podido preparar (Faro lo cuenta en el chat).
+ * «Guardar en PDF o imprimir». Sin documento, dice que no se ha podido preparar (Workray lo cuenta en el chat).
  * @param {number} cursos de 0 a 2 @param {boolean} lista @returns {HTMLElement}
  */
 export function crearTarjetaDeLaHoja(cursos, lista) {

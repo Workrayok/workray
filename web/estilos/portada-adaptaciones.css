@@ -40,9 +40,8 @@
   }
 }
 
-/* Por debajo de 390 px, la marca de la cabecera ya no cabe junto al idioma y el tema sin bajar de 14 px. En la portada no
-   hace falta: es el enlace a esta misma página y la palabra grande está justo debajo. Las herramientas siguen en su
-   columna. */
+/* Por debajo de 390 px, se oculta el enlace de marca para dejar espacio a los controles de la cabecera.
+   La marca sigue visible en la apertura. */
 @media (max-width: 389px) {
   .cabecera > .marca {
     display: none;

@@ -1,10 +1,10 @@
-// La tarjeta de «¿Te dedicas a esto?»: el grupo que ha reconocido Faro, con su título oficial (y su código, discreto)
+// La tarjeta de «¿Te dedicas a esto?»: el grupo que ha reconocido Workray, con su título oficial (y su código, discreto)
 // y sus ocupaciones ESCO para elegir. En orden alfabético, con las formas masculina y femenina juntas y sin nada
 // elegido de antemano la primera vez; al volver a ella, con la que ya había elegido la persona, que puede seguir igual
 // o cambiarla. Con más de MAX_SIN_FILTRO ocupaciones, un filtro por palabra. Siempre con dos salidas: «Ninguna de
-// estas, pero es este tipo de trabajo» (se sigue solo con el grupo) y «No, es otra cosa» (Faro vuelve a preguntar).
+// estas, pero es este tipo de trabajo» (se sigue solo con el grupo) y «No, es otra cosa» (Workray vuelve a preguntar).
 // Si la IA propuso más grupos, van debajo, en «¿O es alguno de estos?», un botón por grupo. Los títulos se ven en el
-// idioma de la página si tienen su traducción de Faro y, si no, en castellano, marcados (datos-traducidos.js). Cada
+// idioma de la página si tienen su traducción de Workray y, si no, en castellano, marcados (datos-traducidos.js). Cada
 // ocupación se ve en su forma breve («Bombero/a de brigada acuática») y su nombre accesible es lo que se ve con las dos
 // formas enteras detrás (titulo-breve.js); el filtro la encuentra por cualquiera de las dos.
 
@@ -24,7 +24,7 @@ import { anunciar } from './pagina.js';
 const MAX_SIN_FILTRO = 15;
 /** El `name` de las casillas de las ocupaciones: una sola se puede marcar (ocupacionMarcada la lee). */
 const NOMBRE_DE_LA_OPCION = 'ocupacion';
-/** Sin tareas de la OIT: con qué estimará Faro las tareas de la persona, o que no podrá estimarlas. */
+/** Sin tareas de la OIT: con qué estimará Workray las tareas de la persona, o que no podrá estimarlas. */
 const SIN_TAREAS = traducible('recorrido.confirmar.sin-tareas');
 const CON_SUBGRUPO = traducible('recorrido.confirmar.con-subgrupo');
 const SIN_REFERENCIAS = traducible('recorrido.confirmar.sin-referencias');
@@ -161,7 +161,7 @@ function crearBoton(rotulo, alPulsar) {
 }
 
 /**
- * Sin tareas de la OIT, con qué estimará Faro las tareas de la persona: las del subgrupo, las más parecidas o ninguna.
+ * Sin tareas de la OIT, con qué estimará Workray las tareas de la persona: las del subgrupo, las más parecidas o ninguna.
  * @param {Grupo} grupo
  */
 function notaSinTareas(grupo) {

@@ -15,7 +15,7 @@ function textoDelFallo(error) {
 }
 
 /**
- * Cuenta el fallo: en `aviso`, si lo hay (el de un formulario que espera), y si no, como mensaje de error de Faro.
+ * Cuenta el fallo: en `aviso`, si lo hay (el de un formulario que espera), y si no, como mensaje de error de Workray.
  * @param {unknown} error @param {HTMLElement | null} aviso
  */
 export function contarFalloDeFormacion(error, aviso) {

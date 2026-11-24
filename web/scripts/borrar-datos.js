@@ -1,4 +1,4 @@
-// «Borrar todo» en «Tus datos» retira las preferencias de Faro, las copias locales y la clave de firma del motor.
+// «Borrar todo» en «Tus datos» retira las preferencias de Workray, las copias locales y la clave de firma del motor.
 // El recorrido vive en la página; los almacenes de otras aplicaciones y la configuración operativa del servicio no
 // se tocan. Las demás pestañas reciben el aviso compartido. Si otra pestaña bloquea la retirada de la clave,
 // se conserva el límite de espera de motor-local/secreto-firma.js. La confirmación usa el diccionario de sitio.js.
@@ -9,7 +9,7 @@ import { borrarSecretoDeFirma } from './motor-local/secreto-firma.js';
 import { COPIA_SECCIONES } from './secciones.js';
 import { texto } from './textos.js';
 
-/** Todas las claves que guarda Faro empiezan así («faro-tema», «faro-idioma»); las de otras webs no se tocan. */
+/** Todas las claves que guarda Workray empiezan así («faro-tema», «faro-idioma»); las de otras webs no se tocan. */
 const PREFIJO = 'faro-';
 /** La raíz de la web, de la que cuelgan el service worker y su copia: este archivo está en scripts/. */
 const BASE = new URL('../', import.meta.url);
@@ -22,7 +22,7 @@ const COPIA_DEL_ESTADO = `faro-estado:${BASE.href}`;
 /** Adónde vuelve la página después de borrar. */
 const INICIO = 'inicio.html';
 /**
- * Borra de `almacen` las claves de Faro que son de la persona (no las de la entidad).
+ * Borra de `almacen` las claves de Workray que son de la persona (no las de la entidad).
  * @param {Storage} almacen
  * @returns {void}
  */
@@ -34,7 +34,7 @@ function borrarClaves(almacen) {
 }
 
 /**
- * Borra las claves de Faro de localStorage y de sessionStorage, cada uno por su lado: si uno no se puede leer o borrar
+ * Borra las claves de Workray de localStorage y de sessionStorage, cada uno por su lado: si uno no se puede leer o borrar
  * (almacenamiento bloqueado: SecurityError), el otro se intenta igual, y el fallo queda en la consola.
  * @returns {void}
  */
@@ -99,7 +99,7 @@ function avisarSiFallo(resultado, aviso) {
 }
 
 /**
- * «Borrar todo»: si la persona lo confirma, intenta borrar lo de Faro en este navegador, avisa a las demás pestañas y
+ * «Borrar todo»: si la persona lo confirma, intenta borrar lo de Workray en este navegador, avisa a las demás pestañas y
  * vuelve al inicio si se ha confirmado el borrado de la clave. Si falla o queda bloqueado, permite volver a intentarlo.
  * Se espera a cada intento antes de informar; los fallos quedan también en la consola.
  * @returns {Promise<void>}

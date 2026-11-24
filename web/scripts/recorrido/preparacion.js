@@ -1,4 +1,4 @@
-// La barra con que el aviso «Faro se está preparando…» del chat enseña la primera vez cuánto falta: la copia del paquete
+// La barra con que el aviso «Workray se está preparando…» del chat enseña la primera vez cuánto falta: la copia del paquete
 // que hace el service worker y la carga del motor del dispositivo, en un solo porcentaje (avance-de-la-preparacion.js).
 // - Pide la copia y la escucha desde que se carga la página, para saber cómo va antes de que la persona escriba.
 // - La barra solo se mueve cuando llega un avance real: sin movimiento en bucle, y sin transición con
@@ -6,7 +6,7 @@
 // - El lector de pantalla oye el porcentaje solo al 25, 50, 75 y 100 %: la línea que se ve cambia más a menudo y no se
 //   lee (aria-hidden), y la barra (role="progressbar") lleva el valor para quien la consulte.
 // - Si no llega ningún avance (por un fallo), el aviso se queda con su texto, sin barra.
-// - Si el motor del dispositivo no se puede usar (un fallo que no es de paso), el aviso que dice que Faro se prepara se
+// - Si el motor del dispositivo no se puede usar (un fallo que no es de paso), el aviso que dice que Workray se prepara se
 //   retira de la conversación: ya no es verdad, y lo que ha pasado lo cuenta el fallo (detenerLaPreparacion).
 
 import { crear } from '../dom.js';
@@ -103,7 +103,7 @@ function copiandose() {
 
 /**
  * Llama a `alPreparar` en cuanto se sabe que la copia del paquete se está haciendo, ya o más tarde, para que el chat
- * diga que Faro se prepara mientras espera al motor. Devuelve con qué dejar de esperarlo.
+ * diga que Workray se prepara mientras espera al motor. Devuelve con qué dejar de esperarlo.
  * @param {() => void} alPreparar @returns {() => void}
  */
 export function alCopiarseElPaquete(alPreparar) {
@@ -133,7 +133,7 @@ export function anotarReintento() {
 
 /**
  * El motor del dispositivo no se puede usar en esta página, y volver a pedirlo no lo arregla: la preparación no va a
- * terminar, y el aviso que dice que Faro se prepara se retira.
+ * terminar, y el aviso que dice que Workray se prepara se retira.
  */
 export function detenerLaPreparacion() {
   if (!preparacion.listo && !preparacion.detenida) {
@@ -242,7 +242,7 @@ function anunciar(anuncio, anunciado, porcentaje, cambiaLaCopia) {
 }
 
 /**
- * Añade la barra al aviso del chat que dice que Faro se prepara, en cuanto hay un avance que enseñar, y la mueve con
+ * Añade la barra al aviso del chat que dice que Workray se prepara, en cuanto hay un avance que enseñar, y la mueve con
  * cada uno hasta el 100 %. Sin avances, el aviso no cambia. Si la preparación se detiene (detenerLaPreparacion), el
  * aviso se retira.
  * @param {HTMLElement} mensaje El aviso (conversacion.js, decirFaro). @returns {HTMLElement} El mismo aviso.

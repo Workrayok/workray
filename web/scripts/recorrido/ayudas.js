@@ -1,5 +1,5 @@
 // «Ayuda»: comienzos de frase para quien no sabe por dónde empezar a escribir. Solo comienzos («Trabajo como…»),
-// nunca nombres de ocupaciones ni de tareas: Faro no sugiere a nadie qué es ni qué hace, porque un ejemplo empuja la
+// nunca nombres de ocupaciones ni de tareas: Workray no sugiere a nadie qué es ni qué hace, porque un ejemplo empuja la
 // respuesta hacia él. El comienzo elegido se añade a lo ya escrito, sin borrarlo ni enviarlo.
 //
 // Cada paso tiene los suyos: la respuesta a «¿A qué te dedicas?» (también en el relato libre) y lo que la persona

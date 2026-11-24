@@ -5,7 +5,7 @@
 // ninguna petición de red lleva el resultado. Si este dispositivo aún no tiene el paquete de datos, el motor lo pide
 // como siempre, y eso no lleva nada del resultado. Rehacerlo no necesita IA: el resultado ya está calculado.
 // Un código que no supera la validación de formato, fecha o referencias del paquete se rechaza con una línea de
-// Faro, y la conversación sigue como siempre. Nada del resultado se guarda.
+// Workray, y la conversación sigue como siempre. Nada del resultado se guarda.
 
 import { esObjeto } from '../json.js';
 import { MotorQueNoCoincide, pedirAlMotorLocal } from '../motor-local/cliente.js';
@@ -73,7 +73,7 @@ async function falloDelRelojAtrasado(respuesta) {
 
 /**
  * El motor del dispositivo no se puede usar porque su copia no es la de esta versión (MotorQueNoCoincide): falla con la
- * explicación del recorrido (ERROR_MOTOR_QUE_NO_COINCIDE), la que ofrece «Reparar Faro», como en el transporte
+ * explicación del recorrido (ERROR_MOTOR_QUE_NO_COINCIDE), la que ofrece «Reparar Workray», como en el transporte
  * (recorrido/api/transporte.js). Cualquier otro fallo sigue tal cual.
  * @param {unknown} error @returns {never}
  */

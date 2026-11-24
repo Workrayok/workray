@@ -87,7 +87,7 @@ function sesionExportable(sesion, desde) {
   return !sesion.fin || !horaConZonaValida(sesion.fin) || Date.parse(sesion.fin) > Date.parse(sesion.inicio);
 }
 /** Cada evento: el día de estudio o la sesión, con el curso, su ficha oficial y la nota de quién lo fija. Un día de
- * estudio es una propuesta de Faro y queda libre en la agenda; una sesión la publica el proveedor y ocupa su hora.
+ * estudio es una propuesta de Workray y queda libre en la agenda; una sesión la publica el proveedor y ocupa su hora.
  * @param {PlanElegido} plan @param {Cronograma} cronograma @returns {string[][]} */
 function eventosDelPlan(plan, cronograma) {
   const d = plan.idioma === 'ca' ? CA : ES;

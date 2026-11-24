@@ -1,9 +1,9 @@
-// Recorrido de Faro en conversación: ocupación (con el relato libre si la persona lo prefiere) → tareas → informe.
+// Recorrido de Workray en conversación: ocupación (con el relato libre si la persona lo prefiere) → tareas → informe.
 // El contenido del recorrido vive en la memoria de esta página: no se guarda en los almacenes del navegador ni en el
 // servidor.
 // Este archivo solo arranca las piezas y resuelve lo que cruza los pasos: volver atrás, borrarlo todo, empezar una
 // conversación nueva y no perderla al salir de la página, que lo borraría todo: con algo que perder, el navegador
-// pregunta antes de cerrarla o recargarla, y los enlaces a otras páginas de Faro se abren en otra pestaña
+// pregunta antes de cerrarla o recargarla, y los enlaces a otras páginas de Workray se abren en otra pestaña
 // (recorrido/enlaces-de-salida.js). Cada paso (paso-*.js) y sus piezas comunes están en scripts/recorrido/, y todas las
 // llamadas a la API, en scripts/recorrido/api.js (cómo viajan y qué significa cada fallo, en api/). Qué hace cada
 // módulo, en scripts/recorrido/README.md.
@@ -13,8 +13,8 @@
 // Sin diccionario disponible no arranca la conversación: enseña el aviso fijo de la página para volver a cargarla.
 // Todo lo que el recorrido puede necesitar más tarde (el paso 4 y el diccionario del otro idioma) lo trae en cuanto la
 // página termina de cargar: una página con un recorrido a medias no puede pedir nada después, porque entretanto podría
-// haberse activado una versión nueva de Faro y llegaría de ella (scripts/instalacion.js, «Versión nueva»). Si aun así
-// el paso 4 no está cuando se pide el informe, se pide entonces; si no llega, Faro lo dice y se puede volver a pedir.
+// haberse activado una versión nueva de Workray y llegaría de ella (scripts/instalacion.js, «Versión nueva»). Si aun así
+// el paso 4 no está cuando se pide el informe, se pide entonces; si no llega, Workray lo dice y se puede volver a pedir.
 
 import './sitio.js';
 import './compatibilidad.js';
@@ -124,7 +124,7 @@ async function cargarPaso4() {
   return paso4;
 }
 
-/** Faro dice por qué no puede preparar el informe; lo que lleva hecho la persona sigue en la página. */
+/** Workray dice por qué no puede preparar el informe; lo que lleva hecho la persona sigue en la página. */
 function avisarPaso4QueFalta() {
   const clave = versionCambiada() ? 'recorrido.informe.version-nueva' : 'recorrido.informe.sin-paso';
   mostrarError(traducible(clave));
@@ -183,7 +183,7 @@ function volver({ target }) {
 
 /**
  * «Borrar el informe y lo escrito» y «Nueva conversación»: cancela lo pendiente, olvida el recorrido y la conversación,
- * y Faro vuelve a saludar. Con `motivo` (lo borró otra pestaña), Faro lo dice en lugar de «He borrado…», antes del
+ * y Workray vuelve a saludar. Con `motivo` (lo borró otra pestaña), Workray lo dice en lugar de «He borrado…», antes del
  * saludo y una sola vez.
  * @param {Traducible} [motivo] Por qué se borra, si no lo pidió la persona en esta pestaña.
  */
@@ -203,7 +203,7 @@ function borrarTodo(motivo) {
   document.getElementById('aviso-emparejar')?.remove();
   vaciarBarra();
   window.scrollTo(0, 0);
-  // Faro dice que lo ha borrado en su primer mensaje, que ya se anuncia: no hace falta otro aviso.
+  // Workray dice que lo ha borrado en su primer mensaje, que ya se anuncia: no hace falta otro aviso.
   empezarConversacion({ borrado: true, ...(motivo ? { motivo } : {}) });
   ofrecerEjemplo();
   enfocarCompositor();
@@ -228,7 +228,7 @@ function hayAlgoQueSePerderia() {
  * @param {BeforeUnloadEvent} evento
  */
 function avisarAlSalir(evento) {
-  // Si la persona ya confirmó que recarga para actualizar Faro (scripts/instalacion.js), la página lo marca
+  // Si la persona ya confirmó que recarga para actualizar Workray (scripts/instalacion.js), la página lo marca
   // con data-actualizando y no se le pregunta dos veces.
   if ('actualizando' in document.documentElement.dataset) {
     return;
@@ -289,7 +289,7 @@ function prepararDialogoNueva() {
 }
 
 /**
- * «Borrar todo» en otra pestaña (aviso-de-borrado.js): si aquí había algo, este recorrido se olvida también y Faro lo
+ * «Borrar todo» en otra pestaña (aviso-de-borrado.js): si aquí había algo, este recorrido se olvida también y Workray lo
  * dice en una línea. Si no queda ningún contenido, no se añade otro aviso.
  */
 function alBorrarEnOtraPestana() {
@@ -321,7 +321,7 @@ async function abrirResultadoRecibido(codigo) {
 
 /**
  * El enlace de otro dispositivo abierto en esta misma pestaña, con la página ya cargada: solo cambia el fragmento. Su
- * código sale de la barra igual; si hay un recorrido que se perdería, Faro dice cómo abrirlo en vez de mezclarlo.
+ * código sale de la barra igual; si hay un recorrido que se perdería, Workray dice cómo abrirlo en vez de mezclarlo.
  */
 function alCambiarElFragmento() {
   const codigo = tomarCodigoDelFragmento();
@@ -331,7 +331,7 @@ function alCambiarElFragmento() {
   if (hayAlgoQueSePerderia()) {
     decirFaro(traducible('recorrido.pasar.en-curso'), { tipo: 'nota' });
   } else {
-    // Sin await: lo pinta el paso 4 cuando llega, y si no llega, Faro lo dice (avisarPaso4QueFalta).
+    // Sin await: lo pinta el paso 4 cuando llega, y si no llega, Workray lo dice (avisarPaso4QueFalta).
     void abrirResultadoRecibido(codigo);
   }
 }
@@ -375,7 +375,7 @@ function iniciarRecorrido(codigoDeOtroDispositivo) {
   }
 }
 
-// Sin ningún diccionario (no ha llegado ni el del idioma elegido ni el castellano), Faro no tiene con qué hablar: en
+// Sin ningún diccionario (no ha llegado ni el del idioma elegido ni el castellano), Workray no tiene con qué hablar: en
 // lugar de una conversación sin textos, el aviso fijo de recorrido.html, en castellano, con la manera de recargar. Se
 // copia en la alerta, que estaba vacía, para que el lector de pantalla lo anuncie.
 if (hayDiccionario(idiomaActual())) {

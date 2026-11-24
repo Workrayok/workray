@@ -186,11 +186,11 @@ function conectarMenu(selector) {
 let avisoDeFallo = null;
 
 /**
- * Dice que el diccionario de `idioma` no ha llegado: por la conexión o, si se ha activado una versión nueva de Faro
+ * Dice que el diccionario de `idioma` no ha llegado: por la conexión o, si se ha activado una versión nueva de Workray
  * desde que se abrió la página, porque hay que volver a cargarla. Sin ningún diccionario no hay con qué decirlo: la
  * página se queda con su HTML, en castellano.
  * @param {string} idioma El idioma cuyo diccionario no ha llegado.
- * @param {{ porVersion?: boolean }} [opciones] `porVersion`: si el motivo es una versión nueva de Faro.
+ * @param {{ porVersion?: boolean }} [opciones] `porVersion`: si el motivo es una versión nueva de Workray.
  * @returns {void}
  */
 export function avisarDeIdiomaNoCargado(idioma, { porVersion = false } = {}) {

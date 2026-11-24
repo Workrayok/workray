@@ -1,5 +1,5 @@
-// Los enlaces que sacan de la página del recorrido. Faro no guarda la conversación (recorrido.js): salir de la página la
-// borra. Mientras haya algo que perder, los enlaces a otras páginas de Faro se abren en otra pestaña y la conversación
+// Los enlaces que sacan de la página del recorrido. Workray no guarda la conversación (recorrido.js): salir de la página la
+// borra. Mientras haya algo que perder, los enlaces a otras páginas de Workray se abren en otra pestaña y la conversación
 // sigue intacta en esta; sin nada que perder, se navega en la misma pestaña, como en el resto del sitio. Qué es «algo
 // que perder» lo decide quien llama, con la misma función que usa el aviso al cerrar o recargar la página.
 //
@@ -35,7 +35,7 @@ function cambiarPalabra(elemento, atributo, palabra, poner) {
 }
 
 /**
- * Si seguir el enlace saca de esta página hacia otra de Faro: la misma web, otra dirección o la misma sin fragmento (que
+ * Si seguir el enlace saca de esta página hacia otra de Workray: la misma web, otra dirección o la misma sin fragmento (que
  * la vuelve a cargar). Un fragmento de esta misma página («Saltar al contenido»), otra web, un teléfono o una descarga no.
  * @param {HTMLAnchorElement} enlace @returns {boolean}
  */

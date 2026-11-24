@@ -8,7 +8,7 @@ export const CANAL_DE_BORRADO = 'faro-borrar';
 const MENSAJE_DE_BORRADO = 'borrar-todo';
 
 /**
- * Avisa a las demás pestañas de que se han borrado los datos de Faro. Sin BroadcastChannel (navegadores antiguos), no
+ * Avisa a las demás pestañas de que se han borrado los datos de Workray. Sin BroadcastChannel (navegadores antiguos), no
  * avisa a nadie.
  * @returns {void}
  */
@@ -22,7 +22,7 @@ export function avisarBorrado() {
 }
 
 /**
- * Llama a `alBorrar` cada vez que otra pestaña avisa de que ha borrado los datos de Faro. Un navegador sin
+ * Llama a `alBorrar` cada vez que otra pestaña avisa de que ha borrado los datos de Workray. Un navegador sin
  * BroadcastChannel no avisa ni escucha: cada pestaña sigue con lo suyo hasta recargarse.
  * @param {() => void} alBorrar @returns {() => void} cómo dejar de escuchar
  */

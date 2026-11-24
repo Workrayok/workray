@@ -35,7 +35,7 @@ const LIMITE_TOTAL_MS = 900_000;
  */
 const LIMITE_DE_LA_COPIA_MS = 1_800_000;
 /**
- * Lo que dice Faro si los datos del motor no se han terminado de preparar: con «Volver a intentarlo»
+ * Lo que dice Workray si los datos del motor no se han terminado de preparar: con «Volver a intentarlo»
  * (paso-ocupacion.js). No atribuye el fallo a la conexión: puede venir de ella, del almacenamiento o del dispositivo.
  */
 const SIN_DATOS = traducible(ERROR_SIN_DATOS);

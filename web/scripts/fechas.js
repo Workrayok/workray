@@ -1,5 +1,5 @@
 // Generado desde src/comun/fechas.js; no editar esta copia.
-// Las fechas, las horas y los nombres de idiomas que Faro escribe, en la web y en el informe, iguales en cualquier
+// Las fechas, las horas y los nombres de idiomas que Workray escribe, en la web y en el informe, iguales en cualquier
 // navegador y en Node. Cada motor trae sus propios nombres de meses, de días y de idiomas y sus propios patrones (en
 // catalán, WebKit escribe «25 oct. 2026» donde Chromium escribe «25 d’oct. del 2026»), así que del navegador solo se
 // toman números: año, mes, día, hora y minuto en la zona pedida. Los nombres, las preposiciones, los artículos y el
@@ -13,7 +13,7 @@
  * @typedef {Readonly<{anio:number,mes:number,dia:number,hora:number,minuto:number,segundo:number,diaSemana:number}>} PartesFecha
  */
 
-/** La zona en la que Faro enseña los instantes: la hora de Barcelona. */
+/** La zona en la que Workray enseña los instantes: la hora de Barcelona. */
 export const ZONA_BARCELONA = 'Europe/Madrid';
 
 const DIA_ISO = /^(\d{4})-(\d{2})-(\d{2})$/u;

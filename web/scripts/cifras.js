@@ -1,8 +1,8 @@
 // Generado desde src/comun/cifras.js; no editar esta copia.
-// Las cifras que Faro escribe, en la web y en el informe, iguales en cualquier navegador y en Node: en castellano y en
+// Las cifras que Workray escribe, en la web y en el informe, iguales en cualquier navegador y en Node: en castellano y en
 // catalán, con punto de miles siempre y coma decimal («4.000», «0,75»); en inglés, a la manera de Estados Unidos, con
 // coma de miles y punto decimal («4,000», «0.75»). No se piden a Intl: un motor sin `useGrouping: 'always'` escribiría
-// «4000» donde Faro escribe «4.000». Se redondea, como Intl, sobre la forma decimal más corta del número («0.745» da
+// «4000» donde Workray escribe «4.000». Se redondea, como Intl, sobre la forma decimal más corta del número («0.745» da
 // «0,75»).
 
 /** @typedef {'es'|'ca'|'en'} IdiomaCifra */

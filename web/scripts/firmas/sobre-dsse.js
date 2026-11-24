@@ -11,7 +11,7 @@ const CARACTERES_POR_GRUPO = 4;
 
 /**
  * El tipo de cada contenido firmado. El de la lista de materiales de IA es el tipo registrado de CycloneDX en JSON
- * (IANA); los demás son propios de Faro, en el árbol de fabricante («vnd.», RFC 6838).
+ * (IANA); los demás son propios de Workray, en el árbol de fabricante («vnd.», RFC 6838).
  */
 export const TIPOS = Object.freeze({
   aiBom: 'application/vnd.cyclonedx+json',

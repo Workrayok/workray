@@ -1,15 +1,15 @@
-// El paso de ocupación con el motor del dispositivo. La persona contesta a «¿A qué te dedicas?» y Faro pregunta y
+// El paso de ocupación con el motor del dispositivo. La persona contesta a «¿A qué te dedicas?» y Workray pregunta y
 // propone con su propia IA (buscador, vectores, clasificador, fusión calibrada y motor de preguntas:
 // motores/ocupaciones/src/recorrido), sin que lo escrito salga del dispositivo. Este módulo da las piezas que usa
 // paso-ocupacion.js: la petición al motor (con los reintentos de la primera carga, espera-del-motor.js), sus preguntas
-// como mensajes de Faro con respuestas rápidas debajo, sus propuestas como tarjetas que se eligen dentro del mensaje (en
+// como mensajes de Workray con respuestas rápidas debajo, sus propuestas como tarjetas que se eligen dentro del mensaje (en
 // la conversación, sin tarjeta aparte) y las clasificaciones con que lo que decide el motor entra en la máquina de la
 // ocupación (flujo-ocupacion.js), que ya sabe confirmar un grupo, abrir una pregunta, explorar la clasificación oficial
 // y pasar a las tareas.
 //
 // La conversación se resuelve con el motor del dispositivo; no selecciona ni consulta un proveedor externo.
 //
-// El pensamiento de Faro: empieza cuando se pide el paso al motor (empezarAPensar, conversacion.js) y, sobre cada
+// El pensamiento de Workray: empieza cuando se pide el paso al motor (empezarAPensar, conversacion.js) y, sobre cada
 // pregunta o propuesta, en cuanto el motor responde, se pliega en «Cómo lo he pensado» con sus pasos cortos
 // (crearPensamientoEnCurso) y deja ver la pregunta o la propuesta. Solo cuenta el trabajo que ha hecho de verdad,
 // con la lectura que devuelve el paso (motores/ocupaciones/src/recorrido/pantalla/servicio.ts, Lectura): si ha
@@ -71,7 +71,7 @@ let ultimoPaso = null;
  * cuenta que está copiando el paquete (la petición espera a que acabe). Con la primera respuesta, la preparación ha
  * terminado (preparacion.js). Si los datos no se han podido preparar o el motor no arranca, falla con un ErrorFaro que
  * quien pide cuenta, con «Volver a intentarlo»; si el motor no es el de esta versión, sin él (motor.js). Con `senal`
- * cancelada (la persona sale del paso), deja de reintentar y falla como una cancelación, sin que Faro diga nada.
+ * cancelada (la persona sale del paso), deja de reintentar y falla como una cancelación, sin que Workray diga nada.
  * @param {Record<string, unknown>} cuerpo
  * @param {{ alPreparar?: () => void, esperar?: (ms: number, senal: AbortSignal) => Promise<unknown>,
  *   senal?: AbortSignal }} [opciones]
@@ -137,7 +137,7 @@ function apuntarPaso(respuesta, paso) {
 const GRUPO_CON_OCUPACIONES = /^\d{4}$/;
 /** Lo que junta varios grupos en una opción (motores/ocupaciones/src/recorrido/preguntas/preguntas.ts, JUNTOS). */
 const JUNTOS = '+';
-/** Lo que separa el grupo del resto en un código ESCO de Faro («4110.1»). */
+/** Lo que separa el grupo del resto en un código ESCO de Workray («4110.1»). */
 const PUNTO_ESCO = '.';
 /** Cómo junta el motor las formas y los títulos de una opción. */
 const O = ' o ';
@@ -314,13 +314,13 @@ function tituloDe(h) {
 const PREGUNTAS_DE_TRABAJOS = new Set(['grupo', 'area', 'ocupacion']);
 
 /**
- * Una pregunta del motor para la conversación: lo que dice Faro y una respuesta rápida por opción, con «No lo sé»
+ * Una pregunta del motor para la conversación: lo que dice Workray y una respuesta rápida por opción, con «No lo sé»
  * marcada como neutra. `conSalida` dice si sus opciones son trabajos, y entonces cabe
  * «Ninguna, buscar en la clasificación».
  * Si sus opciones son trabajos y se reconocen sus ocupaciones (opcionBreve), cada una lleva `breve`: cómo se ve, con
  * la forma breve de sus títulos, su nombre accesible y su nombre entero. Lo que dice la persona al elegirla
  * (`dicho`) sigue siendo el texto del motor, entero, como el resto de la conversación.
- * El enunciado lleva delante el pensamiento de Faro, si el motor ha dado su lectura.
+ * El enunciado lleva delante el pensamiento de Workray, si el motor ha dado su lectura.
  * @param {{ id: string, tipo?: string, texto: string, opciones: { id: string, texto?: string }[] }} pregunta
  * @param {Idioma} idioma
  * @returns {{ enunciado: (Parte | Node)[], opciones: { id: string, dicho: Parte, neutra: boolean,
@@ -368,7 +368,7 @@ function enteroSiSeAcorta(version, idioma) {
 }
 
 /**
- * El pensamiento de Faro sobre el último paso del motor, con lo que ha hecho de verdad, en pasos cortos: ha leído lo
+ * El pensamiento de Workray sobre el último paso del motor, con lo que ha hecho de verdad, en pasos cortos: ha leído lo
  * que le cuentan (y corregido sus palabras, si lo ha hecho), lo ha comparado con las ocupaciones oficiales por palabras
  * y, según lo que tuviera cargado el motor, por significado (la tabla de vectores) y con el clasificador, y
  * `conclusion` (prepara una pregunta o verifica las más parecidas). Sin la lectura del paso, nada.
@@ -594,7 +594,7 @@ function eleccionDePropuesta(paso, alternativas, acciones) {
 }
 
 /**
- * Una propuesta del motor para la conversación: el mensaje de Faro (su pensamiento, una frase que dice qué hacer, la
+ * Una propuesta del motor para la conversación: el mensaje de Workray (su pensamiento, una frase que dice qué hacer, la
  * nota de una comparación con menos información si la ha habido y las tarjetas para elegir, con «Continuar» y las
  * salidas). `acciones` es lo que hace cada salida (paso-ocupacion.js).
  * Devuelve las partes del mensaje, el control que recibe el foco y los controles que se retiran al responder.
@@ -653,7 +653,7 @@ export function clasificacionSinGrupo(idioma) {
 }
 
 /**
- * El motor no ha entendido el texto: Faro pide que cuente un día normal, con una pregunta abierta de la máquina (lo
+ * El motor no ha entendido el texto: Workray pide que cuente un día normal, con una pregunta abierta de la máquina (lo
  * que se escriba se suma a lo de antes). La pregunta se guarda traducible, para que siga el idioma de la página.
  * @param {Idioma} idioma
  */
@@ -674,7 +674,7 @@ const RESPUESTA_DE_CORTESIA = Object.freeze({
   saludo: 'recorrido.local.cortesia.saludo',
 });
 
-/** Lo que responde Faro a un saludo, un «gracias» o una pregunta sobre Faro. @param {readonly string[]} tipos */
+/** Lo que responde Workray a un saludo, un «gracias» o una pregunta sobre Workray. @param {readonly string[]} tipos */
 export function respuestaDeCortesia(tipos) {
   const tipo = /** @type {keyof typeof RESPUESTA_DE_CORTESIA} */ (
     Object.keys(RESPUESTA_DE_CORTESIA).find((x) => tipos.includes(x)) ?? 'saludo'

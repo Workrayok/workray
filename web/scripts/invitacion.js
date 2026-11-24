@@ -187,7 +187,7 @@ export function iniciarInvitacion() {
 
 // Al evaluarse, antes que el resto de la página: la invitación sale de la dirección en cuanto se carga el módulo.
 recogerInvitacion();
-// Pegar el enlace en una pestaña que ya muestra la misma página de Faro no la recarga: solo cambia el fragmento.
+// Pegar el enlace en una pestaña que ya muestra la misma página de Workray no la recarga: solo cambia el fragmento.
 if (typeof window !== 'undefined') {
   window.addEventListener('hashchange', () => {
     if (recogerInvitacion() !== null) {

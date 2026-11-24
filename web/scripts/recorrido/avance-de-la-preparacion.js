@@ -1,4 +1,4 @@
-// La cuenta del porcentaje con que el chat enseña cómo se prepara Faro la primera vez (preparacion.js), aparte para
+// La cuenta del porcentaje con que el chat enseña cómo se prepara Workray la primera vez (preparacion.js), aparte para
 // poder probarla sin navegador. Junta dos avances reales, nunca uno inventado ni uno que pase con el tiempo:
 // - La copia del paquete para usar sin conexión, que hace el service worker: cuenta los bytes guardados frente a los
 //   totales, con el tamaño de cada archivo que escribe npm run web:preparar (src/service-worker/generado.js,

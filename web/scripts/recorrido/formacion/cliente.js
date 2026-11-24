@@ -216,7 +216,7 @@ export function leerSeleccion(v) {
   }
   return /** @type {SeleccionFormacion} */ (/** @type {unknown} */ (v));
 }
-/** El fallo de una respuesta de la formación local: con el reloj atrasado, el de Faro con su explicación; con otra, solo
+/** El fallo de una respuesta de la formación local: con el reloj atrasado, el de Workray con su explicación; con otra, solo
  * su código, que cuenta quien llama.
  * @param {Response} respuesta @returns {Promise<Error>} */
 async function falloDeLaRespuesta(respuesta) {

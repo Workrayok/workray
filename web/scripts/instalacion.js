@@ -1,23 +1,23 @@
-// Instalación de Faro como aplicación (PWA) y aviso de versión nueva del service worker.
+// Instalación de Workray como aplicación (PWA) y aviso de versión nueva del service worker.
 // Sin contexto seguro o service worker se pueden leer las páginas; faltan la copia sin conexión y el recorrido local.
 //
-// Este módulo es la única fuente de lo que se sabe de la instalación en la página (estadoDeLaInstalacion): si Faro
+// Este módulo es la única fuente de lo que se sabe de la instalación en la página (estadoDeLaInstalacion): si Workray
 // está abierto como aplicación, si el navegador acaba de instalarlo o si ofrece ahora su propia ventana de instalación.
 // Esa ventana llega con el evento beforeinstallprompt (Chromium), que se guarda desde que se carga el módulo, antes de
-// que la página termine de arrancar, para no perderlo. Lo usan el enlace «Instalar Faro» que este módulo pone en el
+// que la página termine de arrancar, para no perderlo. Lo usan el enlace «Instalar Workray» que este módulo pone en el
 // menú, que lleva a la página instalar.html, y esa página (scripts/instalar.js), que abre la ventana con instalar().
 // El enlace está siempre, también sin service worker o sin contexto seguro (hay Safari que no ofrece service worker),
-// salvo en la propia instalar.html y con Faro ya instalado. Solo la vigilancia de versiones, el registro del service
+// salvo en la propia instalar.html y con Workray ya instalado. Solo la vigilancia de versiones, el registro del service
 // worker y la actualización periódica dependen de que el navegador los admita.
 //
 // Copia de los datos del motor: cada página registra el service worker (la copia de la web y del motor comprobado),
 // pero los datos del motor, que pesan mucho más que todo lo demás, se piden solo donde se usan, para no bajarlos a
 // quien solo mira una página. En el navegador los pide el recorrido al cargarse (recorrido/preparacion.js), y
-// verificable.html antes de comprobarlos; con Faro instalado los pide este módulo en cualquier página, al instalarse (appinstalled) y
+// verificable.html antes de comprobarlos; con Workray instalado los pide este módulo en cualquier página, al instalarse (appinstalled) y
 // cada vez que se abre como aplicación (prepararLaCopiaDeLaAplicacion): quien lo instala quiere usarlo sin conexión.
 //
 // Versión nueva: el service worker sirve cada página entera desde la copia de su versión (src/service-worker/servir.js), y una
-// versión nueva se activa para todas las pestañas de Faro a la vez. Una página se recarga entera o se queda entera como
+// versión nueva se activa para todas las pestañas de Workray a la vez. Una página se recarga entera o se queda entera como
 // está. Estas reglas coordinan activación y recarga para evitar mezclar versiones:
 // - Se activa sola solo si ni esta pestaña ni ninguna otra tiene nada que perder (las pestañas se preguntan por un
 //   BroadcastChannel). Entonces toda pestaña sin nada que perder se recarga, y el navegador la devuelve al mismo sitio.
@@ -26,8 +26,8 @@
 //   «Actualizar» pide confirmación y, si otra pestaña tiene algo a medias, lo dice en lugar de activar.
 // - Lo que una página con algo que perder cargue después (el paso 4, el otro diccionario) no puede llegar de la versión
 //   nueva: el recorrido lo trae en cuanto termina de cargar, y lo que falte se niega a cargarlo (scripts/version.js).
-// Donde el navegador lo ofrece y lo permite (Faro instalado), pide además que la versión nueva se baje y se compruebe
-// en segundo plano (pedirActualizacionPeriodica): al abrir Faro ya está lista y entra con las mismas reglas.
+// Donde el navegador lo ofrece y lo permite (Workray instalado), pide además que la versión nueva se baje y se compruebe
+// en segundo plano (pedirActualizacionPeriodica): al abrir Workray ya está lista y entra con las mismas reglas.
 //
 // Instalación que no coincide: si la instalación del service worker falla porque uno de sus archivos comprobados no es
 // el de esta versión (src/service-worker/no-coincide.js, «Instalación que no coincide») y no queda ningún service worker activo, el
@@ -56,17 +56,17 @@ const BASE = new URL('../', import.meta.url);
 const ACTIVAR_VERSION_NUEVA = 'ACTIVATE_UPDATE';
 /** El nombre del enlace del menú y de la página a la que lleva. */
 const INSTALAR = traducible('instalacion.titulo');
-/** La página «Instalar Faro», a la que lleva el enlace del menú. */
+/** La página «Instalar Workray», a la que lleva el enlace del menú. */
 const PAGINA_INSTALAR = new URL('instalar.html', BASE);
 /** Lo que marca la propia instalar.html: en ella el menú no lleva el enlace. */
 const MARCA_DE_LA_PAGINA_INSTALAR = '[data-instalar]';
 /** El aviso a quienes siguen la instalación (alCambiarLaInstalacion). */
 const CAMBIO_DE_INSTALACION = 'cambio';
-/** Los estados en que Faro ya está instalado: el enlace del menú ya no hace falta.
+/** Los estados en que Workray ya está instalado: el enlace del menú ya no hace falta.
  * @type {ReadonlySet<EstadoDeLaInstalacion>}
  */
 const YA_INSTALADA = new Set(['abierta', 'instalada']);
-/** El canal por el que las pestañas de Faro se preguntan si alguna tiene algo que perder. */
+/** El canal por el que las pestañas de Workray se preguntan si alguna tiene algo que perder. */
 const CANAL_DE_VERSIONES = 'faro-versiones';
 /** El mensaje con que una pestaña pregunta a las demás si tienen algo que perder. */
 const PREGUNTA = 'algo-que-perder?';
@@ -83,7 +83,7 @@ const MARCA_NO_COINCIDE = 'instalacionNoCoincide';
 const EVENTO_NO_COINCIDE = 'faro-instalacion-no-coincide';
 /** La etiqueta de la sincronización periódica que atiende el service worker (src/service-worker/segundo-plano.js). */
 const ACTUALIZACION_PERIODICA = 'faro-actualizar';
-/** Como mucho una vez al día: la web y los datos cambian menos, y el navegador la espacia más si Faro se usa poco. */
+/** Como mucho una vez al día: la web y los datos cambian menos, y el navegador la espacia más si Workray se usa poco. */
 const INTERVALO_MINIMO_MS = MS_POR_DIA;
 /**
  * El primer paso del recorrido todavía no contiene decisiones: desde el siguiente hay recorrido que perder.
@@ -106,11 +106,11 @@ const PASO_SIN_RECORRIDO = '1';
  */
 
 /**
- * Lo que se sabe de la instalación de Faro en esta página:
- * - «abierta»: Faro está abierto como aplicación instalada.
+ * Lo que se sabe de la instalación de Workray en esta página:
+ * - «abierta»: Workray está abierto como aplicación instalada.
  * - «instalada»: el navegador acaba de instalarlo desde esta página (appinstalled, o la persona aceptó su ventana).
  * - «disponible»: el navegador ofrece su ventana de instalación (beforeinstallprompt) y aún no se ha usado.
- * - «no-disponible»: no la ofrece ahora. Safari y Firefox no la tienen; un Chromium no la ofrece si Faro ya está
+ * - «no-disponible»: no la ofrece ahora. Safari y Firefox no la tienen; un Chromium no la ofrece si Workray ya está
  *   instalado o si no admite instalarlo en esta página.
  * @typedef {'abierta' | 'instalada' | 'disponible' | 'no-disponible'} EstadoDeLaInstalacion
  */
@@ -128,10 +128,10 @@ const avisosDeInstalacion = new EventTarget();
  * @type {PeticionDeInstalacion | null}
  */
 let peticionInstalar = null;
-/** Si el navegador ha instalado Faro desde esta página. */
+/** Si el navegador ha instalado Workray desde esta página. */
 let instaladaDesdeAqui = false;
 
-/** Si Faro está abierto como aplicación instalada; `navigator.standalone` es la forma de saberlo en Safari para iPhone
+/** Si Workray está abierto como aplicación instalada; `navigator.standalone` es la forma de saberlo en Safari para iPhone
  * y iPad. @returns {boolean}
  */
 function abiertaComoAplicacion() {
@@ -139,7 +139,7 @@ function abiertaComoAplicacion() {
 }
 
 /**
- * Con Faro instalado, la copia de los datos del motor para usarlo sin conexión, en cualquier página: quien lo instala
+ * Con Workray instalado, la copia de los datos del motor para usarlo sin conexión, en cualquier página: quien lo instala
  * quiere tenerlo sin conexión, también si nunca abre el recorrido con red. Sin service worker o sin contexto seguro no
  * hay copia que pedir. Sin await: la copia la prepara el service worker, la página la sigue mientras esté abierta y la
  * petición no falla (serviceWorker.ready no rechaza nunca); el service worker reúne en un solo intento las peticiones
@@ -179,7 +179,7 @@ function avisarDeLaInstalacion() {
  * Abre la ventana de instalación del navegador, si la ofrece, y dice qué eligió la persona. La ventana solo se puede
  * abrir una vez: después, hasta que el navegador ofrezca otra, el estado es «no-disponible». Se llama con el gesto de
  * la persona (el botón de instalar.html), y por eso aquí se pide también el almacenamiento persistente, y no en cada
- * visita: algunos navegadores solo lo conceden (o solo preguntan) tras un gesto, y quien instala Faro quiere conservar
+ * visita: algunos navegadores solo lo conceden (o solo preguntan) tras un gesto, y quien instala Workray quiere conservar
  * la copia. La instalación no depende de esa respuesta; pedirAlmacenPersistente absorbe las denegaciones.
  * @returns {Promise<RespuestaDeInstalacion>}
  */
@@ -224,10 +224,10 @@ window.addEventListener('appinstalled', () => {
 });
 modoAplicacion.addEventListener('change', avisarDeLaInstalacion);
 
-// ---------- Enlace «Instalar Faro» del menú ----------
+// ---------- Enlace «Instalar Workray» del menú ----------
 
 /**
- * El enlace «Instalar Faro» al final del menú, a instalar.html. No va en la propia instalar.html, y no se ve con Faro
+ * El enlace «Instalar Workray» al final del menú, a instalar.html. No va en la propia instalar.html, y no se ve con Workray
  * ya instalado. No depende del service worker ni del contexto seguro.
  */
 function prepararEnlaceDelMenu() {
@@ -248,7 +248,7 @@ function prepararEnlaceDelMenu() {
 // ---------- Actualización en segundo plano ----------
 
 /**
- * Si el navegador ha concedido a Faro la sincronización periódica. Chromium solo la concede a la aplicación instalada;
+ * Si el navegador ha concedido a Workray la sincronización periódica. Chromium solo la concede a la aplicación instalada;
  * un navegador que no conoce el nombre del permiso rechaza la consulta (TypeError), y eso es un no.
  * @returns {Promise<boolean>}
  */
@@ -291,9 +291,9 @@ async function registrarActualizacionPeriodica(registro) {
 
 /**
  * Pide al navegador que despierte de vez en cuando al service worker para bajar y comprobar la versión siguiente antes
- * de que la persona abra Faro (src/service-worker/segundo-plano.js, «Actualización en segundo plano»). Solo se pide cuando puede salir
- * bien: el navegador la ofrece (Chromium), Faro está abierto como aplicación instalada, el permiso está concedido y hay
- * un service worker activo (sin él, Chromium la rechaza con InvalidStateError). Si no, no se pide nada y Faro se
+ * de que la persona abra Workray (src/service-worker/segundo-plano.js, «Actualización en segundo plano»). Solo se pide cuando puede salir
+ * bien: el navegador la ofrece (Chromium), Workray está abierto como aplicación instalada, el permiso está concedido y hay
+ * un service worker activo (sin él, Chromium la rechaza con InvalidStateError). Si no, no se pide nada y Workray se
  * actualiza al abrirlo, como siempre: es lo esperado, no un error. No falla.
  * @param {ServiceWorkerRegistration} registro @returns {Promise<void>}
  */
@@ -347,7 +347,7 @@ function abrirCanal() {
 }
 
 /**
- * Pregunta a las demás pestañas de Faro si alguna tiene algo que perder y espera sus respuestas un momento. Una
+ * Pregunta a las demás pestañas de Workray si alguna tiene algo que perder y espera sus respuestas un momento. Una
  * pestaña dormida que no contesta no lo impide: su recorrido ya está entero en memoria (scripts/recorrido.js).
  * @param {BroadcastChannel | null} canal @returns {Promise<boolean>}
  */
@@ -500,7 +500,7 @@ function vigilarVersiones() {
 }
 
 /**
- * El registro del service worker de Faro, o null si este navegador no deja tener uno. Una ventana privada o una
+ * El registro del service worker de Workray, o null si este navegador no deja tener uno. Una ventana privada o una
  * política lo rechazan con SecurityError, y un bloqueo puede sustituir `register` por una función que no da ningún
  * registro (la norma, Service Workers, «register()», siempre da un ServiceWorkerRegistration). Sin él, la web funciona
  * con conexión y sin copia para usar sin ella: es una decisión del navegador, no un fallo, y se dice sin alarma. Otro
@@ -627,7 +627,7 @@ async function registrarServiceWorker(avisar) {
   }
   // El aviso del service worker que no ha podido instalarse llega también a esta página aunque aún no la controle (el
   // registro se hace con la página ya cargada, cuando el navegador ya le entrega los mensajes), y solo vale el de esta
-  // web: dos webs de Faro pueden compartir origen. Además se mira la constancia cuando la versión se descarta
+  // web: dos webs de Workray pueden compartir origen. Además se mira la constancia cuando la versión se descarta
   // (seguirLaInstalacion), salvo en WebKit, que no conserva lo que escribe una instalación que falla: allí solo cuenta
   // el aviso, y una página que se abra después lo sabe por su propia instalación, que vuelve a fallar igual.
   navigator.serviceWorker.addEventListener('message', ({ data }) => {
@@ -653,7 +653,7 @@ async function registrarServiceWorker(avisar) {
   registro.addEventListener('updatefound', seguir);
 }
 
-/** El enlace «Instalar Faro» del menú siempre; aviso de versión nueva y registro del service worker, cuando el
+/** El enlace «Instalar Workray» del menú siempre; aviso de versión nueva y registro del service worker, cuando el
  * navegador los admite (contexto seguro y service worker).
  * @returns {void}
  */

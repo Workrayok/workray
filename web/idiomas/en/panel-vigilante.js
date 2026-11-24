@@ -44,7 +44,7 @@ export const TEXTOS_VIGILANTE = {
   'panel.vigilante.decidido': 'Decision: {fecha}.',
   'panel.vigilante.areas': 'Areas evaluated in this check:',
   'panel.vigilante.titulo': 'Check status',
-  'panel.vigilante.intro': 'Evaluates the available evidence without starting a data update.',
+  'panel.vigilante.intro': 'Check the latest status and review the evidence behind it.',
   'panel.vigilante.comprobar': 'Check status',
   'panel.vigilante.historial': 'View history',
   'panel.vigilante.siguiente': 'Next page',

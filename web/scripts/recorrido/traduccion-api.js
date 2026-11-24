@@ -92,7 +92,7 @@ function textoONulo(valor) {
 
 /**
  * Las marcas de un grupo: `sinTareasOit` si la OIT no publica tareas con nota para él; `referenciasSubgrupo` si, sin
- * tareas propias, Faro estima con las de su subgrupo de 3 cifras (con un margen provisional); `sinReferencias` si no
+ * tareas propias, Workray estima con las de su subgrupo de 3 cifras (con un margen provisional); `sinReferencias` si no
  * tiene ninguna tarea oficial con que estimar, y sus tareas sin tarea oficial quedarán sin nota.
  * @param {CuerpoDeLaApi} grupo @returns {MarcasDelGrupo}
  */
@@ -207,7 +207,7 @@ export function leerGruposHijos(datos) {
 
 /**
  * Una lectura de /api/grupos en `idioma`: en el de los datos, la de siempre (y la respuesta, byte a byte, la de
- * siempre); en otro, con `idioma=`, que trae al lado de cada dato su traducción de Faro.
+ * siempre); en otro, con `idioma=`, que trae al lado de cada dato su traducción de Workray.
  * @param {string} ruta @param {string} idioma @returns {string}
  */
 export function rutaEnIdioma(ruta, idioma) {

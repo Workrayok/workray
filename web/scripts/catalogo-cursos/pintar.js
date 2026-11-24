@@ -1,4 +1,4 @@
-/** Fichas de hechos acreditados: hechos publicados y orientación de Faro, identificados por separado. */
+/** Fichas de hechos acreditados: hechos publicados y orientación de Workray, identificados por separado. */
 import { esCalendario, rangosEncontrados } from '../../recursos/catalogo-cursos/lector.js';
 import { cifraHasta, importe as importeEscrito } from '../cifras.js';
 import { idiomaActual, texto } from '../textos.js';

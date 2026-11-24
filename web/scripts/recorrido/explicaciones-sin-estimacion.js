@@ -51,7 +51,7 @@ export function numerosEnLaLista(tareas) {
 }
 
 /**
- * Lo que dice Faro de las tareas que se quedaron sin estimación por un mismo motivo: cuáles son y por qué. Un texto
+ * Lo que dice Workray de las tareas que se quedaron sin estimación por un mismo motivo: cuáles son y por qué. Un texto
  * que el motor no admite (puede ser una frase de riesgo) no se cita: se nombra por su número en la lista.
  * @param {MotivoDeFallo} motivo @param {Tarea[]} tareas @returns {Traducible}
  */

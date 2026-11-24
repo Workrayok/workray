@@ -21,7 +21,7 @@ export const FASES = Object.freeze({
   ELEGIDA: 'elegida',
 });
 
-/** Por qué se ha llegado a una fase: cambia lo que dice Faro al presentarla, no lo que se puede hacer en ella. */
+/** Por qué se ha llegado a una fase: cambia lo que dice Workray al presentarla, no lo que se puede hacer en ella. */
 export const MOTIVOS_DE_FASE = Object.freeze({
   INICIO: 'inicio',
   CLASIFICACION: 'clasificacion',
@@ -36,7 +36,7 @@ export const MOTIVOS_DE_FASE = Object.freeze({
 /** De dónde sale el grupo elegido. */
 export const ORIGENES = Object.freeze({ IA: 'ia', JERARQUIA: 'jerarquia' });
 
-/** Preguntas de aclaración que Faro hace como mucho a cada persona; la siguiente se convierte en explorar. */
+/** Preguntas de aclaración que Workray hace como mucho a cada persona; la siguiente se convierte en explorar. */
 export const MAX_PREGUNTAS = 2;
 /** Un grupo ISCO-08 de 4 cifras es un grupo primario: el que tiene tareas oficiales de la OIT. */
 const CIFRAS_GRUPO_PRIMARIO = 4;
@@ -154,7 +154,7 @@ const TRANSICIONES = Object.freeze({
 });
 
 /**
- * El estado del principio: Faro acaba de saludar y espera la respuesta. `texto` es lo que se envía a clasificar;
+ * El estado del principio: Workray acaba de saludar y espera la respuesta. `texto` es lo que se envía a clasificar;
  * `palabra`, cómo nombra la persona su trabajo (su primera respuesta); `desde`, la fase estable que había antes de
  * clasificar; `historial`, las fases estables anteriores para «Volver».
  * @returns {EstadoOcupacion}
@@ -347,7 +347,7 @@ function soloGrupo(estado) {
   return elegir(estado, null);
 }
 
-/** «No, es otra cosa»: Faro vuelve a preguntar. @param {EstadoOcupacion} estado @returns {EstadoOcupacion} */
+/** «No, es otra cosa»: Workray vuelve a preguntar. @param {EstadoOcupacion} estado @returns {EstadoOcupacion} */
 function otraCosa(estado) {
   if (estado.fase !== FASES.CONFIRMANDO) {
     return estado;

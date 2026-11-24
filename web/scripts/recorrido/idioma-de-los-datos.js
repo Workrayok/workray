@@ -13,7 +13,7 @@ import { idiomaActual } from '../textos.js';
 import { completarTraducciones } from './api.js';
 import { hayTraduccionEn } from './datos-traducidos.js';
 
-/** La marca se ve si algún dato de esta conversación tiene ya su traducción de Faro en el idioma de la página. */
+/** La marca se ve si algún dato de esta conversación tiene ya su traducción de Workray en el idioma de la página. */
 function mostrarMarca() {
   porId('marca-traduccion').hidden = !hayTraduccionEn(idiomaActual());
 }

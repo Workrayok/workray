@@ -1,5 +1,5 @@
 // Las peticiones del recorrido al motor del dispositivo (src/plataforma/navegador/ruta-local.ts), con
-// el mismo transporte que el resto de Faro sin conexión (../motor-local/cliente.js): el texto no sale del dispositivo.
+// el mismo transporte que el resto de Workray sin conexión (../motor-local/cliente.js): el texto no sale del dispositivo.
 // La primera vez el motor necesita la copia del paquete de datos; mientras el service worker la prepara, la petición
 // falla con MotorNoListo y la pantalla lo dice y vuelve a intentarlo. Si el motor no se puede usar porque alguno de sus
 // archivos no es el de esta versión (MotorQueNoCoincide), esperar no lo arregla: la petición falla con un ErrorFaro que

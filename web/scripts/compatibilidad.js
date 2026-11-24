@@ -1,8 +1,8 @@
-// Lo que les falta a los navegadores más antiguos que admite Faro (Safari 16.4 a 17.3, en iPhone y en Mac):
+// Lo que les falta a los navegadores más antiguos que admite Workray (Safari 16.4 a 17.3, en iPhone y en Mac):
 // AbortSignal.any (Safari 17.4); AbortSignal.timeout llegó antes (Safari 16) y se
 // completa igual si falta. Con ellos, el diagnóstico y el recorrido cortan una petición por tiempo o porque la
-// persona vuelve atrás (scripts/recorrido/api.js). Sin ellos, enviar cualquier cosa daría «Algo ha fallado en Faro» sin llegar a pedir nada.
-// Solo se definen si faltan, y se portan como la norma en lo que usa Faro: la señal se corta con el motivo de la
+// persona vuelve atrás (scripts/recorrido/api.js). Sin ellos, enviar cualquier cosa daría «Algo ha fallado en Workray» sin llegar a pedir nada.
+// Solo se definen si faltan, y se portan como la norma en lo que usa Workray: la señal se corta con el motivo de la
 // primera que se corte. El polyfill solo añade métodos ausentes; nunca cambia lo que el navegador trae.
 
 /**

@@ -1,7 +1,7 @@
 // Los fallos de las peticiones al motor del dispositivo, en un solo sitio: qué ve la persona y qué decide quien llamó.
 //
 // Cada fallo llega como ErrorFaro, con un mensaje claro del diccionario. La persona nunca ve un error técnico. El motor
-// responde como la API de Faro, con un código y un cuerpo Problem Details (RFC 9457: src/api/errores.ts), y su
+// responde como la API de Workray, con un código y un cuerpo Problem Details (RFC 9457: src/api/errores.ts), y su
 // respuesta de error se clasifica una sola vez, en RESPUESTAS_DE_ERROR, que recoge solo las que el motor del
 // dispositivo puede dar: de ahí salen su explicación, su motivo y lo que los pasos necesitan saber (la posibilidad de
 // reintentar, la parada de la moderación…), así que ningún paso vuelve a mirar códigos. Quien cuenta un fallo dentro de una frase suya («No he podido…: …») usa
@@ -68,7 +68,7 @@ export const ERROR_SIN_DATOS = 'recorrido.error.sin-datos';
 export const ERRORES_DEL_MOTOR = Object.freeze({
   /** 502: el procesamiento del dispositivo no ha podido producir un resultado válido. */
   SALIDA_INVALIDA: 'salida_invalida',
-  /** 400: la fecha del dispositivo es anterior a la de los datos de Faro. */
+  /** 400: la fecha del dispositivo es anterior a la de los datos de Workray. */
   RELOJ_ATRASADO: 'reloj_atrasado',
 });
 /**
@@ -78,13 +78,13 @@ export const ERRORES_DEL_MOTOR = Object.freeze({
 export const ERROR_RELOJ_ATRASADO = 'recorrido.error.reloj-atrasado';
 
 /**
- * Por qué no ha salido una petición, dicho como el final de una frase de Faro («No he podido estimar la nota de «…»:
+ * Por qué no ha salido una petición, dicho como el final de una frase de Workray («No he podido estimar la nota de «…»:
  * {motivo}»), con la clave de su frase (recorrido.motivo.*) y lo que dice de volver a pedirla:
  * - `reintentable`: pedirla otra vez ahora puede salir bien. No lo es ante una tarea sin estimación acreditada, un texto
  *   que no se admite ni sin la limpieza de datos personales (el navegador puede guardar el fallo de su módulo hasta
  *   recargar la página, y lo dice la frase), y entonces no se ofrece;
  * - `delTexto`: lo ha causado el texto (la moderación no lo admite): con el mismo texto saldría lo mismo;
- * - `sinAporteInferido`: el fallo permite acreditar que esta tarea no incorpora una inferencia de Faro
+ * - `sinAporteInferido`: el fallo permite acreditar que esta tarea no incorpora una inferencia de Workray
  *   (traduccion-api.js, hechoSinAporteInferido); no describe la disponibilidad de la IA local.
  * @typedef {Object} DatosDelMotivo
  * @property {string} clave
@@ -307,7 +307,7 @@ const MOTIVO_SIN_RESPUESTA = new Map([
 ]);
 
 /**
- * El motivo de un fallo. Un fallo que no es de Faro (un error de programa) o una cancelación es «otro».
+ * El motivo de un fallo. Un fallo que no es de Workray (un error de programa) o una cancelación es «otro».
  * @param {unknown} error @returns {MotivoDeFallo}
  */
 export function motivoDelFallo(error) {

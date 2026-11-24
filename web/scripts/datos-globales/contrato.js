@@ -3,7 +3,7 @@
 // publicado conserva la misma API para la web. Sin DOM, I/O ni dependencias de plataforma.
 import { esBooleano, esNumero, esObjeto, esTexto } from '../json.js';
 
-/** Años admitidos para una cifra: las series oficiales que usa Faro empiezan en el siglo XX. */
+/** Años admitidos para una cifra: las series oficiales que usa Workray empiezan en el siglo XX. */
 const PRIMER_ANIO = 1900;
 const ULTIMO_ANIO = 2100;
 

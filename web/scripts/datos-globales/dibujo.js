@@ -44,7 +44,7 @@ const SVG = 'http://www.w3.org/2000/svg';
 export const ANCHO_SIN_MEDIDA = 640;
 /** Lo que mide, de media, un carácter de Space Grotesk respecto de su cuerpo: para no pisar rótulos sin medirlos. */
 const ANCHO_DE_LETRA = 0.56;
-/** Los cuerpos de letra de los gráficos, en px: el del texto y el de los ejes y las notas (el mínimo de Faro). */
+/** Los cuerpos de letra de los gráficos, en px: el del texto y el de los ejes y las notas (el mínimo de Workray). */
 const LETRA = Object.freeze({ texto: 13, eje: 12 });
 /** La distancia mínima, en px, entre dos marcas rotuladas de un eje horizontal. */
 const MARCAS_JUNTAS = 40;

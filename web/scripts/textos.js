@@ -1,4 +1,4 @@
-// Los textos de Faro en cada idioma: el idioma en curso y cada texto por su clave, con sus marcadores rellenos. Sin
+// Los textos de Workray en cada idioma: el idioma en curso y cada texto por su clave, con sus marcadores rellenos. Sin
 // DOM, red ni almacenamiento (guarda en memoria el idioma en curso y los diccionarios cargados): la usan idioma.js,
 // que escribe los textos en la página, y los módulos que arman mensajes (el recorrido), que así se pueden probar sin
 // navegador.
@@ -15,7 +15,7 @@
 // diccionario en curso. Así el nombre vive en un solo valor por idioma y todo texto que lo cita lo sigue.
 // El texto que llega de fuera (lo que escribe la persona, lo que devuelve la API) no tiene clave: es un literal, y
 // `enIdioma` le pone el idioma en que está escrito para que los lectores de pantalla lo lean bien. Un dato que llega
-// con su versión en otros idiomas (un título oficial y su traducción de Faro) va `conVersiones`: se escribe en el
+// con su versión en otros idiomas (un título oficial y su traducción de Workray) va `conVersiones`: se escribe en el
 // idioma en curso si lo tiene y, si no, en el de partida.
 
 /**
@@ -207,7 +207,7 @@ function plantilla(clave) {
  * Una parte de un mensaje como cadena: un traducible se resuelve; un dato con versiones, en la del idioma en curso; un
  * literal, tal cual.
  * `resolver` y `texto` son mutuamente recursivas (un valor puede ser otro traducible): la profundidad es la de los
- * traducibles anidados que construye el código de Faro; ningún dato externo llega aquí sin pasar por `enIdioma`.
+ * traducibles anidados que construye el código de Workray; ningún dato externo llega aquí sin pasar por `enIdioma`.
  * @param {Parte} parte @returns {string}
  */
 export function resolver(parte) {

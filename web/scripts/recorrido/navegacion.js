@@ -1,6 +1,6 @@
 // Los cuatro pasos del recorrido: cuál está en curso, qué tarjeta se ve bajo la conversación y el progreso (la guía, la
 // pastilla «Paso 2 de 4» y la barra de avance de la cabecera, de guia.js). Adónde va el foco lo decide cada paso: solo
-// se mueve cuando la persona tiene que actuar en la tarjeta; si Faro le pregunta algo, va a la barra de escritura.
+// se mueve cuando la persona tiene que actuar en la tarjeta; si Workray le pregunta algo, va a la barra de escritura.
 
 import { porId } from '../dom.js';
 import { traducible } from '../textos.js';

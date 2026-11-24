@@ -1,12 +1,12 @@
 // Lo que el recorrido anuncia a la persona fuera de la conversación y la espera mientras responde la API.
 //
 // Anuncios: #rc-estado (role="status", solo para lectores de pantalla) confirma acciones pequeñas que no son un
-// mensaje de Faro («Tarea 2 quitada»). Está siempre en la página, vacía cuando no hay nada que decir: un lector de
+// mensaje de Workray («Tarea 2 quitada»). Está siempre en la página, vacía cuando no hay nada que decir: un lector de
 // pantalla anuncia el texto que se escribe en una región que ya existe, no siempre el de una que aparece de golpe.
 //
-// Fallos: los cuenta Faro en la conversación, con palabras claras y el paso siguiente; nunca un error técnico.
+// Fallos: los cuenta Workray en la conversación, con palabras claras y el paso siguiente; nunca un error técnico.
 //
-// Espera: mientras se espera a la API, Faro lo dice con un mensaje fijo, el formulario que la pidió queda ocupado
+// Espera: mientras se espera a la API, Workray lo dice con un mensaje fijo, el formulario que la pidió queda ocupado
 // (aria-busy) y sus botones, bloqueados. aria-busy va solo en ese formulario, nunca en un antecesor de la
 // conversación, para no silenciar sus mensajes.
 
@@ -24,7 +24,7 @@ import { decirFaro, mostrarEspera, quitarEspera } from './conversacion.js';
 const BOTONES_BLOQUEABLES = 'button:not([data-volver])';
 
 /**
- * Lo que necesita una espera (enEspera): el botón que la pidió, el mensaje fijo de Faro, el trabajo que se espera y,
+ * Lo que necesita una espera (enEspera): el botón que la pidió, el mensaje fijo de Workray, el trabajo que se espera y,
  * si se da, cómo contar su fallo.
  * @template Resultado
  * @typedef {Object} Espera
@@ -70,16 +70,16 @@ export function anunciar(aviso) {
 }
 
 /**
- * Faro cuenta en la conversación qué ha fallado y qué se puede hacer.
+ * Workray cuenta en la conversación qué ha fallado y qué se puede hacer.
  * @param {Parte} explicacion
- * @returns {HTMLElement} el mensaje de Faro
+ * @returns {HTMLElement} el mensaje de Workray
  */
 export function mostrarError(explicacion) {
   return decirFaro(explicacion, { tipo: 'error' });
 }
 
 /**
- * Apunta en `campo` el error que Faro acaba de contar: aria-invalid y aria-describedby al mensaje. La marca se quita
+ * Apunta en `campo` el error que Workray acaba de contar: aria-invalid y aria-describedby al mensaje. La marca se quita
  * al cambiar el campo o elegir otra opción de su grupo de radios. Un error nuevo sustituye la marca anterior.
  * @param {HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement | null} campo @param {HTMLElement} mensaje
  * @returns {void}
@@ -123,11 +123,11 @@ function marcarCampoConError(campo, mensaje) {
 }
 
 /**
- * Faro cuenta en la conversación qué falta y `campo` queda marcado como el que hay que corregir, citando el mensaje de
- * Faro (aria-invalid y aria-describedby). Así un lector de pantalla lee el error al llegar el foco al campo, aunque el
+ * Workray cuenta en la conversación qué falta y `campo` queda marcado como el que hay que corregir, citando el mensaje de
+ * Workray (aria-invalid y aria-describedby). Así un lector de pantalla lee el error al llegar el foco al campo, aunque el
  * salto del foco corte el anuncio de la conversación (WCAG 3.3.1). Quien llama lleva el foco al campo después.
  * @param {HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement | null} campo @param {Parte} explicacion
- * @returns {HTMLElement} el mensaje de Faro
+ * @returns {HTMLElement} el mensaje de Workray
  */
 export function mostrarErrorDe(campo, explicacion) {
   const mensaje = mostrarError(explicacion);
@@ -181,7 +181,7 @@ function marcarOcupado(formulario, ocupado) {
 }
 
 /**
- * Faro cuenta el fallo con palabras claras; la pista técnica de un fallo inesperado va a la consola.
+ * Workray cuenta el fallo con palabras claras; la pista técnica de un fallo inesperado va a la consola.
  * @param {unknown} error @returns {void}
  */
 export function avisarDelFallo(error) {
@@ -194,8 +194,8 @@ export function avisarDelFallo(error) {
 
 /**
  * Mientras se espera a la API: el formulario de `boton` ocupado, sus botones bloqueados y `aviso` como mensaje fijo de
- * Faro. Devuelve lo que devuelva `trabajo`, o undefined si ha fallado, si se ha cancelado o soltado, o si ya había
- * otra petición en curso. Un fallo lo cuenta Faro; `alFallar(error)`, si se da, lo cuenta a su manera (con sus
+ * Workray. Devuelve lo que devuelva `trabajo`, o undefined si ha fallado, si se ha cancelado o soltado, o si ya había
+ * otra petición en curso. Un fallo lo cuenta Workray; `alFallar(error)`, si se da, lo cuenta a su manera (con sus
  * respuestas rápidas).
  * @template Resultado
  * @param {Espera<Resultado>} espera @returns {Promise<Resultado | undefined>}

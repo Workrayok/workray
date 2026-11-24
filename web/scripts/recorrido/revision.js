@@ -1,6 +1,6 @@
-// Revisión de las tareas antes de pedir el informe. Cada revisión devuelve false, con Faro explicando qué falta y el
+// Revisión de las tareas antes de pedir el informe. Cada revisión devuelve false, con Workray explicando qué falta y el
 // foco en lo que hay que corregir, si falta algo. Ese control queda además marcado como el del error (aria-invalid y
-// aria-describedby al mensaje de Faro, pagina.js): el lector de pantalla lo lee al llegar el foco.
+// aria-describedby al mensaje de Workray, pagina.js): el lector de pantalla lo lee al llegar el foco.
 
 import { porId } from '../dom.js';
 import { traducible } from '../textos.js';
@@ -12,7 +12,7 @@ import { pintarTareas } from './paso-tareas.js';
 
 /** @import { Tarea } from './estado.js' */
 
-/** Falla si no hay ninguna tarea: Faro lo dice en el compositor y el foco va a él. @returns {boolean} */
+/** Falla si no hay ninguna tarea: Workray lo dice en el compositor y el foco va a él. @returns {boolean} */
 function hayTareas() {
   if (estado.tareas.length) {
     return true;

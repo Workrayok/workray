@@ -45,7 +45,7 @@ import { SinWebgl } from './webgl.js';
 const MAPA = Object.freeze({ ancho: 2048, alto: 1024 });
 /** Hacia dónde mira el globo al abrir si el elegido no tiene contorno (un agregado, como la UE): Europa. */
 const CENTRO_SIN_CONTORNO = Object.freeze({ longitud: 10, latitud: 45 });
-/** El país elegido al abrir: España, el de Faro. */
+/** El país elegido al abrir: España, el de Workray. */
 const ELEGIDOS_AL_ABRIR = Object.freeze(['ESP']);
 
 /**

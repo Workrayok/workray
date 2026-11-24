@@ -1,15 +1,15 @@
-// La conversación con Faro: una sola superficie, sin burbujas. Cada turno ocupa todo el ancho y empieza con su autor
+// La conversación con Workray: una sola superficie, sin burbujas. Cada turno ocupa todo el ancho y empieza con su autor
 // («Workray», con su monograma, o «Tú»). También el mensaje de espera mientras responde la API y
-// las respuestas rápidas que Faro ofrece debajo de su último mensaje.
+// las respuestas rápidas que Workray ofrece debajo de su último mensaje.
 //
 // Lectores de pantalla: #conversacion es un role="log" con aria-live="polite", así que solo se anuncia cada mensaje
 // nuevo, una vez, y nunca el historial entero. La línea de autor visible no se lee (aria-hidden): cada mensaje lleva
-// su nombre corto para los lectores («Faro: », «Tú: »), y el anuncio no repite «Sistema de IA» en cada turno. Las
+// su nombre corto para los lectores («Workray: », «Tú: »), y el anuncio no repite «Sistema de IA» en cada turno. Las
 // tarjetas de cada paso y las respuestas rápidas van fuera del log, justo debajo: son controles, no mensajes, y
 // anunciarlas enteras cada vez que cambian sería ruido.
 //
 // Movimiento: solo de una vez. La espera es «escribiendo…»: tres puntos quietos, que no laten, y el
-// texto de lo que está haciendo Faro de verdad («Estoy pensando en lo que me dices…»); dura lo que tarda la respuesta.
+// texto de lo que está haciendo Workray de verdad («Estoy pensando en lo que me dices…»); dura lo que tarda la respuesta.
 // El pensamiento empieza con el trabajo que cuenta (empezarAPensar); cuando llega la respuesta, presenta sus pasos
 // uno a uno y se recoge antes de dejarla ver (crearPensamientoEnCurso). El desplazamiento
 // para enseñar el último mensaje es instantáneo.
@@ -17,7 +17,7 @@
 // Idioma: los mensajes del diccionario y los datos versionados se reescriben al cambiar el idioma de la página.
 // Los textos literales de la persona y del motor conservan sus palabras y el idioma con que se recibieron.
 //
-// Avisos de la API: Faro los dice como notas. El motor los escribe en castellano en las rutas que no reciben idioma,
+// Avisos de la API: Workray los dice como notas. El motor los escribe en castellano en las rutas que no reciben idioma,
 // así que los que tienen un texto fijo se dicen con el del diccionario, en el idioma de la página: el del teléfono 024
 // (con los teléfonos como enlaces, y es el que no puede quedarse en otra lengua), el de los datos personales quitados
 // y el de un texto que no habla de un trabajo. Los demás, con las palabras del motor y marcados con su idioma.
@@ -46,7 +46,7 @@ import { textoDelMotor } from './traduccion-api.js';
  */
 
 /**
- * La línea de autor que se ve sobre cada turno. La persona es «Tú»: Faro nunca pide su nombre. Faro firma siempre como
+ * La línea de autor que se ve sobre cada turno. La persona es «Tú»: Workray nunca pide su nombre. Workray firma siempre como
  * «Sistema de IA» (Ley de IA, art. 50): también en el dispositivo responde con su propia IA (ocupacion-local.js).
  * @param {'faro' | 'persona'} autor @returns {Traducible}
  */
@@ -139,7 +139,7 @@ function crearMensaje(autor, partes, tipo) {
 }
 
 /**
- * Enseña `elemento` sin animación. Con `bloque = 'start'` lo deja arriba (Faro presenta una tarjeta larga y se lee
+ * Enseña `elemento` sin animación. Con `bloque = 'start'` lo deja arriba (Workray presenta una tarjeta larga y se lee
  * desde su mensaje); con 'nearest', lo justo para que se vea encima de la barra de escritura.
  * @param {Element | null | undefined} elemento @param {ScrollLogicalPosition} [bloque]
  */
@@ -149,7 +149,7 @@ export function llevarALaVista(elemento, bloque = 'nearest') {
 }
 
 /**
- * Añade un mensaje de Faro y lo enseña. `partes` es una parte (un traducible, un literal con su idioma o un texto), o
+ * Añade un mensaje de Workray y lo enseña. `partes` es una parte (un traducible, un literal con su idioma o un texto), o
  * una lista de partes (un párrafo cada una) y nodos.
  * `tipo` cambia su aspecto: 'saludo' (el primero de la conversación), 'error' (algo ha fallado), 'nota' (un aviso)
  * o 'espera'. Con `desplazar: false` no se lleva a la vista: el saludo ya lo está al abrir la página, y desplazarse
@@ -190,7 +190,7 @@ export function decirPersona(dicho) {
 }
 
 /**
- * Mensaje fijo de Faro mientras espera a la API («Faro está leyendo lo que me cuentas…»).
+ * Mensaje fijo de Workray mientras espera a la API («Workray está leyendo lo que me cuentas…»).
  * @param {Parte} aviso
  */
 export function mostrarEspera(aviso) {
@@ -198,7 +198,7 @@ export function mostrarEspera(aviso) {
     actualizarEspera(aviso);
     return;
   }
-  // Los tres puntos son solo visuales: el texto ya dice que Faro está en ello.
+  // Los tres puntos son solo visuales: el texto ya dice que Workray está en ello.
   const puntos = soloVisible('span', { className: 'rc-escribiendo' });
   puntos.append(crear('i'), crear('i'), crear('i'));
   espera = decirFaro([puntos, aviso], { tipo: 'espera' });
@@ -227,7 +227,7 @@ export function quitarEspera() {
 }
 
 /**
- * Respuestas rápidas bajo el último mensaje de Faro: cada una es { texto, accion } o { texto, volver } (el paso al
+ * Respuestas rápidas bajo el último mensaje de Workray: cada una es { texto, accion } o { texto, volver } (el paso al
  * que vuelve), con `texto` traducible. Se retiran en cuanto la persona dice algo, y una lista vacía las quita.
  * @param {Sugerencia[]} opciones
  * @returns {HTMLButtonElement | undefined} la primera, para llevarle el foco
@@ -286,7 +286,7 @@ function parrafoDeAyuda() {
 }
 
 /**
- * Lo que dice Faro de un aviso: el del 024 y los de texto fijo, con el texto del diccionario (la cabecera lo explica);
+ * Lo que dice Workray de un aviso: el del 024 y los de texto fijo, con el texto del diccionario (la cabecera lo explica);
  * los demás, con el del motor, marcado con `idioma`, el idioma en que lo escribió.
  * @param {Aviso} aviso @param {Idioma} idioma @returns {Parte | Node}
  */
@@ -299,7 +299,7 @@ function parteDelAviso(aviso, idioma) {
 }
 
 /**
- * Faro dice, cada uno en su nota, los avisos que acompañan a una respuesta de la API ({ tipo, texto }). `idioma` es el
+ * Workray dice, cada uno en su nota, los avisos que acompañan a una respuesta de la API ({ tipo, texto }). `idioma` es el
  * idioma en que los escribió el motor. Cada nota lleva el tipo de su aviso (data-aviso), para saber si ya se ha dicho.
  * @param {Aviso[]} avisos @param {Idioma} idioma
  */
@@ -311,7 +311,7 @@ export function decirAvisos(avisos, idioma) {
 }
 
 /**
- * Si Faro ya ha dicho en esta conversación un aviso de este tipo.
+ * Si Workray ya ha dicho en esta conversación un aviso de este tipo.
  * @param {string} tipo @returns {boolean}
  */
 export function avisoYaDicho(tipo) {
@@ -345,7 +345,7 @@ function despuesDelPensamiento(accion, ms) {
   }, ms);
   relojesDelPensamiento.add(reloj);
 }
-/** El evento con que la página se entera de que Faro empieza o deja de pensar (faroEstaPensando). */
+/** El evento con que la página se entera de que Workray empieza o deja de pensar (faroEstaPensando). */
 export const EVENTO_PENSANDO = 'faro-pensando';
 /**
  * Lo que hace quien pide el pensamiento cuando aparece su respuesta (llevar el foco a la tarjeta, por ejemplo).
@@ -355,7 +355,7 @@ const alResponder = new WeakMap();
 /** Cuándo empezó cada pensamiento en la línea temporal (MEDIDAS.pensamiento). @type {WeakMap<HTMLElement, number>} */
 const inicioDelPensamiento = new WeakMap();
 /**
- * Los pensamientos empezados que salieron de la vista a mitad de su espera, porque Faro dijo otro mensaje (decirFaro).
+ * Los pensamientos empezados que salieron de la vista a mitad de su espera, porque Workray dijo otro mensaje (decirFaro).
  * @type {WeakSet<HTMLElement>}
  */
 const retirados = new WeakSet();
@@ -378,7 +378,7 @@ function plegarPensamiento(bloque, plegado) {
 }
 
 /**
- * Cuando el pensamiento ha terminado y se ha recogido, aparece la respuesta de Faro (el CSS la tenía escondida):
+ * Cuando el pensamiento ha terminado y se ha recogido, aparece la respuesta de Workray (el CSS la tenía escondida):
  * se lleva a la vista lo último que ha dicho y, si no cabe, el principio de la respuesta.
  * @param {HTMLElement} bloque
  */
@@ -402,7 +402,7 @@ function mostrarLaRespuesta(bloque) {
 
 /**
  * Lleva la cuenta de los pensamientos en curso y avisa a la página (EVENTO_PENSANDO): la barra de escritura no envía
- * mientras Faro piensa (compositor.js).
+ * mientras Workray piensa (compositor.js).
  * @param {number} cambio
  */
 function cambiarPensando(cambio) {
@@ -412,7 +412,7 @@ function cambiarPensando(cambio) {
   }
 }
 
-/** Si Faro está pensando ahora: entonces la barra de escritura no envía, y lo escrito se queda. @returns {boolean} */
+/** Si Workray está pensando ahora: entonces la barra de escritura no envía, y lo escrito se queda. @returns {boolean} */
 export function faroEstaPensando() {
   return enCurso > 0;
 }
@@ -507,7 +507,7 @@ function pasosDe(bloque) {
 }
 
 /**
- * El pensamiento de Faro empieza a la vez que el trabajo que cuenta (la petición al motor, en ocupacion-local.js):
+ * El pensamiento de Workray empieza a la vez que el trabajo que cuenta (la petición al motor, en ocupacion-local.js):
  * «Pensando…» y su primer paso, con la línea que se llena una sola vez en MS_DEL_RELLENO. Si el trabajo tarda más, se
  * queda así, quieto, sin volver a empezar: «Pensando…», el paso en curso y su línea llena. Va dentro del mensaje de
  * espera, si lo hay, que entonces solo enseña el pensamiento (el CSS esconde lo que no es el pensamiento). Cuando llega

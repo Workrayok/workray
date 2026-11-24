@@ -97,7 +97,7 @@ let idiomaPedido = null;
 
 /**
  * Lo que dice cambiarIdioma cuando el diccionario que falta ya no se puede pedir porque, desde que se abrió la página,
- * se ha activado una versión nueva de Faro: llegaría de esa versión, y sus claves pueden no ser las de esta página.
+ * se ha activado una versión nueva de Workray: llegaría de esa versión, y sus claves pueden no ser las de esta página.
  */
 export class VersionNueva extends Error {
   /** @override */
@@ -351,7 +351,7 @@ function avisarConsumidor(funcion, idioma) {
 }
 
 /**
- * Trae el diccionario de `idioma` si falta; si ya no se puede traer de esta versión de Faro, lo dice (VersionNueva), y
+ * Trae el diccionario de `idioma` si falta; si ya no se puede traer de esta versión de Workray, lo dice (VersionNueva), y
  * si no llega, DiccionarioNoCargado.
  * @param {Idioma} idioma
  */
@@ -488,7 +488,7 @@ export function alCambiarIdioma(funcion, { signal } = {}) {
  * @param {string} idioma El idioma pedido; uno que no es de la web se ignora.
  * @returns {Promise<void>} Se cumple con la página ya escrita en `idioma` (o sin cambios, si no aplica).
  * @throws {DiccionarioNoCargado} Si el diccionario no llega (la promesa rechaza).
- * @throws {VersionNueva} Si el diccionario llegaría de una versión de Faro activada después de abrir la página.
+ * @throws {VersionNueva} Si el diccionario llegaría de una versión de Workray activada después de abrir la página.
  */
 export async function cambiarIdioma(idioma) {
   if (!esIdioma(idioma)) {

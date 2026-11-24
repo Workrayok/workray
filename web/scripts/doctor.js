@@ -1,4 +1,4 @@
-// La página «Comprobar Faro» (doctor.html): al abrirla comprueba Faro en este dispositivo (doctor/comprobaciones.js) y enseña
+// La página «Comprobar Workray» (doctor.html): al abrirla comprueba Workray en este dispositivo (doctor/comprobaciones.js) y enseña
 // cada resultado con su semáforo y qué hacer. Debajo, un resumen en texto de los resultados: la persona puede
 // revisarlos antes de imprimir la página en PDF (la ventana de impresión del navegador, con la hoja de impresión de
 // estilos/doctor.css) o de enviarlo por correo. El correo solo sale con el contacto de publicación configurado:
@@ -142,7 +142,7 @@ function diaDeArchivo(cuando) {
 
 /**
  * Abre la ventana de impresión para guardar el PDF. Se facilita al navegador el título de la página: mientras imprime,
- * el título es «Comprobar Faro · informe AAAA-MM-DD» y, al cerrar la ventana, vuelve a ser el de siempre.
+ * el título es «Comprobar Workray · informe AAAA-MM-DD» y, al cerrar la ventana, vuelve a ser el de siempre.
  */
 function descargarPdf() {
   const titulo = document.title;

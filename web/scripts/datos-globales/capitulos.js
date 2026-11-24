@@ -21,7 +21,7 @@ import { serieDe, territorioPorCodigo, valorDe } from './datos.js';
  * @typedef {'mas' | 'parecido' | 'menos'} Comparacion
  */
 
-/** Cataluña, el territorio de Faro y del recorrido. */
+/** Cataluña, el territorio de Workray y del recorrido. */
 export const CODIGO_PROPIO = 'ES51';
 /** España, el país de Cataluña: su cifra la incluye. */
 export const CODIGO_DE_ESPANA = 'ESP';

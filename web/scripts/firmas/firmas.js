@@ -1,4 +1,4 @@
-// Las firmas de Faro en un solo sitio: qué algoritmos admite, qué combinación firma cada cosa, cómo se forma el
+// Las firmas de Workray en un solo sitio: qué algoritmos admite, qué combinación firma cada cosa, cómo se forma el
 // mensaje firmado y cómo se comprueba una firma híbrida. Una firma híbrida son dos firmas del mismo mensaje, una
 // clásica (Ed25519) y una poscuántica (ML-DSA, FIPS 204, o SLH-DSA, FIPS 205), y solo vale si valen las dos: un fallo
 // en la biblioteca poscuántica, más joven, no basta para colar una firma mientras la clásica resista, y cuando un

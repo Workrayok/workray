@@ -1,4 +1,4 @@
-// Las comprobaciones de «Comprobar Faro» (doctor.html), en el propio dispositivo y en unos segundos: el navegador,
+// Las comprobaciones de «Comprobar Workray» (doctor.html), en el propio dispositivo y en unos segundos: el navegador,
 // la conexión, el servidor (GET /api/salud), la copia guardada para usar sin conexión, el espacio y el idioma.
 // Cada una da un semáforo (bien, atención o fallo), lo que se ha visto y qué hacer, como claves del diccionario con sus
 // valores: la página las escribe en el idioma en curso y las reescribe si cambia.
@@ -24,7 +24,7 @@ const TRABAJADOR = 'service-worker.js';
 const SEGUNDOS_DE_ESPERA = 6;
 /** Lo que tarda como mucho cada pregunta a la red, en milisegundos (el cuerpo de la respuesta incluido). */
 export const ESPERA_MS = SEGUNDOS_DE_ESPERA * MS_POR_SEGUNDO;
-/** MiB libres por debajo de los que la copia de Faro (unos 6 MB) puede no caber al actualizarse. */
+/** MiB libres por debajo de los que la copia de Workray (unos 6 MB) puede no caber al actualizarse. */
 const MIB_DE_ESPACIO_JUSTO = 50;
 /** El espacio libre, en bytes, por debajo del cual se avisa. */
 const ESPACIO_JUSTO = MIB_DE_ESPACIO_JUSTO * BYTES_POR_MIB;
@@ -33,7 +33,7 @@ const MIB_POR_GIB = 1024;
 
 /**
  * Lo que se comprueba del navegador, en una sola tabla: el nombre (el que sale en «faltan»), si es imprescindible (sin
- * ello Faro no funciona) o conveniente (sin ello solo se pierde la copia sin conexión), y cómo se detecta. Las dos
+ * ello Workray no funciona) o conveniente (sin ello solo se pierde la copia sin conexión), y cómo se detecta. Las dos
  * listas y el `funciones` del entorno salen de aquí, así que no pueden desajustarse.
  * @type {ReadonlyArray<Readonly<{ nombre: string, imprescindible: boolean, detecta: (nav: Navigator) => boolean }>>}
  */
@@ -59,7 +59,7 @@ const FUNCIONES_DEL_NAVEGADOR = Object.freeze([
   Object.freeze({ nombre: 'caches', imprescindible: false, detecta: () => 'caches' in globalThis }),
   Object.freeze({ nombre: 'localStorage', imprescindible: false, detecta: hayAlmacenLocal }),
 ]);
-/** Lo que Faro no puede dejar de tener. */
+/** Lo que Workray no puede dejar de tener. */
 const IMPRESCINDIBLES = Object.freeze(
   FUNCIONES_DEL_NAVEGADOR.filter(({ imprescindible }) => imprescindible).map(({ nombre }) => nombre),
 );
@@ -259,7 +259,7 @@ export function comprobarConexion(enLinea, llega) {
 }
 
 /**
- * La copia guardada para usar Faro sin conexión: si el navegador la admite, qué versiones tiene guardadas y cuál
+ * La copia guardada para usar Workray sin conexión: si el navegador la admite, qué versiones tiene guardadas y cuál
  * publica el servidor (null si no se ha podido leer).
  * @param {{ admite: boolean, controlada: boolean, instaladas: string[], publicada: string | null }} copia
  * @returns {Resultado}
@@ -283,7 +283,7 @@ export function comprobarCopia({ admite, controlada, instaladas, publicada }) {
   return resultado('copia', 'bien', 'al-dia', { instalada });
 }
 
-/** El espacio que el navegador deja a Faro, si lo dice.
+/** El espacio que el navegador deja a Workray, si lo dice.
  * @param {{ usage?: number, quota?: number } | null} estimacion @returns {Resultado}
  */
 export function comprobarEspacio(estimacion) {

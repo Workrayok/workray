@@ -7,7 +7,7 @@
 // tarea oficial por su identificador de la OIT con el tiempo que le dedica la persona; y cuántas tareas contó con sus
 // palabras sin tarea oficial, que no viajan. Nunca viaja texto escrito por la persona (ni el relato, ni sus tareas, ni
 // la palabra con que nombró su ocupación) ni las notas: el otro dispositivo las lee de su propio paquete, así que un
-// enlace manipulado no puede poner una nota que Faro no da.
+// enlace manipulado no puede poner una nota que Workray no da.
 //
 // El formato es binario, en base64url: versión, banderas, campos de tamaño fijo y una suma CRC-16 al final que delata
 // un código dañado. Con el máximo de tareas son unos 140 bytes (190 letras), para mantener pequeño el QR sin añadir
@@ -414,7 +414,7 @@ export function codigoDelFragmento(fragmento) {
 
 /**
  * El enlace que abre el resultado en otro dispositivo: el recorrido con el código en el fragmento.
- * @param {string} base la dirección de una página de Faro @param {string} codigo @returns {string}
+ * @param {string} base la dirección de una página de Workray @param {string} codigo @returns {string}
  */
 export function enlaceConCodigo(base, codigo) {
   const enlace = new URL('recorrido.html', base);

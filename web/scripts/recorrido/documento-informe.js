@@ -1,4 +1,4 @@
-// El informe, como un documento dentro de la conversación: bajo el mensaje de Faro que lo presenta, una tarjeta con su
+// El informe, como un documento dentro de la conversación: bajo el mensaje de Workray que lo presenta, una tarjeta con su
 // título, cuántas hojas tiene (las que trae el HTML del motor) y dos acciones: leerlo, que lleva al informe pintado en
 // esta misma página (#paso-4), y guardarlo en PDF o imprimirlo. El informe vive solo en la memoria de esta pestaña:
 // nunca se abre en otra (enlaces-de-salida.js).

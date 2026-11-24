@@ -155,7 +155,7 @@ export function claveDiaria(bytes, ahora, retiradas) {
 /**
  * Lo que nombra el manifiesto, leído de sus bytes y comprobado de forma: su formato, la versión del paquete (si se da
  * `paquete`, tiene que ser esa) y sus archivos, rutas de la web con su SHA-256 entera. No comprueba ninguna firma: la
- * cadena lo lee con los bytes ya firmados, y «Faro verificable» (verificable/comprobacion.js) también sin raíz, para
+ * cadena lo lee con los bytes ya firmados, y «Workray verificable» (verificable/comprobacion.js) también sin raíz, para
  * comparar las huellas sin afirmar nada de quién publicó el manifiesto. Si algo no cuadra, FirmaRechazada.
  * @param {Uint8Array} bytes los del manifiesto, tal como han llegado
  * @param {string} [paquete] la versión del paquete que se espera; sin ella, la que nombre el manifiesto

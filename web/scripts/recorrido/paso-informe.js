@@ -78,7 +78,7 @@ import { hechoSinAporteInferido, idiomaDeLasRespuestas } from './traduccion-api.
 const PRIMER_FALLO_DEL_MOTOR = 500;
 /** El aviso de datos personales quitados: el informe lo trae también por lo que ya se avisó al escribirlo. */
 const AVISO_DE_DATOS = 'datos-personales';
-/** Lo que dice Faro mientras prepara el informe y las respuestas rápidas del paso. */
+/** Lo que dice Workray mientras prepara el informe y las respuestas rápidas del paso. */
 const PREPARANDO = traducible('recorrido.espera.informe');
 const SOLO_OFICIALES = traducible('recorrido.informe.solo-oficiales');
 const REINTENTAR = traducible('recorrido.reintentar');
@@ -102,8 +102,8 @@ let idiomaDelInforme = null;
  */
 
 /**
- * Faro dice los avisos del informe o de su rechazo, escritos en `idioma`. Los de las estimaciones ya los dijo el paso de
- * las tareas. El de los datos personales, solo si Faro no lo ha dicho ya en la conversación: el informe vuelve a
+ * Workray dice los avisos del informe o de su rechazo, escritos en `idioma`. Los de las estimaciones ya los dijo el paso de
+ * las tareas. El de los datos personales, solo si Workray no lo ha dicho ya en la conversación: el informe vuelve a
  * limpiar lo que se limpió al escribirlo, y repetirlo sería un reproche sin motivo.
  * @param {Aviso[]} delInforme @param {Idioma} idioma
  */
@@ -187,7 +187,7 @@ function idEnElInforme(tarea) {
 
 /**
  * Una tarea tal como la recibe /api/informe: con su tarea oficial, con su estimación o sin ninguna de las dos. Una
- * tarea oficial marcada se nombra con su texto oficial en el idioma del informe (su traducción de Faro, si la hay);
+ * tarea oficial marcada se nombra con su texto oficial en el idioma del informe (su traducción de Workray, si la hay);
  * las demás, con lo que escribió la persona. El informe solo se pide con todas las tareas listas (revision.js), así
  * que una tarea sin tiempo aquí es un error del programa.
  * @param {Tarea} tarea @param {Idioma} idioma @returns {TareaEntrada}
@@ -364,7 +364,7 @@ function vestirElInforme() {
 }
 
 /**
- * La moderación no admite en el informe alguna tarea que escribió la persona: Faro dice cuál, por su número y sin
+ * La moderación no admite en el informe alguna tarea que escribió la persona: Workray dice cuál, por su número y sin
  * citarla, y ofrece quitarla y pedir el informe sin ella, o volver a las tareas para escribirla de otra manera. Sus
  * avisos (el del 024, si lo trae) ya los ha dicho quien llama.
  * @param {Tarea[]} tareas @param {() => void} volverAPedirlo
@@ -393,7 +393,7 @@ function esFalloDelMotor(error) {
 }
 
 /**
- * Un fallo al preparar el informe: Faro lo cuenta y deja una salida. Si la moderación no admite alguna tarea, cuál y
+ * Un fallo al preparar el informe: Workray lo cuenta y deja una salida. Si la moderación no admite alguna tarea, cuál y
  * qué hacer con ella (contarNoAdmitidas); con el aviso del 024 y sin tareas que nombrar, volver a las tareas, sin
  * ofrecer repetir lo mismo; si ha fallado el motor, volver a intentarlo o prepararlo solo con las tareas oficiales, sin IA;
  * si no, «Volver a intentarlo», igual que en los pasos 1 y 2, para que un corte de red no deje el paso 4 en nada. Los
@@ -422,14 +422,14 @@ function contarFallo(error, volverAPedirlo, alBorrar) {
  * El informe preparado por el motor de este dispositivo, sin IA y sin que salga nada: el mismo camino que un resultado
  * pasado desde otro dispositivo (otro-dispositivo/recibir.js). Incluye las tareas con referencia oficial, también
  * las contadas con palabras y enlazadas; se reconstruyen con su texto oficial. Las que no tienen referencia quedan
- * fuera, y Faro lo dice.
+ * fuera, y Workray lo dice.
  * @param {() => void} alBorrar
  */
 async function informeSoloConLasOficiales(alBorrar) {
   const signal = senalDeCancelacion();
   const idioma = idiomaDeLasRespuestas();
-  // Reunir el resultado, prepararlo o pintarlo puede fallar: Faro lo dice en la conversación, con «Volver a
-  // intentarlo» (o «Reparar Faro» si la copia del motor no es la de esta versión), y la tarjeta del agente también
+  // Reunir el resultado, prepararlo o pintarlo puede fallar: Workray lo dice en la conversación, con «Volver a
+  // intentarlo» (o «Reparar Workray» si la copia del motor no es la de esta versión), y la tarjeta del agente también
   // (nada queda en silencio). Por eso el resultado se reúne dentro de la espera, que cuenta sus fallos.
   /** @param {unknown} error */
   const fallar = (error) => {
@@ -488,7 +488,7 @@ let cursosDeLaEntrega = null;
 let esperandoEntrega = false;
 
 /**
- * El informe del agente ha fallado (al prepararlo o al pintarlo) mientras la persona sigue con la hoja de ruta: Faro
+ * El informe del agente ha fallado (al prepararlo o al pintarlo) mientras la persona sigue con la hoja de ruta: Workray
  * lo dice en el momento, con «Volver a intentarlo» dentro del mensaje, para no quitarle las respuestas rápidas de la
  * pregunta que tiene delante. Si ya se está entregando, lo cuenta entregar (contarFallo).
  * @param {() => void} alBorrar
@@ -512,7 +512,7 @@ function contarFalloDelAgente(alBorrar) {
  * Prepara el informe en segundo plano, marcando las tareas de `porEstimar()` sin nota: no pinta nada en el chat. Al
  * llegar, lo deja pintado en #informe (escondido hasta que la persona pulse «Leer») y la tarjeta del agente dice
  * «Terminado · N hojas»; si falla, lo apunta para contarlo al entregar y la tarjeta lo dice. Los avisos que traiga
- * los dice Faro en el momento. Devuelve si ha llegado.
+ * los dice Workray en el momento. Devuelve si ha llegado.
  * @param {() => void} alBorrar @param {() => Tarea[]} [porEstimar] @returns {Promise<boolean>}
  */
 async function informeDelAgente(alBorrar, porEstimar = pendientesDeEstimar) {
@@ -544,7 +544,7 @@ async function informeDelAgente(alBorrar, porEstimar = pendientesDeEstimar) {
       console.error(error);
     }
     // Prepararlo o pintarlo (un HTML que no admite el filtro de confianza) ha fallado: las tareas vuelven a poder
-    // confirmarse y Faro lo dice, nunca en silencio.
+    // confirmarse y Workray lo dice, nunca en silencio.
     falloDelInforme = error;
     marcarConfirmadas(false);
     decirLosAvisos(avisosDeModeracion(error), idioma);
@@ -557,7 +557,7 @@ async function informeDelAgente(alBorrar, porEstimar = pendientesDeEstimar) {
 }
 
 /**
- * Lo que dice Faro al encargar el informe, con su tarjeta debajo: que lo prepara un agente de IA de Faro. La frase y
+ * Lo que dice Workray al encargar el informe, con su tarjeta debajo: que lo prepara un agente de IA de Workray. La frase y
  * la tarjeta cambian juntas (carpeta.js): si el informe ya está listo, las dos lo dicen.
  */
 function decirQueSePreparaElInforme() {
@@ -575,7 +575,7 @@ function encargarInforme(alBorrar, porEstimar) {
 
 /**
  * Lo que dice el pensamiento al entregar, con el estado real del informe: si ya estaba listo cuando la persona llegó
- * aquí (en el dispositivo tarda menos de un segundo) o si Faro lo está preparando todavía.
+ * aquí (en el dispositivo tarda menos de un segundo) o si Workray lo está preparando todavía.
  * @param {boolean} yaEstabaListo
  */
 function pasosDeLaEntrega(yaEstabaListo) {
@@ -584,7 +584,7 @@ function pasosDeLaEntrega(yaEstabaListo) {
 
 /**
  * Entrega lo hecho: espera al agente si aún trabaja, y «Tu carpeta», con el informe y, si la persona ha confirmado su
- * hoja de ruta (`cursos`), la tarjeta de la hoja. Si el informe ha fallado, Faro lo cuenta con su salida (contarFallo).
+ * hoja de ruta (`cursos`), la tarjeta de la hoja. Si el informe ha fallado, Workray lo cuenta con su salida (contarFallo).
  * Las tareas que se quedaron sin estimación se dicen aquí, con «Volver a las tareas».
  * @param {number | null} cursos @param {() => void} alBorrar
  */
@@ -652,7 +652,7 @@ function documentoDeLaHojaListo() {
 }
 
 /**
- * «Volver a intentarlo» con el documento de la hoja de ruta: si sale, Faro entrega su tarjeta, con «Leer» y «Guardar en
+ * «Volver a intentarlo» con el documento de la hoja de ruta: si sale, Workray entrega su tarjeta, con «Leer» y «Guardar en
  * PDF o imprimir»; si vuelve a fallar, lo dice otra vez con la misma salida.
  * @param {Parte | null} ocupacion @param {number} cursos
  */
@@ -723,10 +723,10 @@ function resultadoDeEsteRecorrido(idioma) {
 
 /**
  * El resultado que llega de otro dispositivo (#pasar=…, otro-dispositivo/recibir.js): el motor de este dispositivo lo
- * comprueba y rehace el informe, que se pinta como cualquier otro. Faro dice de dónde viene y, si la persona contó
- * tareas con sus palabras, que esas no viajan. Un código que no vale lo dice Faro en una línea, y nada más cambia. Si el
- * motor del dispositivo no se puede usar (su copia no es la de esta versión, o la instalación no coincide), Faro lo dice
- * con su explicación y lo que ofrece (salidasTrasElFallo: «Reparar Faro», o nada en una primera visita); al terminar
+ * comprueba y rehace el informe, que se pinta como cualquier otro. Workray dice de dónde viene y, si la persona contó
+ * tareas con sus palabras, que esas no viajan. Un código que no vale lo dice Workray en una línea, y nada más cambia. Si el
+ * motor del dispositivo no se puede usar (su copia no es la de esta versión, o la instalación no coincide), Workray lo dice
+ * con su explicación y lo que ofrece (salidasTrasElFallo: «Reparar Workray», o nada en una primera visita); al terminar
  * la reparación, la página se vuelve a abrir con el mismo resultado (recargarConElResultado).
  * @param {string} codigo @param {{ alBorrar: () => void, signal?: AbortSignal }} opciones
  * @returns {Promise<void>}
@@ -779,7 +779,7 @@ function recargarConElResultado(codigo) {
 
 /**
  * Confirma las tareas y encarga el informe a un agente, en segundo plano: el
- * pensamiento de Faro, la tarjeta del agente y la pregunta de si avanzan con la hoja de ruta mientras tanto («Sí» o
+ * pensamiento de Workray, la tarjeta del agente y la pregunta de si avanzan con la hoja de ruta mientras tanto («Sí» o
  * «Ahora no, solo el informe»). El informe no se pinta en el chat: se entrega en «Tu carpeta». Lo llama recorrido.js
  * al enviar «Ver mi informe». `alBorrar` es lo que hace «Borrar el informe y lo escrito» del informe pintado.
  * Devuelve cuando el informe ha llegado o ha fallado.
