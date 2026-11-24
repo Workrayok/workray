@@ -188,7 +188,6 @@
     "pruebas/navegadores/presupuesto-plazo.test.mjs",
     "pruebas/navegadores/presupuesto-proceso.test.mjs",
     "pruebas/navegadores/presupuesto-servidor-cortes.test.mjs",
-    "pruebas/paquetes/exposicion-cambra.test.ts",
     "pruebas/paquetes/paquete-integridad.test.ts",
     "pruebas/paquetes/primer-analisis.test.ts",
     "pruebas/plataforma/arranque-local.test.ts",
