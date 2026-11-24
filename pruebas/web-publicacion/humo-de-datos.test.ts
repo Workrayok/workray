@@ -25,7 +25,7 @@ const PUERTOS = 1000;
 const PUERTO = PUERTO_BASE + (process.pid % PUERTOS);
 const ORIGEN = `http://${ANFITRION}:${PUERTO}`;
 /** La línea con la que el servidor dice que ya escucha. */
-const LISTO = `Faro en ${ORIGEN}`;
+const LISTO = `Workray at ${ORIGEN}`;
 const PLAZO_ARRANQUE_MS = 60_000;
 const PLAZO_PINTADO_MS = 30_000;
 const POR_PAGINA = 20;
