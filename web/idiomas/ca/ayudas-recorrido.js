@@ -1,5 +1,6 @@
 // Ajudes per començar el recorregut, en català: els començaments de frase d’«Ajuda» i el relat de «Provar un
-// exemple». Se sumen als textos del recorregut (recorrido.js).
+// exemple», amb la seva frase curta (la que deixa amb la pàgina en anglès i sense IA: recorrido/ejemplo.js). Se sumen
+// als textos del recorregut (recorrido.js).
 
 /** @type {Readonly<Record<string, string>>} */
 export const AYUDAS_RECORRIDO = {
@@ -18,6 +19,7 @@ export const AYUDAS_RECORRIDO = {
   'recorrido.ayudas.tareas.descripcion': 'Una tasca s’entén millor si diu què fas. Tria un inici i acaba’l.',
   'recorrido.ayudas.titulo': 'Ajuda per començar',
   'recorrido.ejemplo.boton': '{0}Provar un exemple',
+  'recorrido.ejemplo.corto': 'Treballo d’infermera a l’hospital',
   'recorrido.ejemplo.relato':
     'Treballo de nit com a infermera en una planta d’hospital. Dono la medicació als pacients, els prenc les constants vitals, anoto la seva evolució a la història clínica i parlo amb les famílies quan alguna cosa canvia.',
 };

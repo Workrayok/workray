@@ -5,13 +5,13 @@
 // is off or fails, the original text follows the usual path and the person is not interrupted.
 
 import { crear } from '../../dom.js';
-import { escribir } from '../../idioma.js';
+import { alCambiarIdioma, escribir } from '../../idioma.js';
 import { senalDeCancelacion } from '../../recorrido/api/transporte.js';
 import { decirFaro, decirPersona, empezarAPensar, llevarALaVista } from '../../recorrido/conversacion.js';
 import { enEspera, enfocar } from '../../recorrido/pagina.js';
 import { enIdioma, idiomaActual, traducible } from '../../textos.js';
 import { sourceFoot } from './badge.js';
-import { isOff, keeperCanWork, loadKeeper } from './core.js';
+import { isOff, keeperCanWork, loadKeeper, watchKeeper } from './core.js';
 
 /** @import { Story } from './core.js' */
 
@@ -37,6 +37,28 @@ let mentioned = /** @type {string[]} */ ([]);
  */
 export function keeperReadsStories() {
   return idiomaActual() === KEEPER_LANGUAGE && keeperCanWork();
+}
+
+/**
+ * Whether the journey asks for few words now: the page is in the Keeper's language and the Keeper cannot read the
+ * story. The engine then reads English itself, but only as the name of a job or a short sentence ("nurse", "I work as
+ * a nurse at the hospital"; motores/ocupaciones/src/busqueda/ingles.ts): the box says so, the official classification
+ * is offered beside it and "Try an example" leaves a short one. In Spanish and Catalan the engine reads the whole
+ * story, and with the Keeper the person tells it in their own words.
+ * @returns {boolean}
+ */
+export function keeperAsksForFewWords() {
+  return idiomaActual() === KEEPER_LANGUAGE && !keeperCanWork();
+}
+
+/**
+ * Calls `watcher` whenever keeperAsksForFewWords may have changed: the Keeper's state or the person's choice (core.js
+ * publishes both), or the page's language. Nothing is passed: the watcher asks for what it needs.
+ * @param {() => void} watcher @returns {void}
+ */
+export function watchFewWords(watcher) {
+  watchKeeper(watcher);
+  alCambiarIdioma(watcher);
 }
 
 /**

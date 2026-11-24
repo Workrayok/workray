@@ -65,7 +65,8 @@ export const TEXTOS_KEEPER = {
   'keeper.choice.cloud.offline': 'There is no connection right now.',
   'keeper.choice.cloud.unavailable': 'The cloud is not available here right now.',
   'keeper.choice.none.title': 'Without AI',
-  'keeper.choice.none.text': 'Every step of the journey works by hand. The report uses the same official data.',
+  'keeper.choice.none.text':
+    'Every step of the journey works by hand, and the report uses the same official data. Without AI, Workray reads the name of your job or a short sentence in English, and you can also search the official classification.',
   'keeper.choice.none.use': 'Continue without AI',
   'keeper.choice.change': 'Change where {ia} works',
   'keeper.choice.status.none': '{ia} is off · the journey works by hand',

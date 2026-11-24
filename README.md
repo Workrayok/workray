@@ -4,7 +4,8 @@
 
 1. Open the demo in Chrome on a desktop: <https://workray.web.app>. (The address is fixed; the site is not published
    yet.)
-2. Press **Start**, then **Try an example** in the journey. You do not need to write anything.
+2. Press **Start**, then **Try an example** in the journey. You do not need to write anything. In English, reading
+   a free story is the AI's work; without AI, you write the name of the job or a short sentence, as the example does.
 3. Look at three things:
    - **The source badge and its "why here".** Every answer of Workray AI says where it was produced, "On this device"
      or "Gemini in the cloud", and a sentence under it says why it was produced there.
@@ -152,7 +153,10 @@ The submission period of #BuildHybridAI runs from 11 to 30 November 2026. In tha
   marked with `lang`.
 - **English occupation search** for when Workray AI is off
   ([`motores/ocupaciones/src/busqueda/ingles.ts`](motores/ocupaciones/src/busqueda/ingles.ts)): it finds the right
-  occupation in 94.4% of a bank of 72 English cases.
+  occupation in 94.4% of a bank of 72 English job names and short sentences
+  ([`busqueda-ingles.test.ts`](motores/ocupaciones/pruebas/busqueda-ingles.test.ts)). It reads job names and short
+  sentences, not free stories: in English, a story told in your own words is read by Workray AI, and without AI the
+  journey asks for the name of the job or a short sentence.
 - **The visible name Workray** in the three languages.
 - **The opening of the code** under the Apache License 2.0, with this documentation in English.
 

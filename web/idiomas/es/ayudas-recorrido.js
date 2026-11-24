@@ -1,5 +1,6 @@
 // Ayudas para empezar el recorrido, en castellano: los comienzos de frase de «Ayuda» y el relato de «Probar un
-// ejemplo». Se suman a los textos del recorrido (recorrido.js).
+// ejemplo», con su frase corta (la que deja con la página en inglés y sin IA: recorrido/ejemplo.js). Se suman a los
+// textos del recorrido (recorrido.js).
 
 /** @type {Readonly<Record<string, string>>} */
 export const AYUDAS_RECORRIDO = {
@@ -19,6 +20,7 @@ export const AYUDAS_RECORRIDO = {
     'Una tarea se entiende mejor si dice qué haces. Elige un comienzo y termínalo.',
   'recorrido.ayudas.titulo': 'Ayuda para empezar',
   'recorrido.ejemplo.boton': '{0}Probar un ejemplo',
+  'recorrido.ejemplo.corto': 'Trabajo de enfermera en el hospital',
   'recorrido.ejemplo.relato':
     'Trabajo de noche como enfermera en una planta de hospital. Doy la medicación a los pacientes, les tomo las constantes vitales, anoto su evolución en la historia clínica y hablo con las familias cuando algo cambia.',
 };

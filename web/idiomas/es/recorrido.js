@@ -32,6 +32,8 @@ export const TEXTOS_RECORRIDO = {
   'recorrido.compositor.etiqueta': 'Tu mensaje para Workray',
   'recorrido.compositor.maximo': 'Tu texto ya tiene el máximo de {maximo} caracteres.',
   'recorrido.compositor.ocupacion.etiqueta': 'A qué te dedicas',
+  'recorrido.compositor.ocupacion.marcador-corto':
+    'Sin IA, escribe en inglés el nombre de tu trabajo o una frase corta',
   'recorrido.compositor.reducir': 'Reducir',
   'recorrido.compositor.respuesta.marcador': 'Escribe aquí tu respuesta…',
   'recorrido.compositor.sin-nombres': 'No hace falta que pongas tu nombre, el de tu empresa, compañeros o clientes.',

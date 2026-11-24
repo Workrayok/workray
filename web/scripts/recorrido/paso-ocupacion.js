@@ -39,9 +39,9 @@ import {
 } from './ocupacion-local.js';
 import { avisarDelFallo, enEspera, enfocar, hayPeticionEnCurso, mostrarErrorDe } from './pagina.js';
 import { empezarConLasTareas, mostrarPasoTareas } from './paso-tareas.js';
+import { marcadorDelRelato, saludarConLaEntrada } from './pocas-palabras.js';
 import { mostrarLaPreparacion } from './preparacion.js';
 import { salidasTrasElFallo } from './reparar.js';
-import { saludar } from './saludo.js';
 import { crearConfirmacion, ocupacionMarcada } from './tarjeta-confirmar.js';
 import { crearExploracion } from './tarjeta-explorar.js';
 import { idiomaDeLasRespuestas, textoDelMotor } from './traduccion-api.js';
@@ -137,7 +137,7 @@ function modoRespuesta() {
   const suma = flujo.fase === FASES.RESPONDIENDO;
   cambiarModo({
     etiqueta: traducible('recorrido.compositor.ocupacion.etiqueta'),
-    marcador: traducible(suma ? 'recorrido.compositor.respuesta.marcador' : 'recorrido.saludo.pregunta'),
+    marcador: suma ? traducible('recorrido.compositor.respuesta.marcador') : marcadorDelRelato(),
     limite: suma ? MAX_LETRAS_MENSAJE - flujo.texto.length - SEPARADOR_DE_RESPUESTAS.length : MAX_LETRAS_MENSAJE,
     alEnviar: responder,
   });
@@ -814,7 +814,7 @@ export function empezarConversacion({ borrado = false, motivo } = {}) {
   forgetIntake();
   irA(PASO_RELATO);
   modoRespuesta();
-  saludar({ borrado, ...(motivo ? { motivo } : {}) });
+  saludarConLaEntrada({ borrado, ...(motivo ? { motivo } : {}) }, modoRespuesta, explorarLaClasificacion);
 }
 
 /**
