@@ -1,42 +1,52 @@
 /* Adaptaciones de la portada por anchura, después de los componentes para conservar la cascada. */
 
-/* Por debajo de 1100 px, los pasos, los dos lados y los motores van uno debajo de otro. */
-@media (max-width: 1100px) {
-  .portada-pasos,
-  .portada-hibrido,
+@media (max-width: 960px) {
   .portada-motores {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
-/* Móvil: la foto llena la apertura y el texto sigue centrado en el negro; el sol queda a la izquierda. */
 @media (max-width: 700px) {
+  .apertura {
+    min-height: 0;
+  }
+
+  .apertura-imagen {
+    top: 37%;
+  }
+
   .apertura-imagen img {
-    object-position: 20% 60%;
+    object-position: left center;
   }
 
   .apertura-cuerpo {
-    padding: 70px 22px 96px;
+    padding: 60px 22px 136px;
   }
 
   .apertura-marca {
-    font-size: min(2.875rem, calc((100vw - 44px) / 7.6));
+    font-size: min(3.75rem, calc((100vw - 44px) / 6.5));
   }
 
   .apertura-lema {
-    margin-bottom: 18px;
+    margin-bottom: 22px;
     font-size: 1.3125rem;
   }
 
-  /* Como en el diseño aprobado para el móvil, la apertura se queda en la etiqueta, la marca, el lema y «Start», para
-     que el botón se vea sin desplazar. La entradilla dice lo mismo que «Hybrid by design», justo debajo. */
+  /* La acción principal cabe en la primera pantalla. La entradilla se desarrolla en «Híbrida por diseño». */
   .apertura-entradilla,
   .apertura-como {
     display: none;
   }
 
-  .portada-bloque {
-    padding: 48px 22px;
+  .portada-pasos,
+  .portada-hibrido {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 490px) {
+  .portada-motores {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 

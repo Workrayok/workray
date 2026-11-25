@@ -1,130 +1,170 @@
-/* Debajo de la apertura (inicio.html), lo que hace falta para entender Workray de un vistazo: «How it works» en tres
-   pasos, «Hybrid by design» con sus dos lados (el sol cálido es el dispositivo y el azul, la nube: los colores de las
-   insignias de origen, estilos/insignia-origen.css) e «Inside Workray» con sus motores y la IA. */
+/* Las tres secciones usan la misma columna de lectura. Cada grupo de tarjetas conserva su propia jerarquía. */
 
 .portada-bloque {
-  padding: 72px 7vw;
+  --portada-espacio: clamp(20px, 5vw, 64px);
+  width: min(100% - var(--portada-espacio) * 2, var(--ancho-pagina));
+  margin-inline: auto;
+  padding-block: clamp(3.5rem, 7vw, 6rem);
   scroll-margin-top: 24px;
-  border-bottom: 1px solid var(--color-linea);
+}
+
+.portada-bloque + .portada-bloque {
+  border-top: 1px solid var(--color-linea);
 }
 
 .portada-rotulo {
-  margin: 0 0 10px;
+  margin: 0 0 12px;
   color: var(--color-acento);
   font-family: var(--fuente-mono);
   font-size: var(--texto-minimo);
   font-weight: 500;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.13em;
   text-transform: uppercase;
 }
 
 .portada-titulo {
-  margin: 0 0 18px;
-  font-size: clamp(2.125rem, 3.6vw, 3.25rem);
-  font-weight: 500;
-  line-height: 1.06;
-  letter-spacing: -0.045em;
-}
-
-.portada-titulo-siguiente {
-  margin-top: 72px;
+  max-width: 25ch;
+  margin: 0;
+  font-family: var(--fuente-marca);
+  font-size: clamp(2rem, 5vw, 3.5rem);
+  font-weight: 600;
+  line-height: 1.12;
+  letter-spacing: -0.055em;
+  text-wrap: balance;
 }
 
 .portada-entrada {
-  max-width: 560px;
-  margin: 0;
+  max-width: 58ch;
+  margin: 15px 0 0;
   color: var(--color-tenue);
+  font-size: clamp(1rem, 1.6vw, 1.125rem);
+  line-height: 1.55;
+  text-wrap: pretty;
 }
 
-/* Los tres pasos, separados por un filete vertical. */
-.portada-pasos {
+.portada-pasos,
+.portada-hibrido,
+.portada-motores {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  margin: 34px 0 0;
+  gap: clamp(12px, 1.7vw, 24px);
+  margin: clamp(24px, 3.2vw, 42px) 0 0;
+}
+
+.portada-pasos,
+.portada-motores {
   padding: 0;
   list-style: none;
-  border-top: 1px solid var(--color-linea);
+}
+
+.portada-pasos > li,
+.portada-lado,
+.portada-motores > li {
+  min-width: 0;
+  background-color: var(--color-panel);
+  border: 1px solid var(--color-linea);
+  border-radius: 18px;
+  box-shadow: var(--rc-sombra);
+}
+
+.portada-pasos {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
 .portada-pasos > li {
-  margin-right: 28px;
-  padding: 26px 28px 8px 0;
-  border-right: 1px solid var(--color-linea);
-}
-
-.portada-pasos > li:last-child {
-  border-right: 0;
+  padding: clamp(20px, 2.6vw, 36px);
 }
 
 .portada-paso-numero {
+  display: inline-grid;
+  min-width: 1.8em;
+  aspect-ratio: 1;
+  place-items: center;
+  margin-bottom: clamp(16px, 2.25vw, 31px);
   color: var(--color-acento);
   font-family: var(--fuente-mono);
-  font-size: 0.8125rem;
+  font-size: clamp(1.25rem, 2vw, 1.625rem);
   font-weight: 500;
+  line-height: 1;
+  background: var(--rc-acento-fondo);
+  border-radius: 8px;
+}
+
+.portada-pasos h3,
+.portada-lado h3,
+.portada-motores h3 {
+  margin: 0;
+  font-family: var(--fuente-marca);
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.035em;
+  text-wrap: pretty;
 }
 
 .portada-pasos h3 {
-  margin: 10px 0 8px;
-  font-size: 1.375rem;
-  font-weight: 500;
-  letter-spacing: -0.02em;
+  font-size: clamp(1.1875rem, 1.8vw, 1.5rem);
 }
 
 .portada-pasos p {
-  margin: 0;
+  margin: 12px 0 0;
   color: var(--color-tenue);
-  font-size: 1rem;
+  line-height: 1.6;
+  text-wrap: pretty;
 }
 
-/* Los dos lados de la IA híbrida. */
+/* Los dos orígenes usan los colores de las insignias de IA. */
 .portada-hibrido {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 18px;
-  margin-top: 34px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
 .portada-lado {
-  padding: 28px;
-  background: var(--color-panel);
-  border: 1px solid var(--color-linea);
-  border-radius: 20px;
+  --portada-origen: var(--ia-dispositivo);
+  padding: clamp(22px, 3vw, 40px);
+  background-image: linear-gradient(
+    145deg,
+    color-mix(in srgb, var(--portada-origen) 10%, var(--color-panel)),
+    var(--color-panel) 60%
+  );
+  border-top-color: color-mix(in srgb, var(--portada-origen) 55%, var(--color-linea));
+}
+
+.portada-lado[data-source="cloud"] {
+  --portada-origen: var(--ia-nube);
 }
 
 .portada-lado h3 {
   display: flex;
-  align-items: center;
-  gap: 10px;
-  margin: 0 0 6px;
-  font-size: 1.3125rem;
-  font-weight: 500;
+  align-items: baseline;
+  gap: 12px;
+  font-size: clamp(1.375rem, 2.5vw, 1.875rem);
 }
 
 .portada-lado-marca {
-  flex: none;
-  width: 12px;
-  height: 12px;
-  background: var(--ia-dispositivo);
+  flex: 0 0 0.625rem;
+  height: 0.625rem;
+  background: var(--portada-origen);
   border-radius: 50%;
-}
-
-.portada-lado[data-source="cloud"] .portada-lado-marca {
-  background: var(--ia-nube);
+  align-self: center;
 }
 
 .portada-lado-quien {
-  margin: 0 0 16px;
+  margin: 10px 0 20px;
   color: var(--color-tenue);
   font-family: var(--fuente-mono);
-  font-size: var(--texto-minimo);
+  font-size: 0.8125rem;
+  line-height: 1.5;
 }
 
 .portada-lado ul {
   display: grid;
-  gap: 6px;
+  gap: 10px;
   margin: 0;
-  padding-left: 18px;
+  padding: 19px 0 0 1.125em;
   color: var(--color-tenue);
+  border-top: 1px solid var(--color-linea);
+}
+
+.portada-lado li::marker {
+  color: var(--portada-origen);
 }
 
 .portada-franja {
@@ -132,47 +172,49 @@
   padding: 16px 20px;
   color: var(--color-tenue);
   font-size: 0.9375rem;
+  line-height: 1.75;
   background: var(--color-hundido);
-  border-radius: 14px;
+  border-radius: 12px;
 }
 
-/* Los motores y la IA, en tarjetas. */
+/* Las fichas quedan alineadas al pie de cada tarjeta y la capa híbrida conserva el acento de Workray. */
 .portada-motores {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 14px;
-  margin: 30px 0 0;
-  padding: 0;
-  list-style: none;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 
 .portada-motores > li {
-  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: clamp(18px, 2vw, 26px);
   color: var(--color-tenue);
-  font-size: 0.875rem;
-  background: var(--color-panel);
-  border: 1px solid var(--color-linea);
-  border-radius: 16px;
+  font-size: 0.9375rem;
+  line-height: 1.55;
 }
 
-.portada-motores b {
-  display: block;
-  margin-bottom: 6px;
+.portada-motores > li:last-child {
+  background-color: var(--rc-acento-fondo);
+  border-color: color-mix(in srgb, var(--color-acento) 25%, var(--color-linea));
+}
+
+.portada-motores h3 {
   color: var(--color-tinta);
-  font-size: 1rem;
-  font-weight: 600;
+  font-size: clamp(1.125rem, 1.65vw, 1.375rem);
 }
 
 .portada-motor-ficha {
-  display: block;
-  margin-top: 10px;
+  margin-top: auto;
+  padding-top: 12px;
   color: var(--color-acento);
   font-family: var(--fuente-mono);
   font-size: var(--texto-minimo);
+  line-height: 1.5;
+  border-top: 1px solid var(--color-linea);
 }
 
 @media (forced-colors: active) {
   .portada-lado-marca {
     background: CanvasText;
+    forced-color-adjust: none;
   }
 }

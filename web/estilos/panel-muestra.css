@@ -811,3 +811,21 @@ body.pm {
     }
   }
 }
+
+/* En pantallas estrechas la etiqueta ocupa su propia línea y todos los controles conservan su tamaño. */
+@media (max-width: 540px) {
+  .pm-app {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto auto auto;
+    gap: 0 4px;
+    height: auto;
+    padding-bottom: 6px;
+  }
+
+  .pm-app .pm-etiqueta {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    justify-self: center;
+    margin: 0;
+  }
+}

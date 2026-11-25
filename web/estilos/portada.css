@@ -6,26 +6,20 @@
 @import url("./portada-secciones.css");
 @import url("./portada-adaptaciones.css");
 
-/* El contenido es visible por defecto: el efecto solo se activa con JavaScript y movimiento permitido, y ocurre una
-   sola vez al abrir la página (scripts/inicio-animacion-inicial.js y scripts/inicio-animacion.js). */
+/* Una sola transición cuando carga la foto. El contenido ya está visible mientras tanto. */
 @media (prefers-reduced-motion: no-preference) {
-  .inicio-esperar .apertura-marca,
-  .inicio-esperar .apertura-lema,
-  .inicio-esperar .apertura-entradilla {
-    opacity: 0;
-  }
-  .inicio-abrir .apertura-marca {
-    animation: inicio-aparecer 0.65s 0.25s both;
-  }
+  .inicio-abrir .apertura-marca,
   .inicio-abrir .apertura-lema,
   .inicio-abrir .apertura-entradilla {
-    animation: inicio-aparecer 0.65s 0.8s both;
+    animation: inicio-aparecer 0.45s ease-out;
   }
+
   @keyframes inicio-aparecer {
     from {
-      opacity: 0;
-      transform: translateY(18px);
+      opacity: 0.94;
+      transform: translateY(4px);
     }
+
     to {
       opacity: 1;
       transform: none;
