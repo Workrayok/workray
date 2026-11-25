@@ -167,7 +167,7 @@
   color: var(--portada-origen);
 }
 
-/* Las fichas quedan alineadas al pie de cada tarjeta y la capa híbrida conserva el acento de Workray. */
+/* Las cuatro tarjetas comparten el tono de fondo y alinean la ficha técnica al pie. */
 .portada-motores {
   grid-template-columns: repeat(4, minmax(0, 1fr));
 }
@@ -180,11 +180,8 @@
   color: var(--color-tenue);
   font-size: 0.9375rem;
   line-height: 1.55;
-}
-
-.portada-motores > li:last-child {
-  background-color: var(--rc-acento-fondo);
-  border-color: color-mix(in srgb, var(--color-acento) 25%, var(--color-linea));
+  background-color: color-mix(in srgb, var(--rc-acento-fondo) 70%, var(--color-panel));
+  border-color: color-mix(in srgb, var(--color-acento) 15%, var(--color-linea));
 }
 
 .portada-motores h3 {
