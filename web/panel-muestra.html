@@ -341,6 +341,12 @@
       <main id="contenido" class="pm-pagina">
         <!-- Migas, título y entradilla son de todas las vistas: el título cambia con la vista, y así la página tiene un
              solo h1. Al cambiar de vista el foco va al título, para que el lector de pantalla diga dónde se está. -->
+        <select
+          class="pm-apartado"
+          id="pm-apartado"
+          aria-label="Navegación del panel de control"
+          data-texto-aria-label="muestra.nav.nombre"
+        ></select>
         <p class="pm-migas"
           ><span id="pm-migas-casa" data-texto="muestra.nombre">Panel de control</span
           ><a href="#contenido" id="pm-migas-raiz" data-ir="inicio" data-texto="muestra.nombre" hidden
@@ -357,11 +363,11 @@
         <!-- ================= Inicio y estado del servicio ================= -->
         <section data-vista="inicio" aria-labelledby="pm-titulo">
           <div class="pm-ordenes" role="toolbar" aria-label="Órdenes" data-texto-aria-label="muestra.ordenes">
-            <button type="button" data-sin-cambios
+            <button type="button" data-ir="actualizaciones" data-actualizar
               ><svg class="pm-i" aria-hidden="true" focusable="false"><use href="#pm-i-recargar" /></svg
               ><span data-texto="muestra.orden.actualizar">Actualizar</span></button
             >
-            <button type="button" data-sin-cambios
+            <button type="button" data-ir="actualizaciones" data-actualizar
               ><svg class="pm-i" aria-hidden="true" focusable="false"><use href="#pm-i-play" /></svg
               ><span data-texto="muestra.orden.actualizar-datos">Actualizar datos ahora</span></button
             >
@@ -395,7 +401,9 @@
             </article>
             <article class="pm-panel pm-kpi pm-c3">
               <span class="pm-rotulo" data-texto="muestra.kpi.actualizacion">Actualización diaria</span>
-              <span class="pm-cifra" data-texto="muestra.kpi.actualizacion.cifra">En curso</span>
+              <span id="pm-resumen-actualizacion" class="pm-cifra" data-texto="muestra.kpi.actualizacion.cifra"
+                >En curso</span
+              >
               <span class="pm-pie" data-texto="muestra.kpi.actualizacion.pie"
                 >Desde las <span class="pm-mono">09:10</span> · la próxima, mañana a las
                 <span class="pm-mono">05:15</span></span
@@ -435,7 +443,14 @@
                       <td class="pm-detalle" data-texto="muestra.area.fuentes.detalle">La fuente B no responde</td>
                       <td class="pm-cuando pm-mono">09:10</td>
                       <td class="pm-ir"
-                        ><svg class="pm-i" aria-hidden="true" focusable="false"><use href="#pm-chev" /></svg></td
+                        ><button
+                          class="pm-enlace"
+                          type="button"
+                          data-ir="fuentes"
+                          aria-label="Fuentes"
+                          data-texto-aria-label="muestra.nav.fuentes"
+                          ><svg class="pm-i" aria-hidden="true" focusable="false"><use href="#pm-chev" /></svg></button
+                        ></td
                       >
                     </tr>
                     <tr>
@@ -444,17 +459,28 @@
                         ><span data-texto="muestra.area.actualizacion">Actualización diaria</span></td
                       >
                       <td
-                        ><span class="pm-est pm-est-curso"
-                          ><svg class="pm-i" aria-hidden="true" focusable="false"><use href="#pm-curso" /></svg
-                          ><span data-texto="muestra.estado.curso">En curso</span></span
+                        ><span id="pm-indicador-actualizacion" class="pm-est pm-est-curso"
+                          ><svg id="pm-icono-actualizacion" class="pm-i" aria-hidden="true" focusable="false"
+                            ><use href="#pm-curso" /></svg
+                          ><span id="pm-estado-actualizacion" data-texto="muestra.estado.curso">En curso</span></span
                         ></td
                       >
-                      <td class="pm-detalle" data-texto="muestra.area.actualizacion.detalle"
+                      <td
+                        id="pm-detalle-actualizacion"
+                        class="pm-detalle"
+                        data-texto="muestra.area.actualizacion.detalle"
                         >Preparando los datos de hoy</td
                       >
                       <td class="pm-cuando pm-mono">09:10</td>
                       <td class="pm-ir"
-                        ><svg class="pm-i" aria-hidden="true" focusable="false"><use href="#pm-chev" /></svg></td
+                        ><button
+                          class="pm-enlace"
+                          type="button"
+                          data-ir="actualizaciones"
+                          aria-label="Actualizaciones"
+                          data-texto-aria-label="muestra.nav.actualizaciones"
+                          ><svg class="pm-i" aria-hidden="true" focusable="false"><use href="#pm-chev" /></svg></button
+                        ></td
                       >
                     </tr>
                     <tr>
@@ -474,7 +500,14 @@
                       >
                       <td class="pm-cuando pm-mono">09:06</td>
                       <td class="pm-ir"
-                        ><svg class="pm-i" aria-hidden="true" focusable="false"><use href="#pm-chev" /></svg></td
+                        ><button
+                          class="pm-enlace"
+                          type="button"
+                          data-ir="publicaciones"
+                          aria-label="Publicaciones"
+                          data-texto-aria-label="muestra.nav.publicaciones"
+                          ><svg class="pm-i" aria-hidden="true" focusable="false"><use href="#pm-chev" /></svg></button
+                        ></td
                       >
                     </tr>
                     <tr>
@@ -491,7 +524,14 @@
                       <td class="pm-detalle" data-texto="muestra.area.web.detalle">9 de 9 secciones visibles</td>
                       <td class="pm-cuando pm-mono">09:47</td>
                       <td class="pm-ir"
-                        ><svg class="pm-i" aria-hidden="true" focusable="false"><use href="#pm-chev" /></svg></td
+                        ><button
+                          class="pm-enlace"
+                          type="button"
+                          data-ir="secciones"
+                          aria-label="Secciones"
+                          data-texto-aria-label="muestra.nav.secciones"
+                          ><svg class="pm-i" aria-hidden="true" focusable="false"><use href="#pm-chev" /></svg></button
+                        ></td
                       >
                     </tr>
                     <tr>
@@ -510,7 +550,14 @@
                       >
                       <td class="pm-cuando pm-mono">09:47</td>
                       <td class="pm-ir"
-                        ><svg class="pm-i" aria-hidden="true" focusable="false"><use href="#pm-chev" /></svg></td
+                        ><button
+                          class="pm-enlace"
+                          type="button"
+                          data-ir="administradores"
+                          aria-label="Administradores"
+                          data-texto-aria-label="muestra.nav.administradores"
+                          ><svg class="pm-i" aria-hidden="true" focusable="false"><use href="#pm-chev" /></svg></button
+                        ></td
                       >
                     </tr>
                     <tr>
@@ -529,7 +576,14 @@
                       >
                       <td class="pm-cuando pm-mono">09:47</td>
                       <td class="pm-ir"
-                        ><svg class="pm-i" aria-hidden="true" focusable="false"><use href="#pm-chev" /></svg></td
+                        ><button
+                          class="pm-enlace"
+                          type="button"
+                          data-ir="registro"
+                          aria-label="Registro del panel"
+                          data-texto-aria-label="muestra.nav.registro"
+                          ><svg class="pm-i" aria-hidden="true" focusable="false"><use href="#pm-chev" /></svg></button
+                        ></td
                       >
                     </tr>
                     <tr>
@@ -548,7 +602,14 @@
                       >
                       <td class="pm-cuando pm-mono">09:47</td>
                       <td class="pm-ir"
-                        ><svg class="pm-i" aria-hidden="true" focusable="false"><use href="#pm-chev" /></svg></td
+                        ><button
+                          class="pm-enlace"
+                          type="button"
+                          data-ir="encuesta"
+                          aria-label="Encuesta"
+                          data-texto-aria-label="muestra.nav.encuesta"
+                          ><svg class="pm-i" aria-hidden="true" focusable="false"><use href="#pm-chev" /></svg></button
+                        ></td
                       >
                     </tr>
                     <tr>
@@ -565,7 +626,14 @@
                       <td class="pm-detalle" data-texto="muestra.area.avisos.detalle">Falta verificar la dirección</td>
                       <td class="pm-cuando pm-mono">—</td>
                       <td class="pm-ir"
-                        ><svg class="pm-i" aria-hidden="true" focusable="false"><use href="#pm-chev" /></svg></td
+                        ><button
+                          class="pm-enlace"
+                          type="button"
+                          data-ir="avisos"
+                          aria-label="Avisos"
+                          data-texto-aria-label="muestra.nav.avisos"
+                          ><svg class="pm-i" aria-hidden="true" focusable="false"><use href="#pm-chev" /></svg></button
+                        ></td
                       >
                     </tr>
                     <tr>
@@ -582,7 +650,14 @@
                       <td class="pm-detalle" data-texto="muestra.area.conectividad.detalle">API, MCP y A2A cerradas</td>
                       <td class="pm-cuando pm-mono">—</td>
                       <td class="pm-ir"
-                        ><svg class="pm-i" aria-hidden="true" focusable="false"><use href="#pm-chev" /></svg></td
+                        ><button
+                          class="pm-enlace"
+                          type="button"
+                          data-ir="conectividad"
+                          aria-label="Conectividad"
+                          data-texto-aria-label="muestra.nav.conectividad"
+                          ><svg class="pm-i" aria-hidden="true" focusable="false"><use href="#pm-chev" /></svg></button
+                        ></td
                       >
                     </tr>
                   </tbody>
@@ -607,7 +682,7 @@
                       ><button
                         class="pm-boton pm-boton-pri"
                         type="button"
-                        data-sin-cambios
+                        data-ir="fuentes"
                         data-texto="muestra.atencion.fuente.accion"
                         >Ver la fuente</button
                       ></span
@@ -622,7 +697,7 @@
                       ><button
                         class="pm-boton"
                         type="button"
-                        data-sin-cambios
+                        data-ir="avisos"
                         data-texto="muestra.atencion.avisos.accion"
                         >Activar avisos</button
                       ></span
@@ -926,12 +1001,11 @@
           </div>
         </section>
 
-        <!-- Los demás apartados no tienen contenido propio: su título y su entradilla, que dice qué enseña la
-             demostración, son los comunes de arriba. -->
+        <div id="pm-vistas-demo"></div>
 
         <p class="pm-nota" data-texto="muestra.nota"
-          >Demostración de solo lectura con datos de ejemplo: no hay inicio de sesión real y nada de lo que pulsas se
-          guarda ni se envía. El panel de verdad funciona en el servidor que aloja la institución.</p
+          >Panel de ejemplo de Workray. Puedes probar las acciones con datos ficticios. Al recargar se recupera el
+          estado inicial.</p
         >
       </main>
     </div>

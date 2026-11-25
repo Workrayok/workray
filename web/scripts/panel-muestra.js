@@ -1,11 +1,5 @@
-// La muestra del panel de control (panel-muestra.html): el panel de control con datos de ejemplo, de solo lectura y sin
-// servidor. Conecta la navegación lateral (apartados, grupos plegables y plegar el lateral), la búsqueda de la barra
-// y las acciones que en el panel de verdad cambiarían algo: aquí se ven y se pueden pulsar, pero solo dicen, con una
-// frase, que la demostración no guarda ni cambia nada. Nada de esta página usa la red ni el almacenamiento.
-// Empieza importando sitio.js: no escribe ningún texto antes de que su diccionario esté listo.
-
 import './sitio.js';
-import { porId } from './dom.js';
+import { crear, porId } from './dom.js';
 import { alCambiarIdioma, escribir } from './idioma.js';
 import { abrirGrupo, filtrarNavegacion } from './panel-muestra/busqueda.js';
 import { mostrarApartado } from './panel-muestra/vistas.js';
@@ -17,6 +11,20 @@ const plegar = porId('pm-plegar', HTMLButtonElement);
 const buscar = porId('pm-buscar', HTMLInputElement);
 const aviso = porId('pm-aviso');
 const correo = porId('pm-alta-correo', HTMLInputElement);
+
+const selector = porId('pm-apartado', HTMLSelectElement);
+for (const boton of lateral.querySelectorAll('button[data-ir]')) {
+  if (!(boton instanceof HTMLButtonElement) || !boton.dataset.ir) {
+    continue;
+  }
+  const opcion = crear('option', { value: boton.dataset.ir });
+  escribir(opcion, traducible(`muestra.nav.${boton.dataset.ir}`));
+  selector.append(opcion);
+}
+selector.addEventListener('change', () => {
+  ultimaAccion = null;
+  mostrarApartado(selector.value);
+});
 
 /**
  * La última acción pulsada: al cambiar de idioma, su aviso se vuelve a escribir con su nombre en el idioma nuevo.
@@ -34,6 +42,9 @@ function avisarSinCambios(accion) {
   ultimaAccion = accion;
   aviso.textContent = '';
   requestAnimationFrame(() => {
+    if (ultimaAccion !== accion) {
+      return;
+    }
     escribir(aviso, traducible('muestra.sin-cambios', { accion: (accion.textContent ?? '').trim() }));
   });
 }
@@ -45,6 +56,14 @@ document.addEventListener('click', (evento) => {
     evento.preventDefault();
     ultimaAccion = null;
     mostrarApartado(destino.dataset.ir);
+    if (destino.hasAttribute('data-actualizar')) {
+      const actualizar = document.querySelector(
+        '#pm-vista-actualizaciones button[data-texto="muestra.demo.actualizaciones.actualizar"]',
+      );
+      if (actualizar instanceof HTMLButtonElement) {
+        actualizar.click();
+      }
+    }
     return;
   }
   const grupo = objetivo?.closest('[data-grupo]');
@@ -78,6 +97,7 @@ buscar.addEventListener('keydown', (evento) => {
   }
   const primero = filtrarNavegacion(lateral, buscar.value);
   if (primero?.dataset.ir) {
+    ultimaAccion = null;
     mostrarApartado(primero.dataset.ir);
   }
 });

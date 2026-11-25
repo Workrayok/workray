@@ -35,11 +35,13 @@
   --ia-nube: light-dark(#1b5fb0, #7cc4ff);
 
   /* La cabecera y la portada son siempre de noche, en los dos temas, como el cielo de la foto: la palabra y los
-     botones de la cabecera sobre su fondo, 17,0 (tenue, 12,2); el sol de la marca, 13,4. Sobre el negro de la foto:
+     botones de la cabecera sobre su fondo, 17,0 (tenue, 12,2); la confirmación del acceso, 10,6; el sol de la marca,
+     13,4. Sobre el negro de la foto:
      el texto 18,2, el subtítulo 12,6, la etiqueta en azul 10,6 y la tinta del botón sobre su azul 10,2. */
   --cabecera-fondo: #0b0e13;
   --cabecera-tinta: #eef1f4;
   --cabecera-tenue: #c9ced6;
+  --cabecera-acierto: #7fd1a0;
   --cabecera-linea: rgb(255 255 255 / 9%);
   --cabecera-borde-control: rgb(255 255 255 / 16%);
   /* Lo que se ilumina en la cabecera al pasar por encima, y el fondo de la lista de idiomas: su tinta, 15,2. */

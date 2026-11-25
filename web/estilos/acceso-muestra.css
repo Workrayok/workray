@@ -168,15 +168,24 @@
   gap: 8px;
   min-height: 1.5em;
   margin: 18px 0 0;
+  color: var(--cabecera-acierto);
   font-weight: 600;
 }
 
-.acceso-muestra-iniciada .acceso-muestra-estado::before {
-  content: "";
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--marca-sol);
+.acceso-muestra-acierto {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  visibility: hidden;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.acceso-muestra-iniciada .acceso-muestra-acierto {
+  visibility: visible;
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -186,6 +195,17 @@
 
   .acceso-muestra-dialogo[open] {
     transition: opacity 0.2s ease;
+  }
+
+  .acceso-muestra-iniciada .acceso-muestra-estado {
+    animation: acceso-muestra-confirmar 0.24s ease-out;
+  }
+
+  @keyframes acceso-muestra-confirmar {
+    from {
+      opacity: 0;
+      transform: translateY(4px);
+    }
   }
 
   @starting-style {

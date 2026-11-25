@@ -7,8 +7,9 @@
 
 import './sitio.js';
 import { porId, pulsaFuera } from './dom.js';
+import { escribir } from './idioma.js';
 import { simularAcceso } from './panel-muestra/acceso.js';
-import { texto } from './textos.js';
+import { texto, traducible } from './textos.js';
 
 /** @import { Paso } from './panel-muestra/acceso.js' */
 
@@ -17,7 +18,7 @@ const dialogo = porId('acceso-muestra-dialogo', HTMLDialogElement);
 const cerrar = porId('acceso-muestra-cerrar', HTMLButtonElement);
 const usuario = porId('acceso-muestra-usuario');
 const clave = porId('acceso-muestra-clave');
-const estado = porId('acceso-muestra-estado');
+const confirmacion = porId('acceso-muestra-confirmacion');
 const sinMovimiento = window.matchMedia('(prefers-reduced-motion: reduce)');
 
 /**
@@ -34,7 +35,7 @@ let enCurso = null;
 function pintar(paso) {
   usuario.textContent = paso.usuario;
   clave.textContent = paso.clave;
-  estado.textContent = paso.iniciada ? texto('muestra.acceso.iniciada') : '';
+  escribir(confirmacion, paso.iniciada ? traducible('muestra.acceso.iniciada') : '');
   dialogo.classList.toggle('acceso-muestra-iniciada', paso.iniciada);
 }
 
@@ -57,7 +58,11 @@ enlace.addEventListener('click', (evento) => {
     usuario: texto('muestra.acceso.usuario-valor'),
     conMovimiento: !sinMovimiento.matches,
     pintar,
-    abrir: (destino) => window.location.assign(destino),
+    abrir: (destino) => {
+      if (dialogo.open) {
+        window.location.assign(destino);
+      }
+    },
     senal: enCurso.signal,
   });
 });
@@ -68,7 +73,11 @@ dialogo.addEventListener('click', (evento) => {
     dialogo.close();
   }
 });
-dialogo.addEventListener('close', reiniciar);
+dialogo.addEventListener('close', () => {
+  if (!dialogo.open) {
+    reiniciar();
+  }
+});
 // Al volver atrás desde el panel, el navegador puede restaurar la portada tal como estaba: con el diálogo abierto y la
 // sesión «iniciada». Se cierra para que la portada vuelva a empezar.
 window.addEventListener('pageshow', (evento) => {

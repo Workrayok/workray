@@ -1,21 +1,10 @@
-// Las vistas de la muestra del panel (panel-muestra.html): Inicio (también «Estado del servicio»), Registro del panel
-// y Administradores tienen contenido propio; los demás apartados comparten una vista que dice qué
-// enseña la muestra. Migas, título y entradilla son comunes a todas: así la página tiene un solo h1, que cambia con la
-// vista y recibe el foco, para que el lector de pantalla diga dónde se está.
-
 import { porId } from '../dom.js';
 import { escribir } from '../idioma.js';
 import { traducible } from '../textos.js';
 
-/** @typedef {'inicio' | 'registro' | 'administradores' | 'otra'} Vista */
+import { abrirGrupo } from './busqueda.js';
+import { APARTADOS, prepararVista } from './tarjetas.js';
 
-/** Los apartados con contenido propio y la vista que lo enseña. */
-const VISTAS_PROPIAS = Object.freeze({
-  inicio: 'inicio',
-  salud: 'inicio',
-  registro: 'registro',
-  administradores: 'administradores',
-});
 /** El grupo de la navegación lateral de cada apartado que está dentro de uno, para las migas. */
 const GRUPOS = Object.freeze({
   fuentes: 'datos',
@@ -29,21 +18,12 @@ const GRUPOS = Object.freeze({
   claves: 'accesos',
 });
 /** La entradilla de cada vista. */
+/** @type {Readonly<Record<string, string>>} */
 const ENTRADILLAS = Object.freeze({
   inicio: 'muestra.inicio.sub',
   registro: 'muestra.registro.sub',
   administradores: 'muestra.administradores.sub',
-  otra: 'muestra.otra.sub',
 });
-
-/**
- * La vista que enseña un apartado.
- * @param {string} apartado El apartado de la navegación (data-ir).
- * @returns {Vista} Su vista; «otra» si no tiene contenido propio.
- */
-export function vistaDe(apartado) {
-  return /** @type {Record<string, Vista>} */ (VISTAS_PROPIAS)[apartado] ?? 'otra';
-}
 
 /**
  * Las claves de las migas de un apartado: su grupo, si está en uno, y él mismo. Inicio no tiene migas propias.
@@ -86,6 +66,21 @@ function escribirMigas(apartado) {
   escribirMiga('pm-migas-actual', actual);
 }
 
+/** @param {string} apartado */
+function marcarNavegacion(apartado) {
+  for (const boton of document.querySelectorAll('.pm-lateral [data-ir]')) {
+    if (boton instanceof HTMLElement && boton.dataset.ir === apartado) {
+      boton.setAttribute('aria-current', 'page');
+      const grupo = boton.closest('.pm-sub')?.previousElementSibling;
+      if (grupo instanceof HTMLElement && grupo.hasAttribute('data-grupo')) {
+        abrirGrupo(grupo, true);
+      }
+    } else {
+      boton.removeAttribute('aria-current');
+    }
+  }
+}
+
 /**
  * Enseña un apartado: su vista, sus migas, su título y su entradilla, y lo marca en la navegación.
  * @param {string} apartado El apartado de la navegación.
@@ -93,24 +88,26 @@ function escribirMigas(apartado) {
  * @returns {void}
  */
 export function mostrarApartado(apartado, { enfocar = true } = {}) {
-  const vista = vistaDe(apartado);
+  const ficha = APARTADOS[apartado];
+  const intro = ficha?.intro ?? ENTRADILLAS[apartado];
+  if (!intro) {
+    return;
+  }
+  if (ficha) {
+    prepararVista(apartado, ficha);
+  }
+  porId('pm-apartado', HTMLSelectElement).value = apartado;
   for (const seccion of document.querySelectorAll('[data-vista]')) {
     if (seccion instanceof HTMLElement) {
-      seccion.hidden = seccion.dataset.vista !== vista;
+      seccion.hidden = seccion.dataset.vista !== apartado;
     }
   }
-  for (const boton of document.querySelectorAll('.pm-lateral [data-ir]')) {
-    if (boton instanceof HTMLElement && boton.dataset.ir === apartado) {
-      boton.setAttribute('aria-current', 'page');
-    } else {
-      boton.removeAttribute('aria-current');
-    }
-  }
+  marcarNavegacion(apartado);
   escribirMigas(apartado);
   const titulo = porId('pm-titulo');
   escribir(titulo, traducible(`muestra.nav.${apartado}`));
-  escribir(porId('pm-entradilla'), traducible(ENTRADILLAS[vista]));
-  porId('pm-aviso').textContent = '';
+  escribir(porId('pm-entradilla'), traducible(intro));
+  escribir(porId('pm-aviso'), '');
   if (enfocar) {
     titulo.focus();
   }

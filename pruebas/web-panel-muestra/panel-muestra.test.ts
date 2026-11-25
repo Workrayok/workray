@@ -14,6 +14,9 @@ import { TEXTOS_PANEL_MUESTRA as EN } from '../../web/idiomas/en/panel-muestra.j
 import { TEXTOS_PANEL_MUESTRA as ES } from '../../web/idiomas/es/panel-muestra.js';
 import { DESTINO, type Paso, PUNTOS_DE_LA_CLAVE, simularAcceso } from '../../web/scripts/panel-muestra/acceso.js';
 import { coincide, normalizar } from '../../web/scripts/panel-muestra/busqueda.js';
+import { DATOS } from '../../web/scripts/panel-muestra/datos.js';
+import { SERVICIOS } from '../../web/scripts/panel-muestra/servicios.js';
+import type { Apartado } from '../../web/scripts/panel-muestra/tarjetas.js';
 import { seccionDeLaRuta } from '../../web/scripts/secciones-contrato.js';
 
 const WEB = new URL('../../web/', import.meta.url);
@@ -47,6 +50,12 @@ test('el acceso está en la cabecera de la portada, en los tres idiomas, y abre 
   const guion = leer('scripts/acceso-muestra.js');
   assert.match(guion, /evento\.preventDefault\(\);\s+reiniciar\(\);\s+dialogo\.showModal\(\);/);
   assert.match(guion, /window\.matchMedia\('\(prefers-reduced-motion: reduce\)'\)/);
+});
+
+test('la confirmación de acceso conserva el icono de acierto junto al mensaje anunciado', () => {
+  const estado = /<p class="acceso-muestra-estado"[^>]*role="status">([\s\S]*?)<\/p>/.exec(INICIO)?.[1] ?? '';
+  assert.match(estado, /<svg[^>]+aria-hidden="true"[\s\S]*?<circle\b[\s\S]*?<path\b/);
+  assert.match(estado, /id="acceso-muestra-confirmacion"/);
 });
 
 test('la simulación escribe una vez usuario y puntos, dice «Sesión iniciada» y abre el panel', async () => {
@@ -136,6 +145,42 @@ test('la etiqueta «Demo · read-only» está en la barra fija, común a todas l
   assert.equal(PANEL.match(/<h1\b/g)?.length, 1, 'un solo título, común a todas las vistas');
 });
 
+function comprobarTarjeta(tarjeta: Apartado['cards'][number], claves: Set<string>) {
+  claves.add(tarjeta.title);
+  assert.ok(tarjeta.rows.length && tarjeta.actions.length);
+  for (const [label, value] of tarjeta.rows) {
+    claves.add(label);
+    claves.add(value);
+  }
+  for (const accion of tarjeta.actions) {
+    claves.add(accion.label);
+    claves.add(accion.result);
+    if (accion.change) {
+      assert.ok(tarjeta.rows[accion.change[0]]);
+      claves.add(accion.change[1]);
+    }
+  }
+}
+
+test('cada destino del menú tiene vista y cada tarjeta describe una acción con resultado en los tres idiomas', () => {
+  const menu = [...PANEL.matchAll(/class="pm-nav" type="button" data-ir="([a-z]+)"/g)].map((m) => m[1]);
+  const apartados: Record<string, Apartado> = { ...DATOS, ...SERVICIOS };
+  assert.deepEqual(menu.sort(), ['inicio', 'registro', 'administradores', ...Object.keys(apartados)].sort());
+  const claves = new Set<string>();
+  for (const apartado of Object.values(apartados)) {
+    claves.add(apartado.intro);
+    assert.ok(apartado.cards.length);
+    for (const tarjeta of apartado.cards) {
+      comprobarTarjeta(tarjeta, claves);
+    }
+  }
+  for (const idioma of Object.values(IDIOMAS)) {
+    for (const clave of claves) {
+      assert.ok(idioma[clave], clave);
+    }
+  }
+});
+
 test('las acciones que cambiarían algo se pueden pulsar, no guardan nada y lo dicen con una frase', () => {
   const botones = [...PANEL.matchAll(/<button\b[^>]*>/g)].map(([boton]) => boton);
   const deOrdenes = [...PANEL.matchAll(/<div class="pm-ordenes"[\s\S]*?<\/div>/g)].flatMap(([barra]) =>
@@ -143,7 +188,7 @@ test('las acciones que cambiarían algo se pueden pulsar, no guardan nada y lo d
   );
   const acciones = [...deOrdenes, ...botones.filter((boton) => /class="pm-boton/.test(boton))];
   // Solo dos no llevan el aviso, porque no cambian nada: una lleva al formulario y la otra lo vacía.
-  const sinAviso = acciones.filter((boton) => !/data-sin-cambios/.test(boton));
+  const sinAviso = acciones.filter((boton) => !/data-sin-cambios|data-ir=/.test(boton));
   assert.deepEqual(
     sinAviso.map((boton) => /id="([^"]+)"/.exec(boton)?.[1]),
     ['pm-mostrar-alta', 'pm-alta-cancelar'],
