@@ -31,8 +31,6 @@ export const TEXTOS_PORTADA = {
   'inicio.hibrido.nube.2': 'Catalan, which the on-device model does not write yet',
   'inicio.hibrido.nube.3': 'Devices without a local model, like phones',
   'inicio.hibrido.nube.4': 'Workray removes the personal data it recognizes before anything is sent.',
-  'inicio.hibrido.franja':
-    'Every answer tells you where it was made: {0} or {1}. Without {ia}, every step still works by hand.',
   'inicio.motores.titulo': 'Inside Workray.',
   'inicio.motores.entrada':
     '{ia} is the translator. The decisions come from deterministic engines that run in your browser.',

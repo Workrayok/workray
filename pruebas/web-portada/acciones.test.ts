@@ -18,8 +18,8 @@ const HOJAS = readdirSync(ESTILOS, { recursive: true, encoding: 'utf8' }).filter
 const css = (hoja: string) => readFileSync(new URL(hoja, ESTILOS), 'utf8');
 const APERTURA = /<section[^>]*class="apertura"[\s\S]*?<\/section>/.exec(INICIO)?.[0] ?? '';
 const DICCIONARIOS = { es, ca, en } as Record<string, Record<string, string>>;
-/** Los textos de la portada: la apertura (5), cómo funciona (7), la IA híbrida (12) y los motores (13). */
-const MINIMO_DE_CLAVES = 37;
+/** Los textos de la portada: la apertura (5), cómo funciona (7), la IA híbrida (11) y los motores (13). */
+const MINIMO_DE_CLAVES = 36;
 /** Las claves de los textos de la apertura y de los bloques de debajo. */
 const CLAVES_PORTADA = [...INICIO.matchAll(/data-texto(?:-alt)?="(inicio\.(?:portada|como|hibrido|motores)[^"]*)"/g)]
   .map(([, clave]) => clave ?? '')
@@ -87,9 +87,12 @@ test('«Start» es de la sección del recorrido y secciones.js oculta su grupo e
   assert.ok(!css('portada-apertura.css').includes(':has('));
 });
 
-test('las insignias de origen de la portada son las de la IA: mismo marcado, mismas claves y una sola hoja', () => {
-  const insignias = [...INICIO.matchAll(/<span class="kp-badge" data-source="(device|cloud)"/g)].map(([, o]) => o);
-  assert.deepEqual(insignias, ['device', 'cloud']);
+test('la portada identifica los dos orígenes en sus tarjetas y omite la franja de insignias', () => {
+  const tarjetas = [...INICIO.matchAll(/<div class="portada-lado" data-source="(device|cloud)"/g)].map(
+    ([, origen]) => origen,
+  );
+  assert.deepEqual(tarjetas, ['device', 'cloud']);
+  assert.doesNotMatch(INICIO, /class="kp-badge"|class="portada-franja"/);
   assert.match(INICIO, /<span data-texto="keeper\.source\.device">/);
   assert.match(INICIO, /<span data-texto="keeper\.source\.cloud">/);
   const conInsignia = HOJAS.filter((hoja) => /\.kp-badge \{/.test(css(hoja)));

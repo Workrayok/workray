@@ -167,16 +167,6 @@
   color: var(--portada-origen);
 }
 
-.portada-franja {
-  margin: 18px 0 0;
-  padding: 16px 20px;
-  color: var(--color-tenue);
-  font-size: 0.9375rem;
-  line-height: 1.75;
-  background: var(--color-hundido);
-  border-radius: 12px;
-}
-
 /* Las fichas quedan alineadas al pie de cada tarjeta y la capa híbrida conserva el acento de Workray. */
 .portada-motores {
   grid-template-columns: repeat(4, minmax(0, 1fr));

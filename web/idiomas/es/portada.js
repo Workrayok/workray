@@ -31,8 +31,6 @@ export const TEXTOS_PORTADA = {
   'inicio.hibrido.nube.2': 'El catalán, que el modelo del dispositivo aún no escribe',
   'inicio.hibrido.nube.3': 'Los dispositivos sin modelo propio, como los móviles',
   'inicio.hibrido.nube.4': 'Workray quita los datos personales que reconoce antes de enviar nada.',
-  'inicio.hibrido.franja':
-    'Cada respuesta dice dónde se hizo: {0} o {1}. Sin {ia}, cada paso sigue funcionando a mano.',
   'inicio.motores.titulo': 'Dentro de Workray.',
   'inicio.motores.entrada':
     '{ia} es quien traduce. Las decisiones salen de motores deterministas que funcionan en tu navegador.',
