@@ -17,17 +17,17 @@ function rotular(nodo, clave) {
 }
 
 function estadoActualizado() {
-  return porId('pm-resumen-actualizacion').dataset.texto === 'muestra.demo.actualizaciones.terminada';
+  return porId('pm-resumen-actualizacion').dataset.texto === 'muestra.caso.actualizaciones.terminada';
 }
 
 /** @param {string} resultado */
 function reflejarActualizacion(resultado) {
-  rotular(porId('pm-resumen-actualizacion'), 'muestra.demo.actualizaciones.terminada');
-  rotular(porId('pm-estado-actualizacion'), 'muestra.demo.actualizaciones.terminada');
+  rotular(porId('pm-resumen-actualizacion'), 'muestra.caso.actualizaciones.terminada');
+  rotular(porId('pm-estado-actualizacion'), 'muestra.caso.actualizaciones.terminada');
   rotular(porId('pm-detalle-actualizacion'), resultado);
   const salud = document.getElementById('pm-salud-actualizacion');
   if (salud) {
-    rotular(salud, 'muestra.demo.actualizaciones.terminada');
+    rotular(salud, 'muestra.caso.actualizaciones.terminada');
     const informe = salud.closest('article')?.querySelector('[role="status"]');
     if (informe instanceof HTMLElement && informe.textContent) {
       rotular(informe, resultado);
@@ -46,9 +46,9 @@ function ejecutarAccion(accion, valores, resultado) {
       rotular(valor, clave);
     }
   }
-  const informeTerminado = accion.label === 'muestra.demo.salud.actualizacion.leer' && estadoActualizado();
-  rotular(resultado, informeTerminado ? 'muestra.demo.actualizaciones.resultado' : accion.result);
-  if (accion.label === 'muestra.demo.actualizaciones.actualizar') {
+  const informeTerminado = accion.label === 'muestra.caso.salud.actualizacion.leer' && estadoActualizado();
+  rotular(resultado, informeTerminado ? 'muestra.caso.actualizaciones.resultado' : accion.result);
+  if (accion.label === 'muestra.caso.actualizaciones.actualizar') {
     reflejarActualizacion(accion.result);
   }
 }
@@ -60,7 +60,7 @@ function ejecutarAccion(accion, valores, resultado) {
 function crearBoton(accion, valores, resultado) {
   const boton = crear('button', { type: 'button', className: 'pm-boton' });
   rotular(boton, accion.label);
-  if (accion.label !== 'muestra.demo.actualizaciones.actualizar') {
+  if (accion.label !== 'muestra.caso.actualizaciones.actualizar') {
     boton.addEventListener('click', () => ejecutarAccion(accion, valores, resultado));
     return boton;
   }
@@ -74,7 +74,7 @@ function crearBoton(accion, valores, resultado) {
       return;
     }
     boton.setAttribute('aria-disabled', 'true');
-    rotular(resultado, 'muestra.demo.actualizaciones.preparando');
+    rotular(resultado, 'muestra.caso.actualizaciones.preparando');
     const DURACION_PREPARACION_MS = 650;
     window.setTimeout(() => {
       boton.removeAttribute('aria-disabled');
@@ -88,14 +88,14 @@ function crearBoton(accion, valores, resultado) {
 function crearTarjeta(tarjeta) {
   const titulo = crear('h2');
   rotular(titulo, tarjeta.title);
-  const filas = crear('dl', { className: 'pm-filas-demo' });
+  const filas = crear('dl', { className: 'pm-filas-caso' });
   const valores = tarjeta.rows.map(([nombre, contenido]) => {
     const etiqueta = crear('dt');
     const valor = crear('dd');
     rotular(etiqueta, nombre);
-    if (contenido === 'muestra.demo.salud.actualizacion.estado-value') {
+    if (contenido === 'muestra.caso.salud.actualizacion.estado-value') {
       valor.id = 'pm-salud-actualizacion';
-      rotular(valor, estadoActualizado() ? 'muestra.demo.actualizaciones.terminada' : contenido);
+      rotular(valor, estadoActualizado() ? 'muestra.caso.actualizaciones.terminada' : contenido);
     } else {
       rotular(valor, contenido);
     }
@@ -117,9 +117,9 @@ export function prepararVista(nombre, apartado) {
   if (document.getElementById(id)) {
     return;
   }
-  const rejilla = crear('div', { className: 'pm-tarjetas-demo' }, ...apartado.cards.map(crearTarjeta));
+  const rejilla = crear('div', { className: 'pm-tarjetas-caso' }, ...apartado.cards.map(crearTarjeta));
   const seccion = crear('section', { id, hidden: true }, rejilla);
   seccion.dataset.vista = nombre;
   seccion.setAttribute('aria-labelledby', 'pm-titulo');
-  porId('pm-vistas-demo').append(seccion);
+  porId('pm-vistas-caso').append(seccion);
 }

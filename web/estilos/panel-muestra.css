@@ -730,18 +730,18 @@ body.pm {
   }
 }
 
-.pm-tarjetas-demo {
+.pm-tarjetas-caso {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 21rem), 1fr));
   gap: 16px;
 }
 
-.pm-filas-demo {
+.pm-filas-caso {
   margin: 0;
   padding: 4px 16px;
 }
 
-.pm-filas-demo > div {
+.pm-filas-caso > div {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
@@ -750,13 +750,13 @@ body.pm {
   border-bottom: 1px solid var(--color-linea);
 }
 
-.pm-filas-demo > div:last-child {
+.pm-filas-caso > div:last-child {
   border: 0;
 }
-.pm-filas-demo dt {
+.pm-filas-caso dt {
   color: var(--color-tenue);
 }
-.pm-filas-demo dd {
+.pm-filas-caso dd {
   margin: 0;
   font-weight: 600;
   overflow-wrap: anywhere;
@@ -767,7 +767,7 @@ body.pm {
 .pm-resultado:empty {
   margin: 0;
 }
-.pm-tarjetas-demo footer button {
+.pm-tarjetas-caso footer button {
   margin: 2px 6px 2px 0;
 }
 .pm-apartado {

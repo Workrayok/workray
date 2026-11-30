@@ -2,129 +2,129 @@
 /** @satisfies {Record<string, Apartado>} */
 export const DATOS = {
   fuentes: {
-    intro: 'muestra.demo.fuentes.intro',
+    intro: 'muestra.caso.fuentes.intro',
     cards: [
       {
-        title: 'muestra.demo.fuentes.estado-titulo',
+        title: 'muestra.caso.fuentes.estado-titulo',
         rows: [
-          ['muestra.demo.fuentes.consultadas', 'muestra.demo.fuentes.recuento'],
-          ['muestra.demo.comun.fuente-b', 'muestra.demo.fuentes.sin-respuesta'],
-          ['muestra.demo.fuentes.ultima', 'muestra.demo.comun.hoy-0910'],
+          ['muestra.caso.fuentes.consultadas', 'muestra.caso.fuentes.recuento'],
+          ['muestra.caso.comun.fuente-b', 'muestra.caso.fuentes.sin-respuesta'],
+          ['muestra.caso.fuentes.ultima', 'muestra.caso.comun.hoy-0910'],
         ],
         actions: [
           {
-            label: 'muestra.demo.fuentes.consultar',
-            result: 'muestra.demo.fuentes.consulta-resultado',
+            label: 'muestra.caso.fuentes.consultar',
+            result: 'muestra.caso.fuentes.consulta-resultado',
           },
         ],
       },
       {
-        title: 'muestra.demo.fuentes.retenidos-titulo',
+        title: 'muestra.caso.fuentes.retenidos-titulo',
         rows: [
-          ['muestra.demo.fuentes.origen', 'muestra.demo.comun.fuente-b'],
-          ['muestra.demo.fuentes.copia', 'muestra.demo.fuentes.copia-ayer'],
+          ['muestra.caso.fuentes.origen', 'muestra.caso.comun.fuente-b'],
+          ['muestra.caso.fuentes.copia', 'muestra.caso.fuentes.copia-ayer'],
         ],
         actions: [
           {
-            label: 'muestra.demo.fuentes.ver-copia',
-            result: 'muestra.demo.fuentes.copia-resultado',
+            label: 'muestra.caso.fuentes.ver-copia',
+            result: 'muestra.caso.fuentes.copia-resultado',
           },
         ],
       },
     ],
   },
   actualizaciones: {
-    intro: 'muestra.demo.actualizaciones.intro',
+    intro: 'muestra.caso.actualizaciones.intro',
     cards: [
       {
-        title: 'muestra.demo.actualizaciones.diaria',
+        title: 'muestra.caso.actualizaciones.diaria',
         rows: [
-          ['muestra.demo.comun.estado', 'muestra.demo.actualizaciones.en-curso'],
-          ['muestra.demo.actualizaciones.inicio', 'muestra.demo.comun.hoy-0910'],
-          ['muestra.demo.actualizaciones.proxima', 'muestra.demo.actualizaciones.manana'],
+          ['muestra.caso.comun.estado', 'muestra.caso.actualizaciones.en-curso'],
+          ['muestra.caso.actualizaciones.inicio', 'muestra.caso.comun.hoy-0910'],
+          ['muestra.caso.actualizaciones.proxima', 'muestra.caso.actualizaciones.manana'],
         ],
         actions: [
           {
-            label: 'muestra.demo.actualizaciones.actualizar',
-            result: 'muestra.demo.actualizaciones.resultado',
-            change: [0, 'muestra.demo.actualizaciones.terminada'],
+            label: 'muestra.caso.actualizaciones.actualizar',
+            result: 'muestra.caso.actualizaciones.resultado',
+            change: [0, 'muestra.caso.actualizaciones.terminada'],
           },
         ],
       },
       {
-        title: 'muestra.demo.actualizaciones.historial',
+        title: 'muestra.caso.actualizaciones.historial',
         rows: [
-          ['muestra.demo.actualizaciones.ejecucion-anterior', 'muestra.demo.actualizaciones.ayer'],
-          ['muestra.demo.comun.estado', 'muestra.demo.actualizaciones.ayer-bien'],
+          ['muestra.caso.actualizaciones.ejecucion-anterior', 'muestra.caso.actualizaciones.ayer'],
+          ['muestra.caso.comun.estado', 'muestra.caso.actualizaciones.ayer-bien'],
         ],
         actions: [
           {
-            label: 'muestra.demo.actualizaciones.consultar-historial',
-            result: 'muestra.demo.actualizaciones.historial-resultado',
+            label: 'muestra.caso.actualizaciones.consultar-historial',
+            result: 'muestra.caso.actualizaciones.historial-resultado',
           },
         ],
       },
     ],
   },
   publicaciones: {
-    intro: 'muestra.demo.publicaciones.intro',
+    intro: 'muestra.caso.publicaciones.intro',
     cards: [
       {
-        title: 'muestra.demo.publicaciones.ultima',
+        title: 'muestra.caso.publicaciones.ultima',
         rows: [
-          ['muestra.demo.comun.revision', 'muestra.demo.publicaciones.codigo'],
-          ['muestra.demo.publicaciones.fecha', 'muestra.demo.publicaciones.hoy'],
-          ['muestra.demo.publicaciones.paquete', 'muestra.demo.publicaciones.cursos'],
+          ['muestra.caso.comun.revision', 'muestra.caso.publicaciones.codigo'],
+          ['muestra.caso.publicaciones.fecha', 'muestra.caso.publicaciones.hoy'],
+          ['muestra.caso.publicaciones.paquete', 'muestra.caso.publicaciones.cursos'],
         ],
         actions: [
           {
-            label: 'muestra.demo.publicaciones.consultar',
-            result: 'muestra.demo.publicaciones.resultado',
+            label: 'muestra.caso.publicaciones.consultar',
+            result: 'muestra.caso.publicaciones.resultado',
           },
         ],
       },
       {
-        title: 'muestra.demo.publicaciones.controles',
+        title: 'muestra.caso.publicaciones.controles',
         rows: [
-          ['muestra.demo.publicaciones.integridad', 'muestra.demo.publicaciones.verificada'],
-          ['muestra.demo.publicaciones.pruebas', 'muestra.demo.publicaciones.superadas'],
+          ['muestra.caso.publicaciones.integridad', 'muestra.caso.publicaciones.verificada'],
+          ['muestra.caso.publicaciones.pruebas', 'muestra.caso.publicaciones.superadas'],
         ],
         actions: [
           {
-            label: 'muestra.demo.publicaciones.consultar-controles',
-            result: 'muestra.demo.publicaciones.controles-resultado',
+            label: 'muestra.caso.publicaciones.consultar-controles',
+            result: 'muestra.caso.publicaciones.controles-resultado',
           },
         ],
       },
     ],
   },
   revision: {
-    intro: 'muestra.demo.revision.intro',
+    intro: 'muestra.caso.revision.intro',
     cards: [
       {
-        title: 'muestra.demo.revision.titulo',
+        title: 'muestra.caso.revision.titulo',
         rows: [
-          ['muestra.demo.comun.revision', 'muestra.demo.publicaciones.codigo'],
-          ['muestra.demo.revision.materia', 'muestra.demo.revision.una-materia'],
-          ['muestra.demo.revision.nivel', 'muestra.demo.revision.dos-niveles'],
+          ['muestra.caso.comun.revision', 'muestra.caso.publicaciones.codigo'],
+          ['muestra.caso.revision.materia', 'muestra.caso.revision.una-materia'],
+          ['muestra.caso.revision.nivel', 'muestra.caso.revision.dos-niveles'],
         ],
         actions: [
           {
-            label: 'muestra.demo.revision.consultar',
-            result: 'muestra.demo.revision.resultado',
+            label: 'muestra.caso.revision.consultar',
+            result: 'muestra.caso.revision.resultado',
           },
         ],
       },
       {
-        title: 'muestra.demo.revision.incidencia',
+        title: 'muestra.caso.revision.incidencia',
         rows: [
-          ['muestra.demo.revision.curso', 'muestra.demo.revision.curso-ia'],
-          ['muestra.demo.revision.motivo', 'muestra.demo.revision.contenido'],
+          ['muestra.caso.revision.curso', 'muestra.caso.revision.curso-ia'],
+          ['muestra.caso.revision.motivo', 'muestra.caso.revision.contenido'],
         ],
         actions: [
           {
-            label: 'muestra.demo.revision.ver-incidencia',
-            result: 'muestra.demo.revision.incidencia-resultado',
+            label: 'muestra.caso.revision.ver-incidencia',
+            result: 'muestra.caso.revision.incidencia-resultado',
           },
         ],
       },

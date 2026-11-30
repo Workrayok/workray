@@ -58,7 +58,7 @@ document.addEventListener('click', (evento) => {
     mostrarApartado(destino.dataset.ir);
     if (destino.hasAttribute('data-actualizar')) {
       const actualizar = document.querySelector(
-        '#pm-vista-actualizaciones button[data-texto="muestra.demo.actualizaciones.actualizar"]',
+        '#pm-vista-actualizaciones button[data-texto="muestra.caso.actualizaciones.actualizar"]',
       );
       if (actualizar instanceof HTMLButtonElement) {
         actualizar.click();
