@@ -25,7 +25,7 @@ export function presentarDocumento(tarjeta, tipo) {
     crear(
       'div',
       { className: `rc-doc-portada rc-doc-portada-${tipo}`, ariaHidden: 'true' },
-      crear('span', { className: 'rc-doc-marca', textContent: 'LIGHT\u200bKEEPER' }),
+      crear('span', { className: 'rc-doc-marca', textContent: 'WORK\u200bRAY' }),
       tipo === 'informe'
         ? escribir(crear('span', { className: 'rc-doc-signo' }), SIGLA_IA)
         : crear('span', { className: 'rc-doc-signo', textContent: '+' }),
