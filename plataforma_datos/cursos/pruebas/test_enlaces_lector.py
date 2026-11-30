@@ -6,6 +6,7 @@ import tempfile
 import unittest
 from collections.abc import Callable
 from contextlib import ExitStack, redirect_stdout
+from datetime import UTC, datetime, tzinfo
 from pathlib import Path
 from unittest import mock
 
@@ -39,6 +40,24 @@ CURSOS_REALES = cursos_de_la_muestra()
 ID_FUERA, ID_BUENA = (curso["id"] for curso in CURSOS_REALES)
 FICHA_FUERA, FICHA_BUENA = (curso["enlace"] for curso in CURSOS_REALES)
 ANTES = "2026-10-06"
+# El ciclo ocurre nueve días después de las respuestas simuladas: más que el plazo de lo expuesto junto a un curso y
+# menos que el de los programas enseñados. Con el reloj real, el resultado cambiaría con el día en que se ejecuta.
+INSTANTE_DEL_CICLO = datetime(2026, 11, 24, 8, 0, tzinfo=UTC)
+
+
+class _RelojDelCiclo(datetime):
+    """El `datetime` del lector, con el instante del ciclo fijado."""
+
+    @classmethod
+    def now(cls, tz: tzinfo | None = None) -> datetime:
+        """El instante fijado, en el huso pedido.
+
+        Returns:
+            El instante del ciclo de la prueba.
+        """
+        return INSTANTE_DEL_CICLO.astimezone(tz) if tz else INSTANTE_DEL_CICLO
+
+
 RESPONDIO = 200
 LIMITADO = 429
 CONSORCI = {
@@ -239,7 +258,8 @@ class LectorDePuntaAPunta(unittest.TestCase):
             PDF_ADGD: 404,
             PDF_SEAD: 200,
         }
-        conjunto = self._ciclo(codigos)
+        with mock.patch.object(lector, "datetime", _RelojDelCiclo):
+            conjunto = self._ciclo(codigos)
         self.assertEqual(conjunto["version"], 2)
         self.assertEqual(conjunto["webs"]["ocultas"], [])
         self.assertEqual(
@@ -257,8 +277,8 @@ class LectorDePuntaAPunta(unittest.TestCase):
         self.assertEqual(conjunto["programas"]["codigos"], ["SEAD0058"])
         informe = json.loads((self.raiz / "validados" / "enlaces" / "validacion.json").read_text(encoding="utf-8"))
         self.assertTrue(informe["estado"].startswith("Admitido"))
-        # Si es la pasada larga depende del día de la semana en que se ejecuta la prueba: basta con que se diga.
-        self.assertIsInstance(informe["cobertura"].pop("dia_largo"), bool)
+        # El instante fijado cae en martes, que no es el día de la pasada larga.
+        self.assertIs(informe["cobertura"].pop("dia_largo"), False)
         self.assertEqual(
             informe["cobertura"],
             {
@@ -267,7 +287,7 @@ class LectorDePuntaAPunta(unittest.TestCase):
                 "sin_comprobar": 1,
                 "candidatos": 7,
                 "consultadas": 7,
-                # Las respuestas simuladas llevan una fecha fija: frente al reloj real, lo expuesto queda vencido.
+                # Nueve días después de las respuestas simuladas, lo expuesto está vencido y el programa enseñado, no.
                 "expuestos": 3,
                 "expuestos_vencidos": 3,
                 "ensenados": 1,
