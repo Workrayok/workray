@@ -161,7 +161,7 @@ export const TEXTOS_PANEL_MUESTRA = {
   'muestra.caso.fuentes.recuento': '23 de 24',
   'muestra.caso.fuentes.sin-respuesta': 'Sense resposta',
   'muestra.caso.fuentes.ultima': 'Últim intent',
-  'muestra.caso.fuentes.consultar': 'Consulta l’estat de les dades',
+  'muestra.caso.fuentes.consultar': 'Consultar l’estat de les dades',
   'muestra.caso.fuentes.consulta-resultado':
     'S’han pogut comprovar 23 fonts. La font B conserva l’última còpia vàlida.',
   'muestra.caso.fuentes.retenidos-titulo': 'Dades conservades',
@@ -177,7 +177,7 @@ export const TEXTOS_PANEL_MUESTRA = {
   'muestra.caso.actualizaciones.proxima': 'Pròxima execució',
   'muestra.caso.actualizaciones.manana': 'Demà, 05:15',
   'muestra.caso.actualizaciones.preparando': 'S’està preparant el paquet d’exemple…',
-  'muestra.caso.actualizaciones.actualizar': 'Actualitza',
+  'muestra.caso.actualizaciones.actualizar': 'Actualitzar',
   'muestra.caso.actualizaciones.terminada': 'Acabada amb un avís',
   'muestra.caso.actualizaciones.resultado':
     'Actualització simulada completada. S’han validat 23 fonts i s’ha preparat el paquet per publicar-lo. La font B conserva la còpia d’ahir.',
@@ -185,7 +185,7 @@ export const TEXTOS_PANEL_MUESTRA = {
   'muestra.caso.actualizaciones.ejecucion-anterior': 'Execució anterior',
   'muestra.caso.actualizaciones.ayer': 'Ahir, 05:15',
   'muestra.caso.actualizaciones.ayer-bien': 'Acabada correctament',
-  'muestra.caso.actualizaciones.consultar-historial': 'Consulta l’historial',
+  'muestra.caso.actualizaciones.consultar-historial': 'Consultar historial',
   'muestra.caso.actualizaciones.historial-resultado':
     'L’execució d’ahir va acabar correctament. El registre en mostra una altra que ha començat avui a les 09:10.',
   'muestra.caso.publicaciones.intro':
@@ -196,7 +196,7 @@ export const TEXTOS_PANEL_MUESTRA = {
   'muestra.caso.publicaciones.codigo': '4c1e7a2',
   'muestra.caso.publicaciones.paquete': 'Dades publicades',
   'muestra.caso.publicaciones.cursos': '512 cursos · paquet d’ahir',
-  'muestra.caso.publicaciones.consultar': 'Consulta l’última publicació',
+  'muestra.caso.publicaciones.consultar': 'Consultar l’última publicació',
   'muestra.caso.publicaciones.resultado':
     'El registre de la mostra confirma la publicació de la revisió 4c1e7a2 a les 09:06.',
   'muestra.caso.publicaciones.controles': 'Controls de publicació',
@@ -213,7 +213,7 @@ export const TEXTOS_PANEL_MUESTRA = {
   'muestra.caso.revision.una-materia': '1 pendent de revisió',
   'muestra.caso.revision.nivel': 'Nivell',
   'muestra.caso.revision.dos-niveles': '2 pendents de revisió',
-  'muestra.caso.revision.consultar': 'Consulta la revisió editorial',
+  'muestra.caso.revision.consultar': 'Consultar la revisió editorial',
   'muestra.caso.revision.resultado': 'La revisió 4c1e7a2 té una matèria i dos nivells pendents de revisió editorial.',
   'muestra.caso.revision.incidencia': 'Exemple d’incidència',
   'muestra.caso.revision.curso': 'Curs',
@@ -232,7 +232,7 @@ export const TEXTOS_PANEL_MUESTRA = {
   'muestra.caso.salud.fuentes.fuente-b': 'Font B',
   'muestra.caso.salud.fuentes.fuente-b-value': 'No respon. Es conserva la còpia d’ahir.',
   'muestra.caso.salud.fuentes.momento': 'Últim intent',
-  'muestra.caso.salud.fuentes.momento-value': 'Avui, 09.10 h',
+  'muestra.caso.salud.fuentes.momento-value': 'Avui, 09:10',
   'muestra.caso.salud.fuentes.leer': 'Revisar la comprovació',
   'muestra.caso.salud.fuentes.leer-result':
     'A l’exemple de les 09.10 h, la font B no va respondre. La còpia d’ahir encara està disponible.',
