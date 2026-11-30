@@ -2,6 +2,8 @@
 
 ## How to judge this in 60 seconds
 
+Watch the demo video (under three minutes): <https://www.youtube.com/watch?v=3OSg3HP7abU>.
+
 1. Open the demo in Chrome on a desktop: <https://workray.web.app>.
 2. Press **Start**, then **Try an example** in the journey. You do not need to write anything. In English, reading
    a free story is the AI's work; without AI, you write the name of the job or a short sentence, as the example does.
