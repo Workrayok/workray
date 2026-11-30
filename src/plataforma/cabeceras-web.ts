@@ -319,15 +319,25 @@ export function cabecerasParaRuta(ruta: string): Readonly<Record<string, string>
   return DE_LA_WEB_PUBLICADA.paraRuta(ruta);
 }
 
+/** El tipo de un archivo de la web sin extensión: las licencias de terceros (LICENSE), que son texto. */
+export const TIPO_SIN_EXTENSION = 'text/plain; charset=utf-8';
+/** Una ruta cuyo último tramo no tiene extensión. */
+const SIN_EXTENSION = /\/[^./]+$/u;
+
 /**
- * El tipo de contenido de una ruta de la web cuando su extensión no lo dice: solo las reglas de preprocesado, que el
- * navegador ignora como application/json. Para las demás, null: vale el de su extensión.
+ * El tipo de contenido de una ruta de la web cuando su extensión no lo dice: las reglas de preprocesado, que el
+ * navegador ignora como application/json, y los archivos sin extensión, que un alojamiento estático sirve con el tipo
+ * que elige (Firebase Hosting, como text/html, y la copia en el dispositivo no guarda una página en lugar de otro
+ * archivo). Para las demás, null: vale el de su extensión.
  *
  * @param ruta - La ruta del archivo.
  * @returns Su tipo de contenido, o null.
  */
 export function tipoPropioDe(ruta: string): string | null {
-  return ruta === RUTA_REGLAS_DE_ESPECULACION ? TIPO_REGLAS_DE_ESPECULACION : null;
+  if (ruta === RUTA_REGLAS_DE_ESPECULACION) {
+    return TIPO_REGLAS_DE_ESPECULACION;
+  }
+  return SIN_EXTENSION.test(ruta) ? TIPO_SIN_EXTENSION : null;
 }
 
 /**

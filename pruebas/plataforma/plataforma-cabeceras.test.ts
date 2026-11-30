@@ -5,6 +5,8 @@ import { test } from 'node:test';
 import { PUNTO_DE_AVISOS, RUTA_DE_AVISOS, VIGENCIA_DE_LOS_AVISOS_S } from '../../src/plataforma/cabeceras-de-avisos.ts';
 import {
   CABECERAS_WEB,
+  cabecerasDeArchivo,
+  cabecerasDeLaWeb,
   cabecerasDePagina,
   cabecerasParaRuta,
   conCabecerasWeb,
@@ -12,6 +14,7 @@ import {
   POLITICA_DE_INTEGRIDAD,
   RUTA_REGLAS_DE_ESPECULACION,
   TIPO_REGLAS_DE_ESPECULACION,
+  TIPO_SIN_EXTENSION,
   tipoPropioDe,
   VALOR_HSTS,
 } from '../../src/plataforma/cabeceras-web.ts';
@@ -72,6 +75,20 @@ test('solo las páginas llevan integridad en modo informe, reglas de navegación
   assert.deepEqual(cabecerasDePagina('/scripts/motor.js'), {});
   assert.equal(tipoPropioDe(RUTA_REGLAS_DE_ESPECULACION), TIPO_REGLAS_DE_ESPECULACION);
   assert.equal(tipoPropioDe('/otro.json'), null);
+});
+
+test('un archivo sin extensión lleva tipo de texto: el alojamiento no lo elige ni lo sirve como página', () => {
+  for (const ruta of [
+    '/terceros/embeddinggemma/LICENSE',
+    '/terceros/noble/hashes/LICENSE',
+    '/imagenes/banderas/LICENSE',
+  ]) {
+    assert.equal(tipoPropioDe(ruta), TIPO_SIN_EXTENSION, ruta);
+    assert.equal(cabecerasDeArchivo(cabecerasDeLaWeb(''), ruta)['content-type'], 'text/plain; charset=utf-8', ruta);
+  }
+  for (const ruta of ['/inicio.html', '/scripts/motor.js', '/terceros/firebase/firebase-ai.js', '/datos/oit.json']) {
+    assert.equal(tipoPropioDe(ruta), null, ruta);
+  }
 });
 
 test('añadir cabeceras conserva estado, texto y cuerpo y añade HSTS sin mutar la respuesta recibida', async () => {
