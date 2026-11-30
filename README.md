@@ -278,11 +278,15 @@ python3.12 -m plataforma_datos.orquestacion.preparar_dependencias "$PWD"
 ### Full verification and the ESCO database
 
 The first stage of `npm run verificar` and `npm test` requires two files under
-`var/actualizacion/validados/esco/`: `biblioteca-esco.sqlite` and `validacion.json`. CI gets the verified pair from
-a private release. A public clone can run the focused tests above. Running the full suite requires the verified pair
-or access to the original pinned capture of the ESCO 1.2.1 API (`biblioteca-api.zip` and `procedencia.json`, 83 MB).
-To generate the pair, place the capture in `var/actualizacion/originales/esco/` and run these commands with the Python
-environment ready.
+`var/actualizacion/validados/esco/`: `biblioteca-esco.sqlite` and `validacion.json`. A public clone can run the
+focused tests above without them. Running the full suite requires the verified pair or access to the original pinned
+capture of the ESCO 1.2.1 API (`biblioteca-api.zip` and `procedencia.json`, 83 MB). To generate the pair, place the
+capture in `var/actualizacion/originales/esco/` and run these commands with the Python environment ready.
+
+On every push, the GitHub workflow checks types, style and merges, runs the focused tests above and builds the site.
+It adds the browser journeys and the full suite only when the repository has a release tagged `datos-verificacion`
+holding the verified pair. Without that release, as in a new public clone or a fork, the run skips them and says so
+in its summary.
 
 ```sh
 shasum -a 256 -c plataforma_datos/ocupaciones/fuentes/esco/captura.sha256 &&

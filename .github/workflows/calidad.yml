@@ -64,6 +64,38 @@ jobs:
           git -C "$GITHUB_WORKSPACE" checkout --detach "$GITHUB_SHA"
           [[ "$(git -C "$GITHUB_WORKSPACE" rev-parse HEAD)" == "$GITHUB_SHA" ]]
 
+      # Un clon público no tiene la release con la base ESCO verificada. Sin ella, calidad ejecuta lo que ese clon puede
+      # reproducir y omite los recorridos y la batería ampliada; el README explica cómo preparar la base.
+      - name: Buscar la base ESCO de la batería ampliada
+        id: base
+        timeout-minutes: 1
+        env:
+          TOKEN_LECTURA: ${{ github.token }}
+          ACTIONS_ID_TOKEN_REQUEST_URL: ''
+          ACTIONS_ID_TOKEN_REQUEST_TOKEN: ''
+        run: |
+          [[ "$GITHUB_REPOSITORY" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]]
+          # El token llega a curl por la entrada estándar, no por sus argumentos.
+          estado="$(printf 'header = "Authorization: Bearer %s"\n' "$TOKEN_LECTURA" |
+            env -i PATH=/usr/bin:/bin curl -q --config - --silent --output /dev/null --write-out '%{http_code}' \
+              --proto '=https' --tlsv1.2 --max-time 15 --retry 1 --header 'Accept: application/vnd.github+json' \
+              "https://api.github.com/repos/$GITHUB_REPOSITORY/releases/tags/datos-verificacion")"
+          case "$estado" in
+            200) echo 'disponible=true' >> "$GITHUB_OUTPUT" ;;
+            404)
+              echo 'disponible=false' >> "$GITHUB_OUTPUT"
+              {
+                echo 'Extended battery skipped: this repository has no `datos-verificacion` release with the verified'
+                echo 'ESCO database. This run checked types, style, merges, the Workray AI and security policy tests and'
+                echo 'the production build. See "Full verification and the ESCO database" in the README.'
+              } >> "$GITHUB_STEP_SUMMARY"
+              ;;
+            *)
+              echo "GitHub respondió $estado al buscar la release datos-verificacion." >&2
+              exit 1
+              ;;
+          esac
+
       - name: Preparar dependencias fijadas
         timeout-minutes: 20
         env:
@@ -85,7 +117,19 @@ jobs:
           .venv/bin/python -m ruff check .
           .venv/bin/python -m ruff format --check .
 
+      # Las pruebas de Workray AI y de la política de seguridad solo piden las dependencias: ni base ESCO ni navegador.
+      - name: Probar Workray AI y la política de seguridad
+        timeout-minutes: 4
+        env:
+          NODE_OPTIONS: ''
+          ACTIONS_ID_TOKEN_REQUEST_URL: ''
+          ACTIONS_ID_TOKEN_REQUEST_TOKEN: ''
+        run: |
+          node --import=./pruebas/ayudas/sin-red.ts --test \
+            pruebas/web-keeper/*.test.ts pruebas/plataforma/csp-origenes-del-keeper.test.ts
+
       - name: Preparar los tres motores
+        if: ${{ steps.base.outputs.disponible == 'true' }}
         timeout-minutes: 15
         env:
           ACTIONS_ID_TOKEN_REQUEST_URL: ''
@@ -93,6 +137,7 @@ jobs:
         run: bash herramientas/mantenimiento/preparar-navegadores.sh
 
       - name: Recuperar la base ESCO fijada por el manifiesto
+        if: ${{ steps.base.outputs.disponible == 'true' }}
         timeout-minutes: 10
         env:
           TOKEN_LECTURA: ${{ github.token }}
@@ -107,6 +152,7 @@ jobs:
         run: npm run construir
 
       - name: Recorridos limpios en Chromium, Firefox y WebKit
+        if: ${{ steps.base.outputs.disponible == 'true' }}
         timeout-minutes: 16
         env:
           NODE_OPTIONS: ''
@@ -115,6 +161,7 @@ jobs:
         run: npm run probar:navegadores -- --salida "$RUNNER_TEMP/resultados-navegadores"
 
       - name: Verificar código, navegadores y datos
+        if: ${{ steps.base.outputs.disponible == 'true' }}
         # Unidad 18 min, navegadores 10 y Python 75. Los demás controles también se ejecutan en serie.
         timeout-minutes: 110
         env:
