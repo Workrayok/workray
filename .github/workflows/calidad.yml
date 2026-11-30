@@ -110,8 +110,10 @@ jobs:
           NODE_OPTIONS: ''
           ACTIONS_ID_TOKEN_REQUEST_URL: ''
           ACTIONS_ID_TOKEN_REQUEST_TOKEN: ''
+        # La guarda revisa las juntas posteriores a la de la integración del 23/11 (OID del historial publicado), que
+        # resolvió package-lock.json dentro de la propia junta, antes de que la regla se aplicara a este repositorio.
         run: |
-          npm run juntas:comprobar
+          npm run juntas:comprobar -- --corte 55630a9c6e7b04b072db6b9c76b504e8be3dfbc1
           npm run tipos
           npm run estilo
           .venv/bin/python -m ruff check .
